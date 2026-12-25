@@ -31,6 +31,7 @@ export function PortfolioScreen() {
   const ownerId = user?.id ?? null;
   const { appearance, language } = useAppPreferences();
   const layout = useWorkspaceLayout();
+  const wideMetrics = layout.tablet && !layout.columns;
   const [historyWidth, setHistoryWidth] = useState(0);
   const colors = preferenceColors(appearance);
   const portfolioCopy = desktopPortfolioCopy[language as keyof typeof desktopPortfolioCopy] || desktopPortfolioCopy.nl;
@@ -104,10 +105,10 @@ export function PortfolioScreen() {
       <Text style={[styles.sectionTitle, { color: colors.text }]}>{translate(language, 'portfolio.capitalOverview')}</Text>
 
       <View style={styles.metricGrid}>
-        <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} tablet={layout.tablet} />
-        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} tablet={layout.tablet} />
-        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} tablet={layout.tablet} />
-        {environment==='live'?<BrokerAccountResult focused={focused} tablet={layout.tablet}/>:<Metric label={label('result')} value={money(result)} colors={colors} tablet={layout.tablet} />}
+        <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} wide={wideMetrics} />
+        <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} wide={wideMetrics} />
+        <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} wide={wideMetrics} />
+        {environment==='live'?<BrokerAccountResult focused={focused} style={metricContainerStyle(wideMetrics)} valueStyle={styles.metricValue}/>:<Metric label={label('result')} value={money(result)} colors={colors} wide={wideMetrics} />}
       </View>
       {environment === 'live' && isKnown(data?.reserved_cash_eur) && data.reserved_cash_eur > 0 &&
         <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
@@ -263,8 +264,12 @@ function PortfolioAllocation({ allocations, cash, invested, total, cashLabel, in
   </View>;
 }
 
-function Metric({ label, value, colors, tablet }: { label: string; value: string; colors: ReturnType<typeof preferenceColors>; tablet: boolean }) {
-  return <View style={[styles.metric, tablet && { flexBasis: '20%', minWidth: 100 }]}><Text style={[styles.small, { color: colors.textDim }]}>{label}</Text>
+function metricContainerStyle(wide: boolean) {
+  return [styles.metric, wide && { flexBasis: '20%' as const, minWidth: 100 }];
+}
+
+function Metric({ label, value, colors, wide }: { label: string; value: string; colors: ReturnType<typeof preferenceColors>; wide: boolean }) {
+  return <View style={metricContainerStyle(wide)}><Text style={[styles.small, { color: colors.textDim }]}>{label}</Text>
     <Text style={[styles.metricValue, { color: colors.text }]}>{value}</Text></View>;
 }
 

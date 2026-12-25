@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
+import { AppState, Pressable, Text, View, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useAuth } from '../../auth/AuthProvider';
 import { apiClient } from '../../services/apiClient';
@@ -12,7 +12,7 @@ type Performance = {status:string;reason:string|null;sync_required:boolean;cover
  result_eur:number|null;start_at:string|null;end_at:string|null;opening_equity_eur:number|null;closing_equity_eur:number|null;
  deposits_eur:number|null;withdrawals_eur:number|null;fees_by_currency:Record<string,number>;fees_complete:boolean;account_binding:string|null};
 const known=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value);
-export function BrokerAccountResult({focused,tablet}:{focused:boolean;tablet:boolean}) {
+export function BrokerAccountResult({focused,style,valueStyle}:{focused:boolean;style:StyleProp<ViewStyle>;valueStyle:StyleProp<TextStyle>}) {
  const {user}=useAuth();const owner=user?.id;const {appearance,language}=useAppPreferences();const colors=preferenceColors(appearance);
  const copy=copies[language as keyof typeof copies]||copies.en;
  const identity=useRef<{owner:unknown;focused:boolean}|null>(null);
@@ -39,10 +39,10 @@ export function BrokerAccountResult({focused,tablet}:{focused:boolean;tablet:boo
  const date=(value:string|null|undefined)=>value?new Date(value).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'}):'—';
  const reason=copy.reasons[data?.reason as keyof typeof copy.reasons];
  const status=snapshot?.token===token&&snapshot.error?copy.reasons.history_unavailable:!data||data.sync_required?copy.syncing:reason||(data.status==='stale'?copy.stale:copy.unknown);
- return <View style={{width:tablet?'24%':'48%',minWidth:0,gap:5}}>
+ return <View style={style}>
   <View style={{flexDirection:'row',alignItems:'center',gap:6}}><Text style={{color:colors.textDim,fontSize:12}}>{copy.result}</Text><Pressable accessibilityRole="button" accessibilityLabel={copy.details} onPress={()=>setDetails(true)} hitSlop={12}><Feather name="info" size={15} color={colors.textDim}/></Pressable></View>
-  <Text style={{color:colors.text,fontSize:tablet?25:22,fontWeight:'700'}}>{money(verified?data?.result_eur:null)}</Text>
-  <Text style={{color:colors.textDim,fontSize:11}}>{verified?`${copy.since} ${data?.start_at?new Date(data.start_at).toLocaleDateString(locale,{dateStyle:'medium'}):'—'}`:status}</Text>
+  <Text style={[valueStyle,{color:colors.text}]}>{money(verified?data?.result_eur:null)}</Text>
+  <Text style={{color:colors.textDim,fontSize:11,marginTop:4}}>{verified?`${copy.since} ${data?.start_at?new Date(data.start_at).toLocaleDateString(locale,{dateStyle:'medium'}):'—'}`:status}</Text>
   {verified&&data?.status==='stale'?<Text style={{color:colors.textDim,fontSize:11}}>{copy.through} {date(data?.end_at)}</Text>:null}
   <BottomSheet visible={details} onClose={()=>setDetails(false)} title={copy.title}>
    <View style={{gap:12}}>{[[copy.since,date(data?.start_at)],[copy.through,date(data?.end_at)],
