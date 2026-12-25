@@ -1,3 +1,191 @@
+# Active local data/context-only counterfactual — no release candidate
+
+Explicit goal: [data/context-only native-coach counterfactual](../operations/cfo-context-clock-data-only-20261226/goal.md). New isolated branch codex/cfo-context-clock-data-only-20261226 starts from exact productioncf393. Reuse only proved subject/dialogue/context and clock data contracts; leave all baseline publication/factual/action controls and first tool choice unchanged. No extra AI judge, output grammar or question/asset exceptions. Current exact source and tests are PENDING.
+
+Previous e5dc fact-ref experiment is independently NOT_ACCEPTED0/3 complete useful answers, capture3/3 SDK2/3/2. [Report](../operations/cfo-model-owned-read-prototype-20261226/e5dc-fact-ref-qa.md), SHA3609428c032f2df9f24f7ccf536c9c5f3cf955a80a34599fbcc0fdc854f3019d. Available source cards solved the empty-catalog problem but the format damaged Main prose/source choice: Q1 pseudo refs and unavailable, Q2 gapped language, Q3 omitted400 and chose profile card. Do not repair this with more formatter instructions. Both format variants are frozen, stopped and rejected; own lease/SID cleanup completed and data retained. Freee6c3/3 remains separately measured but its wrong99 red prohibits release. [Comparison](../operations/cfo-model-owned-read-prototype-20261226/comparison.md).
+
+Main/livecf393 unchanged. No new PR, push, merge, production deployment, consent or questions in this repair task. The source-only counterfactual's exact source review, actual worker3 and all release gates remain pending. Root owns docs and own-lab helpers; Build owns backend/tests. Main/deployslot remains reserved and peer loginpreview remains excluded.
+
+---
+
+# Typed fact-ref worker experiment 7fc NOT_ACCEPTED — no release
+
+Clean source7fc15ecd1919dcbc5d8239ccf51ed73c922b386b was independently cleared only for own-local3 pre-execution. Actual worker captures completed3/3 with SDK2/2/3 and every provider response completed, but all public turns were unavailable/read_fact_protocol_invalid. [Independent four-step report](../operations/cfo-model-owned-read-prototype-20261226/7fc-fact-ref-qa.md), SHAc6e306044e8e6ea7c60f5dd1ef5ba0d27885da84f16062c098410f65ced5e6dd. This is NOT_ACCEPTED0/3, not a provider-incomplete transport problem. Q1/Q3 source cards were empty because the registry skipped entire partial aggregates despite completed plan/strategy children (includingEUR400). Q2's typed profile timeframes had no card representation; deictic continuity cannot be fully assessed after Q1 fallback. No raw coach answer reached the user.
+
+The unchanged two legacy modules also remain RED on7fc:1192passed/117failed, of which114 old fake-provider plain responses violate the new structured protocol and3 are old unstamped continuity expectations. Full logSHA dfdb973fbb8d02de19192a2e29f71e0e7e50e56ecb52c2c54e191499fad53c35; node-listSHA ab31f4eacf7a697eb2b4102cb6aeb57314726e3d94a6dcd7d7b0352fd6a5a326. No test cases were removed, weakened, migrated or skipped to claim success.
+
+Only a local successor of this data/output contract is authorized: completed child rows within partial READ aggregates retain their own availability, declared typed profile/timeframe and saved price-level cards, precise kind-specific schema and numeric-literal constraints. No per-question/asset exception, new semantic judge, coaching-instruction change or provider-repair loop. All prior source pins and failures remain preserved. Own services stopped, lease/SID cleanup completed, data/queues retained. Main/livecf393 unchanged; no PR/push/merge/deployment or production questions. Further exact source review and real-worker measurement are pending.
+
+---
+
+# Local three-turn comparison complete — no release candidate
+
+The frozen free-READ prototype e6c6b09a61c5db6f31288f8ef643e01d4ff49f6c produced three complete captures and three independently useful answers on the own synthetic source set. [Independent four-step report](../operations/cfo-model-owned-read-prototype-20261226/e6c-local-qa.md), SHA25687af6d3657ebb0b5a70259c5e2c4549ae6fc60e7475ea41966a1d878246ad2a1. Raw main text, exchange, terminal and HTTP receipt were equal on all three turns, SDK2/2/3 and no answer-verifier call. Unknown source zone stayed qualified; style/plan compatibility was distinguished from unproven HOLD causality; the selected strategy was freshly read as EUR400. This is local HTTP evidence, not DOM or production acceptance.
+
+This is NOT a release candidate: eight old renderer/legacy tests remain red, including deliberately fabricated score99 versus source55. Prior b2fa/f206 certification false positives and f206 content1/3 remain preserved. A source-correctness certificate for arbitrary free prose is not claimed. Current production/main remains cf393; no new live question, PR, push, merge or deployment.
+
+The next isolated local experiment starts from e6c on codex/cfo-model-fact-ref-experiment-20261226: one Main response contract with free coaching segments and server-rendered owner/run-bound source-fact references. No extra AI judge, semantic prose grammar or question/asset exclusions. Its contract, source review, actual provider behavior, old negative regressions and full gates are all PENDING. This does not authorize production from a local pass. Root owns docs, Build owns backend/tests; no protected QA material or production business writes.
+
+---
+
+# Active local responsibility-boundary prototype — no release candidate
+
+Explicit goal: [model-owned READ coaching](../operations/cfo-model-owned-read-prototype-20261226/goal.md). New isolated branchcodex/cfo-model-owned-read-prototype-20261226 starts from exact productioncf393. The failed b2fa/f206 text-certification prototype remains frozen, SOURCE_BLOCKED and unmodified. Its own-local technical capture is3/3complete, published content1/3; raw replies1/2 are relevant and use correct unknown-zone facts, while software replaces1 and rejects the Dutch calendar in2. QA's detailed report is retained in the previous workspace; copy pending. No new closed prose grammar is approved.
+
+Implementation is local-only: reliable owner-bound source/clock/context contract, original model-owned READ answer publication, no runtime prose-truth certificate or extra AI post-judge, all typed authority/action boundaries retained. No clean application pin, source review, provider/runtime acceptance or new live question yet. Main/livecf393 and coordinated deployment reservation remain unchanged. Root owns these docs; Build owns backend source/tests. No PR/push/merge/deployment or production business writes.
+
+---
+
+# b2fa SOURCE_BLOCKED — isolated three-turn diagnosis only, no release
+
+Independent QA and Security/Architecture reject sourceb2fa6fa5165eb21403d9a772a5defd7d9fa13bb1 (integrated app17859dcad), despite Build's exact1620/1620 targeted tests. Pure final-boundary counterexamples: an execution sentence can nominate owner_read and pass on a portfolio read clock; one of two fills can support a uniqueness assertion; an AAPL-only assertion can nominate a BTC/USD row with equal qty; Paper Bot A's read time can certify text about named Live Bot B. These are actual certificate false positives, not provider failures. QA independently passed169 clock/parent +140 factual/source tests and found the actor/mode counterexample. Security's system-Python pytest setup errored from Pydantic-version drift and is neither product failure nor green evidence; use the known validation venv.
+
+Do not repair this with a closed prose grammar or accumulating role/quantifier word rules: that conflicts with the user's natural-coaching and QA-only measurement goal. No successor code is authorized from those suggestions. The shared source-clock model projection and publication suffix ordering were directionally cleared, but the new text-certification authority remains blocked. No PR, push, production release, live question or QA content acceptance.
+
+The existing own-local helper is now assigned a strictly diagnostic same3 on this frozen application, to separate the visible raw coach answer from every later check/rewrite. Security identifies no additional auth/execution/exposure blocker for this diagnostic scope only: fresh synthetic USER/own consent/key; API18003/PG55436/Redis56385; safe adapters; no broker credentials, Live, production or protected-QA access; exactly3 READ messages; own lease/SID/service cleanup. Preserve all results and raw/final differences. Even3 apparent successful contents cannot clear sourceb2fa or authorize release. Previous3ef failure and all negative witnesses stay retained.
+
+A future publication design must distinguish verified owner-bound source data and action rights from NLP assessment of free coaching. No general prose-factual-certification claim is made. The natural-language quality verdict still belongs to independent QA. Main/livecf393 and the coordinated main/deploy reservation remain unchanged.
+
+---
+
+# Integrated factual-boundary successor — exact reviews and real-worker gates pending
+
+Clean application sourceb2fa6fa5165eb21403d9a772a5defd7d9fa13bb1 is integrated locally as17859dcadd3b55e2fe96e3fcc23466dffdfc70a5. All five application surfaces are byte-identical to Build's frozen pin; backend98586bcb64da49eae8a66abf84999867a0cfe1e4. Frontend724dadab/mobile4bec3e86/Ops5bdb899f/workflowc3bc199d remain exactcf393. Independent existing QA and Security/Architecture are assigned exact source review; no final source verdict yet. Build's exact broad1618 suite is still pending, so prior WIP successes are not substituted for that gate.
+
+This batch shares source-clock certainty between ordinary and experimental model serializers (experimental route stays off), removes incidental-fill clock veto, checks one final factual contract against exact publication text including saved-amount suffix, and binds clock/numeric occurrences to actual owner-read rows and roles. No extra call beyond the local factual normalizer, provider storage or answer-repair route was added; no per-asset/question exception. Unknown source calendars do not become UTC/CET instants. Actor, Paper/Live and action rights remain independent.
+
+Root's migrated source suites passed93/93 on the WIP validator, preserving all21 old negative cases, fully populated parsed clock assertions, an attested synthetic positive control and valid bot/portfolio clocks with an unrelated unverified Paper row. Original production fixtures are not changed. The lexical inventory component has43 owning tests passed on9c5095b46; prior scoped QA/Security clear and small dotted-date/markup deltas remain subject to the full final review. Build reports96 context/fact,87 source/factual and29 new final-boundary tests; these are source-unit results, not provider or runtime acceptance.
+
+The actual3ef worker result below remains capture3/3/content1/3NOT_ACCEPTED. Fresh real-provider supplement, exact real-worker same3, worker18 and full canonical backend are pending on the final integrated application. No PR, push, mainmerge, new deploy, production consent or live question. Production baselinecf393 and all historical evidence remain unchanged. Current ordinary browser session and QA's matching LIVE private-key availability were independently confirmed without new consent/questions or disclosure of auth/key material. Main/deployslot remains reserved for this goal.
+
+---
+
+# Source-fact consolidation local — no candidate or new live test
+
+The broad comparison-witness WIP was rejected after436 adjacent passes/19 failures; it is not integrated or released. [Design and retained failure boundary](../operations/cfo-conversation-reference-repair-20261225/fact-boundary-design.md). Build is implementing one final factual normalization contract rather than adding another question/clock phrase router. Shared model-clock provenance, positive row-bound history facts and exact final-text literal coverage remain an unfinished coherent batch. No extra model call, provider storage or answer-repair route is enabled.
+
+Root's independent lexical inventory component is source58dd875ae, owning40passed/21existing warnings/0.61s. Existing QA cleared the preceding33-test scope and Security/Architecture rechecked the final Unicode-adjacency delta as scoped CLEAR. It assigns exact occurrence IDs/Unicode offsets, retains duplicates, limits8/20k and rejects partial zones. It does not certify assertion status, event role, source, owner, zone or publication; the final validator and its migrated positives/negatives remain pending. The ordinary browser session is active; reauthentication after logout is unverified. No new consent/question/writes were performed.
+
+Actual full-worker failure on3ef remains capture3/3/content1/3NOT_ACCEPTED below. There is no PR, mainmerge, new deployment or production question in this repair task. Main/remote baseline remainscf393; main/deploy reservation remains with this goal. No general CFO content acceptance is inferred from source or lexical tests.
+
+---
+
+# Local worker UI3 on3ef — capture3/3, content1/3 NOT_ACCEPTED; no release
+
+The actual own disposable local three-turn chain on clean application pin3ef4834ce4087fdb790a1cb8429c26707523b75b completed all captures (SDK calls3/4/6), but Q1/Q2 final content failed. [Independent four-step report](../operations/cfo-conversation-reference-repair-20261225/local-3ef-ui3-qa.md), SHA256fe38cfee94d4a6e0519fac4b6e89ee377098b3a48a5a04ea7f13785d20f6fdad. Receipts are actual local HTTP/readback, not mounted DOM, production or protected-fixture evidence. Q3 read the current selected strategy's EUR400 and preserved the published dialogue; this is a measured local improvement, not full acceptance.
+
+The first evidenced Q1/Q2 defect is Step2: the same naive decision clock is presented as zone-unverified in review provenance while review and bot status expose authoritative-looking UTC/CET aliases. The model repeats the supplied CET. Step4 then treats any decision clock clause as a Paper-fill clock solely because incidental fill rows exist, rejects before an operand comparison, and replaces relevant coaching. Q2 becomes an unrelated profile-or-portfolio choice; Q1 becomes unavailable after final historical fact rejection. No observed operand pair proves a fill event-time conflict. The actual legacy source zone remains unknown.
+
+Canonical full backend on this exact pin passed10329/48existing skips/2870warnings/556.63s/CLI0 (logSHAd66be9f9ea53072091b851856833bc438e7e8da59b25f9e6e06e5367f6847c41). This does not override the failed worker conversation. Prior provider5/6 strict subtype outcome and all failed attempts remain retained. Source-only approvals were scoped and do not imply content/runtime acceptance. All own API/worker processes are stopped; isolated data and queues remain. No PR, push, mainmerge, deployment, production consent or live question in this repair task.
+
+Build is preparing one isolated coherent source-fact successor: consistent role-aware model clock projection, event-specific comparisons, exact owner-record facts and fact-failure recovery that preserves the user's question. No question/asset/account exception or coach prompt change. Current production remains cf393; peer has explicitly released and respects this task's main/deploy reservation. New live UI3 remains pending after a valid release.
+
+---
+
+# Reviewed integrated application — actual local UI3/full gates pending
+
+Application sourcebc74c00396df5cb0b2b14e5db196f876db6b62ea is integrated with retained failed and qualified checkpoints. All application trees match the isolated source exactly. Independent QA and Security/Architecture give scoped source clear for protocol consistency, owner/source boundaries and saved-object collection veto. Model interpretation of arbitrary count/all requests is Step1 quality, not a software language guarantee. No added request-cue phrase router is included.
+
+Canonical full backend on predecessor f1fdde9 completed10316passed/48existing skips/2870warnings/537.66s, CLI0. That is retained baseline evidence, not a final-source full gate. The first local UI3 seed failed before auth/consent/question because the disposable catalog had no AAPL market. Its failed precondition/key/logs are retained. The corrected helper is independently PREEXEC clear for additive bundled AAPL/NASDAQ/USD metadata in the owned test lab only; no existing row update, quote/feed or production claim. Final actual local UI3, fresh worker18 and full backend are now required on the reviewed application.
+
+The synthetic historical fact module remains byte-identical to f037's measured provider supplement5/6 strict semantic checks. The vague-time subtype red is retained; unsupported publication is safe. No PR/mainmerge/deploy or new live question. Main/live cf393 and previous content1/3NOT_ACCEPTED remain unchanged; main/deployslot remains reserved here.
+
+---
+
+# Integrated saved-resource scope successor — exact review/local UI3 pending
+
+Application source4d37eaebba602ea139d328aabf11a8eec65b07c0 is integrated with all retained e9/f037 evidence. Its application trees match the isolated source exactly. The final delta generalizes the existing saved-resource collection constraint to canonical setup/plan/strategy/bot resource aliases; singular/list-format cases remain singular. Build reports67 focused/1565 adjacent, not independent final acceptance. The earlier finite historical source blockers were independently cleared on f037; QA's strategy-only collection blocker now needs exact successor recheck.
+
+The [actual synthetic provider supplement](../operations/cfo-conversation-reference-repair-20261225/provider-supplement-f037.json) remains5/6 on strict semantic labels. All six source-support outcomes match expectations; vague timing is conservatively rejected but mislabeled. That RED diagnostic is retained, not averaged or changed to green. The fact module is byte-identical in this successor, so this is reused measured evidence, not a new provider run. Local actual UI3, full backend and fresh worker18 on the integrated successor are pending. No new PR, mainmerge, deployment, production consent or live question. Main/live cf393 and previous content1/3NOT_ACCEPTED remain unchanged; main/deployslot remains reserved here.
+
+---
+
+# Integrated conversation reference successor — review and local gates pending
+
+Application source 06d4cf9fc12edcaa737216c0b58ec5a21bd62b4e is integrated with the retained e9 blocked-checkpoint evidence. Backend/frontend/mobile/Ops/workflow application trees are verified identical to that isolated source. Build reports focused56 and adjacent1554 on the successor; independent exact-pin review and Root full/provider/worker/UI3 gates are still pending. No new PR, mainmerge, deployment, production consent or live question. Previous main/live cf393 and content1/3NOT_ACCEPTED remain unchanged; main/deployslot remains reserved here.
+
+The successor makes the bounded historical assertion normalization independent of tool presence, retains exact typed producer certificates, requires stable references instead of bounded singleton inference, binds parent IDs and quoted market/mode literals, and carries existing explicit collection constraints as persistence vetoes. Epistemic assertion status is explicit in the fact protocol. None of these metadata fields grants adapter or action authority. This is not a general CFO-content acceptance.
+
+---
+
+# Conversation reference repair — e9 source blocked, successor local
+
+Local application e9b162a0190052de800e94ca21758ef99a1a3560 is independently SOURCE_BLOCKED and has not been pushed or released. [Preserved checkpoint](../operations/cfo-conversation-reference-repair-20261225/e9-source-blocked.md). Own worker18/18 completed, full backend intentionally interrupted after source blockers, separate synthetic extractor4/6; none is a release acceptance. Own services stopped, data/queues retained. No local UI3 or new live question yet. Build is preparing one isolated successor; current main/live remains cf393. Main/deployslot remains reserved here. Prior cf393 capture3/3/content1/3NOT_ACCEPTED remains unchanged.
+
+---
+
+# Active conversation reference repair — local candidate awaiting independent review
+
+New explicit user goal: [shared reference/context repair and same ordinary UI3](../operations/cfo-conversation-reference-repair-20261225/goal.md). Baseline remote main/live cf39360aa7309ff703121e7670feb0c8f907b63a. Prior UI3 is terminal: capture3/3/content1/3NOT_ACCEPTED, retained unchanged. Peer explicitly confirms no active release/QA and frees main/deployslot; it is now reserved for this backend context batch through terminal independent UI3 and handoff. A local candidate has targeted tests; independent source review, full runtime gates, deployment, consent and live questions remain open.
+
+Declassified live observations and source-backed investigation are recorded in [investigation](../operations/cfo-conversation-reference-repair-20261225/investigation.md). The candidate carries a typed model-selected READ scope, current owner-graph subject, visible prior dialogue and a bounded historical fact check; exact Q3 behavior and the original loader predicate remain unproven until fresh actual-worker evidence. Preserve explicit topic changes, exact market/lineage/environment and all action safety. No asset/phrase/amount/owner exceptions or new keyword router. QA and Security/Architecture independent source review and full local runtime/provider gates are required. Loginpreview stays isolated; no production profile/plan/strategy or business actions.
+
+---
+
+# cf393 UI3 TERMINAL — content NOT_ACCEPTED1/3, measurement3/3complete
+
+Definitive main/backend/frontend remainscf39360aa7309ff703121e7670feb0c8f907b63a (PR1815); no code/main/deploy change during QA. PR-CI51792715545/main-CI51794784040 all five SUCCESS; defaultAutoDeploy51796147754 and last diagnostic-only51796718150 SUCCESS. Final verifiedTLS14:18:24.664591Z bothHTTP200/exactcf393/backendokproduction/build14:04:35Z; remote maincf393/no newer applicable deployment. [Final public proof](../operations/cfo-source-moment-measurement-20261225/public-terminal-cf393.json).
+
+Independent ordinary UI3 verdict **NOT_ACCEPTED**, content1/3usable; technical QA-only capture3/3complete,3runs/33events/SDK2,2,6. QA exportworkflow51797531433 SUCCESS. [Unmodified sanitized report](../operations/cfo-source-moment-measurement-20261225/live-cf393-qa.md), SHAc0f60555df73e2c2a789067262fa3156309ee362eebe0989a2f932abecd572dc; [bounded result and ciphertext hashes](../operations/cfo-source-moment-measurement-20261225/live-cf393-result.json). Root did not access QAprivatekey/ciphertext/auth material.
+
+Turn1 is usable. Turn2's selected private chain is policy5 paper_history_policy/policy_gate_no_temporal_comparison→selection6→published execution-date/ID clarification, with0concrete time comparisons. The visible model answer did discuss the saved swing/4H style, AAPL plan, score40 and old Paper quote. Observed false policy conditions include single_asset/projection/reason_eligible/page_reference/typed_current; their correctness remains unknown. The proven quality failure is the unrelated server replacement, not a proven clock mismatch. Earlier rule-only bot_decision_clock_mismatch observations have no operand pair and prove no timestamp conflict. Turn3 separately selected broad context/inventory and asset=null despite visible AAPL context and a read EUR400 strategy base, then asked unnecessarily which strategy; server/DOM preserved that model answer semantically.
+
+QA reports exactly3questions once, no extra prompts/feedback/order/settings actions, consent stopped viaUI and ordinary account logged out. A full business-state diff was not measured. This is not protected fixture/runner/holdout/14+4 or general CFO acceptance. Coaching/comparison/source-choice/tool/public-output/action code was unchanged; no automatic repair/retest/deploy follows. Old8a8 technical3/3/content1/3NOT_ACCEPTED remains distinct. All peer7ed broker/client/mobile/Ops/workflow bytes and evidence are retained.
+
+The measurement task is terminal and main/deploy/profileplanstrategy-writefreeze is explicitly released in Root's coordinated handoff. No active QA remains for this goal. Status/evidence updates are docs-only on the separate evidence branch; no docs-only runtime deployment.
+
+---
+
+# cf393 ordinary UI3 — three terminal turns, private export/verdict pending
+
+Independent QA reports the same authorized ordinary AAPL4HPaper context visible, one own consent armed, and exactly all three agreed read-only questions asked once in one new conversation with terminal UI results. Turn2 again displayed the execution-date/ID clarification. This is a progress observation, not an accepted causal/content verdict. QA-only encrypted export, selected decision-chain review and cleanup are still in progress. No extra questions, actions or feedback were reported.
+
+Immutable main/backend/frontend remainscf39360aa7309ff703121e7670feb0c8f907b63a; no code, mainmerge or deployment during QA. Main/deploy/profileplanstrategy-writefreeze remains reserved until the independent terminal report and explicit handoff. Root does not access the private key/export/auth material. Earlier8a8 technical3/3/content1/3NOT_ACCEPTED stays retained and distinct.
+
+---
+
+# LIVE IMMUTABLE source-moment/UI3 QA — exact cf393
+
+Active explicit goal: [actual source decision and same ordinary UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Definitive main/backend/frontend cf39360aa7309ff703121e7670feb0c8f907b63a, fulltreed5f4000e97d7619415a2f5536884e380201e2117 exact candidate6a258d552. PR-CI51792715545/main-CI51794784040 all five SUCCESS; backend10245passed/51existing skips on each, 890.07s/647.81s. Last defaultAutoDeploy51796147754 and last diagnostic-only manualAutoDeploy51796718150 SUCCESS. No newer applicable deployment pending, remote maincf393. READcanaryfalse; pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00.
+
+VerifiedTLS14:06:31.403979Z both publicHTTP200/exactcf393, backendokproduction/build14:04:35Z. [Last public proof](../operations/cfo-source-moment-measurement-20261225/public-activated-cf393.json). All final local/source gates are measured in [local-gates](../operations/cfo-source-moment-measurement-20261225/local-gates.json): full10248/48, fresh worker18/18, complete encrypted worker5SDK/15records/7decisions. No coaching/comparison/source-choice/tool/public-output/action changes. Peer broker/client/mobile/Ops/workflow bytes preserved. Unsupported causal branches remain explicitly incomplete.
+
+Existing independent QA is now assigned one own ordinary consent, then only the same three questions in one new conversation with the already verified same testUSER/own AAPL4HPaper/linked strategy. Key availability/fingerprint privately confirmed; Root has no private key/export/auth material. QA reloads the actual live page, checks visible identity/context, captures DOM receipts and independently grades the four steps. No protected fixture/runner/holdout/14+4, orders, activation, confirmation, profile/plan/strategy/settings/feedback or account-data writes. No new UI3 question has yet been reported executed oncf393. Capture completeness, selected causal proof and coaching quality are separate verdicts; old8a8 measurement3/3/content1/3NOT_ACCEPTED remains unchanged until this new test measures an outcome.
+
+Main/deploy/profileplanstrategy-writefreeze stays reserved until this QA is terminal and explicit slot handoff. This status/publicproof update is evidence-only, no docs-only runtime deployment.
+
+---
+
+# Default live cf393 — diagnostic-only activation pending
+
+Main/backend/frontend cf39360aa7309ff703121e7670feb0c8f907b63a. PR-CI51792715545 and main-CI51794784040 all five SUCCESS; main backend10245passed/51existing skips/2864warnings/647.81s. Last defaultAutoDeploy51796147754 SUCCESS. VerifiedTLS14:03:53.195884Z both HTTP200/exactcf393/backendokproduction/build14:01:34Z. [Public proof](../operations/cfo-source-moment-measurement-20261225/public-default-cf393.json).
+
+Same-source diagnostic-only activation request accepted HTTP204; manual AutoDeploy51796718150 in_progress. READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00; no QAprivatekey or protectedfixture used by Build. Its final success, exact public identity and no newer applicable deploy are required before QA consent/questions. No new live question yet. Main/deploy/profileplanstrategy-writefreeze remains reserved through independent ordinary UI3 and terminal handoff. No coach change or all-user monitor claim.
+
+---
+
+# PR1815 merged — definitive main cf393, main CI pending
+
+Definitive remote maincf39360aa7309ff703121e7670feb0c8f907b63a; fulltreed5f4000e97d7619415a2f5536884e380201e2117 is byte-identical to tested candidate6a258d5521b5df9d90980799ebfa2f039edf8554. Exact PR-CI51792715545 all five SUCCESS, backend10245passed/51existing skips/2864warnings/890.07s. Main-CI51794784040 has started. No new public deployment, activation, consent or live question yet.
+
+All required local gates passed on identical application bytes: backend10248/48, worker18/18 and encrypted worker5SDK/15records/7actual decisions. No coaching, comparison, source/tool choice, public response or action change. Frontend724dadab/mobile4bec3e86/Ops5bdb899f/workflowc3bc199d remain exact7ed. [Current goal](../operations/cfo-source-moment-measurement-20261225/goal.md), [local gates](../operations/cfo-source-moment-measurement-20261225/local-gates.json).
+
+Main/deployslot remains reserved through LAST mainCI/defaultAutoDeploy, diagnostic-only activation, exact public identity and the independent same ordinary UI3. QA login and private-key readiness are checked without new consent/questions. No protected runner/14+4 or profile/plan/strategy writes. This evidence branch differs from definitive main only in documentation; no docs-only runtime deployment.
+
+---
+
+# Source-moment observer — all local gates green, exact CI pending
+
+One draft PR1815 candidate6a258d5521b5df9d90980799ebfa2f039edf8554, application3944ad8, base/main7ed15e8. [Active goal](../operations/cfo-source-moment-measurement-20261225/goal.md). No new main merge/deploy or live questions. Main/deployslot remains reserved through exact CI, default deploy, diagnostic-only activation and terminal independent ordinary UI3.
+
+Measured local gates: final full backend10248passed/48existing skips/2864warnings/539.06s/exit0; fresh real-provider worker18/18complete/0failed, actual runner reports0brokerorders/0Livebots/0Livecalls/0productionconnections. Separate exact-candidate own worker capture COMPLETE with5SDKcalls/15encryptedrecords/7decisionobservations: actual Paper-policy path, no fabricated clock pair, selected policy/partial-return/publication link. Synthetic own Build key and HTTP receipt only; no QAkey/fixture/DOM claim. Own services stopped; retained data/queues and failed attempts preserved. [Full local evidence](../operations/cfo-source-moment-measurement-20261225/local-gates.json).
+
+Independent sourceQA26/SecurityArchitecture42 and Build823adjacent passed. No coach/provider/tool/source-choice/comparison/output/action changes; unsupported unproved branches remain incomplete. Frontend724dadab/mobile4bec3e86/Ops5bdb899f/workflowc3bc199d remain exact7ed, with measured peer exact-tree frontend gates reused rather than a fresh local rerun. CI51792715545 has four green jobs; canonical backend is still running. All five must succeed before merge. The ordinary same-user AAPL4HPaper login is ready; no diagnostic consent or question on this candidate yet. General CFO quality remains separately NOT_ACCEPTED until measured; no protected runner/14+4 or profile/plan/strategy writes.
+
+This update is evidence-only on a separate branch, not an additional runtime candidate or docs-only deployment.
+
+---
+
 # Source-moment observer — one frozen draft candidate, final local gates pending
 
 Active goal: [actual source decision and unchanged ordinary UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Definitive production/remote base is peer7ed15e8d782405ed69335b4de22e9abf3415e1e0; peer explicitly released its terminal slot, now reserved for this observer release and agreed independent UI3. No new main merge, deployment, consent or questions yet.
