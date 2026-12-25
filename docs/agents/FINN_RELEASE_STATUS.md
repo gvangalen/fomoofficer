@@ -1,3 +1,11 @@
+# LIVE SAME-SHA ADMISSION/UI3 QA — immutable32185
+
+Fresh diagnostic-only AutoDeploy51746942946 SUCCESS on unchanged main32185f0db83076e3bdbe48ca9ebf2f7961e3463d, READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. Existing exactCI51663434881/mainCI51665952478 and defaultdeploy51667803438 SUCCESS; no newer applicable deployment pending. VerifiedTLS07:27:30.501326Z backend/frontend both200/exact32185, productionok/build07:25:42Z; remote main matches.
+
+Explicitactivegoal: [admission diagnosis and same three ordinary live questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Same existing independentQA now assigned one explicit normalUIselfconsent attempt with correlated console status/fixedbody observation if denied. If armed, complete exactUI3 and ciphertext-onlyexport within lease/SIDvalidity. No protectedfixture/holdout/business/settings/feedback or coachchange. QA owns execution/privatekey/export/decryption/verdict. Keepmain/deploy frozen through terminalQA. No source fix or coaching change has been made; purpose is evidence-based diagnosis rather than guessing.
+
+---
+
 # Same-SHA diagnostic reactivation pending
 
 Ops helper87a0 requested diagnostic-only AutoDeploy51746942946 on unchanged current main32185, READcanaryfalse and same pinned LIVErecipient. CI and previous deployments remain unchanged; current public proof07:23:45Z is32185/HTTP200/backendok. No source fix or coaching change. Fresh activation and final public identity are pending; QA has not started new consent/UI3.
