@@ -1,3 +1,11 @@
+# Owner-denial diagnostic release — merged818, mainCI/deployment pending
+
+PR1812 merged as818cb9f80469eb30a154edb84b8f932a85494786; full treee41337d903222fe0f7f2ccc2dca8648746ab0fee exactly equals tested candidateb6ea3e52e2b5b6836623686c958a8acfab120253. Exact PRCI51764773591 all5SUCCESS, backend10131passed/38existing skips/2864warnings/845.69s first attempt, retry skipped. MainCI51766803342 is active; current public remains10240, no new liveQA. [Active goal](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md).
+
+Final composition QA CLEAR b6ea, reportSHAe780c531c50339a799ccfe7af3e2884e726ebc7631d17df0b5a7a1caf33db64f. Earlier code/security/local gates and export correction are retained below. This release adds diagnostic reasons only, not a coaching or admission policy change. This evidence-only branch must never trigger another main/docs-only deployment. Hold main/deploy/profileplanstrategy-write freeze until finalmainCI/lastdefaultdeploy/diagnostic-onlyactivation/publicidentity and existing QA terminal follow-up.
+
+---
+
 # Owner-denial diagnostic candidate — local gates complete, exact CI pending
 
 Explicit goal: [own denial diagnosis and unchanged UI3](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend remain10240c8cb1ec0f9f7ccbdcb3181db30829354229; no new live consent. Minimal source4231 integrated asd33, test-only02cd as0a1; no coach/model/provider/action/tool/admission policy changes. Security/Architecture sourceCLEAR20/3; independent QA closes added token/race negative coverage21/21, corrected frontend artifact4a92 CLEAR. Initialcdf58 webexport localhost fallback was rejected and retained; explicit production-origin rebuild corrected it, without product source changes.
