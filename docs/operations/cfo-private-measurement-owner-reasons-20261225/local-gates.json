@@ -65,5 +65,11 @@
     "later_change": "one additional test only, source-equivalent runtime; owning21 rerun required and exact-headCI pending"
   },
   "runtime_source_delta_after_worker_proof": "NONE",
-  "private_live_cause": "UNKNOWN"
+  "private_live_cause": "UNKNOWN",
+  "focused_root_after_test_only_delta": {
+    "passed": 21,
+    "warnings_existing": 144,
+    "seconds": 2.85,
+    "exit_code": 0
+  }
 }
