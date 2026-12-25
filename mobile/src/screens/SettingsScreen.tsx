@@ -98,7 +98,7 @@ const accountDeletionCopy = {
 export function SettingsScreen() {
   const navigation=useNavigation<any>();
   const route=useRoute();
-  const routeParams=route.params as {portfolioEnvironment?:'live'|'paper';section?:'portfolio'|'trader'}|undefined;
+  const routeParams=route.params as {portfolioEnvironment?:'live'|'paper';section?:'portfolio'|'trader';returnToPortfolio?:boolean}|undefined;
   const [portfolioEnvironment,setPortfolioEnvironment]=useState<'live'|'paper'>(routeParams?.portfolioEnvironment || 'live');
   const [localeSaving,setLocaleSaving]=useState(false);
   const [localeError,setLocaleError]=useState('');
@@ -112,13 +112,25 @@ export function SettingsScreen() {
   const [preferencesSaving, setPreferencesSaving] = useState(false);
   const preferencesBusy = useRef(false);
   const onPreferencesSaving = useCallback((busy: boolean) => { preferencesBusy.current = busy; setPreferencesSaving(busy); }, []);
-  const closePreferences = () => { if (!preferencesBusy.current) setSheet(null); };
+  const returnToPortfolio = useRef(false);
+  const openPreferences = (nextSheet: 'portfolio' | 'trader') => {
+    returnToPortfolio.current = false;
+    setSheet(nextSheet);
+  };
+  const closePreferences = () => {
+    if (preferencesBusy.current) return;
+    setSheet(null);
+    const returnToSource = returnToPortfolio.current;
+    returnToPortfolio.current = false;
+    if (returnToSource) navigation.navigate('Portfolio');
+  };
   useEffect(() => {
     if (preferencesBusy.current || (!routeParams?.section && !routeParams?.portfolioEnvironment)) return;
+    returnToPortfolio.current = routeParams?.section === 'portfolio' && routeParams.returnToPortfolio === true;
     if (routeParams.portfolioEnvironment) setPortfolioEnvironment(routeParams.portfolioEnvironment);
     if (routeParams.section) setSheet(routeParams.section);
-    navigation.setParams({ section: undefined, portfolioEnvironment: undefined });
-  }, [navigation, preferencesSaving, routeParams?.section, routeParams?.portfolioEnvironment]);
+    navigation.setParams({ section: undefined, portfolioEnvironment: undefined, returnToPortfolio: undefined });
+  }, [navigation, preferencesSaving, routeParams?.section, routeParams?.portfolioEnvironment, routeParams?.returnToPortfolio]);
 
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [pushStatus, setPushStatus] = useState('');
@@ -308,8 +320,8 @@ export function SettingsScreen() {
       <ProfileCard colors={colors} labels={labels} user={user} />
       <CardShell>
         <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.trading}</Text>
-        <MenuRow colors={colors} icon="TP" title={groups.trader} subtitle={groups.traderHint} onPress={() => setSheet('trader')} />
-        <MenuRow colors={colors} icon="PF" title={groups.portfolio} subtitle={groups.portfolioHint} onPress={() => setSheet('portfolio')} />
+        <MenuRow colors={colors} icon="TP" title={groups.trader} subtitle={groups.traderHint} onPress={() => openPreferences('trader')} />
+        <MenuRow colors={colors} icon="PF" title={groups.portfolio} subtitle={groups.portfolioHint} onPress={() => openPreferences('portfolio')} />
       </CardShell>
       <CardShell>
         <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.connections}</Text>
