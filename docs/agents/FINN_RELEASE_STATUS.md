@@ -1,3 +1,13 @@
+# PR1815 merged — definitive main cf393, main CI pending
+
+Definitive remote maincf39360aa7309ff703121e7670feb0c8f907b63a; fulltreed5f4000e97d7619415a2f5536884e380201e2117 is byte-identical to tested candidate6a258d5521b5df9d90980799ebfa2f039edf8554. Exact PR-CI51792715545 all five SUCCESS, backend10245passed/51existing skips/2864warnings/890.07s. Main-CI51794784040 has started. No new public deployment, activation, consent or live question yet.
+
+All required local gates passed on identical application bytes: backend10248/48, worker18/18 and encrypted worker5SDK/15records/7actual decisions. No coaching, comparison, source/tool choice, public response or action change. Frontend724dadab/mobile4bec3e86/Ops5bdb899f/workflowc3bc199d remain exact7ed. [Current goal](../operations/cfo-source-moment-measurement-20261225/goal.md), [local gates](../operations/cfo-source-moment-measurement-20261225/local-gates.json).
+
+Main/deployslot remains reserved through LAST mainCI/defaultAutoDeploy, diagnostic-only activation, exact public identity and the independent same ordinary UI3. QA login and private-key readiness are checked without new consent/questions. No protected runner/14+4 or profile/plan/strategy writes. This evidence branch differs from definitive main only in documentation; no docs-only runtime deployment.
+
+---
+
 # Source-moment observer — all local gates green, exact CI pending
 
 One draft PR1815 candidate6a258d5521b5df9d90980799ebfa2f039edf8554, application3944ad8, base/main7ed15e8. [Active goal](../operations/cfo-source-moment-measurement-20261225/goal.md). No new main merge/deploy or live questions. Main/deployslot remains reserved through exact CI, default deploy, diagnostic-only activation and terminal independent ordinary UI3.
