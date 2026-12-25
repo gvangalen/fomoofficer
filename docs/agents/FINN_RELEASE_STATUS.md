@@ -1,3 +1,11 @@
+# Same-SHA diagnostic reactivation pending
+
+Ops helper87a0 requested diagnostic-only AutoDeploy51746942946 on unchanged current main32185, READcanaryfalse and same pinned LIVErecipient. CI and previous deployments remain unchanged; current public proof07:23:45Z is32185/HTTP200/backendok. No source fix or coaching change. Fresh activation and final public identity are pending; QA has not started new consent/UI3.
+
+QA could safely read a pre-existing consent console403 with fixed body Diagnostic session unavailable. Its eventtimestamp07:23:52Z is not correlated to the old official UI click; it must not be presented as that attempt. Combined admission includes activation/cohort/exclusions, so this log does not prove a specific SID/configuration failure. [Clarification](../operations/cfo-private-measurement-admission-20261225/prior-blocker-log-clarification.md).
+
+---
+
 # Active private-measurement admission investigation — no source change
 
 Explicit user goal: [admission diagnosis and same three ordinary live questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Main remains32185f0db83076e3bdbe48ca9ebf2f7961e3463d. Prior exactCI/defaultdeploy/activation succeeded, but QA was terminal BLOCKED before consent (0/3 questions), reportsha eecfd0ecc830881c033dcedd1209a5ec68afca1e201b5982a138a149155a728a. Actual server reason remains unknown. The previous grant has elapsed; no new live call or source patch yet. Main/deployslot is available and reserved for this diagnostic task, peer release idle.
