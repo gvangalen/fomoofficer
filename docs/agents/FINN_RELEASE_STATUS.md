@@ -1,3 +1,11 @@
+# PR1808 merged — mainCI/defaultdeploy/activation pending
+
+Definitive remote main3f3b154d5097251e8d80555e4d792b617aebebf1, entiretreec1365e95c041989fc2a9285e4e86bba7cb1bc8ed equals tested candidatecb7. PRCI51749557997 all five SUCCESS, backend first attempt with retry skipped. MainCI51751289761 is in progress. No new public deployment or diagnostic activation yet. Coach/frontend/mobile/Ops/workflow bytes remain unchanged; only diagnostic consent failure observability differs. Independent source/compositionQAclear with no live-cause claim.
+
+Main/deploy remains reserved through final mainCI, last defaultdeploy, diagnostic-only bounded Operations activation, matching public identity/no pending deployment and same independent QA's next consent/UI3. Current old live32185 attempt remains403/0questions. New code is not yet a live fix or content acceptance. Evidence/status updates on this separate branch do not trigger runtime deployments.
+
+---
+
 # Admission-observability candidate — complete local gates, CI pending
 
 User goal remains diagnosing/fixing unavailable private measurement and then same ordinary UI3, without coach changes. Author f990bcb73fea895b7698d7a875e75ee048bfd34d integrated as1a94bc4345a4ef0dab794953d7fa1b3dc5cecc1e, backendtree8a157908a0f415f86b484a734971703a575d1ece. Only consent rejection gains a fixed non-secret reason category; existing guards/statuses remain decisive, positive path/stop/receipt unchanged. No cause of the fresh32185 live403 is yet established. No coach/provider/tool/action/frontend/mobile/Ops/workflow source changes.
