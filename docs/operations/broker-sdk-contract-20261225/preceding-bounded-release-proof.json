@@ -1,0 +1,615 @@
+{
+  "final_checked_at_utc": "2026-12-25T12:12:54.041651+00:00",
+  "live_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+  "native_source": "1a389eb5053ad6a12acb1d91ca25acb96dcd0ba2",
+  "verdict": "ACCEPTED_BOUNDED_RELEASE",
+  "evidence": {
+    "/tmp/mobile-combined-postdeploy-public-proof.json": {
+      "sha256": "77a1146f68837f77cbf5909149c376562235a47247638394f8295b972e398b85",
+      "data": {
+        "checked_at_utc": "2026-12-25T12:09:01.153669+00:00",
+        "tls": "curl default CA verification, no insecure flags",
+        "public": {
+          "/api/health": {
+            "http": 200,
+            "body": {
+              "status": "ok",
+              "message": "API is running",
+              "app_env": "production",
+              "build": {
+                "service": "backend",
+                "commit_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+                "build_time": "2026-12-25T12:06:03Z"
+              }
+            }
+          },
+          "/build-info.json": {
+            "http": 200,
+            "body": {
+              "service": "frontend",
+              "commit_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+              "build_time": "2026-12-25T12:06:03Z"
+            }
+          }
+        },
+        "static_pages": [
+          {
+            "path": "/portfolio.html",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "03dcfaf640bab549bda871755b49375c3853e5190c2e80f130297d4a5cbe6622"
+          },
+          {
+            "path": "/portfolio.txt",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "0124adf8e645037959667eb98e2917fdf97732f971dbc092f0aa59a6c7a02e95"
+          },
+          {
+            "path": "/asset.html",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "6b935c0cd82cb7ead789d02abff3b8bad10131173cb3e52933abd561c43e10b4"
+          },
+          {
+            "path": "/asset.txt",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "401a4ce9b16e29ed2a4659ff21b71240db1af4ed43f4c054405c762d4b988858"
+          }
+        ],
+        "referenced_assets": [
+          {
+            "path": "/_next/static/chunks/1315-249bc3057bd7f57c.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "4e493628901529050fd8af9350469f6080b881b9256bc9bcb4b3fc838936189a"
+          },
+          {
+            "path": "/_next/static/chunks/1405-aee8f0d496a63d0f.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "fd65319adc9200d7e88679dd04d504ae5de3c63dfd9130cba19577bb7c261ed4"
+          },
+          {
+            "path": "/_next/static/chunks/2115-5a58c995cb2ac009.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "43b01dcaefc786c290879e74a44294e156d3856773c472a4f0913f319e92eab8"
+          },
+          {
+            "path": "/_next/static/chunks/2224-754061c306e24cfc.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "dbb0990017141c655fabc48adb6f9e9471c28163a5a1d3efcf12390ff386b945"
+          },
+          {
+            "path": "/_next/static/chunks/2359-275cdc5c34f8e6f9.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "5452b351e784a75d63fa8f2d56e74e9d35c56263eebde833808eb648e7e0e5d2"
+          },
+          {
+            "path": "/_next/static/chunks/2577-e5321c998d5e95fa.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "b1423b966869c1ff2065285b8cb75314ce9df75fb6a2627f1258571a1873d26b"
+          },
+          {
+            "path": "/_next/static/chunks/272-90ba2225073c2885.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "1295810a477e40272aabbd59bb6c1586b6c029b49997f1cd54c0d96b8304c261"
+          },
+          {
+            "path": "/_next/static/chunks/2929-2426d69f258b4e63.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "7d4a880dad79d1b37d88f488fa6fb64630635e53ee347e5c0ff3ae329950e8ff"
+          },
+          {
+            "path": "/_next/static/chunks/40afa9bd-6c78e925d5fdabd1.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "9ae636cab01c3b33b463a177a34f6d4b4ae6fdb881eb6689f3ab1caaf900a747"
+          },
+          {
+            "path": "/_next/static/chunks/4641-f9a1f0f8abe3c26a.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "b2f14dc6c557096e36d02cddfebe0bce7ef8b71d424cd8a49113f3f5cf819832"
+          },
+          {
+            "path": "/_next/static/chunks/531-149ecc8f7fd35061.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "47eaaf4d50fe5baaa151ef49da0b5aa2c9734078320677e975980e5d9d8629c1"
+          },
+          {
+            "path": "/_next/static/chunks/5655-4ee2991c36644824.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "ce4ce4d19b5ab95186752fc7c51abe77fdbc39a7afeda05cb8598fb106da4189"
+          },
+          {
+            "path": "/_next/static/chunks/6379-ce55a3e3b46e936a.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "a4fe465dc1cc915a3c1d4bdbb1df7cf5e4dbdccf8c47fb4693bfb5fd258fa545"
+          },
+          {
+            "path": "/_next/static/chunks/6479-ed6a2f67696e70c2.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "96fbb38c292d3de447a9554ed70acb1c1568c2c882d4d98bf7e0fc6fae082935"
+          },
+          {
+            "path": "/_next/static/chunks/7088-52ba5dbdfde86faf.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "6744193f916d59354ed0cdb68e97916cdd484e24be06560554ae7ae63934e257"
+          },
+          {
+            "path": "/_next/static/chunks/7226-57f1ec7d8e187e55.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "ab59e979b2437ee9ad263b7efe744203015ad02bc9a70d9d21265e3490194969"
+          },
+          {
+            "path": "/_next/static/chunks/7333-2565b245db66bba4.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "cb37bd3c8082d1f2ef1804b09d7828c958bbc5e8663661585b99df0086835e59"
+          },
+          {
+            "path": "/_next/static/chunks/7afcdc1b-6afd26ce3a85c356.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "002ca1254005ed22a66f6ebc532a2b2f7f99e212acdbb5f77b23102f427372c9"
+          },
+          {
+            "path": "/_next/static/chunks/8140-090e34a38931e426.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "9f6320ce819bfb3604b0cc1d69674fb8ac6d74bb5544d7aa6a8a06c413cb97b9"
+          },
+          {
+            "path": "/_next/static/chunks/8179-b054e11fed165b2d.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "1b8f94af003322b05aa41435a50af989fb7fb8b3704d269f79f3061bd7fa6289"
+          },
+          {
+            "path": "/_next/static/chunks/9183-fa458a3b9d32e923.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "2b84adcd2438921b7ad36eef5a57231728c2ec7e774c59e212843a361ebe5131"
+          },
+          {
+            "path": "/_next/static/chunks/941-dd80ab1de8efbcf6.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "8584fa1f34ac68be5f79000d89c3a7fec74daf1840ada7fc85667f9741d0ce42"
+          },
+          {
+            "path": "/_next/static/chunks/app/(protected)/asset/page-bb23c539175d0508.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "a68b3cd57e180f1e846a52b4e3a1e1ba3847e93b380f9650ecf32bdec9d29aa2"
+          },
+          {
+            "path": "/_next/static/chunks/app/(protected)/layout-1e8ec540843f59aa.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "2535c6416dc3451d6c4026b3f7b7a4269cc3ef5569a1879866490613dc6b2ed5"
+          },
+          {
+            "path": "/_next/static/chunks/app/(protected)/portfolio/page-6396607f7a9789eb.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "84ee0d203e40e20b001720c7be3458554f3bb024fc55bcb21d31d8f05b888666"
+          },
+          {
+            "path": "/_next/static/chunks/app/layout-7134b9bf643e5cc4.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "eb0b85282977f2c0518c5331a6de5d445a64060b29e4c7b5bd6aa25227f453aa"
+          },
+          {
+            "path": "/_next/static/chunks/app/not-found-9870f633cea77076.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "33b1049179288944860ee43f764a99141477566680ad03fa8d22ed2dd5a12871"
+          },
+          {
+            "path": "/_next/static/chunks/main-app-3d3ec096ba2b9ad6.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "7a852bffa2c0afaa4d04971975776f96b6db741f0b9adad0d37949df62d991fc"
+          },
+          {
+            "path": "/_next/static/chunks/polyfills-42372ed130431b0a.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+          },
+          {
+            "path": "/_next/static/chunks/webpack-78d67ca8c69ba8a9.js",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "62d8cd00eabd54c32154810a6143d46114d2fecefd8937592427979d97dda066"
+          },
+          {
+            "path": "/_next/static/css/9380f0a2e37fbd22.css",
+            "http": 200,
+            "exact_export_bytes": true,
+            "sha256": "e28eddfdfa30ef288f9ae76ea32d1e6197417ccf423dc626ded61b33791004d8"
+          }
+        ],
+        "compiled_broker_api_present": true,
+        "compiled_broker_scope_guard": true,
+        "compiled_unchanged_desktop_grid": true,
+        "remote_main": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+        "merged_tree": "bdf5b86e24c1b08f9ffd95771db479a51ca527e5",
+        "candidate_tree": "bdf5b86e24c1b08f9ffd95771db479a51ca527e5",
+        "app_source_parity": true,
+        "six_upstream_diagnostic_hashes_preserved": true
+      }
+    },
+    "/tmp/mobile-combined-postdeploy-github-proof.json": {
+      "sha256": "ba8f7d5b1c557d000f848908f68da85b5b9445d536862ba951e90e19a18f9542",
+      "data": {
+        "runs": [
+          {
+            "id": 51778469887,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "0c0e785cea03912f7cd1611a714fceb7192ec076",
+            "created_at": "2026-12-25T11:33:06Z",
+            "jobs": [
+              {
+                "id": 160072069309,
+                "name": "frontend-quality",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160072069640,
+                "name": "workflow-validation",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160072069653,
+                "name": "security-baseline",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160072069675,
+                "name": "mobile-quality",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160072069741,
+                "name": "backend-tests",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 51780606674,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+            "created_at": "2026-12-25T11:51:10Z",
+            "jobs": [
+              {
+                "id": 160078944979,
+                "name": "frontend-quality",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160078945288,
+                "name": "mobile-quality",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160078945294,
+                "name": "security-baseline",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160078945319,
+                "name": "backend-tests",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160078945356,
+                "name": "workflow-validation",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 51782322170,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+            "created_at": "2026-12-25T12:05:42Z",
+            "jobs": [
+              {
+                "id": 160084367345,
+                "name": "deploy",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ],
+        "latestRuns": [
+          {
+            "id": 51782322170,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+            "created_at": "2026-12-25T12:05:42Z"
+          },
+          {
+            "id": 51780606674,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+            "created_at": "2026-12-25T11:51:10Z"
+          },
+          {
+            "id": 51780569423,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "skipped",
+            "head_sha": "8a8227c5f6391d087cb41603e811f12f06b4b07e",
+            "created_at": "2026-12-25T11:50:51Z"
+          },
+          {
+            "id": 51778469887,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "0c0e785cea03912f7cd1611a714fceb7192ec076",
+            "created_at": "2026-12-25T11:33:06Z"
+          },
+          {
+            "id": 51775618770,
+            "name": "CFO Live Diagnostic Export",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "8a8227c5f6391d087cb41603e811f12f06b4b07e",
+            "created_at": "2026-12-25T11:09:54Z"
+          },
+          {
+            "id": 51774763991,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "8a8227c5f6391d087cb41603e811f12f06b4b07e",
+            "created_at": "2026-12-25T11:03:12Z"
+          },
+          {
+            "id": 51774456719,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "8a8227c5f6391d087cb41603e811f12f06b4b07e",
+            "created_at": "2026-12-25T11:00:47Z"
+          },
+          {
+            "id": 51772977126,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "8a8227c5f6391d087cb41603e811f12f06b4b07e",
+            "created_at": "2026-12-25T10:48:18Z"
+          },
+          {
+            "id": 51772892987,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "skipped",
+            "head_sha": "818cb9f80469eb30a154edb84b8f932a85494786",
+            "created_at": "2026-12-25T10:47:34Z"
+          },
+          {
+            "id": 51771300636,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "ff26880e02f2618304a9f1e2e705dd04d00401d3",
+            "created_at": "2026-12-25T10:34:24Z"
+          }
+        ]
+      }
+    },
+    "/tmp/mobile-combined-postdeploy-install-proof.json": {
+      "sha256": "1ca7c0831448827abef5fe154f8e81791e650c5029bcb09da5faae9c123efa9a",
+      "data": {
+        "source": "1a389eb5053ad6a12acb1d91ca25acb96dcd0ba2",
+        "first_query_by_result_uuid": "returned no matching app; no metadata proof created",
+        "own_query_by_retained_command_device_selector": true,
+        "own_query_exit": 0,
+        "own_query_outcome": "success",
+        "matching_bundle": "com.fomoofficer.app",
+        "matched_app_count": 1,
+        "app": {
+          "bundleIdentifier": "com.fomoofficer.app",
+          "bundleVersion": "9",
+          "name": "Fomo Officer",
+          "version": "1.0.0"
+        },
+        "retained_install_outcome": "success",
+        "retained_launch_outcome": "success",
+        "same_device_private_comparison": true,
+        "installed_from_verified_export": true,
+        "retained_install_bundle_correct": true,
+        "install_command_has_no_uninstall": true,
+        "launch_process_positive": true,
+        "version_build_match_artifact": true,
+        "artifact_ipa_sha256": "363caa8dd0dfb66e347222f7ca46d4777b0126d3c40aa5a07d6fbd3080fa32cc",
+        "artifact_js_sha256": "552edb0c1ee9c1c40bcb7051f3243fd313069b9f8361657fe33782ace0d35706"
+      }
+    },
+    "/tmp/mobile-combined-artifact-final-proof.json": {
+      "sha256": "206383acf1f91d0b0b40ef602a52307adc7c4622135269267ccd4426dcf75a3b",
+      "data": {
+        "source": "1a389eb5053ad6a12acb1d91ca25acb96dcd0ba2",
+        "codesign_strict_exit": 0,
+        "bundle_id": "com.fomoofficer.app",
+        "version": "1.0.0",
+        "build": "9",
+        "families": [
+          1,
+          2
+        ],
+        "team": [
+          "6Z4CZM4X5Q"
+        ],
+        "application_identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+        "profile_expires_utc": "2026-12-26T12:06:47",
+        "profile_device_count": 1,
+        "signed_entitlements": {
+          "application-identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+          "com.apple.developer.team-identifier": "6Z4CZM4X5Q",
+          "get-task-allow": true
+        },
+        "signed_entitlements_equal_build8": true,
+        "profile_entitlements_equal_build8": true,
+        "keychain_groups_equal_build8": true,
+        "aps_environment": null,
+        "ipa_sha256": "363caa8dd0dfb66e347222f7ca46d4777b0126d3c40aa5a07d6fbd3080fa32cc",
+        "js_sha256": "552edb0c1ee9c1c40bcb7051f3243fd313069b9f8361657fe33782ace0d35706",
+        "archive_export_js_equal": true,
+        "ats_arbitrary_loads": false,
+        "production_https_present": true,
+        "known_local_origins_absent": true,
+        "compiled_broker_endpoint": true,
+        "compiled_short_value_labels": true,
+        "compiled_successor_style_contract": true,
+        "entrypoint_current_successor": true,
+        "release_bundle_dev_false": true,
+        "pre_hermes_default_production": true,
+        "pre_hermes_configured_production": true,
+        "source_hashes": {
+          "mobile/app.json": "a9c517ff0bf7557fcf09ce4ad3786ae97bf0199c0caae2bb3c11821cad62ecd7",
+          "mobile/src/screens/PortfolioScreen.tsx": "ec4178cc336701c5727a9cbf242ea80ca9f96c403b53fea6544ba77ce3f504bd",
+          "mobile/src/components/portfolio/BrokerAccountResult.tsx": "a9107b33fe93c6aebdadb6dc8fa0c02d7c97eb35211a9157a54a8bc74f56f85e",
+          "mobile/src/screens/WatchlistScreen.tsx": "8e1a426b1e473e9da5b5b6558d24f2b2b094d2ca6a60b1f176ad525a9e05c5c8",
+          "mobile/src/components/portfolio/PortfolioPreferencesCard.tsx": "00de5d3f186e2c4992bd1a0a916ba44113ff1fa249688205ee06072505905ab1",
+          "mobile/src/screens/SettingsScreen.tsx": "5d7004307a38e89726692ceff8ecadf7d7e34848522a90bfb2652e3fb88c49ed",
+          "mobile/src/navigation/MainTabNavigator.tsx": "79e7b056e61f54f279082c101af448477b66be13ae1d012f842bd71aefefc2b9",
+          "mobile/src/services/brokerAccountPerformanceModel.ts": "bf1657c584ab4a6acf51d63300e22f6854d409f877c290af6610051c5bcbc9b4"
+        },
+        "source_files_match_frozen_git": true,
+        "zip_bad_member": null,
+        "payload_files_compared": 78,
+        "payload_mismatches": []
+      }
+    },
+    "/tmp/mobile-combined-source-final-proof.json": {
+      "sha256": "3f75f54cd81d36797ca5a4d73e977010b998d84f88804fb3566650f81088464c",
+      "data": {
+        "source": "1a389eb5053ad6a12acb1d91ca25acb96dcd0ba2",
+        "changed_files_from_rejected8e": [
+          "mobile/src/components/portfolio/BrokerAccountResult.tsx",
+          "mobile/src/screens/PortfolioScreen.tsx"
+        ],
+        "source_hashes": {
+          "mobile/src/components/portfolio/BrokerAccountResult.tsx": "a9107b33fe93c6aebdadb6dc8fa0c02d7c97eb35211a9157a54a8bc74f56f85e",
+          "mobile/src/screens/PortfolioScreen.tsx": "ec4178cc336701c5727a9cbf242ea80ca9f96c403b53fea6544ba77ce3f504bd"
+        },
+        "geometry_scope": "source-derived flex geometry, no Yoga/device rendering",
+        "geometry": [
+          {
+            "window": 320,
+            "inner_metric_grid": 264,
+            "metrics_per_row": 2,
+            "equal_item_width": 124.0,
+            "live_and_paper_same": true
+          },
+          {
+            "window": 375,
+            "inner_metric_grid": 319,
+            "metrics_per_row": 2,
+            "equal_item_width": 151.5,
+            "live_and_paper_same": true
+          },
+          {
+            "window": 720,
+            "inner_metric_grid": 640,
+            "metrics_per_row": 4,
+            "equal_item_width": 148.0,
+            "live_and_paper_same": true
+          },
+          {
+            "window": 768,
+            "inner_metric_grid": 688,
+            "metrics_per_row": 4,
+            "equal_item_width": 160.0,
+            "live_and_paper_same": true
+          },
+          {
+            "window": 999,
+            "inner_metric_grid": 919,
+            "metrics_per_row": 4,
+            "equal_item_width": 217.75,
+            "live_and_paper_same": true
+          },
+          {
+            "window": 1000,
+            "inner_metric_grid": 434.0,
+            "metrics_per_row": 2,
+            "equal_item_width": 209.0,
+            "live_and_paper_same": true
+          },
+          {
+            "window": 1032,
+            "inner_metric_grid": 450.0,
+            "metrics_per_row": 2,
+            "equal_item_width": 217.0,
+            "live_and_paper_same": true
+          },
+          {
+            "window": 1280,
+            "inner_metric_grid": 574.0,
+            "metrics_per_row": 2,
+            "equal_item_width": 279.0,
+            "live_and_paper_same": true
+          },
+          {
+            "window": 1366,
+            "inner_metric_grid": 574.0,
+            "metrics_per_row": 2,
+            "equal_item_width": 279.0,
+            "live_and_paper_same": true
+          }
+        ],
+        "targeted_native_tests_passed": 28,
+        "retained_other_paths_unchanged": true
+      }
+    }
+  },
+  "real_broker_correctness": "UNVERIFIED",
+  "physical_functionality": "UNVERIFIED",
+  "authenticated_effects_audit": "NOT_PERFORMED",
+  "latest_identity_deploy_recheck": "exact7f main/backend/frontend; latest deploy51782322170 success, no newer listed deployment"
+}
