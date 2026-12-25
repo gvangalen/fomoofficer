@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from backend.services.finn_live_diagnostic_contract import (
-    eligible_owner, excluded_owner_ids, session_key,
+    eligible_owner, excluded_owner_ids, is_diagnostic_test_email, session_key,
 )
 from backend.services.finn_live_diagnostic_store import encrypt_event
 from backend.services.finn_live_diagnostic_sdk import (
@@ -58,6 +58,11 @@ def test_owner_consent_requires_server_flags_verified_user_and_exclusion(monkeyp
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
                        (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat())
     assert eligible_owner(**args) is True
+    for email in ("ordinary@example.com", "ordinary@sub.example.net",
+                  "ordinary@EXAMPLE.ORG"):
+        assert eligible_owner(**{**args, "email": email}) is True
+    for email in ("ordinary@notexample.com", "ordinary@example.com.evil"):
+        assert eligible_owner(**{**args, "email": email}) is False
     assert eligible_owner(**{**args, "owner_id": 5}) is False
     assert eligible_owner(**{**args, "email": "ordinary@real.invalid-site.com"}) is False
     assert eligible_owner(**{**args, "role": "admin"}) is False
@@ -66,6 +71,28 @@ def test_owner_consent_requires_server_flags_verified_user_and_exclusion(monkeyp
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS", "5, 6")
     assert excluded_owner_ids() is None
     assert eligible_owner(**args) is False
+
+
+@pytest.mark.parametrize("address", [
+    "owner@example", "owner@sub.example", "owner@invalid", "owner@sub.invalid",
+    "owner@test", "owner@deep.sub.test", "Owner@EXAMPLE.COM",
+    "owner+tag@example.net", "owner@deep.sub.example.org",
+])
+def test_diagnostic_reserved_email_accepts_exact_namespaces(address):
+    assert is_diagnostic_test_email(address) is True
+
+
+@pytest.mark.parametrize("address", [
+    "owner@notexample.com", "owner@fooexample.com", "owner@example.com.evil",
+    "owner@example.co", "owner@foo.test.evil", "owner@-example.com",
+    "owner@example..com", "owner@.example.com", "owner@example.com.",
+    "owner@@example.com", "@example.com", "owner@", "owner @example.com",
+    " owner@example.com", "owner@example.com ", "owner@foo_example.com",
+    "owner@exampⅼe.com", "öwner@example.com", "owner@ｅxample.com",
+    "owner@ordinary.com", "owner@com", None, 7,
+])
+def test_diagnostic_reserved_email_rejects_malformed_and_spoofs(address):
+    assert is_diagnostic_test_email(address) is False
 
 
 def test_session_key_rejects_missing_identity():
@@ -254,6 +281,10 @@ def test_consent_denial_reason_requires_valid_persisted_owner_before_config(monk
     assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "SESSION_UNAVAILABLE"
     row.revoked_at = None
     row.email = "private-owner@ordinary.com"
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_TEST_DOMAIN_UNAVAILABLE"
+    row.email = "private-owner@example.com"
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "CAPTURE_INACTIVE"
+    row.email = "private-owner@notexample.com"
     assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_TEST_DOMAIN_UNAVAILABLE"
     row.email = "private-owner@diagnostic.test"
     row.email_verified_at = None

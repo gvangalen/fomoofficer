@@ -1,3 +1,51 @@
+# Diagnostic test-domain candidate — complete local gates, exact CI pending
+
+Active goal: [diagnostic namespace correction and same ordinary UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/public remains818cb9f80469eb30a154edb84b8f932a85494786. Source9a96a8686a40a1595153102ef86d1c21316a9583 integrated asb7ca53837; no later product changes. Exactly diagnostic contract/store/test differ from818. Frontend/mobile/Ops/workflows/destructive account-delete/list policies byte-identical818. Normative reserved-example namespace correction is deliberate limited diagnostic eligibility expansion, not a per-account exception; other owner/session/config/exclusion/lease guards and coach/model/tool/action/provider logic unchanged.
+
+Root complete canonical backend10166passed/35existing skips/2864warnings/536.64s/exit0. IndependentQA sourceCLEAR76tests, Security/Architecture sourceCLEAR74tests. Own synthetic PostgreSQL/normalASGI example.com user gets200armed, with DBnamespace readback; previous403/401negative paths pass and own containers/ports cleaned. Fresh real-provider worker matrix18/18complete/0failed, zero brokerorders/Livebots/Livecalls/productionconnections on source-equivalentf527; ownAPI/worker stopped, data/queues retained. Entirefrontendtree remains818; previously measured7localgates, correctedexport and exact818PR/mainCI are source-equivalent evidence, not newlocalreruns. [Sanitized local gates](../operations/cfo-private-measurement-test-domains-20261225/local-gates.json).
+
+One exact candidate will now be pushed forCI; no new deployment or live consent yet. Prior818 reason OWNER_TEST_DOMAIN_UNAVAILABLE and corrected namespaceclass example.com remain retained;0/3questions not passed. After exactCI/defaultdeploy/diagnostic-onlyactivation/publicidentity, existing QA alone tests one normalownconsent and, onlyifarmed, unchangedUI3. No protectedfixture/runner/holdout/14+4, orders/activation/confirmation/profile/feedback/account-data writes or permanentall-user monitor. Main/deploy/profileplanstrategy-writefreeze remains reserved through terminalfollowup and explicit release.
+
+---
+
+# Diagnostic namespace correction — coherent local batch underway
+
+Active goal: [test-domain admission and unchanged live UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/public remains818cb9f80469eb30a154edb84b8f932a85494786. Its terminal consent failed specifically OWNER_TEST_DOMAIN_UNAVAILABLE; corrected QA namespace class example.com explains rejection by TLD-only regex. No questions/lease/provider/export/actions. Earlier inaccurate“.example” wording is corrected, retained reports linked below.
+
+Author9a96a8686a40a1595153102ef86d1c21316a9583 integrated asb7ca53837. Exactly3files: one shared strict pure diagnostic namespace classifier, both admission/denial uses, tests. Security/Architecture exactsourceCLEAR74tests; independentQA exactsourceCLEAR76tests. This intentionally widens only diagnostic namespace eligibility to3IANA reserved example domains with valid label boundaries. USER/active/verified/SID/TTL/key/source/exclusions/lease and admin-delete/list policies remain unchanged. No coach/provider/action/tool/model/frontend/mobile/Ops/workflow changes.
+
+Root full canonical backend underway, own realPG/normalHTTP example.com positiveproof and fresh worker/provider regression pending. Frontend entiretree remains818, already exactgates/exportverified; do not pretend reruns. No newPR/push/deploy or further live consent. Main/deploy/profileplanstrategy-write freeze remains reserved; no permanent all-user quality monitor or coachingacceptance claim.
+
+---
+
+# Live818 terminal domain refusal — diagnostic-only namespace repair active
+
+Independent QA on exact818 consent click2026-12-25T10:18:56.681Z returned fixed OWNER_TEST_DOMAIN_UNAVAILABLE; no lease,0/3questions/provider/export/actions. QA corrected its earlier “.example” wording: observed namespace class is example.com, not TLD.example/.invalid/.test; no exact personal address/ID or rawDB shared. [Corrected report](../operations/cfo-private-measurement-owner-reasons-20261225/live-818-qa-v2.md), SHAc616265da335c46f78bd370c16a1f66cdac9b7294e1c6f49c5ea1b4e9f346ede. [Correction](../operations/cfo-private-measurement-owner-reasons-20261225/live-owner-domain-correction.md), SHA4fca51b7ae7f917c07b3bdda0832a4fafc24e780cc051fd16a074e8b29204319. Earlier artifacts remain retained and superseded on that phrase only. UI3 remains BLOCKED/UNTESTED; this is not coaching acceptance.
+
+Proven mismatch: diagnostic TEST_ADDRESS currently recognizes only3 reserved TLD namespaces; example.com/net/org are also IANA/RFC2606 reserved examples. Current user task explicitly requires fixing measurement admission without coach changes. Security scopeddesignCLEAR for one pure diagnostic-only reservednamespace predicate shared by eligibility and denial diagnosis, with exact ASCII DNSlabel boundaries and malformed/lookalike refusals. This deliberately widens only diagnostic eligibility to the3 IANA example namespaces; all role/active/verified/SID/TTL/key/source/exclusion guards remain. Admin deletion/list policies must stay byte-identical818; no account/ID exception or data write. Implementation/newlocalgates/exactreview/release still pending; no new candidate pushed/deployed and no new consent authorized before finalhandoff. Main/deploy/profileplanstrategy-write freeze remains reserved for this deliberate repair, not automatically released by the terminal subset verdict.
+
+Normative public sources: https://www.iana.org/help/example-domains and RFC2606section3 https://www.rfc-editor.org/rfc/rfc2606.html . No general public-domain/email allowance or destructive-policy expansion.
+
+---
+
+# LIVE IMMUTABLE owner-denial/UI3 QA — exact818
+
+Active explicit goal: [own denial diagnosis, then unchanged three ordinary questions](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend818cb9f80469eb30a154edb84b8f932a85494786. PR1812 exactCI51764773591 and mainCI51766803342 all5SUCCESS; main backend10131passed/38existing skips/2864warnings/802.75s first attempt, retry skipped. DefaultAutoDeploy51768630953 and last diagnostic-only activation51768886379 SUCCESS. READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. VerifiedTLS10:17:22.800177Z bothHTTP200/exact818/backendokproduction/build10:15:35Z; remote main818 and no newer applicable deployment pending. [Public proof](../operations/cfo-private-measurement-owner-reasons-20261225/public-activated-818.json).
+
+Existing independent QA is now explicitly assigned one fresh ordinary own UI consent using the existing authorized test USER/selected own AAPL4H Paper bot/strategy and one new empty conversation. Preserve owner/session before the correlated measurement. If denied retain only fixed visible reason and stop questions; if OWNER_RESERVED stop for separate purpose/cohort review, no exclusion change. If armed, ask exact unchanged UI3 once each, export within active lease/SID validity, then stop/revoke as the goal permits. No protected fixture/runner/holdout/14+4, orders, activation, confirmations, settings/profile/feedback or owner substitution. QA alone owns private key/export/decryption/verdict.
+
+Build has performed only deployment identity/availability after release. No coaching, model, tools, actions or admission-policy change, no permanent all-user quality monitor. Previous live OWNER_NOT_ELIGIBLE0/3 and local export blocker remain retained. Main/deploy/profileplanstrategy-write freeze remains reserved through terminal independent follow-up and explicit release. Evidence-only status commits must not create another main deployment.
+
+---
+
+# Owner-denial diagnostic release — merged818, mainCI/deployment pending
+
+PR1812 merged as818cb9f80469eb30a154edb84b8f932a85494786; full treee41337d903222fe0f7f2ccc2dca8648746ab0fee exactly equals tested candidateb6ea3e52e2b5b6836623686c958a8acfab120253. Exact PRCI51764773591 all5SUCCESS, backend10131passed/38existing skips/2864warnings/845.69s first attempt, retry skipped. MainCI51766803342 is active; current public remains10240, no new liveQA. [Active goal](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md).
+
+Final composition QA CLEAR b6ea, reportSHAe780c531c50339a799ccfe7af3e2884e726ebc7631d17df0b5a7a1caf33db64f. Earlier code/security/local gates and export correction are retained below. This release adds diagnostic reasons only, not a coaching or admission policy change. This evidence-only branch must never trigger another main/docs-only deployment. Hold main/deploy/profileplanstrategy-write freeze until finalmainCI/lastdefaultdeploy/diagnostic-onlyactivation/publicidentity and existing QA terminal follow-up.
+
+---
+
 # Owner-denial diagnostic candidate — local gates complete, exact CI pending
 
 Explicit goal: [own denial diagnosis and unchanged UI3](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend remain10240c8cb1ec0f9f7ccbdcb3181db30829354229; no new live consent. Minimal source4231 integrated asd33, test-only02cd as0a1; no coach/model/provider/action/tool/admission policy changes. Security/Architecture sourceCLEAR20/3; independent QA closes added token/race negative coverage21/21, corrected frontend artifact4a92 CLEAR. Initialcdf58 webexport localhost fallback was rejected and retained; explicit production-origin rebuild corrected it, without product source changes.

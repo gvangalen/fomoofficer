@@ -18,7 +18,10 @@ from typing import Any, Iterator
 MAX_RUNS = 3
 LEASE_SECONDS = 20 * 60
 MAX_ACTIVATION_WINDOW_SECONDS = 2 * 60 * 60
-TEST_ADDRESS = re.compile(r"@(?:[^@]+\.)?(?:example|invalid|test)$", re.IGNORECASE)
+_LOCAL_PART = re.compile(r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*\Z")
+_DNS_LABEL = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\Z")
+_RESERVED_TEST_TLDS = frozenset({"example", "invalid", "test"})
+_RESERVED_EXAMPLE_DOMAINS = frozenset({"com", "net", "org"})
 _CURRENT: ContextVar["DiagnosticBinding | None"] = ContextVar("finn_live_diagnostic", default=None)
 
 
@@ -81,13 +84,37 @@ def excluded_owner_ids() -> set[int] | None:
     return values if len(values) == len(parts) and all(value > 0 for value in values) else None
 
 
+def is_diagnostic_test_email(value: object) -> bool:
+    """Recognize only well-formed ASCII addresses in reserved test namespaces.
+
+    This is a diagnostic cohort check. Admin deletion/list policy has its own
+    narrower rule and is deliberately unrelated to this function.
+    """
+    if not isinstance(value, str) or not value.isascii() or len(value) > 254:
+        return False
+    parts = value.split("@")
+    if len(parts) != 2:
+        return False
+    local, domain = parts
+    if not local or len(local) > 64 or _LOCAL_PART.fullmatch(local) is None:
+        return False
+    if not domain or len(domain) > 253:
+        return False
+    labels = domain.lower().split(".")
+    if any(_DNS_LABEL.fullmatch(label) is None for label in labels):
+        return False
+    return (labels[-1] in _RESERVED_TEST_TLDS
+            or (len(labels) >= 2 and labels[-2] == "example"
+                and labels[-1] in _RESERVED_EXAMPLE_DOMAINS))
+
+
 def eligible_owner(*, owner_id: int, role: str, active: bool, verified: bool, email: str) -> bool:
     excluded = excluded_owner_ids()
     return (enabled() and recipient_public_key() is not None and source_sha() is not None
             and excluded is not None
             and type(owner_id) is int and owner_id > 0 and owner_id not in excluded
             and role == "user" and active is True and verified is True
-            and isinstance(email, str) and TEST_ADDRESS.search(email) is not None)
+            and is_diagnostic_test_email(email))
 
 
 def session_key(owner_id: int, session_id: str) -> str:
