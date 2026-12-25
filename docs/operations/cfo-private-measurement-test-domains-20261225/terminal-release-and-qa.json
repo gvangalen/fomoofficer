@@ -1,0 +1,42 @@
+{
+  "immutable_live_sha": "8a8227c5f6391d087cb41603e811f12f06b4b07e",
+  "pr": 1813,
+  "pr_ci": 51771300636,
+  "main_ci": 51772977126,
+  "default_deploy": 51774456719,
+  "last_activation_deploy": 51774763991,
+  "build_public_proof_utc": "2026-12-25T11:05:46.084780Z",
+  "independent_qa_report_sha256": "672d8cf22e32113c277cc87d07881ca826eeed4052c4d941f615a796c68c8226",
+  "measurement": "COMPLETE_3_OF_3",
+  "coach_content_verdict": "NOT_ACCEPTED_1_OF_3_USABLE",
+  "qa_consent_armed_utc": "2026-12-25T11:08:31.746Z",
+  "encrypted_events": 30,
+  "visible_sdk_calls": 9,
+  "dom_receipts": 3,
+  "qa_owned_export_workflow": 51775618770,
+  "qa_export_conclusion": "SUCCESS",
+  "ciphertext_sha256": "6dfd9c9e2017303734f8b32dfec6fcc3af30ca4bfe15fbec5206e6139dd28bb5",
+  "qa_cleanup_observation": "consent stopped and UI logout; no independent account-wide effects audit",
+  "case_findings": [
+    {
+      "turn": 1,
+      "first_proven_failure": null,
+      "result": "USABLE"
+    },
+    {
+      "turn": 2,
+      "first_proven_failure": "server_verification_publication_replaces_question_relevant_AI_with_execution_date_ID_clarification",
+      "terminal_reason": "source_moment_conflicts_with_source",
+      "source_conflict_correctness": "NOT_ESTABLISHED"
+    },
+    {
+      "turn": 3,
+      "first_proven_failure": "relevance_source_selection_broad_inventory_without_asset_strategy_filter_despite_selected_AAPL_context",
+      "possible_prior_turn_effect": "NOT_ESTABLISHED"
+    }
+  ],
+  "private_material": "QA_ONLY_NOT_SHARED",
+  "coach_changed": false,
+  "new_release_from_this_task": "NONE_PLANNED",
+  "live_qa_active": false
+}
