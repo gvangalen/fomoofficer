@@ -13,7 +13,7 @@ from backend.infrastructure.database import get_db
 from backend.infrastructure.models import FinnV2Run, User
 from backend.services.finn_live_diagnostic_contract import eligible_owner, enabled
 from backend.services.finn_live_diagnostic_store import (
-    append_event, run_binding, session_active, start_lease, stop_lease,
+    append_event, consent_denial_reason, run_binding, session_active, start_lease, stop_lease,
 )
 from backend.utils.auth_utils import decode_token, get_current_user
 
@@ -29,23 +29,30 @@ class DiagnosticReceipt(BaseModel):
     displayed_subject: str | None = Field(default=None, max_length=500)
 
 
-def _ordinary_sid(request: Request, owner_id: int) -> str:
+def _consent_denied(status_code: int, reason: str) -> HTTPException:
+    return HTTPException(status_code, {"code": "diagnostic_consent_denied", "reason": reason})
+
+
+def _ordinary_sid(request: Request, owner_id: int, *, consent_reason: bool = False) -> str:
     cookie = request.cookies.get("access_token")
     bearer = request.headers.get("authorization", "")
     token = cookie or (bearer.split(" ", 1)[1].strip()
                        if bearer.lower().startswith("bearer ") else None)
     if not token:
-        raise HTTPException(403, "Diagnostic session unavailable")
+        raise (_consent_denied(403, "SESSION_UNAVAILABLE") if consent_reason
+               else HTTPException(403, "Diagnostic session unavailable"))
     try:
         payload = decode_token(token)
     except ValueError:
-        raise HTTPException(403, "Diagnostic session unavailable") from None
+        raise (_consent_denied(403, "SESSION_UNAVAILABLE") if consent_reason
+               else HTTPException(403, "Diagnostic session unavailable")) from None
     sid = payload.get("sid")
     if (payload.get("type") != "access" or payload.get("sub") != str(owner_id)
             or payload.get("role") != "user" or not isinstance(sid, str)
             or not sid or len(sid) > 128
             or "finn_temp_qa" in payload or "capacity_fixture" in payload):
-        raise HTTPException(403, "Diagnostic session unavailable")
+        raise (_consent_denied(403, "SESSION_UNAVAILABLE") if consent_reason
+               else HTTPException(403, "Diagnostic session unavailable"))
     return sid
 
 
@@ -55,12 +62,20 @@ def _csrf(request: Request, supplied: str | None) -> None:
         raise HTTPException(403, "Diagnostic request unavailable")
 
 
-async def _owner(request: Request, current_user: dict, db: AsyncSession) -> tuple[int, str]:
+async def _owner(request: Request, current_user: dict, db: AsyncSession,
+                 *, consent_reason: bool = False) -> tuple[int, str]:
     owner_id = current_user.get("id")
     if type(owner_id) is not int or owner_id <= 0 or current_user.get("role") != "user":
-        raise HTTPException(403, "Diagnostic owner unavailable")
-    sid = _ordinary_sid(request, owner_id)
+        raise (_consent_denied(403, "OWNER_NOT_ELIGIBLE") if consent_reason
+               else HTTPException(403, "Diagnostic owner unavailable"))
+    sid = _ordinary_sid(request, owner_id, consent_reason=consent_reason)
     if not await session_active(owner_id=owner_id, session_id=sid):
+        if consent_reason:
+            try:
+                reason = await consent_denial_reason(owner_id=owner_id, session_id=sid)
+            except Exception:
+                reason = "SESSION_UNAVAILABLE"
+            raise _consent_denied(403, reason)
         raise HTTPException(403, "Diagnostic session unavailable")
     result = await db.execute(select(User).where(User.id == owner_id))
     user = result.scalar_one_or_none()
@@ -68,7 +83,8 @@ async def _owner(request: Request, current_user: dict, db: AsyncSession) -> tupl
         owner_id=owner_id, role=user.role, active=user.is_active,
         verified=user.email_verified_at is not None, email=user.email,
     ):
-        raise HTTPException(404, "Diagnostic unavailable")
+        raise (_consent_denied(404, "OWNER_NOT_ELIGIBLE") if consent_reason
+               else HTTPException(404, "Diagnostic unavailable"))
     return owner_id, sid
 
 
@@ -77,7 +93,7 @@ async def consent(request: Request, x_csrf_token: str | None = Header(default=No
                   current_user: dict = Depends(get_current_user),
                   db: AsyncSession = Depends(get_db)):
     _csrf(request, x_csrf_token)
-    owner_id, sid = await _owner(request, current_user, db)
+    owner_id, sid = await _owner(request, current_user, db, consent_reason=True)
     try:
         lease = await start_lease(owner_id=owner_id, session_id=sid)
     except Exception:

@@ -1,3 +1,45 @@
+# Admission-observability candidate — complete local gates, CI pending
+
+User goal remains diagnosing/fixing unavailable private measurement and then same ordinary UI3, without coach changes. Author f990bcb73fea895b7698d7a875e75ee048bfd34d integrated as1a94bc4345a4ef0dab794953d7fa1b3dc5cecc1e, backendtree8a157908a0f415f86b484a734971703a575d1ece. Only consent rejection gains a fixed non-secret reason category; existing guards/statuses remain decisive, positive path/stop/receipt unchanged. No cause of the fresh32185 live403 is yet established. No coach/provider/tool/action/frontend/mobile/Ops/workflow source changes.
+
+Measured local gates: full canonical10133 passed/35 existing skips/2864warnings/543.21s/exit0; real-provider worker-driven18/18 action contracts, zero broker orders/Livebots/Livecalls/productionconnections; own isolated realPG/normalHTTP admission3/3 proving capture-off, ineligible-owner and revoked-session separation; all seven frontend gates/build/auditPASS. Independent QA and Security/Architecture sourceCLEAR, each20/20 owning tests. Own local API/worker stopped after proof, databases/queues retained. [Sanitized hashes/counts](../operations/cfo-private-measurement-admission-20261225/local-gates.json). Initial local helper short-SHA assertion was retained as command-error before any service start; exact40pin correction did not weaken guards.
+
+One candidate is now prepared for exact-headCI. Current main/public remains32185, freshactivation51746942946SUCCESS with previous QA terminal403/0questions. New code is not deployed and no new QA is active. Main/deployslot remains reserved through finalCI/defaultdeploy/diagnostic-onlyactivation/publicidentity and existing QA follow-up. Next liveconsent diagnoses the specific gate; only ifarmed does same exactUI3 follow. No blind retry or auth weakening, no protected fixture/holdout/14+4/businesswrites. Evidence of old failures remains retained; no broader CFO acceptance.
+
+---
+
+# Fresh live admission failure retained — capture-only source diagnosis underway
+
+Independent QA on freshly activated32185: consent click2026-12-25T07:28:30.473Z, correlated fetchAuth console07:28:31.318Z, HTTP403 fixed body Diagnostic session unavailable. No lease,0/3 questions, no provider/export/action. [Terminal report](../operations/cfo-private-measurement-admission-20261225/fresh-consent-403-qa.md), SHA25618cada497f54d9fe78edec87b1d5d84c700358033d9225b4f7fe7c0312de1d56. Concrete subcondition remains unknown; source shows ordinary-SID or combined session/eligibility refusal before start_lease. No protected-boundary inference or stale-log substitution.
+
+The explicit user request to diagnose/fix admission remains active. Build prepares a minimal capture-only stable rejection-category contract while preserving all current allow/reject guards, statuses, roles, owner/session/source/key/TTL/exclusion rules. No coach/provider/question/action change. Independent Security reviews the design; exact source and applicable gates required before a new candidate/deploy. No new official QA is active, no blind live retry. Main/deployslot remains reserved for this authorized investigation.
+
+---
+
+# LIVE SAME-SHA ADMISSION/UI3 QA — immutable32185
+
+Fresh diagnostic-only AutoDeploy51746942946 SUCCESS on unchanged main32185f0db83076e3bdbe48ca9ebf2f7961e3463d, READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. Existing exactCI51663434881/mainCI51665952478 and defaultdeploy51667803438 SUCCESS; no newer applicable deployment pending. VerifiedTLS07:27:30.501326Z backend/frontend both200/exact32185, productionok/build07:25:42Z; remote main matches.
+
+Explicitactivegoal: [admission diagnosis and same three ordinary live questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Same existing independentQA now assigned one explicit normalUIselfconsent attempt with correlated console status/fixedbody observation if denied. If armed, complete exactUI3 and ciphertext-onlyexport within lease/SIDvalidity. No protectedfixture/holdout/business/settings/feedback or coachchange. QA owns execution/privatekey/export/decryption/verdict. Keepmain/deploy frozen through terminalQA. No source fix or coaching change has been made; purpose is evidence-based diagnosis rather than guessing.
+
+---
+
+# Same-SHA diagnostic reactivation pending
+
+Ops helper87a0 requested diagnostic-only AutoDeploy51746942946 on unchanged current main32185, READcanaryfalse and same pinned LIVErecipient. CI and previous deployments remain unchanged; current public proof07:23:45Z is32185/HTTP200/backendok. No source fix or coaching change. Fresh activation and final public identity are pending; QA has not started new consent/UI3.
+
+QA could safely read a pre-existing consent console403 with fixed body Diagnostic session unavailable. Its eventtimestamp07:23:52Z is not correlated to the old official UI click; it must not be presented as that attempt. Combined admission includes activation/cohort/exclusions, so this log does not prove a specific SID/configuration failure. [Clarification](../operations/cfo-private-measurement-admission-20261225/prior-blocker-log-clarification.md).
+
+---
+
+# Active private-measurement admission investigation — no source change
+
+Explicit user goal: [admission diagnosis and same three ordinary live questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Main remains32185f0db83076e3bdbe48ca9ebf2f7961e3463d. Prior exactCI/defaultdeploy/activation succeeded, but QA was terminal BLOCKED before consent (0/3 questions), reportsha eecfd0ecc830881c033dcedd1209a5ec68afca1e201b5982a138a149155a728a. Actual server reason remains unknown. The previous grant has elapsed; no new live call or source patch yet. Main/deployslot is available and reserved for this diagnostic task, peer release idle.
+
+Build prepares only source/configuration investigation and a fresh same-SHA bounded Ops activation; independent QA prepares one normal self-consent HTTP status/body observation. No auth, cohort or exclusion weakening; no protected fixture/private ID access by Build. Coach logic unchanged. Do not substitute current generic UI message for a proven cause. Current QA has not started production testing.
+
+---
+
 # Active diagnostic-only release — complete local gates, CI/deploy pending
 
 Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). No coaching, prompt, model, tool, question-selection, feedback or answer-template repair belongs to this batch. The coordinated base is definitive main295aa0ad49149ba05252a28995bdde9d7f0c7c50 (PR1806); its mobile/Portfolio source and evidence are retained. The integrated backend tree be3b8e9d799758424c4ba0b2291af7713e85acab is identical to independently source-cleared and locally tested322eb6546. One diagnostic release candidate is being prepared; no new deployment or live question has occurred.

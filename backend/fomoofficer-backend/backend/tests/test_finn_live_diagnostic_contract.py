@@ -4,6 +4,7 @@ import base64
 import asyncio
 import json
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 from cryptography.hazmat.primitives import hashes, serialization
@@ -76,6 +77,123 @@ def test_session_key_rejects_missing_identity():
         session_key(0, "sid")
     with pytest.raises(ValueError):
         session_key(7, "")
+
+
+def test_denied_own_consent_reason_preserves_gate_and_private_values(monkeypatch):
+    from fastapi import HTTPException, Request
+    from backend.api import finn_live_diagnostic_api as api
+
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer private-token")]})
+    monkeypatch.setattr(api, "decode_token", lambda _token: {
+        "type": "access", "sub": "7", "role": "user", "sid": "private-sid"})
+    calls = []
+
+    async def denied(**kwargs):
+        calls.append(("guard", kwargs))
+        return False
+
+    async def reason(**kwargs):
+        calls.append(("reason", kwargs))
+        return "CAPTURE_INACTIVE"
+
+    monkeypatch.setattr(api, "session_active", denied)
+    monkeypatch.setattr(api, "consent_denial_reason", reason)
+    with pytest.raises(HTTPException) as raised:
+        asyncio.run(api._owner(request, {"id": 7, "role": "user"}, None,
+                               consent_reason=True))
+    assert raised.value.status_code == 403
+    assert raised.value.detail == {"code": "diagnostic_consent_denied",
+                                   "reason": "CAPTURE_INACTIVE"}
+    assert [name for name, _ in calls] == ["guard", "reason"]
+    assert "private-sid" not in json.dumps(raised.value.detail)
+    calls.clear()
+    with pytest.raises(HTTPException) as old:
+        asyncio.run(api._owner(request, {"id": 7, "role": "user"}, None))
+    assert old.value.status_code == 403
+    assert old.value.detail == "Diagnostic session unavailable"
+    assert [name for name, _ in calls] == ["guard"]
+
+    async def broken_reason(**_kwargs):
+        raise RuntimeError("synthetic private diagnostic failure")
+
+    monkeypatch.setattr(api, "consent_denial_reason", broken_reason)
+    with pytest.raises(HTTPException) as unavailable:
+        asyncio.run(api._owner(request, {"id": 7, "role": "user"}, None,
+                               consent_reason=True))
+    assert unavailable.value.detail == {"code": "diagnostic_consent_denied",
+                                        "reason": "SESSION_UNAVAILABLE"}
+    assert "synthetic private" not in json.dumps(unavailable.value.detail)
+
+
+def test_accepted_own_consent_does_not_run_reason_diagnostic(monkeypatch):
+    from fastapi import Request
+    from backend.api import finn_live_diagnostic_api as api
+
+    request = Request({"type": "http", "headers": [(b"authorization", b"Bearer private-token")]})
+    monkeypatch.setattr(api, "decode_token", lambda _token: {
+        "type": "access", "sub": "7", "role": "user", "sid": "own-sid"})
+
+    async def active(**_kwargs):
+        return True
+
+    async def forbidden_reason(**_kwargs):
+        pytest.fail("accepted consent must not issue a diagnostic query")
+
+    class Result:
+        def scalar_one_or_none(self):
+            return SimpleNamespace(role="user", is_active=True,
+                                   email_verified_at=datetime.now(timezone.utc),
+                                   email="owner@diagnostic.test")
+
+    class DB:
+        async def execute(self, _query):
+            return Result()
+
+    monkeypatch.setattr(api, "session_active", active)
+    monkeypatch.setattr(api, "consent_denial_reason", forbidden_reason)
+    monkeypatch.setattr(api, "eligible_owner", lambda **_kwargs: True)
+    assert asyncio.run(api._owner(request, {"id": 7, "role": "user"}, DB(),
+                                  consent_reason=True)) == (7, "own-sid")
+
+
+def test_consent_denial_reason_requires_valid_persisted_owner_before_config(monkeypatch):
+    from backend.infrastructure import database
+    from backend.services import finn_live_diagnostic_contract as contract
+    from backend.services import finn_live_diagnostic_store as store
+
+    row = SimpleNamespace(user_id=7, revoked_at=None, rotated_at=None,
+        expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=5),
+        role="user", is_active=True, email_verified_at=datetime.now(timezone.utc),
+        email="private-owner@diagnostic.test")
+
+    class Result:
+        def one_or_none(self):
+            return row
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            pass
+
+        async def execute(self, _query):
+            return Result()
+
+    monkeypatch.setattr(database, "async_session_factory", Session)
+    monkeypatch.setattr(store, "enabled", lambda: False)
+    monkeypatch.setattr(contract, "activation_seconds", lambda: 0)
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "CAPTURE_INACTIVE"
+    row.revoked_at = datetime.now(timezone.utc)
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "SESSION_UNAVAILABLE"
+    row.revoked_at = None
+    row.email = "private-owner@ordinary.com"
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "OWNER_NOT_ELIGIBLE"
+    row.email = "private-owner@diagnostic.test"
+    monkeypatch.setattr(store, "enabled", lambda: True)
+    monkeypatch.setattr(contract, "activation_seconds", lambda: 120)
+    monkeypatch.setattr(contract, "recipient_public_key", lambda: None)
+    assert asyncio.run(store.consent_denial_reason(owner_id=7, session_id="own-sid")) == "CAPTURE_CONFIG_UNAVAILABLE"
 
 
 def test_diagnostic_routes_use_actual_app_cookie_csrf_middleware():
