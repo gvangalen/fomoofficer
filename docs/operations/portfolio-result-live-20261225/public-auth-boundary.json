@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "route": "/api/portfolio/account-performance",
+  "authentication_supplied": false,
+  "http_status": 401,
+  "account_data_inspected": false
+}

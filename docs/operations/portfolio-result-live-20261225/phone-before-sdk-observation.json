@@ -1,0 +1,15 @@
+{
+  "observed_at_utc": "2026-12-25T12:17:01.419259+00:00",
+  "method": "passive Device Hub screenshot via CUA, physical user iPhone after unlock",
+  "screen": "Portfolio Live",
+  "build_from_scoped_device_query": "9",
+  "capital_metrics": "two columns, labels and values visibly fit",
+  "distribution_chart": "visible and fits",
+  "result_status": "Historie bijwerken\u2026; no numerical profit observed",
+  "info_tap": "Mac CUA noWindowsAvailable; no device change verified",
+  "user_financial_values_exported": false,
+  "broker_financial_correctness": "UNVERIFIED",
+  "authenticated_api_or_container_inspection": false,
+  "final_status": "Historie niet beschikbaar",
+  "details": "user opened result info; dates and values unavailable; no concrete category"
+}

@@ -1,0 +1,19 @@
+{
+  "checked_at_utc": "2026-12-25T12:28:17.442567+00:00",
+  "official_sources": [
+    "https://docs.bitvavo.com/docs/rest-api/get-transaction-history/",
+    "https://docs.bitvavo.com/docs/rest-api/get-staking-balance/"
+  ],
+  "history_path": "/v2/account/history",
+  "history_parameters": {
+    "fromDate": "unix milliseconds",
+    "toDate": "unix milliseconds",
+    "page": "integer >=1",
+    "maxItems": "integer 1..100"
+  },
+  "staking_path": "/v2/stakingBalance",
+  "staking_envelope": "array of symbol/amount objects",
+  "ccxt_locked_version": "4.5.98",
+  "both_private_get_paths_registered": true,
+  "real_api_network_calls": false
+}

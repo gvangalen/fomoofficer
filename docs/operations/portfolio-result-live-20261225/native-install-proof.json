@@ -1,0 +1,18 @@
+{
+  "checked_at_utc": "2026-12-25T12:10:33.532066+00:00",
+  "installation_outcome": "success",
+  "method": "normal in-place devicectl install; no erase/uninstall",
+  "installed_query_outcome": "success",
+  "bundle_identifier": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "9",
+  "artifact_source": "1a389eb5053ad6a12acb1d91ca25acb96dcd0ba2",
+  "live_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+  "launch": "success",
+  "physical_functional_acceptance": false,
+  "real_broker_data_acceptance": false,
+  "raw_install_sha256": "7bbd9570bb247ae5842bd05b0e107ee1588a4bb1b3537f4dfd39e712cb4dd9b2",
+  "raw_installed_query_sha256": "96cc58ec7d3a6e5b1d1537ce47b04b2ce1deb8d2a9ef6ca32980ceec74dc6569",
+  "launch_checked_at_utc": "2026-12-25T12:10:48.149665+00:00",
+  "raw_launch_sha256": "02348def33ba04754d8f8574b73c92978b4a701f3ef0b6e4075bbeea88087622"
+}

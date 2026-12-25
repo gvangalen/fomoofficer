@@ -1,0 +1,242 @@
+{
+  "checked_at_utc": "2026-12-25T12:53:52.529858+00:00",
+  "live_sha": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
+  "verdict": "ACCEPTED_BOUNDED_SDK_RELEASE",
+  "evidence": {
+    "/tmp/broker-sdk-contract-postdeploy-public-proof.json": {
+      "sha256": "96e19c60e560e814b2db4a2ed06768953cdc6bdf1e9d2dd22c6abede2feb4887",
+      "data": {
+        "checked_at_utc": "2026-12-25T12:53:17.150025+00:00",
+        "tls": "curl default verification, no insecure flags",
+        "public": {
+          "/api/health": {
+            "http": 200,
+            "body": {
+              "status": "ok",
+              "message": "API is running",
+              "app_env": "production",
+              "build": {
+                "service": "backend",
+                "commit_sha": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
+                "build_time": "2026-12-25T12:50:23Z"
+              }
+            }
+          },
+          "/build-info.json": {
+            "http": 200,
+            "body": {
+              "service": "frontend",
+              "commit_sha": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
+              "build_time": "2026-12-25T12:50:23Z"
+            }
+          }
+        },
+        "remote_main": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
+        "merged_tree": "f1d973e62ccc5009bf524430d3efb1c1e6f250fa",
+        "candidate_tree": "f1d973e62ccc5009bf524430d3efb1c1e6f250fa",
+        "sdk_source_same_as_reviewed834": true,
+        "other_trees_unchanged_from7f": {
+          "frontend": true,
+          "mobile": true,
+          "ops": true,
+          ".github": true
+        },
+        "service_sha256": "75afa92603b7ad6f258340337a9c896802d53f93a63b2f5e4d1fa0517ae44564",
+        "both_fixed_sdk_calls_present": true,
+        "native_artifact9_carry": {
+          "report": "/tmp/mobile-combined-artifact-qa-final.md",
+          "sha256": "b175ed7ae29e60f54b96ec01cf58cbc1b9e5e8e1f50324f76fc67380bfbba121"
+        },
+        "native_install9_carry": {
+          "report": "/tmp/mobile-combined-postdeploy-install-proof.json",
+          "sha256": "1ca7c0831448827abef5fe154f8e81791e650c5029bcb09da5faae9c123efa9a"
+        }
+      }
+    },
+    "/tmp/broker-sdk-contract-postdeploy-github-proof.json": {
+      "sha256": "d65f87e63b1f90cdfdad15d9b9df79fc2780ca68d7d022991fd2de73ccb97ef9",
+      "data": {
+        "runs": [
+          {
+            "id": 51783921154,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "811975424cb5a69f231d5e31ebef7dca47ae9544",
+            "created_at": "2026-12-25T12:18:50Z",
+            "jobs": [
+              {
+                "id": 160089531175,
+                "name": "security-baseline",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160089531510,
+                "name": "mobile-quality",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160089531514,
+                "name": "workflow-validation",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160089531518,
+                "name": "frontend-quality",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160089531730,
+                "name": "backend-tests",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 51786175819,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
+            "created_at": "2026-12-25T12:37:07Z",
+            "jobs": [
+              {
+                "id": 160096704187,
+                "name": "backend-tests",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160096704451,
+                "name": "mobile-quality",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160096704511,
+                "name": "workflow-validation",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160096704525,
+                "name": "frontend-quality",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 160096704594,
+                "name": "security-baseline",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 51787715385,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
+            "created_at": "2026-12-25T12:49:59Z",
+            "jobs": [
+              {
+                "id": 160101629735,
+                "name": "deploy",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ],
+        "latestRuns": [
+          {
+            "id": 51787715385,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
+            "created_at": "2026-12-25T12:49:59Z"
+          },
+          {
+            "id": 51786175819,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7ed15e8d782405ed69335b4de22e9abf3415e1e0",
+            "created_at": "2026-12-25T12:37:07Z"
+          },
+          {
+            "id": 51786075110,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "skipped",
+            "head_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+            "created_at": "2026-12-25T12:36:18Z"
+          },
+          {
+            "id": 51783921154,
+            "name": "CI",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "811975424cb5a69f231d5e31ebef7dca47ae9544",
+            "created_at": "2026-12-25T12:18:50Z"
+          },
+          {
+            "id": 51782322170,
+            "name": "Auto Deploy",
+            "status": "completed",
+            "conclusion": "success",
+            "head_sha": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+            "created_at": "2026-12-25T12:05:42Z"
+          }
+        ]
+      }
+    },
+    "/tmp/broker-sdk-contract-qa-proof.json": {
+      "sha256": "4f0e41a747e542de4fd04aa619996ee70fbea08eb3726f54ef8686592489b5d0",
+      "data": {
+        "source": "834757c31c9c581f3c99759ade0819e4da97ea87",
+        "baseline_live": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+        "ccxt_version": "4.5.98",
+        "offline_sign_checks": {
+          "account/history": {
+            "old_string_category": "ExchangeError",
+            "list_category": "GET with expected auth headers"
+          },
+          "stakingBalance": {
+            "old_string_category": "ExchangeError",
+            "list_category": "GET with expected auth headers"
+          }
+        },
+        "focused_tests": {
+          "passed": 69,
+          "failed": 0,
+          "skipped": 0,
+          "seconds": 2.64,
+          "postgres_port": 55438,
+          "log_sha256": "d5f8786087ae759c420c21b1db29c5676e95e5f0d7322d25cd6ae48ddcbea231"
+        },
+        "source_hashes": {
+          "backend/fomoofficer-backend/backend/services/broker_account_performance_service.py": "75afa92603b7ad6f258340337a9c896802d53f93a63b2f5e4d1fa0517ae44564",
+          "backend/fomoofficer-backend/backend/tests/test_broker_account_performance_postgres.py": "0e0e90fba90792731bc5efb9cd0849521733ea0c6365621ef0d62ca2aea223f5"
+        },
+        "other_surfaces_unchanged": true
+      }
+    }
+  },
+  "real_broker_history_result_audit": "UNVERIFIED",
+  "physical_portfolio_observation": {
+    "status": "BLOCKED_UNAVAILABLE",
+    "attempt": "CUA getApp com.apple.dt.Devices",
+    "error": "Computer Use server error -10005: cgWindowNotFound",
+    "screenshot_obtained": false,
+    "ui_actions": false
+  },
+  "authenticated_effects_audit": "NOT_PERFORMED"
+}
