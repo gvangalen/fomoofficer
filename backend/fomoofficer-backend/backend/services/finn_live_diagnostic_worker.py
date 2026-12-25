@@ -82,11 +82,14 @@ def _source_moment_output_observed(projection: dict[str, Any],
         if {"name": "verifier_return_unavailable", "result": True} not in (
                 event.get("evaluated_predicates") or []):
             continue
-        if any(prior.get("decision_order", 0) < event.get("decision_order", 0)
+        if any(prior.get("decision_order") == event.get("source_decision_order")
+               and isinstance(event.get("source_decision_order"), int)
+               and prior.get("decision_order", 0) < event.get("decision_order", 0)
                and prior.get("stage") == event.get("stage")
                and prior.get("answer_sha256") == event.get("answer_sha256")
                and prior.get("outcome") == "reject"
-               and prior.get("temporal_comparison_performed") is not None
+               and prior.get("temporal_comparison_performed") is True
+               and prior.get("comparisons")
                for prior in decisions):
             return True
     return False

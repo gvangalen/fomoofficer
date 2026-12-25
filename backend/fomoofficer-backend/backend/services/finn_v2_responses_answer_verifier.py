@@ -4711,6 +4711,10 @@ class FinnResponsesAnswerVerifier:
         if result.answer_kind == "free_text" and result.uses_previous_response:
             from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported, score_evidence_for_followup
             prior_scores = score_evidence_for_followup(evidence, previous_response)
+            from backend.services.finn_live_diagnostic_sdk import (
+                decision_checkpoint, concrete_decision_order_since,
+            )
+            prior_score_checkpoint = decision_checkpoint()
             if prior_scores and not score_snapshot_claims_supported(
                 result.text, prior_scores, diagnostics=source_moment_diagnostics,
                 observation_stage="verifier_prior_score",
@@ -4727,8 +4731,14 @@ class FinnResponsesAnswerVerifier:
                     rule=source_moment_diagnostics[0], outcome="reject",
                     answer=result.text, output_answer=rejected.text,
                     temporal_comparison_performed=None,
+                    source_decision_order=concrete_decision_order_since(
+                        prior_score_checkpoint, stage="verifier_prior_score", answer=result.text),
                     evaluated_predicates=({"name": "verifier_return_unavailable", "result": True},))
                 return rejected
+        from backend.services.finn_live_diagnostic_sdk import (
+            decision_checkpoint, concrete_decision_order_since,
+        )
+        current_source_checkpoint = decision_checkpoint()
         if result.answer_kind == "free_text" and not current_source_moments_supported(
             result.text, evidence, question=message, diagnostics=source_moment_diagnostics,
             user_time_zone=user_time_zone, observation_stage="verifier_current",
@@ -4748,6 +4758,8 @@ class FinnResponsesAnswerVerifier:
                 rule=source_moment_diagnostics[0] if source_moment_diagnostics else "unknown",
                 outcome="reject", answer=result.text, output_answer=rejected.text,
                 temporal_comparison_performed=None,
+                source_decision_order=concrete_decision_order_since(
+                    current_source_checkpoint, stage="verifier_current", answer=result.text),
                 evaluated_predicates=({"name": "verifier_return_unavailable", "result": True},))
             return rejected
         if (

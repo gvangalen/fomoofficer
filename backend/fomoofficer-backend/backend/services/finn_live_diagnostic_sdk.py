@@ -281,6 +281,26 @@ def mark_decision_capture_incomplete() -> None:
         buffer.incomplete = "capture_incomplete"
 
 
+def decision_checkpoint() -> int | None:
+    buffer = _CURRENT.get()
+    return len(buffer.decision_events) if buffer is not None else None
+
+
+def concrete_decision_order_since(checkpoint: int | None, *, stage: str,
+                                  answer: str) -> int | None:
+    """Link only a concrete decision made inside this verifier invocation."""
+    buffer = _CURRENT.get()
+    if buffer is None or checkpoint is None or not 0 <= checkpoint <= len(buffer.decision_events):
+        return None
+    digest = hashlib.sha256(answer.encode("utf-8")).hexdigest()
+    matches = [event["decision_order"] for event in buffer.decision_events[checkpoint:]
+               if event.get("stage") == stage and event.get("answer_sha256") == digest
+               and event.get("outcome") == "reject"
+               and event.get("temporal_comparison_performed") is True
+               and event.get("comparisons")]
+    return matches[0] if len(matches) == 1 else None
+
+
 def observe_source_moment(*, stage: str, rule: str, outcome: str,
                           answer: str, temporal_comparison_performed: bool | None,
                           output_answer: str | None = None,
@@ -288,6 +308,7 @@ def observe_source_moment(*, stage: str, rule: str, outcome: str,
                           sources: tuple[dict[str, Any], ...] = (),
                           source_candidate_count: int | None = None,
                           comparisons: tuple[dict[str, Any], ...] = (),
+                          source_decision_order: int | None = None,
                           evaluated_predicates: tuple[dict[str, Any], ...] = (),
                           details_factory: Callable[[], dict[str, Any]] | None = None) -> None:
     """Fingerprint an already evaluated source decision in the private buffer."""
@@ -328,6 +349,7 @@ def observe_source_moment(*, stage: str, rule: str, outcome: str,
             "source_candidate_count": candidate_count,
             "sources_truncated": candidate_count > len(sources),
             "comparisons": comparisons,
+            "source_decision_order": source_decision_order,
             "evaluated_predicates": evaluated_predicates,
         })
     except Exception:

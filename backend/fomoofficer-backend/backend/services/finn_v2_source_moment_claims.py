@@ -1770,25 +1770,61 @@ def current_source_moments_supported(
             if observed is not None:
                 key = (symbol, quote, data.get("market_id"))
                 observations[key] = max(observed, observations.get(key, observed))
+        from backend.services.finn_live_diagnostic_sdk import (
+            decision_capture_active, mark_decision_capture_incomplete,
+        )
+        score_comparisons = []
+        score_capture = decision_capture_active()
+        def record_score_comparison(value):
+            if not score_capture:
+                return
+            if len(score_comparisons) >= 8:
+                mark_decision_capture_incomplete()
+                return
+            score_comparisons.append(value)
+        def score_details():
+            return {"claim": {"value": plain[:200], "locator": None,
+                              "precision": "declared_in_claim", "zone": "declared_in_claim"},
+                    "sources": tuple(_observed_clock_source(
+                        scope="read_asset_scores", field="checked_at", raw=None,
+                        compared=at, provenance="score_checked_at_aggregate")
+                        for at in list(observations.values())[:8]),
+                    "source_candidate_count": len(observations),
+                    "comparisons": tuple(score_comparisons)}
         if len(observations) != 1:
-            return reject("score_verification_clock_mismatch")
+            return reject("score_verification_clock_mismatch", compared=False,
+                          details_factory=score_details)
         observed = next(iter(observations.values()))
         clocks = list(_REPORT_CLOCK.finditer(plain))
+        def score_clock_mismatch(clock, local):
+            mismatch = (local.hour != int(clock["hour"]) or local.minute != int(clock["minute"])
+                or clock["second"] is not None and local.second != int(clock["second"])
+                or local.tzname() != clock["zone"].upper())
+            if score_capture:
+                try:
+                    record_score_comparison({"kind": "local_clock", "claim": clock.group(0),
+                        "observed_local_input": local.isoformat(),
+                        "precision": "second" if clock["second"] is not None else "minute",
+                        "matched": not mismatch})
+                except Exception:
+                    mark_decision_capture_incomplete()
+            return mismatch
         if not clocks or any(
-            local.hour != int(clock["hour"]) or local.minute != int(clock["minute"])
-            or clock["second"] is not None and local.second != int(clock["second"])
-            or local.tzname() != clock["zone"].upper()
+            score_clock_mismatch(clock, local)
             for clock in clocks
             for local in (observed if clock["zone"].upper() == "UTC" else observed.astimezone(_AMSTERDAM),)
         ):
-            return reject("score_verification_clock_mismatch")
+            return reject("score_verification_clock_mismatch", compared=bool(score_comparisons),
+                          details_factory=score_details)
         dates = list(_DATE_ONLY.finditer(plain))
         if any(
-            claim is None or not _same_moment(claim, observed)
+            claim is None or not _same_moment(claim, observed,
+                observation=record_score_comparison if score_capture else None)
             for date in dates for clock in clocks
             for claim in (_claimed_moment(f"{date.group(0)} {clock.group(0)}"),)
         ):
-            return reject("score_verification_clock_mismatch")
+            return reject("score_verification_clock_mismatch", compared=bool(score_comparisons),
+                          details_factory=score_details)
 
     # A date without a clock can still be wrong when a UTC decision falls on
     # the next Amsterdam calendar day. Check only an explicitly dated bot
@@ -1955,10 +1991,24 @@ def current_source_moments_supported(
                 claimed = (int(clock["hour"]), int(clock["minute"]), int(clock["second"] or 0))
                 actual = (expected.hour, expected.minute,
                           expected.second if clock["second"] is not None else 0)
+                def report_details():
+                    return {"claim": {"value": clock.group(0), "locator": None,
+                                      "precision": "second" if clock["second"] is not None else "minute",
+                                      "zone": clock["zone"].upper()},
+                            "sources": (_observed_clock_source(
+                                scope="read_latest_report", field="generated_at", raw=None,
+                                compared=generated, provenance="report_generation_aggregate"),),
+                            "comparisons": ({"kind": "local_clock",
+                                "claim": clock.group(0),
+                                "observed_local_input": expected.isoformat(),
+                                "precision": "second" if clock["second"] is not None else "minute",
+                                "matched": False},)}
                 if claimed != actual:
-                    return reject("report_generation_clock_mismatch")
+                    return reject("report_generation_clock_mismatch", compared=True,
+                                  details_factory=report_details)
                 if zone != "UTC" and zone != local.tzname():
-                    return reject("report_generation_zone_mismatch")
+                    return reject("report_generation_zone_mismatch", compared=True,
+                                  details_factory=report_details)
 
     # A table can claim a current source time without giving a price. The
     # sentence-level price verifier cannot see such a claim.
@@ -1990,8 +2040,23 @@ def current_source_moments_supported(
             claim = _claimed_moment(row.group("moment"))
             candidates = [moment for (asset, unit), moment in market_rows.items()
                           if asset == symbol and (not quoted or unit == quoted)]
-            if claim is None or not candidates or not _same_moment(claim, max(candidates)):
-                return reject("quote_source_table_row_mismatch")
+            from backend.services.finn_live_diagnostic_sdk import decision_capture_active
+            comparisons = []
+            if claim is None or not candidates or not _same_moment(
+                    claim, max(candidates),
+                    observation=comparisons.append if decision_capture_active() else None):
+                return reject("quote_source_table_row_mismatch", compared=bool(comparisons),
+                    details_factory=lambda: {
+                        "claim": {"value": row.group("moment")[:200], "locator": None,
+                                  "precision": "second" if claim and claim[1] else "unknown",
+                                  "zone": "declared_in_claim"},
+                        "sources": tuple(_observed_clock_source(
+                            scope="read_market_snapshot", field="source_observed_at",
+                            raw=None, compared=at, provenance="pair_scoped_market_rows")
+                            for at in candidates[:8]),
+                        "source_candidate_count": len(candidates),
+                        "comparisons": tuple(comparisons),
+                    })
 
     for sentence in re.split(r"(?<=[.!?])\s+|\n+", answer):
         market_claim = re.search(
@@ -2126,8 +2191,21 @@ def current_source_moments_supported(
                            for part in nearby):
                     continue
                 claim = _claimed_moment(sentence)
-                if claim is None or not _same_moment(claim, candidates[0]):
-                    return reject("latest_price_context_clock_mismatch")
+                from backend.services.finn_live_diagnostic_sdk import decision_capture_active
+                comparisons = []
+                if claim is None or not _same_moment(claim, candidates[0],
+                        observation=comparisons.append if decision_capture_active() else None):
+                    return reject("latest_price_context_clock_mismatch",
+                        compared=bool(comparisons), details_factory=lambda: {
+                            "claim": {"value": sentence[:200], "locator": None,
+                                      "precision": "second" if claim and claim[1] else "unknown",
+                                      "zone": "declared_in_claim"},
+                            "sources": (_observed_clock_source(
+                                scope="read_market_snapshot", field="source_observed_at",
+                                raw=None, compared=candidates[0],
+                                provenance="pair_scoped_market_rows"),),
+                            "comparisons": tuple(comparisons),
+                        })
 
     # "Fresh portfolio read" refers to read_at, not the oldest valuation
     # quote. Check its declared zone as well as its wall clock.

@@ -235,6 +235,41 @@ def test_original_comparator_exposes_used_precision_rhs_not_microsecond_input(
     }]
 
 
+def test_score_verification_reject_records_checked_at_clock_pair():
+    from backend.tests.test_cfo_coach_fact_boundaries import evidence
+
+    answer = "De SOL/EUR-score is opnieuw gecontroleerd op 18 december 2026 om 13:22:23 UTC."
+    buffer = _buffer()
+    with capture_calls(buffer):
+        assert not current_source_moments_supported(
+            answer, evidence(), question="Hoe staat mijn SOL/EUR-plan?")
+    event = next(event for event in buffer.decision_events
+                 if event["rule"] == "score_verification_clock_mismatch")
+    assert event["temporal_comparison_performed"] is True
+    assert event["sources"][0]["field"] == "checked_at"
+    assert event["comparisons"][0]["matched"] is False
+    assert event["comparisons"][0]["precision"] == "second"
+
+
+def test_report_generation_reject_records_report_clock_pair():
+    evidence = ({"scope": "read_latest_report", "status": "completed", "data": {
+        "report_date": "2026-11-14", "generated_at": "2026-11-14T04:33:08+00:00",
+    }},)
+    answer = ("Het dagrapport werd gegenereerd om 04:33:08 UTC "
+              "(04:33:08 in Europe/Amsterdam, CET).")
+    buffer = _buffer()
+    with capture_calls(buffer):
+        assert not current_source_moments_supported(answer, evidence)
+    event = next(event for event in buffer.decision_events
+                 if event["rule"] == "report_generation_clock_mismatch")
+    assert event["temporal_comparison_performed"] is True
+    assert event["sources"][0]["field"] == "generated_at"
+    assert event["comparisons"] == [{"kind": "local_clock",
+        "claim": "04:33:08 in Europe/Amsterdam, CET",
+        "observed_local_input": "2026-11-14T05:33:08+01:00",
+        "precision": "second", "matched": False}]
+
+
 def test_typed_paper_fill_compares_event_clock_without_certifying_legacy_zone():
     fill = {"execution_id": 81, "bot_id": 304, "filled_amount_eur": 10,
             "decision_id": None, "pair": None,
@@ -413,16 +448,47 @@ def test_source_moment_terminal_requires_existing_output_link_and_actual_decisio
     candidate = hashlib.sha256(b"rejected candidate").hexdigest()
     compared = {"decision_order": 1, "stage": "verifier_current",
                 "rule": "current_quote_source_prose_mismatch", "outcome": "reject",
-                "answer_sha256": candidate, "temporal_comparison_performed": True}
+                "answer_sha256": candidate, "temporal_comparison_performed": True,
+                "comparisons": [{"precision": "second", "matched": False,
+                                 "equality_rhs_utc": "2026-11-15T09:02:06+00:00"}]}
     returned = {"decision_order": 2, "stage": "verifier_current",
                 "rule": "current_quote_source_prose_mismatch", "outcome": "reject",
                 "answer_sha256": candidate, "output_answer_sha256": digest,
+                "source_decision_order": 1,
                 "evaluated_predicates": [{"name": "verifier_return_unavailable", "result": True}],
                 "temporal_comparison_performed": None}
     assert _source_moment_output_observed(projection, [compared, returned])
     assert not _source_moment_output_observed(projection, [returned])
     assert not _source_moment_output_observed(projection, [
         {**compared, "temporal_comparison_performed": None}, returned])
+    assert not _source_moment_output_observed(projection, [
+        {**compared, "comparisons": []}, returned])
+    # A previous identical answer and stage may have used different evidence.
+    # Only the decision inside this verifier invocation may certify its return.
+    assert not _source_moment_output_observed(projection, [
+        compared, {**returned, "decision_order": 3, "source_decision_order": None}])
+
+
+def test_verifier_checkpoint_never_reuses_previous_identical_answer_decision():
+    from backend.services.finn_live_diagnostic_sdk import (
+        decision_checkpoint, concrete_decision_order_since, observe_source_moment,
+    )
+
+    buffer = _buffer()
+    answer = "De bronklok is 15 november 2026 om 10:03 CET."
+    with capture_calls(buffer):
+        first = decision_checkpoint()
+        observe_source_moment(stage="verifier_current", rule="source_clock_mismatch",
+            outcome="reject", answer=answer, temporal_comparison_performed=True,
+            comparisons=({"equality_rhs_utc": "2026-11-15T09:02:00+00:00",
+                          "precision": "minute", "matched": False},))
+        assert concrete_decision_order_since(first, stage="verifier_current",
+                                             answer=answer) == 1
+        second = decision_checkpoint()
+        observe_source_moment(stage="verifier_current", rule="unobserved_rule",
+            outcome="reject", answer=answer, temporal_comparison_performed=None)
+        assert concrete_decision_order_since(second, stage="verifier_current",
+                                             answer=answer) is None
 
 
 @pytest.mark.parametrize("capture_mode", ("off", "on", "failure", "overflow"))
