@@ -166,6 +166,62 @@ def test_accepted_own_consent_does_not_run_reason_diagnostic(monkeypatch):
                                   consent_reason=True)) == (7, "own-sid")
 
 
+def test_consent_token_failures_and_late_owner_race_stay_closed(monkeypatch):
+    from fastapi import HTTPException, Request
+    from backend.api import finn_live_diagnostic_api as api
+
+    no_token = Request({"type": "http", "headers": []})
+    with pytest.raises(HTTPException) as missing:
+        api._ordinary_sid(no_token, 7, consent_reason=True)
+    assert missing.value.status_code == 403
+    assert missing.value.detail == {"code": "diagnostic_consent_denied",
+                                    "reason": "SESSION_UNAVAILABLE"}
+
+    bearer = Request({"type": "http", "headers": [(b"authorization", b"Bearer malformed-token")]})
+    with pytest.raises(HTTPException) as malformed:
+        api._ordinary_sid(bearer, 7, consent_reason=True)
+    assert malformed.value.status_code == 403
+    assert malformed.value.detail == missing.value.detail
+    monkeypatch.setattr(api, "decode_token", lambda _token: {
+        "type": "access", "sub": "7", "role": "user"})
+    with pytest.raises(HTTPException) as no_sid:
+        api._ordinary_sid(bearer, 7, consent_reason=True)
+    assert no_sid.value.status_code == 403
+    assert no_sid.value.detail == missing.value.detail
+    monkeypatch.setattr(api, "decode_token", lambda _token: {
+        "type": "access", "sub": "8", "role": "user", "sid": "foreign-sid"})
+    with pytest.raises(HTTPException) as foreign:
+        api._ordinary_sid(bearer, 7, consent_reason=True)
+    assert foreign.value.status_code == 403
+    assert foreign.value.detail == missing.value.detail
+
+    monkeypatch.setattr(api, "decode_token", lambda _token: {
+        "type": "access", "sub": "7", "role": "user", "sid": "own-sid"})
+
+    async def active(**_kwargs):
+        return True
+
+    class Gone:
+        def scalar_one_or_none(self):
+            return None
+
+    class DB:
+        async def execute(self, _query):
+            return Gone()
+
+    monkeypatch.setattr(api, "session_active", active)
+    with pytest.raises(HTTPException) as raced:
+        asyncio.run(api._owner(bearer, {"id": 7, "role": "user"}, DB(),
+                               consent_reason=True))
+    assert raced.value.status_code == 404
+    assert raced.value.detail == {"code": "diagnostic_consent_denied",
+                                  "reason": "OWNER_NOT_ELIGIBLE"}
+    with pytest.raises(HTTPException) as old:
+        asyncio.run(api._owner(bearer, {"id": 7, "role": "user"}, DB()))
+    assert old.value.status_code == 404
+    assert old.value.detail == "Diagnostic unavailable"
+
+
 def test_consent_denial_reason_requires_valid_persisted_owner_before_config(monkeypatch):
     from backend.infrastructure import database
     from backend.services import finn_live_diagnostic_contract as contract
