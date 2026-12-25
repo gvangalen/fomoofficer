@@ -1,3 +1,13 @@
+# Diagnostic test-domain candidate — complete local gates, exact CI pending
+
+Active goal: [diagnostic namespace correction and same ordinary UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/public remains818cb9f80469eb30a154edb84b8f932a85494786. Source9a96a8686a40a1595153102ef86d1c21316a9583 integrated asb7ca53837; no later product changes. Exactly diagnostic contract/store/test differ from818. Frontend/mobile/Ops/workflows/destructive account-delete/list policies byte-identical818. Normative reserved-example namespace correction is deliberate limited diagnostic eligibility expansion, not a per-account exception; other owner/session/config/exclusion/lease guards and coach/model/tool/action/provider logic unchanged.
+
+Root complete canonical backend10166passed/35existing skips/2864warnings/536.64s/exit0. IndependentQA sourceCLEAR76tests, Security/Architecture sourceCLEAR74tests. Own synthetic PostgreSQL/normalASGI example.com user gets200armed, with DBnamespace readback; previous403/401negative paths pass and own containers/ports cleaned. Fresh real-provider worker matrix18/18complete/0failed, zero brokerorders/Livebots/Livecalls/productionconnections on source-equivalentf527; ownAPI/worker stopped, data/queues retained. Entirefrontendtree remains818; previously measured7localgates, correctedexport and exact818PR/mainCI are source-equivalent evidence, not newlocalreruns. [Sanitized local gates](../operations/cfo-private-measurement-test-domains-20261225/local-gates.json).
+
+One exact candidate will now be pushed forCI; no new deployment or live consent yet. Prior818 reason OWNER_TEST_DOMAIN_UNAVAILABLE and corrected namespaceclass example.com remain retained;0/3questions not passed. After exactCI/defaultdeploy/diagnostic-onlyactivation/publicidentity, existing QA alone tests one normalownconsent and, onlyifarmed, unchangedUI3. No protectedfixture/runner/holdout/14+4, orders/activation/confirmation/profile/feedback/account-data writes or permanentall-user monitor. Main/deploy/profileplanstrategy-writefreeze remains reserved through terminalfollowup and explicit release.
+
+---
+
 # Diagnostic namespace correction — coherent local batch underway
 
 Active goal: [test-domain admission and unchanged live UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/public remains818cb9f80469eb30a154edb84b8f932a85494786. Its terminal consent failed specifically OWNER_TEST_DOMAIN_UNAVAILABLE; corrected QA namespace class example.com explains rejection by TLD-only regex. No questions/lease/provider/export/actions. Earlier inaccurate“.example” wording is corrected, retained reports linked below.
