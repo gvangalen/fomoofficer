@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { suppressDiagnosticConsentRawLog } from '../lib/finnDiagnosticStatus.js';
 import { isTestAddress, isSelectableTestAccount, snapshotTestAccountSelection, deleteTestAccountSelection } from '../lib/adminTestAccounts.js';
 
 const account = (id, extra = {}) => ({ id, email: `test-${id}@agent.example`, role: 'user', is_active: false, ...extra });
@@ -86,6 +87,7 @@ function transportHarness(status, hasCookie = true, hang = false) {
   let timer;
   const context = {
     AbortController, Headers, Promise, Error, JSON, Object, String,
+    suppressDiagnosticConsentRawLog,
     IS_NATIVE_APP: false, API_BASE_URL: 'https://local-fixture.invalid',
     console: { warn() {}, log() {}, error() {} },
     getCsrfToken: () => hasCookie,
