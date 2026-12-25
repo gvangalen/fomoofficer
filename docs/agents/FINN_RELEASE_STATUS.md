@@ -1,3 +1,13 @@
+# Visible-status candidate — independent local DOM PASS, exactCI pending
+
+ExactPR1809 head8ce8788f566730c8357f82af7de83cbf1a759fb5 remains frozen; CI51755876131 in progress with fourjobsSUCCESS/backendfirstsuiteactive. Sourcef0c/Securityclear and independent local source21/21CLEAR; actualDOMfollowup onapp/export178262 PASS: one normal consent with captureoff visibly renders CAPTURE_INACTIVE, and no diagnostic button/status without explicitquery. [Independent followup](../operations/cfo-private-measurement-visible-status-20261225/local-dom-followup-qa.md), SHA256641e77ce886f6082f8a5048b2368caeede04253437d96502c0ec23a72d68e5e9. Prior onboardingblocked fixture and production3f3 block remain separate failures, not relabeled.
+
+All sevenfrontendgates/build/auditPASS. Concrete62document/50staticreference scan has0missing; display and sharedreason bundles are separate referenced artifacts, no localorigins/fixtureprefix in anychunk. Initial scanner incorrectly assumed co-location; corrected graph check retains that command error. An early argv-stop hash also refused after interpreter/npm exec; one-time currentPID/lstart/CWD/group/listener/UID proof stopped only two own process groups with Securityclearance. No DB/Redisflush or unrelated process signal. The single-run helper must not be blindly reused.
+
+This branch is evidence-only; runtime release candidate8ce is unchanged. Current public/main remains3f3; no new deployment/livequestion or underlying admission fix/contentacceptance claimed. Main/deployslot remains reserved through finalCI/deploy/activation and independentQA. Backend8a15/coach/operations/workflows/mobile are byte-identical to currentmain; previous backend/provider gates are exactsource-equivalent, not freshly rerun.
+
+---
+
 # Visible diagnostic-status candidate — frontend gates passed, localDOM review pending
 
 Explicit user goal: [visible status and unchanged ordinary UI3](../operations/cfo-private-measurement-visible-status-20261225/goal.md). Public/main remains3f3b154d5097251e8d80555e4d792b617aebebf1; previous3f3 liveconsent was terminalBLOCKED with redacted console/0questions. Root does not read or transform redacted logs. Sourcef0c35f568 integrated asdd77 plus test-only canonical wiring/harness context; app/export pin178262a0a31411a27d2d6e4d9abe060ba5bba8d7. Only a fixed four-value own-consent status can render in explicit diagnostic pane. No raw errorbody is shown/logged for consent. No backend/coaching/action/model/tool/Ops/workflow/mobile changes.

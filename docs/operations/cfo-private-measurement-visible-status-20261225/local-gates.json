@@ -76,6 +76,23 @@
       "seconds": 32.46
     }
   ],
-  "independent_local_dom": "pending",
-  "retained_failure": "existing auth-VM harness lacked actual logging-helper dependency; supplied dependency without assertion changes"
+  "independent_local_dom": "PASS_SCOPED",
+  "retained_failure": "existing auth-VM harness lacked actual logging-helper dependency; supplied dependency without assertion changes",
+  "independent_source_review": "SCOPED_CLEAR_21_tests",
+  "independent_local_dom_report_sha256": "641e77ce886f6082f8a5048b2368caeede04253437d96502c0ec23a72d68e5e9",
+  "candidate_sha": "8ce8788f566730c8357f82af7de83cbf1a759fb5",
+  "candidate_ci_run_id": 51755876131,
+  "static_export_integrity": {
+    "source_sha": "8ce8788f566730c8357f82af7de83cbf1a759fb5",
+    "documents_checked": 62,
+    "concrete_static_references": 50,
+    "missing": [],
+    "operator_ui_bundle_count": 1,
+    "fixed_reason_bundle_count": 1,
+    "both_bundle_types_referenced": true,
+    "local_test_origins_or_fixture_prefix_in_any_bundle": false,
+    "retained_scanner_error": "first scan assumed display and shared helper were co-located; actual Webpack output splits them into two referenced bundles"
+  },
+  "own_local_services_stopped": true,
+  "local_stop_proof_sha256": "8426c7a0226565c4eb606731d4c5eb4a3f238cfa550ac8960665d25e1f7edbb7"
 }
