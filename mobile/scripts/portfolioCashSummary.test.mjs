@@ -162,3 +162,22 @@ test('a removed target is not presented as a fresh CFO proposal', async () => {
   assert.match(h.text(),/refreshProposal/);assert.doesNotMatch(h.text(),/80%/);
   assert.equal(h.posts.length,0);assert.equal(h.writes.length,0);
 });
+
+test('confirmed allocation editor shows visible asset names and edit copy', async () => {
+  const goal = confirmedAllocationGoal({ cash: 20, stocks: 0, crypto: 80 });
+  const h = harness({ editor: true, get: async () => ({ preferences: { portfolio_goal: goal } }) });
+  h.render(); await tick(); h.render();
+  assert.match(h.text(), /editAllocation/); assert.doesNotMatch(h.text(), /Voorstel van CFO/);
+  for (const key of allocationKeys) {
+    assert.ok(h.nodes('Text').some(node => h.text(node) === key));
+    assert.ok(h.nodes('TextInput').some(node => node.props.accessibilityLabel === `${key} percentage`));
+  }
+  assert.equal(h.posts.length, 0); assert.equal(h.writes.length, 0);
+});
+
+test('an unsaved proposal retains proposal copy in the editor', async () => {
+  const h = harness({ editor: true, get: async () => ({ preferences: {} }) });
+  h.render(); await tick(); h.render();
+  assert.match(h.text(), /proposal/); assert.doesNotMatch(h.text(), /editAllocation/);
+  assert.equal(h.writes.length, 0);
+});

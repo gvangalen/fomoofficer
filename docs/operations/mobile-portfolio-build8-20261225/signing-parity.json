@@ -1,0 +1,7 @@
+{
+  "application-identifier": true,
+  "com.apple.developer.team-identifier": true,
+  "keychain-access-groups": true,
+  "get-task-allow": true,
+  "aps-environment": true
+}
