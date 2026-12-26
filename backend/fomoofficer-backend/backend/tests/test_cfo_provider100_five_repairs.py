@@ -36,10 +36,16 @@ def _checked_answer(question, trace, draft, *, topics=None):
                                 conversation_id="public-five-repairs", user_time_zone="Europe/Amsterdam")
 
 
-def _owner_executor(question, case, *, asset, quote, explicit):
+def _owner_executor(question, case, *, asset, quote, explicit, paper_mode=True):
     original = case["tool_trace"][0]["result"]["results"]
     projections = {row["scope"]: deepcopy(row["data"]) for row in original
                    if row["status"] == "completed"}
+    # The archived mixed portfolio omits its aggregate environment although
+    # these positive owner rows are Paper. Give the adapter a truthful typed
+    # producer field; the missing-field negative below remains unresolved.
+    if paper_mode:
+        assert all(bot.get("is_live") is False for bot in projections["read_portfolio"]["bots"])
+        projections["read_portfolio"]["environment"] = "paper"
     inventory = projections["read_saved_setup_inventory"]
     inventory["setups"] = [row for row in inventory["setups"]
                            if row.get("symbol") == asset and (not explicit or row.get("pair") == f"{asset}/{quote}")]
@@ -142,6 +148,17 @@ def test_eth_risk_does_not_choose_parent_from_incomplete_owner_inventory():
         return result
 
     executor.reads = SimpleNamespace(execute_tool=incomplete)
+    source = asyncio.run(executor(FinnResponsesToolCatalog().validate(
+        "get_active_plan_and_strategy", {"asset": "ETH"})))
+    assert source["position_plan_resolution"]["status"] == "unresolved"
+    assert not [call for call in calls if call["tool_name"] in {
+        "read_active_setup", "read_linked_strategy", "read_linked_bot"}]
+
+
+def test_eth_risk_missing_portfolio_mode_cannot_certify_current_parent():
+    case = CASES["shared_owner_same_bot_fill_current_choice"]
+    executor, calls = _owner_executor(case["question"], case, asset="ETH", quote="EUR",
+                                      explicit=False, paper_mode=False)
     source = asyncio.run(executor(FinnResponsesToolCatalog().validate(
         "get_active_plan_and_strategy", {"asset": "ETH"})))
     assert source["position_plan_resolution"]["status"] == "unresolved"
