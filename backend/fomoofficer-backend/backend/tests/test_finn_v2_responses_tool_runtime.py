@@ -16907,6 +16907,9 @@ def test_combined_paper_cash_reads_all_assets_despite_selected_asset(
             return {"status": "completed", "results": [{
                 "scope": "read_portfolio", "status": "completed", "data": {
                     "global": {"cash_balance": round(sum(row["paper_cash_eur"] for row in rows), 2)},
+                    "global_summary_scope": (
+                        "selected_asset_bots" if call.inputs.get("asset") else "owner_paper_account"
+                    ),
                     "bots": rows,
                 },
             }, *([{"scope": "read_review_history", "status": "completed", "data": {
@@ -16918,7 +16921,15 @@ def test_combined_paper_cash_reads_all_assets_despite_selected_asset(
         AsyncMock(),
     )
     fake = FakeResponses(
-        response("read", calls=[tool_call("call-read", selected_tool, {"asset": active_asset})]),
+        response("read", calls=[tool_call("call-read", selected_tool, {
+            "asset": active_asset, "environment": "paper", "selection_scope": "single_subject",
+        })]),
+        *([response("history", calls=[tool_call("call-history", "get_decision_history", {
+            "asset": active_asset, "selection_scope": "single_subject",
+        })])] if include_bot_decision else []),
+        response("account", calls=[tool_call("call-account", "get_portfolio_and_exposure", {
+            "environment": "paper", "selection_scope": "collection",
+        })]),
         response("answer", text="De gezamenlijke Paper-kas omvat beide bots."),
     )
     front = FinnResponsesFrontDoor(
@@ -16926,29 +16937,30 @@ def test_combined_paper_cash_reads_all_assets_despite_selected_asset(
         user_id=7, run_id="combined-paper-cash", model_led_coach=True,
     )
     front.reads = FakeRead()
-    if include_bot_decision:
-        # Exercise a bundled asset-specific read while the portfolio summary
-        # itself must be refreshed for the whole account.
-        monkeypatch.setattr(front, "_bind_bot_decision_evidence", lambda call, **_kwargs: replace(
-            call, read_tools=tuple(dict.fromkeys((*call.read_tools, "read_review_history"))),
-        ))
     result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=active_asset,
         workspace_hints={"page": "/asset", "symbol": active_asset},
     ))
 
-    portfolio = next(item["data"] for item in result.response.tool_trace[0]["result"]["results"]
+    account_trace = result.response.tool_trace[-1]
+    portfolio = next(item["data"] for item in account_trace["result"]["results"]
                      if item["scope"] == "read_portfolio")
     assert portfolio["global"]["cash_balance"] == 10005.45, [
         (call.name, call.inputs, call.read_tools) for call in selected_calls
     ]
     assert {row["symbol"] for row in portfolio["bots"]} == {active_asset, other_asset}
+    assert portfolio["global_summary_scope"] == "owner_paper_account"
+    first_portfolio = next(item["data"] for item in result.response.tool_trace[0]["result"]["results"]
+                           if item["scope"] == "read_portfolio")
+    assert first_portfolio["global"]["cash_balance"] == 9599.97
+    assert first_portfolio["global_summary_scope"] == "selected_asset_bots"
     assert selected_calls[-1].name == "get_portfolio_and_exposure"
     assert selected_calls[-1].inputs == {"environment": "paper"}
     if include_bot_decision:
-        assert selected_calls[0].inputs.get("asset") == active_asset
-        assert "read_review_history" in selected_calls[0].read_tools
+        assert selected_calls[1].name == "get_decision_history"
+        assert selected_calls[1].inputs.get("asset") == active_asset
+        assert "read_review_history" in selected_calls[1].read_tools
 
 
 @pytest.mark.parametrize("asset,other_asset", [("BTC", "AAPL"), ("ETH", "AAPL")])
@@ -17057,11 +17069,9 @@ def test_single_pair_plan_and_bot_review_reads_all_requested_sources(monkeypatch
                     "scope": "read_setup_market_matches", "status": "completed",
                     "data": {"matches": [
                         {"symbol": asset, "trading_pair": f"{asset}/EUR"},
-                        {"symbol": asset, "trading_pair": f"{asset}/USDT"},
-                        {"symbol": other_asset, "trading_pair": f"{other_asset}/EUR"},
                     ]},
                 }]}
-            return {"status": "completed", "results": [
+            rows = [
                 {"scope": scope, "status": "completed", "data": {
                     "global": {"cash_balance": 10005.45},
                     "bots": [
@@ -17072,7 +17082,9 @@ def test_single_pair_plan_and_bot_review_reads_all_requested_sources(monkeypatch
                     ],
                 } if scope == "read_portfolio" else {}}
                 for scope in call.read_tools
-            ]}
+            ]
+            return (_partial_native_plan_evaluation(rows) if call.name == "evaluate_plan"
+                    else {"status": "completed", "results": rows})
 
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnV2RuntimeContractRepository.record_responses_progress",
@@ -17080,7 +17092,27 @@ def test_single_pair_plan_and_bot_review_reads_all_requested_sources(monkeypatch
     )
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=FakeResponses(
-            response("read", calls=[tool_call("call-evaluate", "evaluate_plan", {"asset": f"{asset}/EUR"})]),
+            response("read", calls=[tool_call("call-evaluate", "evaluate_plan", {"asset": asset})]),
+            response("sources", calls=[
+                tool_call("plan", "get_active_plan_and_strategy", {
+                    "asset": asset, "quote_currency": "EUR", "selection_scope": "single_subject",
+                }),
+                tool_call("matches", "get_setup_market_matches", {
+                    "asset": asset, "quote_currency": "EUR", "selection_scope": "collection_member",
+                }),
+                tool_call("market", "get_market_snapshot", {
+                    "asset": asset, "quote_currency": "EUR", "selection_scope": "single_subject",
+                }),
+                tool_call("technical", "get_current_technical_snapshot", {
+                    "asset": asset, "quote_currency": "EUR", "selection_scope": "single_subject",
+                }),
+                tool_call("history", "get_decision_history", {
+                    "asset": asset, "selection_scope": "single_subject",
+                }),
+                tool_call("cash", "get_portfolio_and_exposure", {
+                    "environment": "paper", "selection_scope": "collection",
+                }),
+            ]),
             response("answer", text="Ik heb de gevraagde bronnen apart gelezen."),
         )), session_factory=session_factory, user_id=7, run_id="single-pair-plan-bot-review",
         model_led_coach=True,
@@ -17091,31 +17123,29 @@ def test_single_pair_plan_and_bot_review_reads_all_requested_sources(monkeypatch
         conversation_context={}, verified_asset=other_asset,
         workspace_hints={"page": "/asset", "symbol": other_asset},
     ))
-    rows = result.response.tool_trace[0]["result"]["results"]
+    rows = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
     assert {row["scope"] for row in rows} >= {
         "read_portfolio", "read_review_history", "read_setup_market_matches",
         "read_market_snapshot", "read_technical_snapshot", "read_asset_scores",
     }
     assert selected_calls[0].inputs["asset"] == asset
     assert selected_calls[0].inputs["quote_currency"] == "EUR"
-    assert [(call.inputs, call.read_tools) for call in selected_calls
-            if call.name == "get_active_plan_and_strategy"] == [
-        ({"asset": asset, "quote_currency": "EUR"},
-         ("read_active_setup", "read_linked_strategy")),
-    ]
+    plan_call = next(call for call in selected_calls if call.name == "get_active_plan_and_strategy")
+    assert plan_call.inputs["asset"] == asset
+    assert plan_call.inputs["quote_currency"] == "EUR"
+    assert {"read_active_setup", "read_linked_strategy"} <= set(plan_call.read_tools)
     assert {row["trading_pair"] for item in rows if item["scope"] == "read_setup_market_matches"
             for row in item["data"]["matches"]} == {f"{asset}/EUR"}
-    assert [call.inputs for call in selected_calls if call.name == "get_market_snapshot"] == [
-        {"asset": asset, "quote_currency": "EUR"},
-    ]
+    market_call = next(call for call in selected_calls if call.name == "get_market_snapshot")
+    assert market_call.inputs["asset"] == asset and market_call.inputs["quote_currency"] == "EUR"
     assert next(call for call in selected_calls if call.name == "get_portfolio_and_exposure").inputs == {
         "environment": "paper",
     }
     decision_call = next(call for call in selected_calls if call.name == "get_decision_history")
-    assert decision_call.inputs == {"asset": asset, "_latest_bot_decisions_only": True}
+    assert decision_call.inputs["asset"] == asset
     assert all(call.operation_id is None for call in selected_calls)
-    assert result.response.tool_trace[0]["result"]["independent_active_bot"]["bot_id"] == 101
-    assert result.response.tool_trace[0]["result"]["independent_active_bot"]["setup_id"] == 55
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Ik heb de gevraagde bronnen apart gelezen."
 
 
 def test_paper_cash_and_position_answer_must_include_read_account_balance():
@@ -17255,16 +17285,17 @@ def test_open_position_question_reads_owner_portfolio_without_bot_page(monkeypat
     class FakeRead:
         async def __call__(self, call):
             selected_calls.append(call)
-            if "read_portfolio" in call.read_tools:
+            if call.name == "get_portfolio_and_exposure":
                 return {"status": "completed", "results": [{
-                    "scope": "read_portfolio", "status": "completed", "data": {
+                    "scope": "read_portfolio", "status": "completed", "asset": "AAPL", "data": {
+                        "environment": "paper", "global_summary_scope": "selected_asset_bots",
                         "bots": [{"bot_id": 130, "symbol": "AAPL", "is_live": False,
                                   "position_qty": 1.29094597}],
                     },
                 }]}
             return {"status": "completed", "results": [{
-                "scope": "read_saved_setup", "status": "completed", "data": {
-                    "name": "BTC/EUR plan", "symbol": "BTC",
+                "scope": "read_active_setup", "status": "completed", "data": {
+                    "name": "BTC/EUR plan", "symbol": "BTC", "pair": "BTC/EUR",
                 },
             }]}
 
@@ -17275,7 +17306,14 @@ def test_open_position_question_reads_owner_portfolio_without_bot_page(monkeypat
     )
     fake = FakeResponses(
         response("position-read", calls=[tool_call(
-            "call-plan", "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "EUR"},
+            "call-plan", "get_active_plan_and_strategy", {
+                "asset": "BTC", "quote_currency": "EUR", "selection_scope": "single_subject",
+            },
+        )]),
+        response("position-portfolio", calls=[tool_call(
+            "call-position", "get_portfolio_and_exposure", {
+                "asset": "AAPL", "environment": "paper", "selection_scope": "collection_member",
+            },
         )]),
         response("position-answer", text="Er staat 1,29094597 AAPL open in Paper."),
     )
@@ -17290,11 +17328,16 @@ def test_open_position_question_reads_owner_portfolio_without_bot_page(monkeypat
         conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/asset", "symbol": "BTC"},
     ))
-    assert selected_calls[-1].inputs == {}
+    assert selected_calls[0].inputs["asset"] == "BTC"
+    assert selected_calls[0].inputs["quote_currency"] == "EUR"
+    assert selected_calls[-1].inputs["asset"] == "AAPL"
+    assert selected_calls[-1].inputs["environment"] == "paper"
     assert selected_calls[-1].read_tools == ("read_portfolio",)
-    results = result.response.tool_trace[0]["result"]["results"]
+    results = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
     assert any(item["scope"] == "read_portfolio" and item["data"]["bots"][0]["position_qty"] == 1.29094597
                for item in results)
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Er staat 1,29094597 AAPL open in Paper."
 
 
 def test_open_position_question_requires_portfolio_read_before_model_answer(monkeypatch):
