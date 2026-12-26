@@ -459,7 +459,7 @@ def test_native_frontdoor_does_not_force_a_read_from_open_opinion_wording(monkey
     assert output.model_owned_read_admission.quality_outcome == "unknown"
 
 
-def test_native_primary_asset_mismatch_is_a_source_error_not_a_forced_market_read(monkeypatch):
+def test_native_wrong_main_asset_stays_a_quality_negative_without_query_relabel(monkeypatch):
     observed = []
 
     async def loop_run(loop, **_kwargs):
@@ -497,7 +497,10 @@ def test_native_primary_asset_mismatch_is_a_source_error_not_a_forced_market_rea
         async def fake_read(call):
             calls.append(call)
             if call.name == "get_personal_asset_outlook":
-                return {"status": "completed", "results": _owner_rows(*saved_pairs)}
+                assert call.inputs["asset"] == "ETH"
+                # This owner fixture has only BTC context. Never manufacture
+                # BTC data as the result of the explicit ETH query.
+                return {"status": "unavailable", "reason": "source_unavailable", "results": []}
             return {"status": "completed", "results": [
                 {"scope": tool, "status": "completed", "asset": "BTC"}
                 for tool in call.read_tools
@@ -513,11 +516,14 @@ def test_native_primary_asset_mismatch_is_a_source_error_not_a_forced_market_rea
         # All original messages stay as source-negative witnesses: the fake
         # Main chose ETH as a primary source for a BTC question. Do not silently
         # change that choice to BTC or append a market read behind Main's back.
-        assert calls == [], message
+        assert len(calls) == 1 and calls[0].inputs["asset"] == "ETH", message
         assert observed[-1]["status"] == "unavailable"
-        assert observed[-1]["reason"] == "native_read_asset_mismatch"
+        assert observed[-1]["reason"] == "source_unavailable"
         assert output.response.text == "Ik bespreek je opgeslagen BTC-context."
-        assert output.model_owned_read_admission.quality_outcome == "would_flag"
+        assert output.model_owned_read_admission.quality_outcome == "unknown"
+        assert output.model_owned_read_admission.source_count == 0
+        assert calls[0].inputs["asset"] != "BTC"  # Known QA Step-2 negative.
+        # The bounded shadow signal cannot certify or repair this prose.
 
 
 def test_native_unread_market_claim_is_not_replaced_by_a_workspace_question(monkeypatch):

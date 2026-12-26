@@ -1,8 +1,8 @@
 """Server-owned current-request constraints for an existing FINN READ call.
 
 This module chooses no tool and interprets no coaching intent. It keeps an
-explicitly named instrument or environment from being replaced by model/page
-arguments before the owner-scoped read adapter runs.
+explicit catalog-valid Main query from being replaced by question/page hints.
+The owner adapter remains responsible for query-to-data identity.
 """
 
 from __future__ import annotations
@@ -47,24 +47,18 @@ def bind_current_read_source(call: FinnResponsesToolCall, scope: ReadSourceScope
     # owner rows; the binder must not silently turn them into asset filters.
     single_subject = call.selection_scope not in {"collection", "collection_member"}
     if single_subject:
-        if scope.assets and isinstance(asset, str) and asset.upper() not in scope.assets:
-            return BoundReadCall(call, "native_read_asset_mismatch")
-        if (len(scope.pairs) == 1 and isinstance(asset, str)
-                and asset.upper() == next(iter(scope.pairs))[0]
-                and inputs.get("quote_currency") not in {None, next(iter(scope.pairs))[1]}):
-            return BoundReadCall(call, "native_read_pair_mismatch")
-        asset_scoped_evaluation = bool(
-            call.evaluation_operation_id
-            and {"read_active_asset", "read_active_setup", "read_asset_scores"}.intersection(call.read_tools)
-        )
-        if (len(scope.assets) == 1
-                and (call.name in _SINGLE_SUBJECT_ASSET_READS or asset_scoped_evaluation)):
+        # Main's catalog-valid explicit query is the source selection. A
+        # question-derived hint may supply a missing default, never veto or
+        # overwrite the selector and thereby interpret the question again.
+        if (asset is None and len(scope.assets) == 1
+                and (call.name in _SINGLE_SUBJECT_ASSET_READS or bool(
+                    call.evaluation_operation_id
+                    and {"read_active_asset", "read_active_setup", "read_asset_scores"}.intersection(call.read_tools)))):
             inputs["asset"] = next(iter(scope.assets))
-        if len(scope.pairs) == 1 and inputs.get("asset") == next(iter(scope.pairs))[0]:
+        if (len(scope.pairs) == 1 and inputs.get("quote_currency") is None
+                and inputs.get("asset") == next(iter(scope.pairs))[0]):
             inputs["quote_currency"] = next(iter(scope.pairs))[1]
-    if len(scope.environments) == 1 and call.name in _ENVIRONMENT_READS:
-        environment = next(iter(scope.environments))
-        if inputs.get("environment") not in {None, environment}:
-            return BoundReadCall(call, "native_read_environment_mismatch")
-        inputs["environment"] = environment
+    if (len(scope.environments) == 1 and call.name in _ENVIRONMENT_READS
+            and inputs.get("environment") is None):
+        inputs["environment"] = next(iter(scope.environments))
     return BoundReadCall(replace(call, inputs=inputs))

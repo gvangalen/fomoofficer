@@ -165,7 +165,8 @@ class FinnResponsesReadExecutor:
                 and position_scope.get("asset") == self.named_personal_asset
                 and (self.named_personal_pair is None if implicit_position_quote else
                      f"{position_scope.get('asset')}/{position_scope.get('quote')}" == self.named_personal_pair)
-                and not call.inputs.get("_selected_feed_setup_id")):
+                and not call.inputs.get("_selected_feed_setup_id")
+                and call.inputs.get("environment") in {None, "paper"}):
             position_scope = None
         if position_scope:
             # Discard model-selected parent/name/page selectors. Only this
@@ -244,7 +245,8 @@ class FinnResponsesReadExecutor:
                 )
             if named_plan_inventory and read_tool == "read_saved_setup_inventory":
                 selector = {}  # Owner comes exclusively from this executor.
-            if read_tool == "read_confirmed_lessons" and self.named_personal_asset:
+            if (read_tool == "read_confirmed_lessons" and self.named_personal_asset
+                    and not selector.get("asset")):
                 # This comes from the user's current message and the server's
                 # asset catalog, never from a model-supplied account selector.
                 selector = {**selector, "asset": self.named_personal_asset}
@@ -268,13 +270,18 @@ class FinnResponsesReadExecutor:
                     selector = ({"environment": call.inputs["environment"]}
                                 if call.inputs.get("environment") else {})
                 if call.name == "get_personal_asset_outlook":
-                    # The personal outlook names Paper cash and positions. A
-                    # mixed Paper/Live projection cannot provide those totals.
+                    # This source is Paper-only. It cannot silently return
+                    # Paper facts under an explicit Live selector.
+                    if selector.get("environment") not in {None, "paper"}:
+                        results.append({"scope": read_tool, "status": "unavailable",
+                                        "data": None, "reason": "read_environment_not_supported",
+                                        "effective_read_selector": {"environment": selector["environment"]}})
+                        continue
                     selector = {**selector, "environment": "paper"}
             if read_tool == "read_portfolio" and call.name == "get_personal_coaching_context":
                 from backend.services.finn_v2_coach_source_fallback import _account_plan_request_consumed
                 question = getattr(self, "account_plan_question", None)
-                if (_account_plan_request_consumed(question)
+                if (not selector.get("environment") and _account_plan_request_consumed(question)
                         and re.search(r"\bPaper[-\s]?(?:portefeuille|portfolio)\b", question, re.I)):
                     selector = {"environment": "paper"}  # Explicit user mode, never the page.
             if position_scope and read_tool == "read_portfolio":
@@ -360,7 +367,15 @@ class FinnResponsesReadExecutor:
                 "asset": result.asset or selector.get("asset"),
                 "data": data,
                 "reason": result.error_codes[0] if result.error_codes else None,
+                "effective_read_selector": {key: value for key, value in selector.items()
+                                            if key in {"asset", "quote_currency", "environment", "pair"}},
             }
+            if (read_tool == "read_portfolio" and result.success
+                    and selector.get("environment") in {"paper", "live"}
+                    and (not isinstance(data, dict)
+                         or data.get("environment") != selector["environment"])):
+                evidence.update(status="unavailable", availability="unavailable", data=None,
+                                reason="portfolio_environment_unverified")
             if read_tool == "read_portfolio":
                 # PortfolioData.global_ sums the *executed* asset filter.
                 # Make that scope explicit before Main interprets cash or

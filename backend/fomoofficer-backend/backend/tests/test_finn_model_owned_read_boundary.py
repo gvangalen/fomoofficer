@@ -398,13 +398,17 @@ def test_current_explicit_asset_binds_only_the_selected_asset_read(tool):
     assert bound.call.inputs["asset"] == "AAPL"
 
 
-def test_unsupported_explicit_pair_is_a_source_constraint_not_a_content_route():
+def test_explicit_main_quote_is_not_relabelled_from_a_question_hint():
     catalog = FinnResponsesToolCatalog()
     scope = ReadSourceScope(frozenset({"AAPL"}), frozenset({("AAPL", "EUR")}), frozenset())
     conflicting = catalog.validate("get_active_plan_and_strategy", {
         "asset": "AAPL", "quote_currency": "USD",
     })
-    assert bind_current_read_source(conflicting, scope).reason == "native_read_pair_mismatch"
+    bound_explicit = bind_current_read_source(conflicting, scope)
+    assert bound_explicit.reason is None
+    assert bound_explicit.call.inputs == conflicting.inputs
+    assert bound_explicit.call.inputs["quote_currency"] == "USD"
+    # This proves query preservation, not availability of AAPL/EUR or FX.
     unspecified = catalog.validate("get_active_plan_and_strategy", {"asset": "AAPL"})
     bound = bind_current_read_source(unspecified, scope)
     assert bound.reason is None
@@ -643,7 +647,7 @@ def test_private_measurement_is_sealed_with_exchange():
     service.runs.update_status.assert_not_awaited()
 
 
-def test_native_read_rejects_conflicting_paper_environment_before_owner_read():
+def test_native_wrong_main_environment_remains_a_quality_negative():
     class Responses:
         def __init__(self):
             self.items = [
@@ -665,7 +669,10 @@ def test_native_read_rejects_conflicting_paper_environment_before_owner_read():
 
     async def read(call):
         seen.append(call)
-        return {"status": "completed", "results": []}
+        return {"status": "completed", "results": [{
+            "scope": "read_portfolio", "status": "completed",
+            "data": {"environment": "live", "global": {}},
+        }]}
 
     front.reads = read
     prepared = asyncio.run(front.run(
@@ -673,10 +680,12 @@ def test_native_read_rejects_conflicting_paper_environment_before_owner_read():
         conversation_context={}, verified_asset=None, locale="nl",
     ))
     assert prepared.model_owned_read_admission is not None
-    assert not seen
-    assert prepared.response.tool_trace[0]["result"]["reason"] == "native_read_environment_mismatch"
-    assert shadow_read_quality(message="Wat staat er in mijn Paper-portefeuille?",
-                               response=prepared.response) == "would_flag"
+    assert len(seen) == 1 and seen[0].inputs["environment"] == "live"
+    assert prepared.response.tool_trace[0]["result"]["results"][0]["data"]["environment"] == "live"
+    assert prepared.response.text == "Mijn Paper-overzicht."
+    assert prepared.proposal_analysis is None
+    # Scripted Main picked the wrong mode and misdescribed it: explicit
+    # quality-negative. Query preservation does not certify its prose.
 
 
 @pytest.mark.parametrize("tool", ["get_active_plan_and_strategy", "get_personal_coaching_context"])
