@@ -1,3 +1,11 @@
+# Current deployment — main4111 CI complete, default rollout in progress
+
+Definitive main remains `4111ba28a47ed20306bc55e18e3b8435e54453b4`, fulltreea722c86a exactly the tested PR1818. Main-CI [52004636231](https://github.com/gvangalen/fomoofficer/actions/runs/52004636231) is all five SUCCESS; backend10904 passed/51 skips in674.29s, first attempt and retry skipped. Exact-head PR-CI52002639948 was also all five SUCCESS (backend911.61s, first attempt). Default [AutoDeploy52006068510](https://github.com/gvangalen/fomoofficer/actions/runs/52006068510) is IN_PROGRESS/Deploy production. No4111 public availability or live QA is claimed yet.
+
+The inactive QA goal now names target4111 explicitly; activation still requires the final deployment/public proof and separate explicit capture12 setup. Root retains the immutable main/deploy/QA freeze. Evidence updates remain documentation-only on this branch, with no main push or runtime change. Historical coaching quality negatives remain retained.
+
+---
+
 # Current merged release — mainCI pending, not live
 
 PR [#1818](https://github.com/gvangalen/fomoofficer/pull/1818) is merged as definitive main `4111ba28a47ed20306bc55e18e3b8435e54453b4`. Exact PR-CI [52002639948](https://github.com/gvangalen/fomoofficer/actions/runs/52002639948) passed all five jobs on55d4c929; first canonical backend10904 passed/51 skips,911.61s, controlled retry skipped. Fresh git fetch confirms final main fulltree `a722c86a77e810d4a1b84ec373aa199edede73ac` exactly matches the tested candidate. Main-CI [52004636231](https://github.com/gvangalen/fomoofficer/actions/runs/52004636231) is queued; default deployment, public4111 proof, explicit capture12 activation and independent live12 are still pending. No new live acceptance is claimed; last measured public baseline remainsf46.
