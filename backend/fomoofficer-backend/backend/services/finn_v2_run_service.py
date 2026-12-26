@@ -1866,6 +1866,30 @@ def _responses_verification_message(
     )
 
 
+def _guided_slot_entity_domain(requested_slot: str, contract_domain: str) -> str:
+    """An ID slot names its parent entity, which may differ from the action domain."""
+    return {
+        "setup_id": "setup", "strategy_id": "strategy", "bot_id": "bot",
+    }.get(requested_slot, contract_domain)
+
+
+def _exact_guided_owner_slot_choice(
+    *, requested_slot: str, contract_domain: str, explicit_targets: list[Any],
+    message: str, owner_user_id: int,
+) -> bool:
+    if requested_slot not in {"setup_id", "strategy_id", "bot_id"}:
+        return False
+    name = message.strip(" \t\r\n\"'“”‘’.").casefold()
+    matches = [
+        target for target in explicit_targets
+        if target.resolution_status == "resolved" and target.source == "explicit_name"
+        and target.owner_id == owner_user_id
+        and target.entity_type == _guided_slot_entity_domain(requested_slot, contract_domain)
+        and str(target.display_name or "").strip().casefold() == name
+    ]
+    return len(matches) == 1
+
+
 def _exact_guided_read_choice(
     pending_clarification: dict[str, Any], message: str, locale: str,
 ) -> bool:
@@ -6874,20 +6898,16 @@ class FinnV2RunService:
             explicit_targets = [
                 target for target in explicit_targets
                 if target.resolution_status == "resolved" and target.source == "explicit_name"
+                and target.owner_id == user_id
             ]
             longest_name = max((len(target.display_name or "") for target in explicit_targets), default=0)
             longest_targets = [
                 target for target in explicit_targets
                 if len(target.display_name or "") == longest_name
             ]
-            exact_owner_slot_choice = bool(
-                requested_slot in {"setup_id", "strategy_id", "bot_id"}
-                and any(
-                    target.entity_type == contract.domain
-                    and str(target.display_name or "").strip().casefold()
-                    == message.strip(" \t\r\n\"'“”‘’.").casefold()
-                    for target in explicit_targets
-                )
+            exact_owner_slot_choice = _exact_guided_owner_slot_choice(
+                requested_slot=requested_slot, contract_domain=contract.domain,
+                explicit_targets=explicit_targets, message=message, owner_user_id=user_id,
             )
             if complete_named_guided_strategy:
                 continuation = True
@@ -6920,7 +6940,9 @@ class FinnV2RunService:
                     )
             elif exact_owner_slot_choice:
                 continuation = True
-            elif len(longest_targets) == 1 and longest_targets[0].entity_type != contract.domain:
+            elif (len(longest_targets) == 1
+                  and longest_targets[0].entity_type != _guided_slot_entity_domain(
+                      requested_slot, contract.domain)):
                 corrected_domain = longest_targets[0].entity_type
                 if contract.action_polarity and await FinnResponsesToolRelevanceGuard(client).corrects_guided_target(
                     message=message, original_operation=pending_guided,
