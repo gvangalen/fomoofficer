@@ -1153,10 +1153,11 @@ class FinnV2ToolExecutionService:
         requested = selector.get("_verified_coach_read_pair")
         if not requested:
             return
-        saved = str(setup.get("trading_pair") or setup.get("pair") or "").upper()
-        if not saved and setup.get("symbol") and setup.get("quote_currency"):
-            saved = f"{setup['symbol']}/{setup['quote_currency']}".upper()
-        if saved != requested:
+        from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+        saved = setup_pair(setup)
+        if (not saved or saved.upper() != requested
+                or any(str(setup.get(field)).upper() != saved.upper()
+                       for field in ("trading_pair", "pair") if setup.get(field) is not None)):
             raise LookupError("setup_pair_conflict")
 
     async def _ensure_setup(self, *, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:

@@ -30,6 +30,7 @@ from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestP
 from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import (
     FinnV2RuntimeContractRepository,
 )
+from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
 
 
 def _read_response(*, name="get_active_plan_and_strategy", arguments=None, output=None):
@@ -812,6 +813,30 @@ def test_marketless_stock_page_graph_uses_only_canonical_catalog_quote():
         row["symbol"] = "BTC"
     bot["setup_symbol"] = strategy["setup_symbol"] = "BTC"
     assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) is None
+
+
+def test_executor_exact_setup_pair_accepts_real_marketless_stock_and_rejects_wrong_quote():
+    setup = {"id": 30, "symbol": "AAPL", "market_id": None,
+             "quote_currency": None}
+    FinnV2ToolExecutionService._verify_setup_pair(
+        setup, {"_verified_coach_read_pair": "AAPL/USD"})
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        FinnV2ToolExecutionService._verify_setup_pair(
+            setup, {"_verified_coach_read_pair": "AAPL/EUR"})
+    FinnV2ToolExecutionService._verify_setup_pair(
+        {"symbol": "BTC", "market_id": 9, "quote_currency": "USDT"},
+        {"_verified_coach_read_pair": "BTC/USDT"})
+
+
+@pytest.mark.parametrize("setup", [
+    {"symbol": "BTC", "market_id": 9, "quote_currency": "USDT", "pair": "BTC/EUR"},
+    {"symbol": "BTC", "market_id": 9, "quote_currency": None, "pair": "BTC/USDT"},
+    {"symbol": "BTC", "market_id": None, "quote_currency": None, "pair": "BTC/USDT"},
+])
+def test_executor_exact_setup_pair_rejects_conflicting_or_unbound_crypto(setup):
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        FinnV2ToolExecutionService._verify_setup_pair(
+            setup, {"_verified_coach_read_pair": "BTC/USDT"})
 
 
 @pytest.mark.parametrize("arguments,message,expected", [
