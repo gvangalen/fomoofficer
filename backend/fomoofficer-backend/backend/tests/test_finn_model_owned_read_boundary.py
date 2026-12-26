@@ -21,6 +21,7 @@ from backend.services.finn_v2_responses_loop import (
 from backend.services.finn_v2_run_service import (
     FinnV2RunService, _native_unverified_read_state, _owner_visible_turns,
     _trusted_cursor_previous_response, _trusted_latest_factual_response,
+    _trusted_noncompleted_previous_response,
 )
 from backend.services.finn_v2_verified_turn_context import project_verified_turn
 from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source
@@ -471,6 +472,42 @@ def test_legacy_verified_answer_projection_remains_available():
         {"response_id": "verified-1", "locale": "nl"}, user_id=7,
         conversation_id="conversation-1", locale="nl")
     assert project_verified_turn(previous)["answer"] == "De opgeslagen score is 55."
+
+
+@pytest.mark.parametrize("status", [
+    "clarification_required", "unavailable", "planned", "failed",
+])
+def test_native_no_cursor_or_nonterminal_state_never_becomes_verified_prose(status):
+    state = {"terminal_status": status, "terminal_response": {
+        "content": "De score is 99.", "verifier_status": "not_run",
+        "reasoning_provenance": {"answer_boundary": "model_owned_read_unverified"}},
+        "responses_exchange": {"response_id": "provider-1", "answer_kind": "factual_source",
+            "tool_trace": [{"name": "get_current_asset_scores", "result": {"results": []}}],
+            "model_owned_read_measurement": {"measurement_only": True,
+                "outcome": "would_flag", "source_count": 1}}}
+    contract = SimpleNamespace(run_id="prior-run", user_id=7,
+        conversation_id="conversation-1", state_json=state)
+    assert _trusted_cursor_previous_response(contract,
+        {"response_id": "provider-1", "locale": "nl"}, user_id=7,
+        conversation_id="conversation-1", locale="nl") is None
+    assert _trusted_noncompleted_previous_response(contract, user_id=7,
+        conversation_id="conversation-1") is None
+    assert _trusted_latest_factual_response(contract, user_id=7,
+        conversation_id="conversation-1") is None
+
+
+def test_legacy_no_cursor_clarification_remains_available():
+    state = {"terminal_status": "clarification_required", "terminal_response": {
+        "content": "Welk opgeslagen plan bedoelt u?", "uncertainty": ["missing_plan"]},
+        "responses_clarification": {"question": "Welk opgeslagen plan bedoelt u?",
+            "reason": "missing_plan"},
+        "responses_exchange": {"answer_kind": "clarification", "tool_trace": []}}
+    contract = SimpleNamespace(run_id="prior-run", user_id=7,
+        conversation_id="conversation-1", state_json=state)
+    previous = _trusted_noncompleted_previous_response(contract, user_id=7,
+        conversation_id="conversation-1")
+    assert previous["answer"] == "Welk opgeslagen plan bedoelt u?"
+    assert previous["terminal_reason"] == "missing_plan"
 
 
 def test_quality_observer_exception_or_limit_never_changes_read_publication():

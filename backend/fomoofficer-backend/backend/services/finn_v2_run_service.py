@@ -275,7 +275,8 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
             or prior_state.get("terminal_status") not in {"completed", "clarification_required"}):
         return None
     if _native_unverified_read_state(prior_state):
-        return _native_read_reference(prior_contract)
+        return (_native_read_reference(prior_contract)
+                if prior_state.get("terminal_status") == "completed" else None)
     return {
         "run_id": prior_contract.run_id,
         "owner_user_id": prior_contract.user_id,
@@ -347,7 +348,8 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
         return None
     state = dict(prior_contract.state_json or {})
     if _native_unverified_read_state(state):
-        return _native_read_reference(prior_contract)
+        return (_native_read_reference(prior_contract)
+                if state.get("terminal_status") == "completed" else None)
     exchange = dict(state.get("responses_exchange") or {})
     trace = list(exchange.get("tool_trace") or [])
     comparisons = [call for call in trace if isinstance(call, dict)
@@ -397,6 +399,37 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
         "terminal_kind": answer_kind, "terminal_status": state.get("terminal_status"),
         "tool_trace": trace, "turn_contract": exchange.get("turn_contract"),
         **({"verified_setup_subject": dict(subject)} if verified_subject else {}),
+    }
+
+
+def _trusted_noncompleted_previous_response(prior_contract, *, user_id: int,
+                                            conversation_id: str) -> dict | None:
+    """Keep legacy clarifications visible without promoting native prose to proof."""
+    if (prior_contract is None or prior_contract.user_id != user_id
+            or prior_contract.conversation_id != conversation_id):
+        return None
+    state = dict(prior_contract.state_json or {})
+    if (state.get("terminal_status") not in {"unavailable", "clarification_required"}
+            or _native_unverified_read_state(state)):
+        return None
+    answer = str(dict(state.get("terminal_response") or {}).get("content") or "").strip()
+    if not answer:
+        return None
+    exchange = dict(state.get("responses_exchange") or {})
+    progress = dict(state.get("responses_progress") or {})
+    return {
+        "run_id": prior_contract.run_id,
+        "response_id": None,
+        "answer": answer,
+        "terminal_kind": exchange.get("answer_kind") or state.get("terminal_status"),
+        "terminal_status": state.get("terminal_status"),
+        "open_choice": dict(state.get("responses_clarification") or {}).get("question"),
+        "terminal_reason": (
+            dict(state.get("responses_clarification") or {}).get("reason")
+            or next(iter(dict(state.get("terminal_response") or {}).get("uncertainty") or []), None)
+        ),
+        "tool_trace": list(exchange.get("tool_trace") or progress.get("tool_trace") or []),
+        "turn_contract": exchange.get("turn_contract"),
     }
 
 
@@ -6569,28 +6602,10 @@ class FinnV2RunService:
             prior_visible_turns = (await _owner_visible_turns(
                 orchestrator, run, user_id=user_id,
             ))[0] if ordinary_read else ()
-            prior_state = dict((prior_contract.state_json or {}) if prior_contract else {})
-            if previous_response is None and prior_state.get("terminal_status") in {
-                "unavailable", "clarification_required",
-            }:
-                safe_answer = str(dict(prior_state.get("terminal_response") or {}).get("content") or "").strip()
-                if safe_answer:
-                    exchange = dict(prior_state.get("responses_exchange") or {})
-                    progress = dict(prior_state.get("responses_progress") or {})
-                    previous_response = {
-                        "run_id": prior_contract.run_id,
-                        "response_id": None,
-                        "answer": safe_answer,
-                        "terminal_kind": exchange.get("answer_kind") or prior_state.get("terminal_status"),
-                        "terminal_status": prior_state.get("terminal_status"),
-                        "open_choice": dict(prior_state.get("responses_clarification") or {}).get("question"),
-                        "terminal_reason": (
-                            dict(prior_state.get("responses_clarification") or {}).get("reason")
-                            or next(iter(dict(prior_state.get("terminal_response") or {}).get("uncertainty") or []), None)
-                        ),
-                        "tool_trace": list(exchange.get("tool_trace") or progress.get("tool_trace") or []),
-                        "turn_contract": exchange.get("turn_contract"),
-                    }
+            if previous_response is None:
+                previous_response = _trusted_noncompleted_previous_response(
+                    prior_contract, user_id=user_id, conversation_id=conversation_id,
+                )
             if previous_response is None:
                 previous_response = _trusted_latest_factual_response(
                     prior_contract, user_id=user_id, conversation_id=conversation_id,
