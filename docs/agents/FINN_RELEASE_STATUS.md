@@ -1,3 +1,24 @@
+# Current candidate preparation — all required local gates passed
+
+One coherent CFO candidate is being prepared on `codex/cfo-native-read-publication-20261226`, based on remote main `cf39360aa7309ff703121e7670feb0c8f907b63a` (fresh git fetch verified). Tested application/evidence pin is `338c7fe2ccd237cc4fd870410cd10a69ae0f04e2`; the next candidate commit changes only this status and sanitized local reports. Exact candidate head/CI identity will come from GitHub after publication, not from a self-referencing status SHA. No PR, main merge, deploy or production QA has yet occurred for this batch. Peer release-slot coordination has been requested; no merge/deploy occurs during another immutable QA.
+
+Measured local gates on exact338:
+
+| Gate | Measured result |
+| --- | --- |
+| Complete canonical backend | 10813 passed / 48 existing skips, 511.12s, exit0; full log SHA256 `4f5e3db422297e3e0d45f8e714642e5f4baeec30a08d814a1723ff1a767eff08` |
+| Real worker action matrix | Complete18/18 PASS, exit0; one dispatch/attempt each, required inputs, GET/SSE parity, foreign rejection, explicit confirmation/execution/replay; zero broker/Live/production calls. Artifact SHA256 `002b5b8c6b733debee4822e75e89ecdd2afac29a67748bd71bc4473ca0cc6484` |
+| Independent local gate review | Scoped ACCEPTED; [report](../operations/cfo-native-read-publication-20261226/338-final-local-gates-qa.md), SHA256 `282325b78600651f2e9273c193cfe829091790bd4c4ee8c61ba72f77be02149b` |
+| Real provider ordinary3 | Independent content/HTTP ACCEPTED3/3, SDK4/2/2; original final Main text equals exchange/terminal/HTTP, uncertain source clock stays unknown, selected EUR400 strategy retained. [Report](../operations/cfo-native-read-publication-20261226/338-owned-local-qa.md), SHA256 `affbab9bfa2968c4538f046cdf29ee16ef6551af61d12a382a1283dea7f622fe`. DOM and per-turn SSE not separately established in this capture |
+| Actual Main→proposal transition | Scoped PASS on same source: logged operation-only handoff before existing proposal round, exact owned Rust→Kalm target, no change before explicit review/confirm, foreign404, execution/replay, both temporary sessions revoked/reuse401, zero orders/Paper/manual |
+| Frontend/mobile/Ops/workflow | Byte-identical to current main; frontend seven gates previously passed on these exact bytes (typecheck, lint/i18n,61i18n,178commands,14proposals,audit0,production build); no additional frontend or native change in this batch |
+
+Source clearance is independent and scoped: central owner/run READ exclusions plus pending-guided/tool authority (`6351c198`) and generic requested-parent-slot domain (`2ebd91cee`) were cleared by QA and Security/Architecture. Current bot incomplete continuation is runtime-proven: no proposal before parent/name, exact owned strategy retained, then a proposal after the name. Strategy follow-up is proven with a completed exact strategy child in a partial aggregate and aware owner/target-bound execution clock; no weakening of unavailable children. The separate incomplete-profile diagnostic remains a targeted CLARIFICATION/no proposal, not a confirmed save; the actual profile save and discovery safety gates passed. Earlier63517/18 and backend1-red, a75017/18/backend32-red, and other rejected checkpoints remain retained unchanged below.
+
+All Root-owned local API/worker processes are stopped; isolated data, queues, keys and evidence remain. Publication, exact-head CI, final main CI/Auto Deploy, public backend/frontend identity and independent ordinary live3 are still PENDING. No protected fixture/holdout/14+4, production preference/plan/strategy write, Live order, broad coaching acceptance or native-device acceptance is added by this goal. No later docs-only main push/deploy will be used to update evidence during QA.
+
+---
+
 # Final local composition — gates running next, no release candidate
 
 The coherent implementation is composed through application/test pin `ba8d589720bdabac700c05dc48817676778f72ab`. It includes the independently cleared generic requested-parent-slot domain fix (`2ebd91cee`), closing the measured create-bot continuation's wrong-domain reset without weakening the Main handoff gate. The source-exclusion boundary is enforced at the owner/run-loaded registered READ executor, including unstamped legacy calls; it limits current account-fact payloads, not prior visible conversation, provider context, profile preference fields, or every internal DB lookup.
