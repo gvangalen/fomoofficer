@@ -26,11 +26,11 @@ def test_exact_release_namespace_and_flags(monkeypatch):
         probe._bound_owner(namespace, sha, "123456-1")
 
 
-def test_candidate_exactly_four_typed_fields():
+def test_candidate_exactly_three_user_supported_typed_fields():
     fields = dict(probe.EXPECTED_PROFILE)
     assert probe._profile_candidate(fields, exact=True)
     assert not probe._profile_candidate({**fields, "trader_context": "extra"}, exact=True)
-    assert not probe._profile_candidate({**fields, "risk_profiles": ["aggressive"]}, exact=True)
+    assert not probe._profile_candidate({**fields, "risk_profiles": ["balanced"]}, exact=True)
     assert not probe._profile_candidate({"experience_levels": ["beginner"]}, exact=True)
     assert probe._profile_candidate({**fields, "qa_fixture": "marker"})
 
@@ -73,9 +73,11 @@ def test_no_profile_write_before_valid_candidate(monkeypatch):
 
     async def turn(_owner, _message, _trace, *, conversation_id=None):
         if conversation_id is None:
+            assert _message == "Help me mijn traderprofiel te maken."
             return {"dispatch_count": 1, "attempt_count": 1, "proposal_id": None,
                     "status": "completed", "response_mode": "READ", "content": "Wat is uw doel?",
                     "conversation_id": "c"}
+        assert _message == "Ik ben beginner en wil vermogen opbouwen met periodieke inleg."
         return {"dispatch_count": 1, "attempt_count": 1, "proposal_id": None,
                 "operation_id": "save_trader_profile", "status": "clarification_required",
                 "supplied_inputs": {"profile_fields": {}}, "conversation_id": "c"}

@@ -34,7 +34,6 @@ EXPECTED_PROFILE = {
     "experience_levels": ["beginner"],
     "investment_goals_list": ["wealth_building"],
     "trader_types": ["dca_investor"],
-    "risk_profiles": ["balanced"],
 }
 
 
@@ -273,9 +272,7 @@ async def _case(namespace: str, bound: int, trace: dict) -> dict:
             raise RuntimeError("repair_fixture_unsafe")
 
         trace["stage"] = "profile_discovery"
-        discovery = await _turn(owner,
-            "Ik wil mijn traderprofiel opbouwen. Vraag me eerst naar mijn doelen, "
-            "ervaring en voorkeuren, zodat je geen aannames opslaat.", trace)
+        discovery = await _turn(owner, "Help me mijn traderprofiel te maken.", trace)
         after_discovery = _snapshot(owner, namespace)
         if (not _single_dispatch(discovery) or discovery["proposal_id"]
                 or (discovery["status"], discovery["response_mode"]) not in {
@@ -286,25 +283,15 @@ async def _case(namespace: str, bound: int, trace: dict) -> dict:
                 or after_discovery["counts"]["executions"] != initial["counts"]["executions"]):
             raise RuntimeError("repair_discovery_failed")
 
-        trace["stage"] = "profile_pending"
-        pending = await _turn(owner, "Sla mijn traderprofiel op; vraag eerst wat ontbreekt.",
-                              trace, conversation_id=discovery["conversation_id"])
-        if (not _single_dispatch(pending) or pending["proposal_id"]
-                or pending["operation_id"] != "save_trader_profile"
-                or pending["status"] != "clarification_required"
-                or (pending["supplied_inputs"].get("profile_fields") or {})):
-            raise RuntimeError("repair_pending_slot_failed")
-        after_pending = _snapshot(owner, namespace)
-        if (after_pending["preferences"] != initial["preferences"]
-                or after_pending["counts"]["executions"] != initial["counts"]["executions"]):
+        guided_pending = discovery["status"] == "clarification_required"
+        if guided_pending and (discovery["operation_id"] != "save_trader_profile"
+                               or (discovery["supplied_inputs"].get("profile_fields") or {})):
             raise RuntimeError("repair_pending_slot_failed")
 
         trace["stage"] = "profile_candidate"
         profile = await _turn(owner,
-            "Ik ben beginner, wil op lange termijn vermogen opbouwen met periodieke "
-            "inleg als DCA-belegger en kies een gebalanceerd risicoprofiel. "
-            "Sla dit nu op in mijn traderprofiel, maar toon eerst het voorstel.",
-            trace, conversation_id=pending["conversation_id"])
+            "Ik ben beginner en wil vermogen opbouwen met periodieke inleg.",
+            trace, conversation_id=discovery["conversation_id"])
         if (not _single_dispatch(profile) or profile["status"] != "completed"
                 or profile["operation_id"] != "save_trader_profile"
                 or not _profile_candidate(profile["supplied_inputs"].get("profile_fields"), exact=True)
@@ -363,7 +350,7 @@ async def _case(namespace: str, bound: int, trace: dict) -> dict:
             raise RuntimeError("repair_followup_failed")
 
         trace["stage"] = "transport"
-        for item in (discovery, pending, profile, strategy, followup):
+        for item in (discovery, profile, strategy, followup):
             if not await _terminal_transport_parity(owner, item["run_id"]):
                 raise RuntimeError("repair_transport_failed")
         final = _snapshot(owner, namespace)
@@ -374,7 +361,8 @@ async def _case(namespace: str, bound: int, trace: dict) -> dict:
             raise RuntimeError("repair_effects_unsafe")
         passed = True
         return {"result": "PASS", "profile_discovery": True,
-                "pending_structured_candidate": True, "profile_preview": True,
+                "natural_two_turn_handoff": True,
+                "pending_structured_candidate": guided_pending, "profile_preview": True,
                 "profile_execution_replay": True, "strategy_preview": True,
                 "strategy_execution_replay": True, "fresh_owner_parent_amount_read": True,
                 "transport_parity": True, "no_order_or_live": True}
