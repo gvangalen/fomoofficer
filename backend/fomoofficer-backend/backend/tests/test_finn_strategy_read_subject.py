@@ -441,6 +441,155 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
     assert "120" not in json.dumps(responses.requests[1]["input"])
 
 
+@pytest.mark.parametrize("message,references,conflict", [
+    ("Controleer mijn Andere Strategie. Lees alleen.",
+     [{"kind": "saved_strategy_name", "span": "Andere Strategie"}], True),
+    ("Controleer mijn Eigen Strategie.",
+     [{"kind": "saved_strategy_name", "span": "Eigen Strategie"}], True),
+    ("Controleer mijn Eigen Strategie.",
+     [{"kind": "saved_setup_name", "span": "Eigen Strategie"}], True),
+    ("Controleer ‘Andere Strategie’.",
+     [{"kind": "saved_strategy_name", "span": "Andere Strategie"}], True),
+    ("Controleer mijn Andere Strategie.",
+     [{"kind": "saved_strategy_name", "span": "Eigen Strategie"},
+      {"kind": "saved_strategy_name", "span": "Andere Strategie"}], True),
+    ("Controleer de opgeslagen strategie.",
+     [{"kind": "saved_strategy_name", "span": "Eigen Strategie"}], False),
+    ("Controleer mijn Andere Strategieën.",
+     [{"kind": "saved_strategy_name", "span": "Andere Strategie"}], False),
+    ("Controleer mijn XAndere Strategie.",
+     [{"kind": "saved_strategy_name", "span": "Andere Strategie"}], False),
+    ("Controleer mijn Andere Strategie.",
+     [{"kind": "predicate", "span": "Andere Strategie"}], False),
+])
+def test_current_entity_reference_competes_with_confirmed_action_before_owner_read(
+        monkeypatch, message, references, conflict):
+    owner_reads = []
+
+    class Resolver:
+        def __init__(self, _session):
+            pass
+
+        async def resolve_strategy(self, *, user_id, selector, setup):
+            owner_reads.append(("strategy", user_id, selector))
+            return {"strategy": {"id": 42, "setup_id": 9, "symbol": "BTC"}}
+
+        async def resolve_setup(self, *, user_id, selector, asset):
+            owner_reads.append(("setup", user_id, selector))
+            return {"setup": {"id": 9, "symbol": "BTC", "quote_currency": "EUR"}}
+
+    @asynccontextmanager
+    async def session_factory():
+        class Session:
+            async def commit(self):
+                pass
+        yield Session()
+
+    class Reads:
+        def __init__(self):
+            self.session_factory = session_factory
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "completed", "results": []}
+
+    class Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            if len(self.requests) == 1:
+                return SimpleNamespace(
+                    id="read-1", status="completed", output_text="",
+                    output=[SimpleNamespace(
+                        type="function_call", call_id="call-1",
+                        name="get_active_plan_and_strategy",
+                        arguments=json.dumps({"reference": "previous_confirmed_action",
+                                              "selection_scope": "single_subject",
+                                              "user_reference": references}),
+                    )],
+                )
+            return SimpleNamespace(id="answer-1", status="completed",
+                                   output_text="Ik controleer de bron.", output=[])
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    async def checkpoint(_repo, **_kwargs):
+        pass
+    monkeypatch.setattr(
+        "backend.services.finn_v2_responses_front_door.FinnV2RuntimeContractRepository.record_responses_progress",
+        checkpoint,
+    )
+    responses, reads = Responses(), Reads()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=responses), session_factory=session_factory,
+        user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    front.reads = reads
+    prepared = asyncio.run(front.run(
+        message=message, instructions="legacy", conversation_context=_action(),
+        confirmed_strategy_reference=_reference(), locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    if conflict:
+        assert owner_reads == []
+        assert reads.calls == []
+        assert "confirmed_action_current_target_conflict" in json.dumps(responses.requests[1]["input"])
+    else:
+        assert [row[0] for row in owner_reads] == ["strategy", "setup"]
+        assert len(reads.calls) == 1
+        assert reads.calls[0].inputs["strategy_id"] == 42
+        assert reads.calls[0].user_reference == ()
+
+
+def test_current_strategy_name_read_keeps_its_own_selector():
+    class Responses:
+        def __init__(self):
+            self.rounds = 0
+
+        async def create(self, **_kwargs):
+            self.rounds += 1
+            if self.rounds == 1:
+                return SimpleNamespace(
+                    id="read-1", status="completed", output_text="",
+                    output=[SimpleNamespace(
+                        type="function_call", call_id="call-1",
+                        name="get_active_plan_and_strategy",
+                        arguments=json.dumps({"reference": "current_request",
+                                              "strategy_name": "Andere Strategie",
+                                              "selection_scope": "single_subject"}),
+                    )],
+                )
+            return SimpleNamespace(id="answer-1", status="completed",
+                                   output_text="Ik lees de actuele strategie.", output=[])
+
+    class Reads:
+        session_factory = None
+
+        def __init__(self):
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "completed", "results": []}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    reads = Reads()
+    front.reads = reads
+    prepared = asyncio.run(front.run(
+        message="Controleer mijn Andere Strategie. Lees alleen.", instructions="legacy",
+        conversation_context=_action(), confirmed_strategy_reference=_reference(), locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert len(reads.calls) == 1
+    assert reads.calls[0].inputs["strategy_name"] == "Andere Strategie"
+    assert reads.calls[0].inputs["reference"] == "current_request"
+
+
 @pytest.mark.parametrize("tool,arguments,message,reason", [
     ("get_linked_strategies", {"setup_name": "Eigen Strategie",
                                "reference": "current_request",

@@ -4286,6 +4286,19 @@ class FinnResponsesFrontDoor:
                 if (call.name != "get_active_plan_and_strategy"
                         or call.selection_scope != "single_subject"):
                     return {"status": "unavailable", "reason": "confirmed_action_read_scope_invalid", "results": []}
+                # A current-message entity name competes with the prior
+                # action's identity. Its model-supplied kind cannot certify
+                # that both selectors name the same owner entity, even when
+                # their spelling matches. Ask Main to choose one source.
+                if any(
+                    reference.get("kind") in {
+                        "saved_setup_name", "saved_strategy_name", "saved_bot_name"}
+                    and re.search(r"(?<!\w)" + re.escape(reference["span"])
+                                  + r"(?!\w)", message)
+                    for reference in call.user_reference
+                ):
+                    return {"status": "unavailable",
+                            "reason": "confirmed_action_current_target_conflict", "results": []}
                 selected_action = await self._fresh_confirmed_strategy_selector(
                     confirmed_strategy_reference, inputs=inputs,
                     named_assets=named_assets, named_pairs=named_pairs,
