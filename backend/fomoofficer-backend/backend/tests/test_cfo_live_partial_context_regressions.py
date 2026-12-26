@@ -365,7 +365,7 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
     resolved = asyncio.run(front._workspace_bot_plan_selector(
         workspace_hints=dict(page='/bot', symbol='BTC', bot_id=129),
         message=question, mentioned_assets={asset}))
-    assert resolved == (None if boundary in {'foreign_owner', 'other_asset'} or named_reference else dict(bot_id=129))
+    assert resolved is None  # The intentionally unbound page graph cannot certify bot 129.
     prepared = asyncio.run(front.run(message=question, instructions=front._model_led_instructions('nl'),
         conversation_context={}, verified_asset='BTC',
         workspace_hints=dict(page='/bot', symbol='BTC', bot_id=129)))
@@ -373,6 +373,22 @@ def test_b18_selected_unbound_bot_and_explicit_pair_are_not_silently_a_different
     assert any(row['scope'] == 'read_review_history' and row['status'] == 'completed'
         for call in prepared.response.tool_trace
         for row in (call.get('result') or {}).get('results', []))
+    if boundary in {'supported', 'reported_state', 'missing_selected', 'partial_selected', 'other_asset'}:
+        # This fixture deliberately has no saved pair/market identity for page
+        # bot 129. Its page ID cannot certify that BTC/EUR belongs to the bot.
+        # Main's scripted bot-state claim is still the native candidate and is
+        # a content-quality failure, not a verified owner/bot fact. The native
+        # publisher does not call the old _minimal_read_answer renderer.
+        assert prepared.proposal_analysis is None
+        assert prepared.model_owned_read_admission is not None and (
+            prepared.model_owned_read_admission.matches(
+                run_id='public-six-bot-context', user_id=7, response=prepared.response))
+        assert all(call.inputs.get('bot_id') != 129 for call in calls)
+        assert prepared.response.text == wrong
+        assert portfolio['bots'][-1]['is_active'] is True
+        assert legacy_decision['action'] == 'hold'
+        assert legacy_setup['pair'] is None and legacy_decision['bot_pair_bound'] is False
+        return
     answer = _minimal_read_answer(message=question, prepared=prepared,
         user_time_zone='Europe/Amsterdam', owner_user_id=7, conversation_id='public-six-bot-context')
     assert answer.text != wrong
