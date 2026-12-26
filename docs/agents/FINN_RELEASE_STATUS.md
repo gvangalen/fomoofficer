@@ -1,3 +1,11 @@
+# PR1817 merged — main CI and deployment pending
+
+Definitive remote main is `f46d426dde19776e3bad9893fedd2933146f28eb`; its full tree `d3c0383eb6aaef0f10e65126c70c2d4ff8a370f1` equals tested candidate2c153741 exactly. PR-CI51984157794 all five SUCCESS; first backend10,827 passed/51 CI-environment skips/3,055 warnings/709.79s, no retry. Local full10,830/48 remains separate. Main-CI51985852555 has started. No final public deployment or live verdict yet; expected deployment SHA isf46, last verified baselinefcbb.
+
+Only this separate evidence branch tracks the current phase; no docs-only main push. Root retains the immutable release/QA slot. [Ordinary live3 goal](../operations/cfo-source-time-contract-ab-20261226/live3-goal.md) remains NOT ACTIVE until successful last deploy, exact public identity and same-SHA private diagnostic activation. The existing ordinary browser and QA-only recipient were passively confirmed ready. No protected workflow/fixture/14+4, orders or profile/plan/strategy/settings/feedback writes.
+
+---
+
 # Source-time release in CI — independent live3 NOT ACTIVE
 
 PR1817 exact candidate `2c153741eee90c012ef28b11683c71344fc99354` is published; its application bytes equal independently tested137a410c. CI51984157794 at17:43:09Z has workflow/security/frontend/mobile SUCCESS and first full backend suite in progress. No merge/deploy or new live outcome. Main/live baseline remainsfcbb. [Candidate addendum](../operations/cfo-source-time-contract-ab-20261226/candidate-qa-addendum.md) confirms exact source equivalence, backend10,830/48 existing skips and no identified private material in committed evidence.
