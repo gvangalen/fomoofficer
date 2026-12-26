@@ -2,6 +2,7 @@
 
 import asyncio
 import pytest
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -60,6 +61,36 @@ def test_native_frontdoor_submits_main_setup_name_without_page_or_parent_overrid
     assert not any(row["selector"].get("bot_id") == 11511 for row in calls)
 
 
+def test_native_secondary_asset_read_is_not_relabelled_as_position_parent(monkeypatch):
+    import backend.services.finn_v2_responses_front_door as front_module
+
+    case = CASES["shared_owner_same_bot_fill_current_choice"]
+    executor, calls = _owner_executor(case["question"], case,
+                                      asset="ETH", quote="EUR", explicit=False)
+    fake = FakeResponses(
+        response("read", calls=(tool_call("read", "get_active_plan_and_strategy", {
+            "asset": "AAPL", "selection_scope": "collection_member",
+        }),)),
+        response("answer", text="Ik vergelijk de afzonderlijke eigenaarbronnen."),
+    )
+    monkeypatch.setattr(front_module.FinnV2RuntimeContractRepository,
+                        "record_responses_progress", AsyncMock())
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="secondary-asset", model_led_coach=True,
+    )
+    front.reads = executor
+    result = asyncio.run(front.run(
+        message=case["question"], conversation_context={}, verified_asset="ETH",
+        workspace_hints={"page": "/bot", "symbol": "BTC", "quote_currency": "EUR",
+                         "bot_id": 11511},
+    ))
+    assert result.response.text == "Ik vergelijk de afzonderlijke eigenaarbronnen."
+    assert any(row["tool_name"] == "read_active_setup"
+               and row["selector"].get("asset") == "AAPL" for row in calls)
+    assert not any(row["selector"].get("bot_id") == 11511 for row in calls)
+
+
 def test_generic_position_question_still_resolves_one_owner_parent():
     case = CASES["shared_owner_same_bot_fill_current_choice"]
     executor, calls = _owner_executor(case["question"], case,
@@ -70,6 +101,32 @@ def test_generic_position_question_still_resolves_one_owner_parent():
     assert output["position_plan_resolution"]["setup_id"] == 24624
     assert any(row["selector"].get("setup_id") == 24624 for row in calls
                if row["tool_name"] == "read_active_setup")
+
+
+@pytest.mark.parametrize("selected,expected", [
+    ({"asset": "AAPL"}, ("asset", "AAPL")),
+    ({"asset": "ETH", "quote_currency": "USDT"}, ("quote_currency", "USDT")),
+    ({"asset": "ETH", "_server_bound_environment": "live"}, ("environment", "live")),
+])
+def test_position_parent_cannot_replace_explicit_main_source_selector(selected, expected):
+    case = CASES["shared_owner_same_bot_fill_current_choice"]
+    executor, calls = _owner_executor(case["question"], case,
+                                      asset="ETH", quote="EUR", explicit=False)
+    model_inputs = {key: value for key, value in selected.items()
+                    if key != "_server_bound_environment"}
+    call = FinnResponsesToolCatalog().validate("get_active_plan_and_strategy", model_inputs)
+    if selected.get("_server_bound_environment"):
+        # This plan tool does not expose environment to Main; a server-bound
+        # current-request mode can still enter the executor as a private input.
+        call = replace(call, inputs={**call.inputs,
+                                     "environment": selected["_server_bound_environment"]})
+    output = asyncio.run(executor(call))
+    key, value = expected
+    assert "position_plan_resolution" not in output
+    assert any(row["tool_name"] == "read_active_setup"
+               and row["selector"].get(key) == value for row in calls)
+    assert not any(row["selector"].get("setup_id") == 24624 for row in calls
+                   if row["tool_name"] == "read_active_setup")
 
 
 @pytest.mark.parametrize("extra", [

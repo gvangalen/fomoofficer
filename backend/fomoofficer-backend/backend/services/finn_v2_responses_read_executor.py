@@ -177,11 +177,30 @@ class FinnResponsesReadExecutor:
                 and call.inputs.get("environment") in {None, "paper"}):
             position_scope = None
         if position_scope:
+            position_asset = str(position_scope["asset"]).upper()
+            position_quote = str(position_scope.get("quote") or "").upper()
+            selected_asset = str(call.inputs.get("asset") or "").upper()
+            selected_quote = str(call.inputs.get("quote_currency") or "").upper()
+            selected_environment = str(call.inputs.get("environment") or "").lower()
+            compatible_assets = {position_asset}
+            if position_quote:
+                compatible_assets.add(f"{position_asset}/{position_quote}")
+            if ((selected_asset and selected_asset not in compatible_assets)
+                    or (selected_quote and selected_quote != position_quote)
+                    or (selected_environment and selected_environment != "paper")):
+                # Main may read a different owner asset, quote or account mode.
+                # A position parent cannot silently replace that source choice.
+                position_scope = None
+        if position_scope:
             # A position parent is a default only for an unselected plan read.
             # Explicit Main target/name selectors retain their own owner read.
             # Prelude rows stay in this same call's evidence trace.
-            call = replace(call, inputs={"asset": position_scope["asset"], "environment": "paper",
-                **({"quote_currency": position_scope["quote"]} if position_scope.get("quote") else {})},
+            position_inputs = dict(call.inputs)
+            position_inputs.setdefault("asset", position_scope["asset"])
+            position_inputs.setdefault("environment", "paper")
+            if position_scope.get("quote"):
+                position_inputs.setdefault("quote_currency", position_scope["quote"])
+            call = replace(call, inputs=position_inputs,
                 read_tools=tuple(dict.fromkeys((*position_prelude, *call.read_tools))))
         named_plan_inventory = (call.name == "get_active_plan_and_strategy"
                                 and isinstance(call.inputs.get("setup_name"), str)
