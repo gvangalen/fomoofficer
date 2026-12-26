@@ -1,3 +1,11 @@
+# Source-time release in CI — independent live3 NOT ACTIVE
+
+PR1817 exact candidate `2c153741eee90c012ef28b11683c71344fc99354` is published; its application bytes equal independently tested137a410c. CI51984157794 at17:43:09Z has workflow/security/frontend/mobile SUCCESS and first full backend suite in progress. No merge/deploy or new live outcome. Main/live baseline remainsfcbb. [Candidate addendum](../operations/cfo-source-time-contract-ab-20261226/candidate-qa-addendum.md) confirms exact source equivalence, backend10,830/48 existing skips and no identified private material in committed evidence.
+
+This status is maintained only on a separate evidence branch; it must not trigger a docs-only production deployment. Root holds the explicitly coordinated main/deployslot. Ordinary browser/QA recipient are ready, but [live3 goal](../operations/cfo-source-time-contract-ab-20261226/live3-goal.md) remains inactive until final verified main/deploy/public identity and same-SHA diagnostic activation. No protected14+4 or business writes.
+
+---
+
 # Current source-time candidate preparation — final local gates passed
 
 One coherent candidate is being prepared on `codex/cfo-source-time-contract-ab-20261226`, tested application137a410c on definitive main/livefcbb. [Final local evidence](../operations/cfo-source-time-contract-ab-20261226/local-validation.md): backend10,830/48 existing skips, real worker18/18, independent own READ3/3 with positive SDK registration-date transport and unchanged Main/HTTP publication. Independent QA and Security/Architecture source reviews are scoped clear. The next candidate commit changes only this evidence/status; exact candidate SHA will be measured externally after commit. No new PR, deploy or live acceptance yet.
