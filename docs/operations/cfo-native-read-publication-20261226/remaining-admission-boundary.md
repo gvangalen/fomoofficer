@@ -27,3 +27,5 @@ The delegated two-module migration is paused cleanly on `d39cd0c258c613350a8ed73
 Independent QA also reproduced Root's separate seven-module result: 496 passed, log SHA256 `cb95bf7295f482cbba21c977abed1ed3ac89b634cfce7d092cdab37eb7e252ad`. It cleared only that test migration, not answer quality or the admission boundary.
 
 Independent QA reproduced the five `d39cd0c` score-choice cases as well, log SHA256 `40bd6a0de5485b06d17af724ff5dee560ae228730e57c02320ed643d358ec9b5`. Scope limitation: these fixtures manually construct `model_message`; they do not prove the production owner-bound predecessor loader or close the existing red source/admission witnesses.
+
+Final two-module checkpoint run on `d39cd0c`: **1143 passed / 173 failed**, 430 warnings, 68.65s, log SHA256 `76a1885f28816a4d5063534f8dabf27e43499fc974ecc7571545253ef1a91138`. Both worktrees are clean and all delegated runners are stopped. This supersedes the earlier snapshot as the latest measured inventory, without changing its red verdict or claiming that all remaining failures are product defects.
