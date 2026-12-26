@@ -1,10 +1,12 @@
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 from backend.services.finn_v2_profile_paper_fit_answer import render_profile_paper_fit_answer
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
 
 
 QUESTION = (
@@ -127,26 +129,38 @@ def test_zero_budget_is_not_described_as_active_cap_or_dca_rule():
 
 
 def test_broad_fit_frontdoor_replaces_uncertain_model_answer(monkeypatch):
-    front = FinnResponsesFrontDoor(
-        client=object(), session=object(), user_id=7, run_id="profile-fit",
-        model_led_coach=True,
-    )
-    loop_run = AsyncMock(return_value=FinnResponsesResult(
-        text="Ik kan de botkoppeling niet verifiëren.", response_id="model-answer",
-        tool_trace=_trace(), answer_kind="free_text", model_led_coach=True,
-    ))
-    monkeypatch.setattr(
-        "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run,
-    )
-    result = asyncio.run(front.run(
-        message=QUESTION, instructions="", conversation_context={},
-        verified_asset="BTC", previous_response=None,
-        workspace_hints={"time_zone": "Europe/Amsterdam"},
-    ))
-    assert loop_run.await_args.kwargs["required_read_tool_name"] == "get_profile_portfolio_and_bots"
-    assert result.response.answer_kind == "factual_source"
-    assert "Long term DCA BTC" in result.response.text
-    assert "niet verifiëren" not in result.response.text
+    # The legacy renderer above still proves the typed profile, bot-parent,
+    # amount-role and clock rules. Native Main owns the wording of this turn.
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("read", calls=(tool_call("owner", "get_profile_portfolio_and_bots", {}),)),
+            response("answer", text=text),
+        )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+            run_id="profile-fit", model_led_coach=True,
+        )
+        front.reads = AsyncMock(return_value=_trace()[0]["result"])
+        front.reads.session_factory = None
+        result = asyncio.run(front.run(
+            message=QUESTION, instructions="", conversation_context={},
+            verified_asset="BTC", previous_response=None,
+            workspace_hints={"time_zone": "Europe/Amsterdam"},
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert front.reads.await_args.args[0].name == "get_profile_portfolio_and_bots"
+        assert result.response.tool_trace[0]["result"]["results"] == _trace()[0]["result"]["results"]
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        return result
+
+    uncertain = run_with_main_text("Ik kan de botkoppeling niet verifiëren.")
+    assert "Long term DCA BTC" not in uncertain.response.text  # QA content gap, not certified.
+    correct = render_profile_paper_fit_answer(
+        QUESTION, _trace(), asset="BTC", locale="nl", user_time_zone="Europe/Amsterdam")
+    assert correct is not None and "Long term DCA BTC" in correct
+    assert run_with_main_text(correct).response.text == correct
 
 
 def test_broad_fit_verifier_accepts_only_exact_owner_source_projection():
