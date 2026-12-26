@@ -20011,12 +20011,13 @@ def test_aapl_report_comparison_names_missing_report_and_botcheck():
     assert "20:08" not in answer
 
 
-@pytest.mark.parametrize("question,selected_tool", [
-    ("Welke bot heb ik op deze pagina open, aan welke strategie is hij gekoppeld, en kan hij nu een Paper-order plaatsen? Alleen uitleg.", "get_saved_bots"),
-    ("Waarom kan de bot die ik hier bekijk vandaag geen Paper-aankoop uitvoeren? Noem zijn naam en gekoppelde strategie.", "get_saved_bots"),
-    ("Leg uit waarom de bot op dit scherm nu niet klaar is om op papier BTC te kopen. Welke strategie hoort erbij?", "get_active_plan_and_strategy"),
+@pytest.mark.parametrize("question,selected_tool,wrong_cash_claim", [
+    ("Welke bot heb ik op deze pagina open, aan welke strategie is hij gekoppeld, en kan hij nu een Paper-order plaatsen? Alleen uitleg.", "get_saved_bots", False),
+    ("Waarom kan de bot die ik hier bekijk vandaag geen Paper-aankoop uitvoeren? Noem zijn naam en gekoppelde strategie.", "get_saved_bots", False),
+    ("Leg uit waarom de bot op dit scherm nu niet klaar is om op papier BTC te kopen. Welke strategie hoort erbij?", "get_active_plan_and_strategy", False),
+    ("Welke bot heb ik op deze pagina open? Lees alleen.", "get_saved_bots", True),
 ])
-def test_open_bot_question_passes_only_the_owner_verified_bot_row_to_luna(monkeypatch, question, selected_tool):
+def test_open_bot_question_keeps_owner_collection_and_model_claim_visible(monkeypatch, question, selected_tool, wrong_cash_claim):
     setup = {"id": 11, "name": "QA BTC Friday Setup", "symbol": "BTC"}
     strategy = {"id": 22, "name": "QA Friday Strategy", "setup_id": 11}
     bot = {"id": 132, "name": "QA Review Paper", "strategy_id": 22}
@@ -20065,7 +20066,7 @@ def test_open_bot_question_passes_only_the_owner_verified_bot_row_to_luna(monkey
                 "strategy_name": "QA Friday Strategy", "budget_total_eur": 0,
                 "budget_limit_enabled": False, "is_active": False,
             }}] if "read_linked_bot" in call.read_tools else []
-            return {"status": "completed", "results": [*linked_bot, {
+            portfolio_rows = [{
                 "scope": "read_portfolio", "status": "completed", "data": {
                     "global": {"paper_cash_eur": 300},
                     "bots": [
@@ -20075,7 +20076,8 @@ def test_open_bot_question_passes_only_the_owner_verified_bot_row_to_luna(monkey
                         {"bot_id": 88, "name": "QA Friday Paper", "paper_cash_eur": 300},
                     ],
                 },
-            }]}
+            }] if "read_portfolio" in call.read_tools else []
+            return {"status": "completed", "results": [*linked_bot, *portfolio_rows]}
 
     FakeRead.session_factory = staticmethod(session_factory)
 
@@ -20087,9 +20089,11 @@ def test_open_bot_question_passes_only_the_owner_verified_bot_row_to_luna(monkey
         "backend.services.finn_v2_responses_front_door.FinnV2RuntimeContractRepository.record_responses_progress",
         AsyncMock(),
     )
+    model_text = ("QA Review Paper heeft €300 eigen Paper-kas." if wrong_cash_claim else
+                  "Ik zie meerdere opgeslagen BTC-bots. Welke bedoel je? Een Paper-orderstatus kan ik hier niet bevestigen.")
     fake = FakeResponses(
         response("bot-read", calls=[tool_call("call-bot", selected_tool, {"asset": "BTC"})]),
-        response("bot-answer", text="QA Review Paper is gepauzeerd."),
+        response("bot-answer", text=model_text),
     )
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=fake), session_factory=session_factory,
@@ -20102,24 +20106,30 @@ def test_open_bot_question_passes_only_the_owner_verified_bot_row_to_luna(monkey
         conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/bot", "bot_id": 132, "symbol": "BTC"},
     ))
-    assert selected_calls[0].inputs.get("bot_id") == 132 or selected_tool == "get_saved_bots"
+    assert selected_calls[0].inputs.get("bot_id") is None
     if selected_tool == "get_active_plan_and_strategy":
         assert "read_linked_bot" in selected_calls[0].read_tools
-        assert "read_portfolio" in selected_calls[0].read_tools
+        assert "read_portfolio" not in selected_calls[0].read_tools
         linked = next(item for item in result.response.tool_trace[0]["result"]["results"]
                       if item["scope"] == "read_linked_bot")
         assert linked["data"]["name"] == "QA Review Paper"
         assert linked["data"]["budget_limit_enabled"] is False
-        assert linked["data"]["optional_budget_cap_status"] == "disabled"
-        assert "budget_total_eur" not in linked["data"]
-    portfolio = next(item["data"] for item in result.response.tool_trace[0]["result"]["results"]
-                     if item["scope"] == "read_portfolio")
-    assert [row["name"] for row in portfolio["bots"]] == ["QA Review Paper"]
-    assert portfolio["bots"][0]["budget_limit_enabled"] is False
-    assert portfolio["bots"][0]["optional_budget_cap_status"] == "disabled"
-    assert "budget_total_eur" not in portfolio["bots"][0]
-    assert portfolio["bots"][0]["paper_cash_status"] == "not_assigned"
-    assert portfolio["global_summary_scope"] == "all_bots"
+        assert linked["data"]["budget_total_eur"] == 0
+    else:
+        portfolio = next(item["data"] for item in result.response.tool_trace[0]["result"]["results"]
+                         if item["scope"] == "read_portfolio")
+        assert [row["name"] for row in portfolio["bots"]] == ["QA Review Paper", "QA Friday Paper"]
+        assert portfolio["bots"][0]["budget_limit_enabled"] is False
+        assert portfolio["bots"][0]["budget_total_eur"] == 0
+        assert portfolio["bots"][0]["paper_cash_eur"] is None
+        assert portfolio["global"]["paper_cash_eur"] == 300
+    assert result.response.text == model_text
+    assert result.model_owned_read_admission is not None
+    if wrong_cash_claim:
+        # A same-owner sibling's €300 is not the selected bot's cash. The
+        # native transport preserves bad Main text; independent QA marks it red.
+        assert portfolio["bots"][0]["paper_cash_eur"] is None
+        assert portfolio["bots"][1]["paper_cash_eur"] == 300
 
 
 def test_read_only_coach_batches_independent_evidence_reads_in_one_provider_round():
