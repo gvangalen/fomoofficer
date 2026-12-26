@@ -1,3 +1,13 @@
+## Active combined workflow repair — coherent source validation
+
+Only the user-authorized profile/strategy repair plus preserved multi-broker combination is active, on branch `codex/cfo-multibroker-workflow-repair-20261227`. The peer explicitly released its terminal slot; Build holds the main/deploy reservation. Remote main remains definitive4111; no new PR, push, deployment or official live QA from this cycle.
+
+Measured own immutable ed61 baseline closes the missing diagnosis: Main and the forced profile proposal choose valid draft fields; a separate latest-message-only intent reclassification rejects the conversational reply and the correct final handoff guard returns unavailable. Own synthetic session logout200/reuse401, API/worker stopped; raw visible SDK only in private own artifacts. See active goal/baseline proof.
+
+Product successor cf9e4c2de keeps one Main operation choice, validated profile draft candidates and a structurally separate previous-confirmed-strategy READ. Source gaps at bde are retained and closed by typed text provenance and actual public-selector rejection. Six targeted modules1620 green; seven web and six mobile gates green. Independent exact successor review, full backend with own PG opt-ins, complete fresh real-provider18, multi-broker READ3/HTTP-worker matrix, exact CI/deploy and independent bounded live QA remain required. No after-generation answer rewriting. The new protected test contract is a bounded backend journey, not by itself HTTP/Celery/browser proof.
+
+Historical16/18, ordinary LIVE12/D1/C3 and paired-profile4/6 remain separate negative findings. No broker key/pilot/order or ordinary production preference change is authorized by this release. Native/real EU provider acceptance is not inferred from bundles/mocks.
+
 # Active combined repair — profile and strategy workflows, local investigation
 
 The user explicitly authorizes [this new coherent repair/release goal](../operations/cfo-multibroker-workflow-repair-20261227/goal.md). Branch codex/cfo-multibroker-workflow-repair-20261227 starts from exact preserved peer tip02b50698 (tested applicationa196) on definitive main4111. Old primary checkout changes and peer private runtime/config/data are excluded. Peer confirmed its work terminal and no competing source/runtime/QA/release; Root reserves the main/deploy slot for this combined task.
