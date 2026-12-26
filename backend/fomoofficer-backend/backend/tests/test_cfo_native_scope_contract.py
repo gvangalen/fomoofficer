@@ -186,9 +186,18 @@ def test_native_asset_only_choice_preserves_owner_inventory_scope(pair, quote):
                  "answer_mode": "list"}
     if quote:
         arguments["quote_currency"] = quote
+    inventory = _inventory(pair=pair or "BTC/EUR")
+    if quote is None:
+        inventory["data"]["quote_currency_filter"] = None
+        inventory["data"]["setups"].append({
+            **inventory["data"]["setups"][0], "setup_id": 78,
+            "name": "Other BTC plan", "pair": "BTC/USDT",
+            "quote_currency": "USDT", "market_id": 22,
+        })
+        inventory["data"]["setup_count"] = 2
     prepared, call = _run_native(message=message,
         tool="get_saved_setup_inventory", arguments=arguments,
-        rows=[_inventory(pair=pair or "BTC/EUR")])
+        rows=[inventory])
     assert call.inputs.get("asset") == "BTC"
     assert call.inputs.get("quote_currency") == quote
     assert call.inputs.get("setup_id") is None
