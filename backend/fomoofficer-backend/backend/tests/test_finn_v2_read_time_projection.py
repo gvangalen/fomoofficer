@@ -116,3 +116,28 @@ def test_score_retrieval_clock_does_not_attest_stale_indicator_source():
     assert "oldest_indicator_source_observed_at" not in row["score_temporality"]
     assert "oldest_indicator_source_observed_at" not in row["data"]
     assert raw["results"][0]["score_temporality"]["source_clock_valid"] is True
+
+
+def test_legacy_only_text_survives_without_becoming_a_source_clock():
+    raw = {"results": [{"scope": "read_review_history", "status": "completed", "data": {
+        "typed_items_complete": False,
+        "items": ["Legacy only detail; alleged time 2026-11-27T10:09:17+01:00"],
+    }}]}
+    before = deepcopy(raw)
+    shown = project_read_time_provenance(raw)["results"][0]["data"]
+    assert raw == before
+    assert shown["items"] == before["results"][0]["data"]["items"]
+    assert shown["presentation_items_status"] == "unverified_legacy_only"
+    assert shown["presentation_items_are_verified_facts"] is False
+    assert "decision_clock" not in shown and "as_of" not in shown
+    assert "presentation_items_omitted_from_model_view" not in shown
+
+
+def test_attested_complete_empty_history_does_not_restore_generated_text():
+    raw = {"results": [{"scope": "read_review_history", "data": {
+        "typed_items_complete": True, "items": ["Generated presentation"],
+        "recent_bot_decisions": [], "closed_trades": [],
+    }}]}
+    shown = project_read_time_provenance(raw)["results"][0]["data"]
+    assert "items" not in shown
+    assert shown["presentation_items_omitted_from_model_view"] is True

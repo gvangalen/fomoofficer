@@ -133,8 +133,20 @@ def project_read_time_provenance(result: dict[str, Any], *,
             row.pop("as_of", None)
             row.pop("as_of_legacy_utc_convention", None)
             if omit_aggregate_items and "items" in data:
-                data.pop("items", None)
-                data["presentation_items_omitted_from_model_view"] = True
+                typed_records = any(
+                    isinstance(data.get(key), (dict, list)) and bool(data[key])
+                    for key in ("paper_fills", "latest_bot_decisions", "referenced_bot_decisions",
+                                "recent_bot_decisions", "selected_feed_decision", "closed_trades",
+                                "weekly_reflection")
+                )
+                if data.get("typed_items_complete") is True or typed_records:
+                    data.pop("items", None)
+                    data["presentation_items_omitted_from_model_view"] = True
+                else:
+                    # No typed replacement exists. Keep the sole legacy text
+                    # as unverified presentation, never a clock or trade fact.
+                    data["presentation_items_status"] = "unverified_legacy_only"
+                    data["presentation_items_are_verified_facts"] = False
         if row.get("scope") == "read_portfolio":
             historical_capture = row.get("source") == "portfolio_value_snapshots_v2"
             if historical_capture:
