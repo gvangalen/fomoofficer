@@ -212,7 +212,7 @@ def test_clicked_paper_risk_card_answers_from_current_owner_read_without_model()
     ]
     message = ("Bespreek dit positierisico voor mijn BTC Paper-bot. Welke opgeslagen "
                "limiet is overschreden en wat controleer ik? Wijzig niets en plaats geen order.")
-    response = asyncio.run(front.run(message=message, instructions="", conversation_context={},
+    response = asyncio.run(front.run(force_read_repair=True, message=message, instructions="", conversation_context={},
                                      verified_asset="BTC", locale="nl", feed_evidence=evidence))
     assert "BTC/USDT" in response.response.text
     assert "70%" in response.response.text and "50%" in response.response.text
@@ -222,6 +222,68 @@ def test_clicked_paper_risk_card_answers_from_current_owner_read_without_model()
     verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
         message=message, result=response.response, locale="nl"))
     assert verified.status == "completed", (verified.reason, verified.rejection_details)
+
+
+def test_native_clicked_risk_card_keeps_current_owner_read_and_main_quality_visible():
+    from types import SimpleNamespace
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
+
+    message = ("Bespreek dit positierisico voor mijn BTC Paper-bot. Welke opgeslagen "
+               "limiet is overschreden en wat controleer ik? Wijzig niets en plaats geen order.")
+    evidence = [
+        {"source": "owner_scoped_feed", "facts": {"feed_item_id": "risk-1",
+            "event_type": "position_risk", "symbol": "BTC", "historical_notification": True,
+            "selection_origin": "current_run", "historical_event_facts": {
+                "limit_pct": 50, "exposure_pct": 70}}},
+        {"source": "owner_scoped_current_paper_portfolio", "facts": {"feed_item_id": "risk-1",
+            "current_position_risk": {"symbol": "BTC", "trading_pair": "BTC/USDT",
+                "status": "above_saved_limit", "limit_pct": 50, "exposure_pct": 70,
+                "valuation_as_of": "2026-11-19T11:00:00+00:00"}}},
+    ]
+    source = {"status": "completed", "results": [{"scope": "read_portfolio",
+        "status": "completed", "data": {"environment": "paper",
+            "read_at": "2026-11-19T11:00:00+00:00", "bots": [{
+                "bot_id": 7, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+                "exposure_pct": 70, "max_asset_exposure_pct": 50,
+            }]}}]}
+
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("read", calls=(tool_call("portfolio", "get_portfolio_and_exposure", {
+                "environment": "paper"}),)), response("answer", text=text),
+        )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(), user_id=42,
+            run_id="native-risk-card", model_led_coach=True,
+        )
+        calls = []
+
+        async def read(call):
+            calls.append(call)
+            return source
+
+        front.reads = read
+        result = asyncio.run(front.run(
+            message=message, instructions="", conversation_context={},
+            verified_asset="BTC", locale="nl", feed_evidence=evidence,
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert len(calls) == 1 and calls[0].name == "get_portfolio_and_exposure"
+        assert calls[0].inputs == {"environment": "paper"}
+        assert result.response.tool_trace[0]["result"]["results"] == source["results"]
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        return result
+
+    wrong = run_with_main_text("BTC/USDT heeft geen positierisico; plaats een order.")
+    assert "70%" not in wrong.response.text  # Scripted Main is QA content-negative.
+    correct = run_with_main_text(
+        "De huidige BTC/USDT Paper-blootstelling is 70% tegen een opgeslagen limiet van 50%. "
+        "Controleer de koers- en FX-bron; ik plaats geen order."
+    )
+    assert "70%" in correct.response.text and "50%" in correct.response.text
 
 
 def test_clicked_paper_risk_card_does_not_reuse_historical_exposure_if_current_read_is_unavailable():
