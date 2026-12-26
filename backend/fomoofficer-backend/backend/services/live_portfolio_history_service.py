@@ -180,7 +180,9 @@ async def read_combined_history(session,*,user_id,bucket="1h",limit=500):
     from backend.domain.broker_account_identity import BrokerIdentityError
     accounts=await BrokerAccountRepository(session).list_accounts(user_id)
     members=[a for a in accounts if a["status"]!="disabled"]
-    empty={"environment":"live","currency":"EUR","points":[],"status":"incomplete_history","valuation_version":3}
+    empty={"environment":"live","currency":"EUR","points":[],"status":"incomplete_history","valuation_version":3,"membership_basis":"current_accounts",
+        "broker_accounts":[{"broker_connection_id":a["broker_connection_id"],"broker_credential_version":a["broker_credential_version"],
+                            "broker_name":a["broker_name"],"broker_region":a["broker_region"]} for a in members]}
     if not members or len(members)>2:return empty
     histories=[];complete=True
     for account in members:

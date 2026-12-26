@@ -204,7 +204,10 @@ def public_result(state: dict | None, *, status: str, reason: str | None = None)
 
 
 def fingerprint(key) -> str:
-    return hashlib.sha256(f"{key.exchange_name}\0{key.api_key}".encode()).hexdigest()
+    from types import SimpleNamespace
+    from backend.services.live_portfolio_allocation_service import account_epoch_fingerprint
+    return account_epoch_fingerprint(key,SimpleNamespace(connection_id=key.id,
+        credential_version=key.credential_version,region=key.region,broker_name=key.exchange_name))
 
 
 async def _key(session,user_id,connection_id=None,credential_version=None):

@@ -16,7 +16,7 @@ async def connect_broker(session,*,user_id,broker_name,region,display_label,api_
     repo=BrokerAccountRepository(session)
     await repo.lock_owner(user_id)
     accounts=await repo.list_accounts(user_id)
-    active=[account for account in accounts if account['status']=='active']
+    active=[account for account in accounts if account['status']!='disabled']
     if active:
         # Do not enable a second key until all send/read/recovery consumers
         # have been converted and independently accepted as one candidate.

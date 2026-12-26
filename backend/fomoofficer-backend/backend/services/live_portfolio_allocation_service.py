@@ -100,8 +100,8 @@ async def _read_key_account(key, user_id: int, *, client_factory=None, identity=
             if "EUR" not in totals or "EUR" not in free:
                 if identity is None:
                     return None
-                total_eur = None
-                free_eur = None
+                total_eur = totals.get("EUR")
+                free_eur = free.get("EUR")
             else:
                 total_eur = totals["EUR"]
                 free_eur = free["EUR"]
