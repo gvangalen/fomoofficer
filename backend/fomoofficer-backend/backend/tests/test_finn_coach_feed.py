@@ -15,6 +15,7 @@ from backend.services.finn_v2_responses_front_door import (
     FinnResponsesFrontDoor, _complete_report_current_score_answer,
     _complete_selected_plan_status,
     _feed_evidence_instruction, _plan_review_context_reads, _selected_plan_review_target,
+    _selected_plan_read_binding,
 )
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_responses_answer_verifier import (
@@ -1107,8 +1108,20 @@ def test_stock_plan_review_keeps_verified_catalog_quote_without_market_id(monkey
 
 
 def test_deleted_selected_plan_review_never_falls_back_to_another_setup():
+    class Responses:
+        def __init__(self):
+            self.items = [
+                SimpleNamespace(id="read-deleted-card", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="card-read", name="get_active_plan_and_strategy",
+                                    arguments='{"asset":"BTC","quote_currency":"USDT"}')]),
+                SimpleNamespace(id="main-final", status="completed", output_text=(
+                    "De geselecteerde setup kan ik niet teruglezen. Welke opgeslagen setup wil je bekijken?"), output=[]),
+            ]
+        async def create(self, **_kwargs):
+            return self.items.pop(0)
+
     front = FinnResponsesFrontDoor(
-        client=SimpleNamespace(responses=SimpleNamespace()), session=object(),
+        client=SimpleNamespace(responses=Responses()), session=object(),
         user_id=7, run_id="deleted-plan-card", model_led_coach=True,
     )
     feed = [{"facts": {"event_type": "plan_review", "historical_notification": True,
@@ -1116,13 +1129,18 @@ def test_deleted_selected_plan_review_never_falls_back_to_another_setup():
                        "symbol": "BTC", "historical_event_facts": {
                            "setup_id": 17, "trading_pair": "BTC/USDT"}}},
             {"facts": {"feed_item_id": "card-1", "current_setup": None}}]
+    front.reads = AsyncMock(side_effect=AssertionError("Selected missing card fell back to owner setup"))
+    front.reads.session_factory = None
     result = asyncio.run(front.run(
         message="Wat betekent deze BTC/USDT-planmelding voor mij?",
         instructions="Answer from saved facts.", conversation_context={}, verified_asset=None,
         feed_evidence=feed,
     ))
-    assert result.response.answer_kind == "selected_plan_unavailable"
-    assert "niet betrouwbaar controleren" in result.response.text
+    front.reads.assert_not_awaited()
+    assert result.proposal_analysis is None and result.model_owned_read_admission is not None
+    assert result.response.tool_trace[0]["result"]["reason"] == "selected_plan_target_unavailable"
+    assert result.response.text == (
+        "De geselecteerde setup kan ik niet teruglezen. Welke opgeslagen setup wil je bekijken?")
 
 
 def test_selected_plan_review_binds_model_read_to_card_setup_id():
@@ -1165,7 +1183,7 @@ def test_selected_plan_review_binds_model_read_to_card_setup_id():
         response = asyncio.run(front.run(
             message="Wat betekent deze BTC/USDT-planmelding voor mij?",
             instructions="Answer from saved facts.", conversation_context={}, verified_asset=None,
-            feed_evidence=feed,
+            feed_evidence=feed, force_read_repair=True,
         ))
     assert response.response.text.startswith(
         "De geselecteerde setup voor BTC/USDT voldoet nu aan de gemeten scorevoorwaarde."
@@ -1177,6 +1195,61 @@ def test_selected_plan_review_binds_model_read_to_card_setup_id():
     assert calls[0].primary_read_tools == FinnResponsesToolCatalog().read_tools[
         "get_active_plan_and_strategy"]
 
+    calls.clear()
+    front.client = SimpleNamespace(responses=FakeResponses())
+    with patch("backend.services.finn_v2_responses_read_executor.FinnResponsesReadExecutor.__call__", captured):
+        native = asyncio.run(front.run(
+            message="Wat betekent deze BTC/USDT-planmelding voor mij?",
+            instructions="Answer from saved facts.", conversation_context={}, verified_asset=None,
+            feed_evidence=feed,
+        ))
+    assert native.response.text == "Ik controleer je BTC-plan."
+    assert native.model_owned_read_admission is not None and native.proposal_analysis is None
+    assert len(calls) == 1
+    assert calls[0].inputs["setup_id"] == calls[0].inputs["_selected_feed_setup_id"] == 17
+    assert calls[0].inputs["asset"] == "BTC" and calls[0].inputs["quote_currency"] == "USDT"
+    # The scripted incomplete Main text stays a quality-negative; the old
+    # renderer above cannot make the native answer claim a current score.
+
+
+
+@pytest.mark.parametrize("inputs,edited,scope", [
+    ({"setup_name": "Een ander plan"}, False, None),
+    ({"strategy_name": "Mijn strategie"}, False, None),
+    ({"setup_id": 88}, False, None),
+    ({"bot_id": 88}, False, None),
+    ({"reference": "previous_response"}, False, None),
+    ({"asset": "ETH", "quote_currency": "EUR"}, False, None),
+    ({"asset": "BTC", "quote_currency": "EUR"}, False, None),
+    ({}, True, None),
+    ({}, False, "collection"),
+    ({}, False, "collection_member"),
+])
+def test_selected_card_default_never_overrides_an_explicit_read(inputs, edited, scope):
+    # A missing card cannot veto a separate, explicitly chosen owner READ.
+    feed = [{"facts": {"event_type": "plan_review", "historical_notification": True,
+                       "selection_origin": "current_run", "feed_item_id": "card-1",
+                       "symbol": "BTC", "historical_event_facts": {
+                           "setup_id": 17, "trading_pair": "BTC/USDT"}}}]
+    assert _selected_plan_read_binding(
+        facts=feed, inputs=inputs, edited=edited, selection_scope=scope,
+    ) == ({}, None)
+
+
+@pytest.mark.parametrize("current", [None, {"id": 88, "trading_pair": "BTC/USDT"},
+                                      {"id": 17, "trading_pair": "BTC/EUR"}])
+def test_selected_card_default_requires_its_fresh_matching_setup(current):
+    feed = [{"facts": {"event_type": "plan_review", "historical_notification": True,
+                       "selection_origin": "current_run", "feed_item_id": "card-1",
+                       "symbol": "BTC", "historical_event_facts": {
+                           "setup_id": 17, "trading_pair": "BTC/USDT"}}},
+            {"facts": {"feed_item_id": "card-1", "current_setup": current}}]
+    assert _selected_plan_read_binding(
+        facts=feed, inputs={}, edited=False, selection_scope=None,
+    ) == ({}, "selected_plan_target_unavailable")
+    assert _selected_plan_read_binding(
+        facts=feed + [feed[0]], inputs={}, edited=False, selection_scope=None,
+    ) == ({}, "selected_plan_target_ambiguous")
 
 def test_paper_bot_fallback_covers_other_persisted_outcomes():
     for status in ("ready", "approved", "awaiting_exchange"):

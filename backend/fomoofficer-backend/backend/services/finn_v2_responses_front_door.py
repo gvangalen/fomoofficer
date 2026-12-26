@@ -1365,6 +1365,43 @@ def _selected_plan_review_target(facts: list[dict[str, Any]] | None) -> tuple[in
     return setup_id, asset, quote
 
 
+def _selected_plan_read_binding(*, facts: list[dict[str, Any]] | None,
+                                inputs: Mapping[str, Any], edited: bool,
+                                selection_scope: str | None) -> tuple[dict[str, Any], str | None]:
+    """Default an unspecified READ to the selected card, never another plan.
+
+    This is source identity, not question interpretation or an answer. Explicit
+    Main names/previous-source/collection choices keep their own owner READ.
+    """
+    if (edited or selection_scope in {"collection", "collection_member"}
+            or inputs.get("reference") == "previous_response"
+            or any(inputs.get(key) is not None for key in (
+                "setup_id", "strategy_id", "bot_id", "setup_name", "strategy_name"))):
+        return {}, None
+    selected = [item["facts"] for item in facts or []
+                if isinstance(item, dict) and isinstance(item.get("facts"), dict)
+                and item["facts"].get("event_type") == "plan_review"
+                and item["facts"].get("historical_notification") is True
+                and item["facts"].get("selection_origin") == "current_run"]
+    if not selected:
+        return {}, None
+    if len(selected) != 1:
+        return {}, "selected_plan_target_ambiguous"
+    named_asset = str(selected[0].get("symbol") or "").upper()
+    historical = selected[0].get("historical_event_facts") or {}
+    historical_pair = historical.get("trading_pair") if isinstance(historical, dict) else None
+    if (inputs.get("asset") and named_asset and str(inputs["asset"]).upper() != named_asset
+            or inputs.get("quote_currency") and isinstance(historical_pair, str)
+            and historical_pair.partition("/")[2].upper() != str(inputs["quote_currency"]).upper()):
+        return {}, None  # An explicitly different Main source is not the card.
+    target = _selected_plan_review_target(facts)
+    if target is None:
+        return {}, "selected_plan_target_unavailable"
+    setup_id, asset, quote = target
+    return {"setup_id": setup_id, "_selected_feed_setup_id": setup_id,
+            "asset": asset, "quote_currency": quote}, None
+
+
 def _plan_review_context_reads(read_tools: tuple[str, ...]) -> tuple[str, ...]:
     return tuple(dict.fromkeys((
         *read_tools, "read_profile", "read_portfolio", "read_confirmed_lessons",
@@ -4120,6 +4157,17 @@ class FinnResponsesFrontDoor:
                 return {"status": "unavailable", "reason": bound.reason, "results": []}
             call = bound.call
             inputs = dict(call.inputs)
+            if "read_active_setup" in call.read_tools:
+                selected, unavailable = _selected_plan_read_binding(
+                    facts=kwargs.get("feed_evidence"), inputs=inputs,
+                    edited=hints.get("feed_draft_edited") is True,
+                    selection_scope=call.selection_scope,
+                )
+                if unavailable:
+                    return {"status": "unavailable", "reason": unavailable, "results": []}
+                if selected:
+                    inputs = {**inputs, **selected}
+                    call = replace(call, primary_read_tools=call.primary_read_tools or call.read_tools)
             requested_read_asset = inputs.get("asset")
             single_subject = call.selection_scope not in {"collection", "collection_member"}
             if (historical_subject is not None and single_subject
