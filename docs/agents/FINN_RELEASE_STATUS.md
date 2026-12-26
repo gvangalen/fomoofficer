@@ -1,4 +1,8 @@
-# Source-time comparison 1 terminal — NO_ADOPTION; bounded context follow-up pending
+# Context-matched comparison 2 executed — blind grading pending
+
+The single separately predeclared contextual follow-up has completed all18 provider requests, no retries or mid-run changes. Fifteen requests returned final text; three returned extra tool calls or incomplete output and remain in the denominator. Model returned `gpt-6-luna` throughout. Independent QA is grading blind outputs before mapping; no adoption or release is claimed. [Case2 protocol](../operations/cfo-source-time-contract-ab-20261226/experiment-case2.md) and [execution hashes](../operations/cfo-source-time-contract-ab-20261226/execution-case2.json). Product code remains byte-equivalent tofcbb. The same stopping criteria apply, and no third exploratory trial will be started automatically.
+
+# Retained comparison 1 terminal — NO_ADOPTION; context follow-up pending at that time
 
 Independent blind grading was fixed before unblinding. A passed2/6 with four extra tool calls; B passed5/6 with one false report-date-as-measurement claim; C passed6/6. All variants had zero accurate relevant source-registration-date contexts, so none met the predeclared adoption threshold. The result is **NO_ADOPTION / INCONCLUSIVE**, not a product-release gate. [Result and immutable hashes](../operations/cfo-source-time-contract-ab-20261226/comparison-1-result.md).
 
