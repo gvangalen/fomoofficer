@@ -3,6 +3,7 @@
 import asyncio
 import json
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -174,14 +175,11 @@ def test_catalog_reference_is_strategy_read_only():
                       {"reference": "previous_confirmed_action"}):
         with pytest.raises(FinnResponsesToolError):
             catalog.validate("get_previous_confirmed_strategy", arguments)
-    call = catalog.validate("get_active_plan_and_strategy", {
-        "reference": "previous_confirmed_action", "selection_scope": "single_subject",
-    })
-    assert call.inputs["reference"] == "previous_confirmed_action"
-    with pytest.raises(FinnResponsesToolError):
-        catalog.validate("get_linked_strategies", {
-            "reference": "previous_confirmed_action", "selection_scope": "single_subject",
-        })
+    for name in ("get_active_plan_and_strategy", "get_linked_strategies"):
+        with pytest.raises(FinnResponsesToolError, match="read_reference_invalid"):
+            catalog.validate(name, {
+                "reference": "previous_confirmed_action", "selection_scope": "single_subject",
+            })
 
 
 @pytest.mark.parametrize("selected,expected", [
@@ -497,6 +495,40 @@ def test_dedicated_action_read_is_not_offered_without_trusted_pointer():
     front.reads.assert_not_awaited()
 
 
+@pytest.mark.parametrize("extra", [
+    {"selection_scope": "collection"},
+    {"selection_scope": "single_subject", "setup_name": "Eigen Strategie"},
+    {"selection_scope": "single_subject", "strategy_name": "Andere Strategie"},
+])
+def test_model_cannot_use_unoffered_old_reference_for_another_current_target(extra):
+    class Responses:
+        async def create(self, **kwargs):
+            assert "previous_confirmed_action" not in next(
+                tool for tool in kwargs["tools"]
+                if tool["name"] == "get_active_plan_and_strategy"
+            )["parameters"]["properties"]["reference"]["enum"]
+            return SimpleNamespace(
+                id="old-reference", status="completed", output_text="",
+                output=[SimpleNamespace(
+                    type="function_call", call_id="call-1",
+                    name="get_active_plan_and_strategy",
+                    arguments=json.dumps({"reference": "previous_confirmed_action", **extra}),
+                )],
+            )
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    front.reads = AsyncMock()
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        asyncio.run(front.run(
+            message="Controleer mijn Andere Strategie. Lees alleen.", instructions="legacy",
+            conversation_context=_action(), confirmed_strategy_reference=_reference(), locale="nl",
+        ))
+    front.reads.assert_not_awaited()
+
+
 @pytest.mark.parametrize("explicit_targets,conflict", [
     ((), False),
     ((("strategy", "resolved", 42),), False),
@@ -566,6 +598,19 @@ def test_current_owner_named_target_vetoes_old_action_identity(
 ])
 def test_current_entity_reference_competes_with_confirmed_action_before_owner_read(
         monkeypatch, message, references, conflict):
+    # Public catalog validation now denies this reference entirely. Admit an
+    # internal synthetic call here to keep the independent FrontDoor selector
+    # veto under test as defense in depth.
+    public_validate = FinnResponsesToolCatalog.validate
+
+    def internal_reference(self, name, arguments):
+        if (name == "get_active_plan_and_strategy"
+                and arguments.get("reference") == "previous_confirmed_action"):
+            call = public_validate(self, name, {**arguments, "reference": "current_request"})
+            return replace(call, inputs={**call.inputs, "reference": "previous_confirmed_action"})
+        return public_validate(self, name, arguments)
+
+    monkeypatch.setattr(FinnResponsesToolCatalog, "validate", internal_reference)
     owner_reads = []
 
     class Resolver:
@@ -703,20 +748,6 @@ def test_current_strategy_name_read_keeps_its_own_selector():
                                "selection_scope": "single_subject"},
      "Controleer de opgeslagen strategie Eigen Strategie.",
      "strategy_setup_name_ambiguous"),
-    ("get_active_plan_and_strategy", {"reference": "previous_confirmed_action",
-                                      "selection_scope": "collection"},
-     QUESTION,
-     "confirmed_action_read_scope_invalid"),
-    ("get_active_plan_and_strategy", {"reference": "previous_confirmed_action",
-                                      "setup_name": "Eigen Strategie",
-                                      "selection_scope": "single_subject"},
-     "Controleer mijn Eigen Strategie.",
-     "confirmed_action_current_target_conflict"),
-    ("get_active_plan_and_strategy", {"reference": "previous_confirmed_action",
-                                      "strategy_name": "Eigen Strategie",
-                                      "selection_scope": "single_subject"},
-     "Controleer mijn Eigen Strategie.",
-     "confirmed_action_current_target_conflict"),
 ])
 def test_wrong_tool_or_collection_gets_typed_error_before_read(tool, arguments, message, reason):
     class Responses:

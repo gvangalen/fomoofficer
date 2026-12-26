@@ -929,10 +929,8 @@ class FinnResponsesToolCatalog:
                 supplied["report_date"] = self.canonical_report_date(arguments["report_date"])
             if len(supplied.get("hypothetical_change", "")) > 500:
                 raise FinnResponsesToolError("read_arguments_invalid")
-            if "reference" in supplied and supplied["reference"] not in (
-                    {"current_request", "previous_response", "previous_confirmed_action"}
-                    if name == "get_active_plan_and_strategy" else
-                    {"current_request", "previous_response"}):
+            if "reference" in supplied and supplied["reference"] not in {
+                    "current_request", "previous_response"}:
                 raise FinnResponsesToolError("read_reference_invalid")
             if "environment" in supplied and supplied["environment"] not in {"paper", "live"}:
                 raise FinnResponsesToolError("read_environment_invalid")

@@ -18,6 +18,8 @@ from backend.services.finn_v2_responses_front_door import (
 )
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry
+from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
 
 
 def _call(call_id, name, arguments):
@@ -148,6 +150,35 @@ def test_profile_slot_followup_keeps_the_registered_guided_tool(monkeypatch):
     assert [item["name"] for item in provider.requests[0]["tools"]] == [
         "save_trader_profile_proposal",
     ]
+
+
+def test_ordinary_pending_profile_slot_keeps_enums_but_not_invented_free_text():
+    contract = FinnV2OperationRegistry().require_supported("save_trader_profile")
+    context = {"active_guided_operation": {
+        "status": "collecting", "operation_id": "save_trader_profile",
+        "contract_version": contract.version, "collected_inputs": {},
+        "missing_required_inputs": ["profile_fields"],
+        "next_missing_input": "profile_fields",
+    }}
+    service = FinnV2OperationStateService()
+    state = service.resolve(
+        contract=contract, message="Ik ben beginner.", explicit_asset=None,
+        conversation_context=context,
+        supplied_inputs={"profile_fields": {
+            "experience_levels": ["beginner"],
+            "trader_context": "Ik beleg al twintig jaar.",
+            "portfolio_goal": "Een doel dat de gebruiker niet noemde.",
+        }}, model_tool_inputs=True,
+    )
+    assert state.collected_inputs["profile_fields"] == {"experience_levels": ["beginner"]}
+    free_text_only = service.resolve(
+        contract=contract, message="Ik ben beginner.", explicit_asset=None,
+        conversation_context=context,
+        supplied_inputs={"profile_fields": {"trader_context": "Ik beleg al twintig jaar."}},
+        model_tool_inputs=True,
+    )
+    assert "profile_fields" not in free_text_only.collected_inputs
+    assert "profile_fields" in free_text_only.missing_required_inputs
 
 
 def test_handoff_catalog_has_only_a_registered_operation():

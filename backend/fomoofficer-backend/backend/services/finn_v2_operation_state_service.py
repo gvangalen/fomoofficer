@@ -549,6 +549,23 @@ class FinnV2OperationStateService:
         for key, value in model_inputs.items():
             if is_slot_turn and not (structured_profile_slot and key == "profile_fields"):
                 continue
+            if structured_profile_slot and key == "profile_fields":
+                from backend.domain.finn_trader_profile_action_contract import PROFILE_FIELD_OPTIONS
+
+                if not isinstance(value, dict):
+                    continue
+                # Enum selections are reviewable candidates. Free text can
+                # enter the draft only when it is the user's literal current
+                # answer, as in the existing onboarding slot boundary.
+                value = {
+                    field: candidate for field, candidate in value.items()
+                    if field in PROFILE_FIELD_OPTIONS
+                    or (field in {"trader_context", "portfolio_goal"}
+                        and isinstance(candidate, str)
+                        and candidate.strip() == str(message or "").strip())
+                }
+                if not value:
+                    continue
             if contract.operation_id == "create_strategy" and key == "price_currency" and key not in explicit:
                 # A quote unit changes the meaning of every trade level. The
                 # model cannot infer it from an asset or market snapshot.
