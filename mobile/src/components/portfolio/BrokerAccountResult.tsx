@@ -5,7 +5,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { apiClient } from '../../services/apiClient';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import { BottomSheet } from '../sheets/BottomSheet';
-import { canShowBrokerResult } from '../../services/brokerAccountPerformanceModel';
+import { canShowBrokerResult, readBrokerAccountResult } from '../../services/brokerAccountPerformanceModel';
 import copies from '../../services/brokerAccountPerformanceCopy.json';
 
 type Performance = {status:string;reason:string|null;sync_required:boolean;coverage_complete:boolean;
@@ -25,9 +25,10 @@ export function BrokerAccountResult({focused,style,valueStyle}:{focused:boolean;
   const current=()=>!retired&&identity.current===token;
   async function poll(){try{
    if(AppState.currentState==='background'||AppState.currentState==='inactive')return;
-   let data=await apiClient.request<Performance>('/api/portfolio/account-performance',{signal:controller.signal});
+   const data=await readBrokerAccountResult<Performance>(
+    (path,options)=>apiClient.request<Performance>(path,{...options,timeoutMs:45000}),
+    current,controller.signal,data=>{if(current())setSnapshot({token,data});});
    if(!current())return;
-   if(data.sync_required){data=await apiClient.request<Performance>('/api/portfolio/account-performance/sync',{method:'POST',signal:controller.signal,timeoutMs:45000});if(!current())return;}
    setSnapshot({token,data});
   }catch{if(current())setSnapshot({token,data:null,error:true});}finally{if(current())timer=setTimeout(poll,30000);}}
   void poll();return()=>{retired=true;clearTimeout(timer);controller.abort();};
@@ -42,7 +43,7 @@ export function BrokerAccountResult({focused,style,valueStyle}:{focused:boolean;
  return <View style={style}>
   <View style={{flexDirection:'row',alignItems:'center',gap:6}}><Text style={{color:colors.textDim,fontSize:12}}>{copy.result}</Text><Pressable accessibilityRole="button" accessibilityLabel={copy.details} onPress={()=>setDetails(true)} hitSlop={12}><Feather name="info" size={15} color={colors.textDim}/></Pressable></View>
   <Text style={[valueStyle,{color:colors.text}]}>{money(verified?data?.result_eur:null)}</Text>
-  <Text style={{color:colors.textDim,fontSize:11,marginTop:4}}>{verified?`${copy.since} ${data?.start_at?new Date(data.start_at).toLocaleDateString(locale,{dateStyle:'medium'}):'—'}`:status}</Text>
+  {!verified?<Text style={{color:colors.textDim,fontSize:11,marginTop:4}}>{status}</Text>:null}
   {verified&&data?.status==='stale'?<Text style={{color:colors.textDim,fontSize:11}}>{copy.through} {date(data?.end_at)}</Text>:null}
   <BottomSheet visible={details} onClose={()=>setDetails(false)} title={copy.title}>
    <View style={{gap:12}}>{[[copy.since,date(data?.start_at)],[copy.through,date(data?.end_at)],

@@ -355,6 +355,10 @@ function PortfolioPageInner() {
         <details className="mt-4 text-xs text-slate-500 dark:text-slate-400">
           <summary className="cursor-pointer font-medium">{copy.brokerInfo}</summary>
           <p className="mt-2">{copy.brokerHoldingsHint}</p>
+          <p className="mt-1">
+            {overview.valuation_as_of ? `${copy.asOf}: ${time(overview.valuation_as_of)} · ` : ""}
+            {copy.readAt}: {time(overview.read_at) || copy.unknown}
+          </p>
           {overview.balance_time_basis === "retrieval" && <p className="mt-1">{copy.retrievalTimeBasis}</p>}
           {Number(overview.reserved_cash_eur) > 0 && <p className="mt-1">{copy.reservedCash}: {money(overview.reserved_cash_eur)}</p>}
         </details>
@@ -373,10 +377,6 @@ function PortfolioPageInner() {
           </div>
         ))}
       </section>
-      {overview && <p className="text-xs text-slate-500 dark:text-slate-400">
-        {overview.valuation_as_of ? `${copy.asOf}: ${time(overview.valuation_as_of)} · ` : ""}
-        {copy.readAt}: {time(overview.read_at) || copy.unknown}
-      </p>}
 
       <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800">
         <h2 className="text-lg font-semibold">{copy.history}</h2>

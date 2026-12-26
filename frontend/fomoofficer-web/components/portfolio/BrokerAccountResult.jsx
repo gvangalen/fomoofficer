@@ -19,7 +19,7 @@ export default function BrokerAccountResult({ ownerId, locale }) {
     async function poll() {
       try {
         if (document.visibilityState === "hidden") return;
-        const data = await readBrokerAccountResult(fetchAuth, current, controller.signal);
+        const data = await readBrokerAccountResult(fetchAuth, current, controller.signal, data => { if (current()) setSnapshot({token, data}); });
         if (current()) setSnapshot({token, data});
       } catch { if (current()) setSnapshot({token, data:null, error:true}); }
       finally { if (current()) timer = setTimeout(poll, 30000); }
@@ -49,7 +49,7 @@ export default function BrokerAccountResult({ ownerId, locale }) {
       </details>
     </div>
     <div className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{money(verified ? data.result_eur : null)}</div>
-    <div className="mt-1 text-xs text-slate-500">{verified ? `${copy.since} ${formatDateTime(new Date(data.start_at), locale, {dateStyle:"medium"})}` : status}</div>
+    {!verified ? <div className="mt-1 text-xs text-slate-500">{status}</div> : null}
     {verified && data.status === "stale" ? <div className="text-xs text-slate-500">{copy.through} {date(data.end_at)}</div> : null}
   </div>;
 }
