@@ -1,0 +1,24 @@
+{
+  "measured_at": "2026-12-26T18:12:24.180719+00:00",
+  "expected_sha": "f46d426dde19776e3bad9893fedd2933146f28eb",
+  "tls_verification": "curl_default_no_bypass",
+  "surfaces": {
+    "backend": {
+      "http_status": 200,
+      "curl_exit": 0,
+      "commit_sha": "f46d426dde19776e3bad9893fedd2933146f28eb",
+      "build_time": "2026-12-26T18:10:22Z",
+      "status": "ok",
+      "app_env": "production"
+    },
+    "frontend": {
+      "http_status": 200,
+      "curl_exit": 0,
+      "commit_sha": "f46d426dde19776e3bad9893fedd2933146f28eb",
+      "build_time": "2026-12-26T18:10:22Z",
+      "status": null,
+      "app_env": null
+    }
+  },
+  "identity_matches": true
+}

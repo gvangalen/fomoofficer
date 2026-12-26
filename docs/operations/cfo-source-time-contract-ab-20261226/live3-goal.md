@@ -1,6 +1,8 @@
-# Independent ordinary live3 goal — pending verified deployment
+# Independent ordinary live3 goal — ACTIVE on immutable f46d426d
 
-Phase: NOT ACTIVE. Final release SHA and diagnostic activation have not yet been measured. Do not send live questions from this document until Root provides the exact final main/backend/frontend SHA, last successful deploy, no pending newer deployment and active private capture recipient.
+Phase: ACTIVE for the existing independent QA agent only. Final main/backend/frontend SHA `f46d426dde19776e3bad9893fedd2933146f28eb`. PR-CI51984157794 and main-CI51985852555 all five SUCCESS; default Auto Deploy51987375396 SUCCESS, latest same-SHA diagnostic activation Auto Deploy51987622083 SUCCESS. Public normal-TLS proof18:12:24Z: both HTTP200/exact SHA, backendok/production, build18:10:22Z. Fresh remote main and applicable workflow metadata agree; no pending newer deployment found. No further main/deploy changes until this goal is terminal.
+
+Manual inputs were capture=true and protected QA canary=false, same existing QA public recipient fingerprint `20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00`. QA independently verifies readiness and lease before sending; Root has not accessed private key, capture or authenticated production state. A blocked or expired measurement is not a content pass. Goal starts from this post-activation baseline; historical verdicts remain separate.
 
 Only the existing independent QA agent evaluates the ordinary signed-in test user, selected own AAPL 4H Paper bot, its linked plan/strategy and one new conversation. Reuse the QA-owned private recipient; Build must not read its private key or protected QA datasets. No protected workflow, fixture, 14+4, orders, proposal confirmation or production profile/plan/strategy/settings/feedback writes. Normal chat writes and diagnostic consent are authorized. Do not log out the ordinary browser account on completion; stop the private lease instead.
 

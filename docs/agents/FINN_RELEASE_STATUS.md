@@ -1,3 +1,13 @@
+# Immutable f46d426d live — ordinary independent live3 ACTIVE
+
+Main/backend/frontend exactly `f46d426dde19776e3bad9893fedd2933146f28eb` (PR1817). PR-CI51984157794/main-CI51985852555 all five SUCCESS; first backend10,827/51 CI skips in709.79s/698.88s, no retry. Default Auto Deploy51987375396 SUCCESS; latest same-SHA diagnostic activation51987622083 SUCCESS (capturetrue/protected canaryfalse/existing QA recipient). [Normal-TLS public proof](../operations/cfo-source-time-contract-ab-20261226/live-public-proof.json) measured18:12:24Z: bothHTTP200/exactSHA/backendokproduction/build18:10:22Z. Fresh remote main and workflow metadata match, no newer pending deploy.
+
+The existing independent QA agent is now assigned [ordinary live3](../operations/cfo-source-time-contract-ab-20261226/live3-goal.md), once each in one new conversation, actual SDK source versus raw and original Main versus DOM. No protected workflow/fixtures/14+4, orders, proposal confirmation or profile/plan/strategy/settings/feedback writes. Root performed only public identity/availability proof after deployment. Main/deploy remains frozen until terminal QA and explicit release. New live content verdict is PENDING; baseline2/3 and historical failures remain retained.
+
+This status/evidence is on a separate evidence-only branch; there is no docs-only main deployment. Local READ3/action18/backend/source-clear evidence remains scoped to its exact test source. No universal CFO reliability claim.
+
+---
+
 # PR1817 merged — main CI and deployment pending
 
 Definitive remote main is `f46d426dde19776e3bad9893fedd2933146f28eb`; its full tree `d3c0383eb6aaef0f10e65126c70c2d4ff8a370f1` equals tested candidate2c153741 exactly. PR-CI51984157794 all five SUCCESS; first backend10,827 passed/51 CI-environment skips/3,055 warnings/709.79s, no retry. Local full10,830/48 remains separate. Main-CI51985852555 has started. No final public deployment or live verdict yet; expected deployment SHA isf46, last verified baselinefcbb.
