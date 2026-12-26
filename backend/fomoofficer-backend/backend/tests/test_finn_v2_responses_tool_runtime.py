@@ -3359,10 +3359,7 @@ def test_explicit_owned_setup_name_overrides_older_score_conversation_focus(monk
 def test_complete_cross_asset_inventory_ends_read_round_without_guessing_source():
     question = "Als ik Apple koop vanwege FOMO, mag ik dezelfde regel als bij BTC hanteren?"
     fake = FakeResponses(
-        response("cross-read", calls=[tool_call("cross-call", "get_active_plan_and_strategy", {
-            "asset": "Apple", "timeframe": None, "setup_name": None,
-            "reference": "current_request",
-        })]),
+        response("cross-read", calls=[tool_call("cross-call", "get_saved_setup_inventory", {})]),
         response("cross-answer", text=(
             "Nee, een BTC-regel geldt niet automatisch voor Apple. "
             "Er zijn twee BTC-setups; welke regel bedoel je?"
@@ -3389,13 +3386,16 @@ def test_complete_cross_asset_inventory_ends_read_round_without_guessing_source(
         conversation_context={}, verified_asset=None,
     ))
     tool_result = result.response.tool_trace[0]["result"]
-    assert tool_result["finalize_now"] is True
+    assert "finalize_now" not in tool_result
+    assert result.model_owned_read_admission is not None
+    assert len(tool_result["results"][0]["data"]["setups"]) == 3
     assert "turn_request" not in tool_result
     assert result.response.turn_contract["targets"] == []
-    assert fake.requests[1]["tool_choice"] == "none"
+    assert fake.requests[0]["tool_choice"] == "auto"
 
 
-def test_asset_setup_comparison_hydrates_all_seven_owner_scoped_plans_in_one_round():
+@pytest.mark.parametrize("native", [False, True])
+def test_asset_setup_comparison_hydrates_all_seven_owner_scoped_plans_in_one_round(native):
     message = (
         "Leg uitgebreid uit hoe mijn ETH-setups verschillen in timeframe, "
         "scorevoorwaarden, gekoppelde strategie, risicobeperking en geschiktheid "
@@ -3406,6 +3406,12 @@ def test_asset_setup_comparison_hydrates_all_seven_owner_scoped_plans_in_one_rou
             "asset": "ETH", "timeframe": None, "answer_mode": "list",
             "setup_names": [], "strategy_name": None,
         })]),
+        *([
+            response("matches", calls=[tool_call("matches", "get_setup_market_matches", {"asset": "ETH"})]),
+            response("strategies", calls=[tool_call(f"strategy-{index}", "get_linked_strategies", {
+                "asset": "ETH", "setup_name": f"ETH Setup {index}", "selection_scope": "collection_member",
+            }) for index in range(1, 8)]),
+        ] if native else []),
         response("answer", text="De zeven ETH-setups verschillen in timeframe en scoregrenzen; actuele geschiktheid vergt complete scores."),
     )
     front = FinnResponsesFrontDoor(
@@ -3430,10 +3436,10 @@ def test_asset_setup_comparison_hydrates_all_seven_owner_scoped_plans_in_one_rou
                                      if index == 2 else []),
                      "min_benchmark_score": (0 if index in {1, 2, 3} else None if index == 4 else 30)}
                     for index in range(1, 8)
-                ] + [{"setup_id": 99, "name": "BTC Other", "symbol": "BTC"}]},
+                ] + ([] if native else [{"setup_id": 99, "name": "BTC Other", "symbol": "BTC"}])},
             }]}
         if call.name == "get_linked_strategies":
-            setup_id = call.inputs["setup_id"]
+            setup_id = int(call.inputs["setup_name"].rsplit(" ", 1)[1]) if native else call.inputs["setup_id"]
             return {"status": "completed", "results": [{
                 "scope": "read_linked_strategies", "status": "completed",
                 "data": {"setup_id": setup_id, "strategy_count": 1, "complete": True,
@@ -3442,22 +3448,48 @@ def test_asset_setup_comparison_hydrates_all_seven_owner_scoped_plans_in_one_rou
                                          "name": f"ETH Strategy {setup_id}"}]},
             }]}
         assert call.name == "get_setup_market_matches"
-        assert call.inputs == {}
+        assert ({key: value for key, value in call.inputs.items() if key != "_native_read_selected_asset"}
+                == ({"asset": "ETH"} if native else {}))
         return {"status": "completed", "results": [{
             "scope": "read_setup_market_matches", "status": "completed",
             "data": {"matches": [
                 {"setup_id": index, "name": f"ETH Setup {index}", "symbol": "ETH",
                  "benchmark_score": None, "source_status": "missing_scores"}
                 for index in range(1, 8)
-            ] + [{"setup_id": 99, "name": "BTC Other", "symbol": "BTC"}]},
+            ] + ([] if native else [{"setup_id": 99, "name": "BTC Other", "symbol": "BTC"}])},
         }]}
 
     front.reads = read
     result = asyncio.run(front.run(
         message=message, instructions=front._model_led_instructions("nl"),
-        conversation_context={}, verified_asset="ETH",
+        conversation_context={}, verified_asset="ETH", force_read_repair=not native,
     ))
     tool_result = result.response.tool_trace[0]["result"]
+    if native:
+        assert [call.name for call in calls] == [
+            "get_saved_setup_inventory", "get_setup_market_matches", *(["get_linked_strategies"] * 7),
+        ]
+        rows = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
+        setups = next(row["data"]["setups"] for row in rows if row["scope"] == "read_saved_setup_inventory")
+        assert len(setups) == 7
+        assert {row["setup_id"] for row in setups} == set(range(1, 8))
+        assert all(row["symbol"] == "ETH" for row in setups)
+        assert setups[1]["timeframe"] == "1D"
+        assert setups[1]["dca_frequency"] == "weekly"
+        assert setups[1]["linked_bots"][0]["mode"] == "manual"
+        assert setups[1]["linked_bots"][0]["is_live"] is False
+        assert sum(row.get("min_benchmark_score") == 0 for row in setups) == 3
+        assert sum(row.get("min_benchmark_score") == 30 for row in setups) == 3
+        assert [row["name"] for row in setups if row.get("min_benchmark_score") is None] == ["ETH Setup 4"]
+        strategies = [row["data"] for row in rows if row["scope"] == "read_linked_strategies"]
+        assert {row["setup_id"] for row in strategies} == set(range(1, 8))
+        assert all(row["strategies"][0]["name"] == f'ETH Strategy {row["setup_id"]}' for row in strategies)
+        assert result.model_owned_read_admission is not None
+        assert result.response.text == "De zeven ETH-setups verschillen in timeframe en scoregrenzen; actuele geschiktheid vergt complete scores."
+        assert fake.requests[0]["tool_choice"] == "auto"
+        return
+    # Keep the existing deterministic legacy comparison projection and its
+    # grouping assertions in the bounded repair path, beside the native case.
     assert [call.name for call in calls] == [
         "get_saved_setup_inventory", "get_setup_market_matches",
         *(["get_linked_strategies"] * 7),
