@@ -47,7 +47,8 @@ def test_unbound_bot_keeps_saved_parent_band_separate_from_named_pair_score(monk
                         "record_responses_progress", AsyncMock())
     fake = FakeResponses(
         response("read", calls=tuple(tool_call(str(index), call["name"], {
-            key: value for key, value in call["arguments"].items() if not key.startswith("_")})
+            key: value for key, value in call["arguments"].items()
+            if not key.startswith("_") and key != "bot_id"})
             for index, call in enumerate(trace))),
         response("answer", text=case["draft"]))
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake),
