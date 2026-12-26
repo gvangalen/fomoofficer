@@ -397,10 +397,10 @@ def _confirmed_strategy_followup_source(
             return False
 
     for call in exchange.get("tool_trace") or []:
-        if not isinstance(call, dict) or call.get("status") != "completed":
+        if not isinstance(call, dict) or call.get("status") not in {"completed", "partial"}:
             continue
         result = call.get("result")
-        if not isinstance(result, dict) or result.get("status") != "completed":
+        if not isinstance(result, dict) or result.get("status") not in {"completed", "partial"}:
             continue
         for item in result.get("results") or []:
             if (not isinstance(item, dict) or item.get("status") != "completed"

@@ -64,6 +64,56 @@ def test_direct_typed_linked_strategy_read_is_valid():
     assert _confirmed_strategy_followup_source(exchange, **EXPECTED)
 
 
+def test_partial_plan_aggregate_preserves_completed_strategy_child():
+    exchange = inventory_exchange()
+    call = exchange["tool_trace"][0]
+    item = call["result"]["results"][0]
+    item["scope"] = "read_linked_strategy"
+    item["data"] = item["data"]["setups"][0]["linked_strategies"][0]
+    call["name"] = "get_active_plan_and_strategy"
+    call["status"] = "partial"
+    call["result"]["status"] = "partial"
+    call["result"]["results"].append({
+        "scope": "read_market_snapshot", "status": "unavailable",
+        "availability": "unavailable", "data": None,
+    })
+    assert _confirmed_strategy_followup_source(exchange, **EXPECTED)
+
+
+def test_partial_aggregate_with_complete_inventory_child_is_valid():
+    exchange = inventory_exchange()
+    call = exchange["tool_trace"][0]
+    call["status"] = "partial"
+    call["result"]["status"] = "partial"
+    call["result"]["results"].append({
+        "scope": "read_market_snapshot", "status": "unavailable",
+        "availability": "unavailable", "data": None,
+    })
+    assert _confirmed_strategy_followup_source(exchange, **EXPECTED)
+
+
+@pytest.mark.parametrize("container,child_status,child_availability", [
+    ("unavailable", "completed", "available"),
+    ("error", "completed", "available"),
+    ("partial", "unavailable", "unavailable"),
+    ("partial", "completed", "unavailable"),
+])
+def test_partial_aggregate_never_promotes_unavailable_container_or_child(
+    container, child_status, child_availability,
+):
+    exchange = inventory_exchange()
+    call = exchange["tool_trace"][0]
+    item = call["result"]["results"][0]
+    item["scope"] = "read_linked_strategy"
+    item["data"] = item["data"]["setups"][0]["linked_strategies"][0]
+    call["name"] = "get_active_plan_and_strategy"
+    call["status"] = container
+    call["result"]["status"] = container
+    item["status"] = child_status
+    item["availability"] = child_availability
+    assert not _confirmed_strategy_followup_source(exchange, **EXPECTED)
+
+
 def test_complete_linked_strategy_collection_is_valid():
     exchange = inventory_exchange()
     item = exchange["tool_trace"][0]["result"]["results"][0]
@@ -125,7 +175,7 @@ def test_direct_linked_strategy_rejects_wrong_target_or_value(field, value):
     lambda x: x["tool_trace"][0]["result"]["results"][0]["data"]["setups"][0]["linked_strategies"][0].update(strategy_id=53),
     lambda x: x["tool_trace"][0]["result"]["results"][0]["data"]["setups"][0]["linked_strategies"][0].update(base_amount="100"),
     lambda x: x["tool_trace"][0]["result"]["results"][0]["data"]["setups"][0]["linked_strategies"][0].update(currency="USD"),
-    lambda x: x["tool_trace"][0]["result"].update(status="partial"),
+    lambda x: x["tool_trace"][0]["result"].update(status="error"),
     lambda x: x["tool_trace"][0]["result"]["results"][0].update(status="unavailable"),
     lambda x: x["tool_trace"][0]["result"]["results"][0].update(availability="unavailable"),
 ])
