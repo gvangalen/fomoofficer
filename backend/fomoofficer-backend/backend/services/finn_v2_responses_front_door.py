@@ -4122,9 +4122,10 @@ class FinnResponsesFrontDoor:
             self.reads.account_plan_question = message
             self.reads.position_plan_request = None
         catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
-        from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source
+        from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source, excluded_read_environments
         source_scope = ReadSourceScope(
             frozenset(named_assets), frozenset(named_pairs), frozenset(named_environments),
+            excluded_environments=excluded_read_environments(message),
         )
         # A proposed update remains one of Main's available choices on an
         # ordinary turn; the coarse action-polarity classifier is not a gate
@@ -9214,11 +9215,12 @@ class FinnResponsesFrontDoor:
                     }
                 else:
                     from backend.services.finn_v2_read_source_binding import (
-                        ReadSourceScope, bind_current_read_source,
+                        ReadSourceScope, bind_current_read_source, excluded_read_environments,
                     )
                     bound = bind_current_read_source(call, ReadSourceScope(
                         frozenset(mentioned_assets), frozenset(mentioned_pairs),
                         frozenset(self._requested_portfolio_environments(message)),
+                        excluded_environments=excluded_read_environments(message),
                     ))
                     read_result = (
                         {"status": "unavailable", "reason": bound.reason, "results": []}

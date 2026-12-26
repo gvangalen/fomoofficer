@@ -8,6 +8,7 @@ The owner adapter remains responsible for query-to-data identity.
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+import re
 
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCall
 
@@ -29,6 +30,7 @@ class ReadSourceScope:
     assets: frozenset[str]
     pairs: frozenset[tuple[str, str]]
     environments: frozenset[str]
+    excluded_environments: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -37,9 +39,51 @@ class BoundReadCall:
     reason: str | None = None
 
 
+def excluded_read_environments(message: str) -> frozenset[str]:
+    """Keep the existing explicit account exclusions separate from hints.
+
+    This is a bounded source capability, not a tool/intent selector. Quoted
+    examples and negation belonging to another environment grant no exclusion.
+    Ambiguous mentions are left to Main rather than turned into an allowlist.
+    """
+    literal_free = re.sub(r'"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|\'[^\'\n]*\'', ' ', message)
+    selected: set[str] = set()
+    excluded: set[str] = set()
+    for match in re.finditer(r"\b(?:Paper|Live)\b", literal_free, re.I):
+        environment = match.group().lower()
+        before = literal_free[max(0, match.start() - 64):match.start()]
+        # A negation cannot cross punctuation or a different environment noun.
+        before = re.split(r"[.!?,;:\n]|\b(?:Paper|Live)\b", before, flags=re.I)[-1]
+        after = literal_free[match.end():match.end() + 48]
+        direct_negative = re.search(
+            r"\b(?:geen|niet|zonder|no|not|without)\s+(?:(?:mijn|my|de|het|the)\s+)?$",
+            before, re.I,
+        )
+        data_negative = re.search(
+            r"\b(?:geen|no|not|without)\s+(?:gegevens|data)\s+(?:uit|van|from)\s+(?:(?:mijn|my|de|het|the)\s+)?$",
+            before, re.I,
+        )
+        if direct_negative or data_negative or re.search(
+            r"^(?:[-\s]+(?:account|portefeuille|portfolio|gegevens|data|positie|bot))?"
+            r"\s*(?:niet\b|no\b|not\b|moet\s+buiten\s+beschouwing\s+blijven\b|"
+            r"buiten\s+beschouwing\s+laten\b)", after, re.I,
+        ):
+            excluded.add(environment)
+        else:
+            selected.add(environment)
+    return frozenset(excluded - selected)
+
+
 def bind_current_read_source(call: FinnResponsesToolCall, scope: ReadSourceScope) -> BoundReadCall:
     """Apply only exact current-request data constraints to a selected READ."""
     inputs = dict(call.inputs)
+    if call.name in _ENVIRONMENT_READS and scope.excluded_environments:
+        environment = inputs.get("environment")
+        allowed = {"paper", "live"} - scope.excluded_environments
+        if environment in scope.excluded_environments or not allowed:
+            return BoundReadCall(call, "native_read_environment_mismatch")
+        if environment is None and len(allowed) == 1:
+            inputs["environment"] = next(iter(allowed))
     asset = inputs.get("asset")
     # A collection or one member of a comparison is a model-selected source,
     # not a claim that every tool call must use the first asset in the question.
