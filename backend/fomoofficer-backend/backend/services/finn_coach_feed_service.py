@@ -1418,14 +1418,14 @@ class FinnCoachFeedService:
             amount_text = format(amount.normalize(), "f")
             item = await self.publish(
                 user_id=user_id,
-                event_key=f"bitvavo-deposit:{provider_id}",
+                event_key=f"bitvavo-deposit:{key.identity.connection_id}:{provider_id}",
                 event_type="live_deposit_received", subject_type="portfolio",
                 subject_id="live", subject="Live-portefeuille", symbol=None,
                 priority=2, evidence={"environment": "live", "exchange_name": "bitvavo",
                                       **key.identity.public_binding(),
                                       "currency": currency, "amount": amount_text},
                 source_observed_at=movement["occurred_at"],
-                revision=f"bitvavo-deposit:{provider_id}",
+                revision=f"bitvavo-deposit:{key.identity.connection_id}:{provider_id}",
             )
             if item:
                 created.append(item)
