@@ -1,3 +1,15 @@
+# Source-time comparison executed — blinded QA grading pending
+
+Baseline remains definitive main/live `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`. Corrected independent inspection of the original last live SDK request proves that indicator calendar values were absent before Main received the source. The prior Stage3 blame is withdrawn; first proven information loss is Stage2, data presentation. Unknown-zone protection is still required: raw adapter UTC aliases do not attest original source instants. See [QA correction](../operations/cfo-source-time-contract-ab-20261226/qa-attribution-correction.md).
+
+The predeclared synthetic A/B/C comparison has now run exactly18 provider requests, no retries, using the same `gpt-6-luna` model and frozen production-identical instruction/tool definitions. Fourteen requests returned final text; four returned extra tool calls or incomplete output and remain part of the denominator. Independent QA is grading blind outputs before arm mapping. No winner, product change, release candidate or new deployment is claimed. [Execution hashes](../operations/cfo-source-time-contract-ab-20261226/execution-record.json) and the [frozen protocol](../operations/cfo-source-time-contract-ab-20261226/experiment-design.md) preserve the controls and conditional adoption rule. This is not an exact replay of private production data.
+
+# Retained local source-time investigation — no product change
+
+Explicit user goal: [source-time comparison](../operations/cfo-source-time-contract-ab-20261226/goal.md). Baseline main/live is fcbbd70584418bc24d8f08b3d6d1abad639da8e1; prior independent live3 capture/publication3/3 and content2/3 remain retained in the separate terminal evidence branch. The current task first compares actual model-visible source presentation, not merely raw stored reads. No new provider experiment, product change, PR, deploy or production question has occurred. Peer holds the multi-broker release slot; Root proceeds locally only.
+
+# Retained previous release preparation
+
 # Current candidate preparation — all required local gates passed
 
 One coherent CFO candidate is being prepared on `codex/cfo-native-read-publication-20261226`, based on remote main `cf39360aa7309ff703121e7670feb0c8f907b63a` (fresh git fetch verified). Tested application/evidence pin is `338c7fe2ccd237cc4fd870410cd10a69ae0f04e2`; the next candidate commit changes only this status and sanitized local reports. Exact candidate head/CI identity will come from GitHub after publication, not from a self-referencing status SHA. No PR, main merge, deploy or production QA has yet occurred for this batch. Peer release-slot coordination has been requested; no merge/deploy occurs during another immutable QA.
