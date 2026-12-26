@@ -24130,8 +24130,10 @@ def test_latest_paper_hold_coach_reads_exact_pair_quote_and_saved_risk():
             }},
         ]}
 
+    # Preserve the reachable legacy renderer/verifier oracle. Native READ
+    # selection and original Main publication are covered below separately.
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
-                                   run_id="hold-quote-risk", model_led_coach=True)
+                                   run_id="hold-quote-risk", model_led_coach=False)
     front.reads = read
     result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
@@ -24278,8 +24280,9 @@ def test_asset_wide_paper_hold_keeps_risk_and_safe_step_without_pair_quote():
             },
         }]}
 
+    # Keep the legacy factual renderer's pairless and risk wording assertions.
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
-                                   run_id="assetwide-hold", model_led_coach=True)
+                                   run_id="assetwide-hold", model_led_coach=False)
     front.reads = read
     result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
@@ -24415,8 +24418,10 @@ def test_paper_hold_coach_does_not_invent_a_blockade_or_quote_for_other_decision
             }},
         ]}
 
+    # Legacy negative oracle remains active; native source/body negatives
+    # exercise the shared Main route in the separate counterpart below.
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
-                                   run_id="hold-negative", model_led_coach=True)
+                                   run_id="hold-negative", model_led_coach=False)
     front.reads = read
     result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
@@ -24431,6 +24436,142 @@ def test_paper_hold_coach_does_not_invent_a_blockade_or_quote_for_other_decision
         message=question, result=result.response, locale="nl",
     ))
     assert checked.status == "completed", checked.reason
+
+
+@pytest.mark.parametrize("decisions,wrong_main", [
+    ([{"bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+       "action": "buy", "persistence_status": "executed"}], False),
+    ([{"bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+       "action": "sell", "persistence_status": "completed"}], False),
+    ([{"bot_id": bot_id, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+       "action": "hold", "persistence_status": "planned"} for bot_id in (56, 57)], False),
+    ([{"bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "is_live": False,
+       "action": "buy", "persistence_status": "executed"}], True),
+])
+def test_native_paper_hold_coach_keeps_owner_history_and_bad_main_visible(decisions, wrong_main):
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": (
+                {"latest_bot_decisions": decisions} if scope == "read_review_history" else
+                {"has_profile": True, "trader_profile": {"risk_profiles": ["balanced"]}}
+                if scope == "read_profile" else {}
+            )} for scope in call.read_tools
+        ]}
+
+    text = ("Bot 56 had een Paper-Hold door een koersblokkade." if wrong_main else
+            "Ik zie geen eenduidig Paper-Hold-besluit; een blokkade of koersmoment is niet bevestigd.")
+    fake = FakeResponses(
+        response("history", calls=[tool_call("history", "get_decision_history", {"asset": "BTC"})]),
+        response("answer", text=text),
+    )
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
+                                   user_id=7, run_id="native-hold-negative", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message="Waarom heeft mijn BTC Paper-bot geen order geplaatst? Lees alleen.",
+        instructions=front._model_led_instructions("nl"), conversation_context={},
+        verified_asset="BTC", workspace_hints={"page": "/bot", "symbol": "BTC"},
+    ))
+    assert [call.name for call in calls] == ["get_decision_history"]
+    assert result.response.tool_trace[0]["result"]["results"][0]["data"]["latest_bot_decisions"] == decisions
+    assert result.response.text == text
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 2
+    if wrong_main:
+        # Publication is not a factual certificate: executed buy is not Hold.
+        assert decisions[0]["action"] == "buy"
+
+
+def test_native_paper_hold_coach_reads_separate_decision_and_quote_sources():
+    calls = []
+    decision = {"bot_id": 56, "symbol": "BTC", "pair": "BTC/USDT", "bot_pair_bound": True,
+                "is_live": False, "action": "hold", "persistence_status": "skipped",
+                "decision_at": "2026-11-26T18:33:29+00:00",
+                "safety_reason": "Valuta van koersniveaus niet bevestigd"}
+
+    async def read(call):
+        calls.append(call)
+        data = {
+            "read_review_history": {"latest_bot_decisions": [decision]},
+            "read_profile": {"has_profile": True, "trader_profile": {"risk_profiles": ["balanced"]}},
+            "read_market_snapshot": {"symbol": "BTC", "quote_currency": "USDT", "price": 95000,
+                                     "source_observed_at_utc": "2026-11-26T18:40:00+00:00"},
+        }
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": data.get(scope, {})}
+            for scope in call.read_tools
+        ]}
+
+    original = ("De BTC/USDT Paper-bot sloeg de order over: valuta van koersniveaus niet bevestigd. "
+                "Het besluitmoment 18:33:29Z is anders dan de koersbron 18:40:00Z; "
+                "de koers is 95000 USDT. Controleer eerst de opgeslagen valuta.")
+    fake = FakeResponses(
+        response("decision", calls=[tool_call("decision", "get_decision_history", {"asset": "BTC"})]),
+        response("quote", calls=[tool_call("quote", "get_market_snapshot", {
+            "asset": "BTC", "quote_currency": "USDT",
+        })]),
+        response("answer", text=original),
+    )
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
+                                   user_id=7, run_id="native-hold-quote", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message="Waarom had mijn BTC Paper-bot geen order? Vergelijk besluit en BTC/USDT-koersbron. Lees alleen.",
+        instructions=front._model_led_instructions("nl"), conversation_context={},
+        verified_asset="BTC", workspace_hints={"page": "/bot", "symbol": "BTC"},
+    ))
+    assert [call.name for call in calls] == ["get_decision_history", "get_market_snapshot"]
+    assert calls[1].inputs["quote_currency"] == "USDT"
+    assert result.response.tool_trace[0]["result"]["results"][0]["data"]["latest_bot_decisions"] == [decision]
+    assert any(row["scope"] == "read_market_snapshot" and row["data"]["price"] == 95000
+               for row in result.response.tool_trace[1]["result"]["results"])
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 3
+
+
+@pytest.mark.parametrize("wrong_pair_claim", [False, True])
+def test_native_assetwide_hold_without_pair_cannot_certify_quote(wrong_pair_claim):
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        data = {"read_review_history": {"latest_bot_decisions": [{
+            "bot_id": 56, "symbol": "BTC", "is_live": False, "action": "hold",
+            "persistence_status": "skipped", "decision_at": "2026-11-26T18:33:29+00:00",
+            "safety_reason": "Valuta van koersniveaus niet bevestigd",
+        }]}, "read_profile": {"has_profile": True, "trader_profile": {"risk_profiles": ["balanced"]}}}
+        return {"status": "completed", "results": [
+            {"scope": scope, "status": "completed", "data": data.get(scope, {})}
+            for scope in call.read_tools
+        ]}
+
+    text = ("De BTC/USDT-koers is 95000; de bot heeft die markt bevestigd." if wrong_pair_claim else
+            "De BTC Paper-bot sloeg de order over; zijn handelspaar en de actuele koersbron zijn hier onbekend.")
+    fake = FakeResponses(
+        response("history", calls=[tool_call("history", "get_decision_history", {"asset": "BTC"})]),
+        response("answer", text=text),
+    )
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
+                                   user_id=7, run_id="native-assetwide-hold", model_led_coach=True)
+    front.reads = read
+    result = asyncio.run(front.run(
+        message="Waarom had mijn BTC Paper-bot geen order? Lees zijn opgeslagen reden; geen koersbron gevraagd.",
+        instructions=front._model_led_instructions("nl"), conversation_context={},
+        verified_asset="BTC", workspace_hints={"page": "/bot", "symbol": "BTC"},
+    ))
+    assert [call.name for call in calls] == ["get_decision_history"]
+    history = next(row["data"] for row in result.response.tool_trace[0]["result"]["results"]
+                   if row["scope"] == "read_review_history")
+    assert history["latest_bot_decisions"][0].get("pair") is None
+    assert result.response.text == text
+    assert result.model_owned_read_admission is not None
+    if wrong_pair_claim:
+        # This Main text is a visible QA content failure, never a certified fact.
+        assert "BTC/USDT" not in str(history)
 
 
 def test_paper_hold_coach_does_not_call_conflicting_saved_risks_normal():
