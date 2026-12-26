@@ -19973,8 +19973,13 @@ def test_short_exact_reason_followup_rechecks_only_the_same_owner_bot(monkeypatc
         "backend.services.finn_v2_responses_front_door.FinnV2RuntimeContractRepository.record_responses_progress",
         AsyncMock(),
     )
+    original = "Reguliere sessie gesloten; actuele koers ontbreekt voor deze bot."
+    fake = FakeResponses(
+        response("reason-read", calls=[tool_call("reason-read", "get_decision_history", {"asset": "AAPL"})]),
+        response("reason-answer", text=original),
+    )
     front = FinnResponsesFrontDoor(
-        client=SimpleNamespace(responses=FakeResponses()), session_factory=session_factory,
+        client=SimpleNamespace(responses=fake), session_factory=session_factory,
         user_id=7, run_id="bot-reason-followup", model_led_coach=True,
     )
     front.reads = FakeRead()
@@ -19983,7 +19988,10 @@ def test_short_exact_reason_followup_rechecks_only_the_same_owner_bot(monkeypatc
         conversation_context={}, verified_asset="AAPL", previous_response=prior,
         workspace_hints={"page": "/asset", "symbol": "AAPL"},
     ))
-    assert "Reguliere sessie gesloten; actuele koers ontbreekt" in result.response.text
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert result.response.tool_trace[0]["result"]["results"][0]["data"]["latest_bot_decisions"][0]["bot_id"] == 130
+    assert len(fake.requests) == 2
 
 
 def test_aapl_report_comparison_names_missing_report_and_botcheck():
