@@ -6580,8 +6580,10 @@ class FinnV2RunService:
                 conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
             ) if conversation_id else None
             read_facts = FinnV2RequestPreprocessorService().preprocess(message=message)
-            ordinary_read = (read_facts.action_polarity in {"read", "evaluate"}
-                             and not read_facts.financial_execution_intent)
+            ordinary_read = FinnResponsesFrontDoor.native_read_server_capability(
+                message=message, context=context, facts=read_facts,
+                model_led_coach=True, force_read_repair=force_read_repair,
+            )
             preceding_read = (await orchestrator.runtime_contracts.get_preceding_read_turn(
                 conversation_id=conversation_id, user_id=user_id,
                 before_created_at=run.created_at, before_run_id=run_id,

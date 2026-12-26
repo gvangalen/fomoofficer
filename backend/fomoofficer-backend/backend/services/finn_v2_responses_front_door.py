@@ -2272,26 +2272,35 @@ class FinnResponsesFrontDoor:
             bot.get("market_id"), bot.get("strategy_market_id"), bot.get("setup_market_id"),
             strategy.get("market_id"), strategy.get("setup_market_id"), setup.get("market_id"),
         )
-        # A marketless legacy row cannot attest the page's exact quote pair.
-        if any(type(market_id) is not int or market_id <= 0 for market_id in markets):
+        market_bound = all(type(market_id) is int and market_id > 0 for market_id in markets)
+        marketless = all(market_id is None for market_id in markets)
+        if not (market_bound or marketless) or (market_bound and len(set(markets)) != 1):
             return None
-        if len(set(markets)) != 1:
+        from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+        pair = setup_pair(dict(setup))
+        if not pair or pair.count("/") != 1:
             return None
-        symbol = str(setup.get("symbol") or "").upper()
-        quote = str(setup.get("quote_currency") or "").upper()
+        symbol, quote = pair.upper().split("/")
         if not symbol or not quote:
             return None
-        for value in (bot.get("market_asset_symbol"), strategy.get("setup_symbol")):
-            if not isinstance(value, str) or value.upper() != symbol:
+        if not isinstance(strategy.get("setup_symbol"), str) or strategy["setup_symbol"].upper() != symbol:
+            return None
+        if market_bound and (not isinstance(bot.get("market_asset_symbol"), str)
+                             or bot["market_asset_symbol"].upper() != symbol):
+            return None
+        for value in (bot.get("market_asset_symbol"),):
+            if value is not None and (not isinstance(value, str) or value.upper() != symbol):
                 return None
         for value in (bot.get("symbol"), bot.get("setup_symbol"), strategy.get("symbol")):
             if value is not None and (not isinstance(value, str) or value.upper() != symbol):
                 return None
         for value in (bot.get("quote_currency"), strategy.get("market_quote_currency")):
-            if not isinstance(value, str) or value.upper() != quote:
+            if market_bound and not isinstance(value, str):
                 return None
-        pair = setup.get("pair")
-        if pair is not None and str(pair).upper() != f"{symbol}/{quote}":
+            if value is not None and (not isinstance(value, str) or value.upper() != quote):
+                return None
+        stored_pair = setup.get("pair")
+        if stored_pair is not None and str(stored_pair).upper() != f"{symbol}/{quote}":
             return None
         return symbol, quote
 
@@ -3679,39 +3688,37 @@ class FinnResponsesFrontDoor:
         return await self._run(**kwargs)
 
     def _native_read_entry_allowed(self, kwargs: Mapping[str, Any], *, facts: Any) -> bool:
-        """Admit a server READ capability before legacy answer-selection branches.
+        return self.native_read_server_capability(
+            message=kwargs["message"], context=kwargs.get("conversation_context") or {},
+            facts=facts, model_led_coach=bool(getattr(self, "model_led_coach", False)),
+            force_read_repair=bool(kwargs.get("force_read_repair")),
+        )
 
-        An evaluation *question* can still be a READ. An active operation,
-        proposal or draft is a different server capability and stays on its
-        existing path. This decision is not taken from model tool arguments.
+    @staticmethod
+    def native_read_server_capability(*, message: str, context: Mapping[str, Any],
+                                      facts: Any, model_led_coach: bool,
+                                      force_read_repair: bool = False) -> bool:
+        """Admit an owner READ capability before legacy answer-selection branches.
+
+        A discourse polarity is not a registered operation. Actual pending
+        state, execution intent and mutation requests remain on their typed
+        paths; model tool arguments grant no capability.
         """
-        message = kwargs["message"]
-        context = kwargs.get("conversation_context") or {}
         guided = context.get("active_guided_operation") or {}
         if not isinstance(guided, dict):
             return False
-        if (not getattr(self, "model_led_coach", False)
-                or facts.action_polarity not in {"read", "evaluate"}
+        if (not model_led_coach
+                or facts.financial_execution_intent
                 or conflicts_trade_action_with_read_only(message)
-                or unsupported_catalog_pair_mention(message)
                 or context.get("immediate_bot_pair_semantic_candidate")
                 or FinnV2OperationStateService.pending_operation_id(context)
                 or context.get("open_proposal_id") or context.get("proposal_revision")
                 or guided
-                or kwargs.get("force_read_repair")
+                or force_read_repair
                 or _explicit_create_operation_request(message)
                 or FinnV2OperationClassificationService._explicit_mutation_operation(
                     message=message, facts=facts, workspace_hints=None, client_context=None)):
             return False
-        if kwargs.get("resuming_clarification"):
-            prior = context.get("responses_clarification") or {}
-            if isinstance(prior, dict) and prior.get("reason") == "coach_read_scope_choice":
-                from backend.services.finn_v2_guided_read_scope import selected_read_scope
-                if selected_read_scope(
-                    str(prior.get("original_message") or ""), message,
-                    list(prior.get("choices") or []), kwargs.get("locale", "nl"),
-                ) is not None:
-                    return False
         return True
 
     async def _run_native_read(self, **kwargs: Any) -> FinnResponsesFrontDoorResult:

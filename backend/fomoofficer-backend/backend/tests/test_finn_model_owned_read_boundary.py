@@ -26,6 +26,7 @@ from backend.services.finn_v2_run_service import (
 from backend.services.finn_v2_verified_turn_context import project_verified_turn
 from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source
 from backend.services.finn_v2_read_time_projection import project_read_time_provenance
+from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
 from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import (
     FinnV2RuntimeContractRepository,
 )
@@ -172,6 +173,94 @@ def test_native_read_enters_before_legacy_content_selection_for_evaluate_questio
     assert seen[0].inputs["quote_currency"] == "USD"
 
 
+@pytest.mark.parametrize("message", [
+    "Lees mijn trade-review #123 en mijn bevestigde les terug. Wat staat daarin? Alleen teruglezen; geen voorstel of actie.",
+    "Kun je review #123 teruglezen en de bevestigde les noemen?",
+    "Bevestig.",
+])
+def test_native_read_capability_does_not_take_discourse_polarity_as_action_authority(message):
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    assert facts.action_polarity == "confirm"
+    assert facts.financial_execution_intent is False
+    assert FinnResponsesFrontDoor.native_read_server_capability(
+        message=message, context={}, facts=facts, model_led_coach=True)
+    assert not FinnResponsesFrontDoor.native_read_server_capability(
+        message=message, context={"open_proposal_id": "owner-proposal"},
+        facts=facts, model_led_coach=True)
+    assert not FinnResponsesFrontDoor.native_read_server_capability(
+        message=message, context={"active_guided_operation": {
+            "status": "collecting", "operation_id": "create_setup",
+            "missing_required_inputs": ["name"]}},
+        facts=facts, model_led_coach=True)
+
+
+@pytest.mark.parametrize("message", [
+    "Lees mijn trade-review #123 en mijn bevestigde les terug. Wat staat daarin? Alleen teruglezen; geen voorstel of actie.",
+    "Kun je review #123 teruglezen en de bevestigde les noemen?",
+    "Bevestig.",
+])
+def test_false_confirm_discourse_still_uses_native_main_without_operation(message):
+    original = "Dit is alleen de zichtbare Main-reactie."
+
+    class Responses:
+        def __init__(self):
+            self.calls = []
+
+        async def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(id="main-1", status="completed", output_text=original, output=[])
+
+    responses = Responses()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=responses), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    front._run = AsyncMock(side_effect=AssertionError("legacy content route ran"))
+    prepared = asyncio.run(front.run(
+        message=message, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, locale="nl",
+    ))
+    assert prepared.proposal_analysis is None
+    assert prepared.model_owned_read_admission is not None
+    assert prepared.response.text == original
+    assert prepared.response.tool_trace == ()
+    assert responses.calls[0]["tool_choice"] == "auto"
+
+
+@pytest.mark.parametrize("message,context", [
+    ("Wat staat er in mijn AAPL/EUR-plan? Lees alleen.", {}),
+    ("Wat staat er in mijn BTC/XYZ-plan? Lees alleen.", {}),
+    ("De portefeuille, graag.", {"responses_clarification": {
+        "reason": "coach_read_scope_choice", "original_message": "Wat bedoelde je?",
+        "choices": ["je portefeuille", "het botbesluit"],
+    }}),
+])
+def test_native_read_entry_does_not_restore_pair_or_read_scope_content_router(message, context):
+    original = "Dit is de zichtbare Main-tekst."
+
+    class Responses:
+        def __init__(self):
+            self.calls = []
+
+        async def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(id="main-1", status="completed", output_text=original, output=[])
+
+    responses = Responses()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=responses), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    front._run = AsyncMock(side_effect=AssertionError("legacy content route ran"))
+    prepared = asyncio.run(front.run(
+        message=message, instructions=front._model_led_instructions("nl"),
+        conversation_context=context, locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert prepared.response.text == original
+    assert responses.calls[0]["tool_choice"] == "auto"
+
+
 def test_native_read_reuses_registered_owner_bound_evaluation_as_a_source():
     class Responses:
         def __init__(self):
@@ -305,6 +394,19 @@ def test_current_explicit_asset_binds_only_the_selected_asset_read(tool):
     assert bound.reason is None
     assert bound.call.name == tool
     assert bound.call.inputs["asset"] == "AAPL"
+
+
+def test_unsupported_explicit_pair_is_a_source_constraint_not_a_content_route():
+    catalog = FinnResponsesToolCatalog()
+    scope = ReadSourceScope(frozenset({"AAPL"}), frozenset({("AAPL", "EUR")}), frozenset())
+    conflicting = catalog.validate("get_active_plan_and_strategy", {
+        "asset": "AAPL", "quote_currency": "USD",
+    })
+    assert bind_current_read_source(conflicting, scope).reason == "native_read_pair_mismatch"
+    unspecified = catalog.validate("get_active_plan_and_strategy", {"asset": "AAPL"})
+    bound = bind_current_read_source(unspecified, scope)
+    assert bound.reason is None
+    assert bound.call.inputs["quote_currency"] == "EUR"
 
 
 def test_owner_wide_profile_portfolio_read_stays_owner_wide_for_named_asset():
@@ -688,6 +790,27 @@ def test_page_bot_default_requires_coherent_owner_joined_market_graph(row, key, 
     graph = {"bot": bot, "strategy": strategy, "setup": setup}
     assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) == ("BTC", "USDT")
     graph[row][key] = value
+    assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) is None
+
+
+def test_marketless_stock_page_graph_uses_only_canonical_catalog_quote():
+    bot, strategy, setup = _producer_page_market_rows(10, 20, 30)
+    for row in (bot, strategy, setup):
+        row["market_id"] = None
+    bot["strategy_market_id"] = bot["setup_market_id"] = None
+    strategy["setup_market_id"] = None
+    for row in (bot, strategy, setup):
+        row["symbol"] = "AAPL"
+    bot.update(market_asset_symbol=None, quote_currency=None, setup_symbol="AAPL")
+    strategy.update(setup_symbol="AAPL", market_quote_currency=None)
+    setup["quote_currency"] = None  # Real marketless setup SELECT has no market quote.
+    assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) == ("AAPL", "USD")
+    bot["quote_currency"] = "EUR"
+    assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) is None
+    bot["quote_currency"] = None
+    for row in (bot, strategy, setup):
+        row["symbol"] = "BTC"
+    bot["setup_symbol"] = strategy["setup_symbol"] = "BTC"
     assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) is None
 
 
