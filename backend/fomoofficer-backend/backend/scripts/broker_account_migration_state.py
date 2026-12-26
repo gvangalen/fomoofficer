@@ -1,4 +1,5 @@
 """Read-only broker cutover health; partial/unknown state never permits rollback."""
+import hashlib
 from backend.utils.db import get_db_connection
 
 # A rollback target must explicitly implement this persisted identity contract.
@@ -19,7 +20,88 @@ CONSTRAINTS = {
     'live_portfolio_cash_allocations': {'fk_allocation_broker_epoch', 'ck_allocation_broker_binding'},
 }
 # Canonical migration catalog definitions; unknown versions fail closed.
-EXPECTED_CONSTRAINTS = {'exchange_keys': {'ck_exchange_keys_epoch': 'CHECK (((broker_connection_id IS NOT NULL) AND (credential_version IS NOT NULL) AND (credential_version > 0)))', 'ck_exchange_keys_not_revoked_active': 'CHECK (((is_active IS NOT TRUE) OR (revoked_at IS NULL)))', 'fk_exchange_keys_broker_name': 'FOREIGN KEY (user_id, broker_connection_id, exchange_name) REFERENCES broker_accounts(user_id, id, broker_name)', 'fk_exchange_keys_broker_owner': 'FOREIGN KEY (user_id, broker_connection_id) REFERENCES broker_accounts(user_id, id)'}, 'bot_configs': {'ck_bot_broker_environment': 'CHECK ((((broker_connection_id IS NULL) AND (broker_credential_version IS NULL)) OR ((is_live IS TRUE) AND (broker_connection_id IS NOT NULL) AND (broker_credential_version IS NOT NULL) AND (broker_credential_version > 0))))', 'ck_live_bot_active_binding': 'CHECK (((NOT ((is_live IS TRUE) AND (is_active IS TRUE))) OR ((broker_connection_id IS NOT NULL) AND (broker_credential_version IS NOT NULL) AND (broker_credential_version > 0))))', 'fk_bot_broker_epoch': 'FOREIGN KEY (user_id, broker_connection_id, broker_credential_version) REFERENCES exchange_keys(user_id, broker_connection_id, credential_version)'}, 'bot_orders': {'ck_order_broker_binding': "CHECK ((((broker_connection_id IS NULL) AND (broker_credential_version IS NULL) AND (broker_credential_id IS NULL) AND (broker_region IS NULL)) OR ((NOT (execution_environment IS DISTINCT FROM 'live'::text)) AND (broker_connection_id IS NOT NULL) AND (broker_credential_version IS NOT NULL) AND (broker_credential_version > 0) AND (broker_credential_id IS NOT NULL) AND (broker_region IS NOT NULL) AND (exchange_name IS NOT NULL))))", 'fk_order_broker_epoch': 'FOREIGN KEY (user_id, broker_connection_id, broker_credential_version, broker_credential_id) REFERENCES exchange_keys(user_id, broker_connection_id, credential_version, id)', 'fk_order_broker_region': 'FOREIGN KEY (user_id, broker_connection_id, exchange_name, broker_region) REFERENCES broker_accounts(user_id, id, broker_name, region)'}, 'live_manual_order_preflights': {'ck_preflight_broker_binding': 'CHECK ((((broker_connection_id IS NULL) AND (broker_credential_version IS NULL) AND (broker_credential_id IS NULL) AND (broker_region IS NULL)) OR ((broker_connection_id IS NOT NULL) AND (broker_credential_version IS NOT NULL) AND (broker_credential_version > 0) AND (broker_credential_id IS NOT NULL) AND (broker_region IS NOT NULL))))', 'fk_preflight_broker_epoch': 'FOREIGN KEY (user_id, broker_connection_id, broker_credential_version, broker_credential_id) REFERENCES exchange_keys(user_id, broker_connection_id, credential_version, id)', 'fk_preflight_broker_region': 'FOREIGN KEY (user_id, broker_connection_id, broker_region) REFERENCES broker_accounts(user_id, id, region)'}, 'live_portfolio_cash_allocations': {'ck_allocation_broker_binding': 'CHECK ((((broker_connection_id IS NULL) AND (broker_credential_version IS NULL)) OR ((broker_connection_id IS NOT NULL) AND (broker_credential_version IS NOT NULL) AND (broker_credential_version > 0))))', 'fk_allocation_broker_epoch': 'FOREIGN KEY (user_id, broker_connection_id, broker_credential_version) REFERENCES exchange_keys(user_id, broker_connection_id, credential_version)'}}
+EXPECTED_CONSTRAINTS = {'bot_configs': {'ck_bot_broker_environment': 'CHECK ((((broker_connection_id IS NULL) AND '
+                                              '(broker_credential_version IS NULL)) OR ((is_live '
+                                              'IS TRUE) AND (broker_connection_id IS NOT NULL) AND '
+                                              '(broker_credential_version IS NOT NULL) AND '
+                                              '(broker_credential_version > 0))))',
+                 'ck_live_bot_active_binding': 'CHECK (((NOT ((is_live IS TRUE) AND (is_active IS '
+                                               'TRUE))) OR ((broker_connection_id IS NOT NULL) AND '
+                                               '(broker_credential_version IS NOT NULL) AND '
+                                               '(broker_credential_version > 0))))',
+                 'fk_bot_broker_epoch': 'FOREIGN KEY (user_id, broker_connection_id, '
+                                        'broker_credential_version) REFERENCES '
+                                        'exchange_keys(user_id, broker_connection_id, '
+                                        'credential_version)'},
+ 'bot_orders': {'ck_order_broker_binding': 'CHECK ((((broker_connection_id IS NULL) AND '
+                                           '(broker_credential_version IS NULL) AND '
+                                           '(broker_credential_id IS NULL) AND (broker_region IS '
+                                           'NULL)) OR ((NOT (execution_environment IS DISTINCT '
+                                           "FROM 'live'::text)) AND (broker_connection_id IS NOT "
+                                           'NULL) AND (broker_credential_version IS NOT NULL) AND '
+                                           '(broker_credential_version > 0) AND '
+                                           '(broker_credential_id IS NOT NULL) AND (broker_region '
+                                           'IS NOT NULL) AND (exchange_name IS NOT NULL))))',
+                'fk_order_broker_epoch': 'FOREIGN KEY (user_id, broker_connection_id, '
+                                         'broker_credential_version, broker_credential_id) '
+                                         'REFERENCES exchange_keys(user_id, broker_connection_id, '
+                                         'credential_version, id)',
+                'fk_order_broker_region': 'FOREIGN KEY (user_id, broker_connection_id, '
+                                          'exchange_name, broker_region) REFERENCES '
+                                          'broker_accounts(user_id, id, broker_name, region)'},
+ 'exchange_keys': {'ck_exchange_keys_epoch': 'CHECK (((broker_connection_id IS NOT NULL) AND '
+                                             '(credential_version IS NOT NULL) AND '
+                                             '(credential_version > 0)))',
+                   'ck_exchange_keys_not_revoked_active': 'CHECK (((is_active IS NOT TRUE) OR '
+                                                          '(revoked_at IS NULL)))',
+                   'fk_exchange_keys_broker_name': 'FOREIGN KEY (user_id, broker_connection_id, '
+                                                   'exchange_name) REFERENCES '
+                                                   'broker_accounts(user_id, id, broker_name)',
+                   'fk_exchange_keys_broker_owner': 'FOREIGN KEY (user_id, broker_connection_id) '
+                                                    'REFERENCES broker_accounts(user_id, id)'},
+ 'live_manual_order_preflights': {'ck_preflight_broker_binding': 'CHECK ((((broker_connection_id '
+                                                                 'IS NULL) AND '
+                                                                 '(broker_credential_version IS '
+                                                                 'NULL) AND (broker_credential_id '
+                                                                 'IS NULL) AND (broker_region IS '
+                                                                 'NULL)) OR ((broker_connection_id '
+                                                                 'IS NOT NULL) AND '
+                                                                 '(broker_credential_version IS '
+                                                                 'NOT NULL) AND '
+                                                                 '(broker_credential_version > 0) '
+                                                                 'AND (broker_credential_id IS NOT '
+                                                                 'NULL) AND (broker_region IS NOT '
+                                                                 'NULL))))',
+                                  'fk_preflight_broker_epoch': 'FOREIGN KEY (user_id, '
+                                                               'broker_connection_id, '
+                                                               'broker_credential_version, '
+                                                               'broker_credential_id) REFERENCES '
+                                                               'exchange_keys(user_id, '
+                                                               'broker_connection_id, '
+                                                               'credential_version, id)',
+                                  'fk_preflight_broker_region': 'FOREIGN KEY (user_id, '
+                                                                'broker_connection_id, '
+                                                                'broker_region) REFERENCES '
+                                                                'broker_accounts(user_id, id, '
+                                                                'region)'},
+ 'live_portfolio_cash_allocations': {'ck_allocation_broker_binding': 'CHECK '
+                                                                     '((((broker_connection_id IS '
+                                                                     'NULL) AND '
+                                                                     '(broker_credential_version '
+                                                                     'IS NULL)) OR '
+                                                                     '((broker_connection_id IS '
+                                                                     'NOT NULL) AND '
+                                                                     '(broker_credential_version '
+                                                                     'IS NOT NULL) AND '
+                                                                     '(broker_credential_version > '
+                                                                     '0))))',
+                                     'fk_allocation_broker_epoch': 'FOREIGN KEY (user_id, '
+                                                                   'broker_connection_id, '
+                                                                   'broker_credential_version) '
+                                                                   'REFERENCES '
+                                                                   'exchange_keys(user_id, '
+                                                                   'broker_connection_id, '
+                                                                   'credential_version)'}}
 INDEXES = {
     "ux_broker_accounts_active_provider_region": ("broker_accounts", ["user_id", "broker_name", "region"], "(status = 'active'::text)"),
     "ux_exchange_credentials_owner_epoch": ("exchange_keys", ["user_id", "broker_connection_id", "credential_version"], None),
@@ -33,6 +115,35 @@ TRIGGERS = {
     'live_manual_order_preflights': ('live_preflight_broker_binding_immutable', 'protect_live_preflight_broker_binding'),
 }
 
+
+EXPECTED_FUNCTIONS = {'protect_broker_account_identity': ('a73ac1272baa3af4b17a45f8f46ca7ca21746907196d80f98d684aa4933b6c84',
+                                     'plpgsql',
+                                     'v',
+                                     False,
+                                     False,
+                                     'f',
+                                     None),
+ 'protect_broker_credential_generation': ('b4ad359b5bf0247055cc43a8ca6e56cf7ecbc4bd686e6158da376ee55d9b3e68',
+                                          'plpgsql',
+                                          'v',
+                                          False,
+                                          False,
+                                          'f',
+                                          None),
+ 'protect_live_order_broker_binding': ('2393522a6e3c556b381cae760af2b139dd13c5dcfe9e496dbd32315efb9abf1e',
+                                       'plpgsql',
+                                       'v',
+                                       False,
+                                       False,
+                                       'f',
+                                       None),
+ 'protect_live_preflight_broker_binding': ('3baaba952bb4d99d9f01915bac4d77d283a4d071cfb50c3abfaf789fccf53a44',
+                                           'plpgsql',
+                                           'v',
+                                           False,
+                                           False,
+                                           'f',
+                                           None)}
 
 def schema_state(conn):
     with conn.cursor() as cur:
@@ -57,6 +168,13 @@ def schema_state(conn):
         for table, (name, function) in TRIGGERS.items():
             cur.execute("SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass(%s) AND tgname=%s AND tgenabled IN ('O','A') AND NOT tgisinternal AND tgtype=19 AND tgqual IS NULL AND tgnargs=0 AND tgfoid=to_regprocedure(%s)", (table, name, function+'()'))
             if cur.fetchone() is None:
+                return 'incomplete'
+        for function, expected in EXPECTED_FUNCTIONS.items():
+            cur.execute("""SELECT p.prosrc,l.lanname,p.provolatile,p.prosecdef,p.proleakproof,p.prokind,p.proconfig
+                           FROM pg_proc p JOIN pg_language l ON l.oid=p.prolang
+                           WHERE p.oid=to_regprocedure(%s)""", (function+'()',))
+            actual = cur.fetchone()
+            if actual is None or (hashlib.sha256(actual[0].encode()).hexdigest(), *actual[1:]) != expected:
                 return 'incomplete'
         for name, (table, columns, predicate) in INDEXES.items():
             cur.execute("""SELECT array(SELECT a.attname FROM unnest(i.indkey) WITH ORDINALITY AS k(attnum,n)

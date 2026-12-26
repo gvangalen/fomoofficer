@@ -53,6 +53,8 @@ def test_schema_probe_refuses_partial_or_disabled_contract(lab):
 
 
 @pytest.mark.parametrize('mutate', [
+    "CREATE OR REPLACE FUNCTION protect_broker_credential_generation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END $$",
+    "ALTER FUNCTION protect_broker_account_identity() SECURITY DEFINER",
     "ALTER TABLE bot_configs DROP CONSTRAINT fk_bot_broker_epoch; ALTER TABLE bot_configs ADD CONSTRAINT fk_bot_broker_epoch CHECK(TRUE)",
     "ALTER TABLE bot_orders DROP CONSTRAINT ck_order_broker_binding; ALTER TABLE bot_orders ADD CONSTRAINT ck_order_broker_binding CHECK(TRUE)",
     "DROP INDEX ux_broker_accounts_active_provider_region; CREATE UNIQUE INDEX ux_broker_accounts_active_provider_region ON broker_accounts(id)",
