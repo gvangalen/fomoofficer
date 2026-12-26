@@ -126,13 +126,14 @@ def test_fresh_verified_actor_supersedes_prior_same_asset_actor():
     assert fresh and fresh["setup_id"] == 12 and fresh["bot_id"] == 32
 
 
+@pytest.mark.parametrize("immediate", [True, False])
 @pytest.mark.parametrize("message,expected_carry", [
     ("Wat staat in mijn profiel?", True),
     ("Wat staat in mijn BTC-profiel?", False),
     ("Wat staat in mijn profiel voor bot 32?", False),
 ])
 def test_profile_intermezzo_carries_only_historical_identity_until_fresh_graph_read(
-        message, expected_carry):
+        message, expected_carry, immediate):
     from backend.services.finn_v2_verified_setup_reference import read_subject_scope_from_trace
 
     first = {**subject(graph_trace()), "source_run_id": "q1"}
@@ -162,10 +163,11 @@ def test_profile_intermezzo_carries_only_historical_identity_until_fresh_graph_r
         run_id="q2", user_id=7, response_id="q2-response",
         answer=FinnResponsesVerifiedAnswer("completed", "Je profiel vermeldt swing trader.", None, ()),
         previous_response={"run_id": "q1", "owner_user_id": 7,
-                           "conversation_id": "synthetic-chat", "verified_setup_subject": first},
+                           "conversation_id": "synthetic-chat", "verified_setup_subject": first,
+                           "read_focus_is_immediate": immediate},
     ))
     carried = service.runtime_contracts.record_verified_setup_subject.await_args.kwargs["subject"]
-    if not expected_carry:
+    if not (expected_carry and immediate):
         assert carried is None
         return
     assert carried["source_run_id"] == "q1" and carried["carried_in_run_id"] == "q2"
@@ -206,13 +208,14 @@ def test_visible_dialogue_uses_only_preceding_owner_conversation_runs():
     assert runs.get_by_id_for_user.await_args.kwargs == {"run_id": "run-2", "user_id": 7}
 
 
+@pytest.mark.parametrize("immediate", [True, False])
 @pytest.mark.parametrize("support_inventory,scope,kind", [
     (False, "single_candidate", "free_text"), (True, "single_candidate", "free_text"),
     (True, "broad", "free_text"), (True, "broad", "saved_setup_collection"),
     (True, "unresolved", "free_text"), (True, None, "free_text"),
 ])
 def test_persisted_clarification_keeps_fresh_owner_graph_subject_for_next_turn(
-        support_inventory, scope, kind):
+        support_inventory, scope, kind, immediate):
     trace = graph_trace(marker=False)
     if support_inventory:
         inventory = {"name": "get_saved_setup_inventory", "status": "completed",
@@ -246,7 +249,8 @@ def test_persisted_clarification_keeps_fresh_owner_graph_subject_for_next_turn(
     service._trace_payload = lambda *_args, **_kwargs: {}
     service._commit_session_if_possible = AsyncMock()
     prior = {"run_id": "q1", "owner_user_id": 7,
-             "conversation_id": "synthetic-chat", "verified_setup_subject": {
+             "conversation_id": "synthetic-chat", "read_focus_is_immediate": immediate,
+             "verified_setup_subject": {
                  **previous_subject, "source_run_id": "q1"}}
     asyncio.run(service.complete_responses_read(
         run_id="q2", user_id=7, response_id="q2-response",
@@ -257,7 +261,7 @@ def test_persisted_clarification_keeps_fresh_owner_graph_subject_for_next_turn(
         previous_response=prior, locale="nl",
     ))
     saved = service.runtime_contracts.record_verified_setup_subject.await_args.kwargs["subject"]
-    if scope != "single_candidate":
+    if scope != "single_candidate" or not immediate:
         assert saved is None
         persisted = SimpleNamespace(run_id="q2", user_id=7,
             conversation_id="synthetic-chat", state_json={
@@ -316,7 +320,9 @@ def test_normal_loop_receives_visible_dialogue_navigation_and_verified_identity(
 def test_normal_prepare_uses_created_predecessor_clarification_in_first_sdk_input(monkeypatch):
     """An older delayed contract revision cannot replace the preceding Q2."""
     from backend.services import finn_v2_run_service as service_module
-    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
+    from backend.services.finn_v2_responses_front_door import (
+        FinnResponsesFrontDoor, FinnResponsesFrontDoorResult,
+    )
 
     at = datetime(2026, 12, 25, 12, tzinfo=timezone.utc)
     q1 = SimpleNamespace(id="q1", user_id=7, conversation_id="chat", status="completed",
@@ -374,6 +380,7 @@ def test_normal_prepare_uses_created_predecessor_clarification_in_first_sdk_inpu
                                    output_text="Het actuele bedrag vereist een nieuwe read.", output=[])
 
     class FrontDoor:
+        native_read_server_capability = staticmethod(FinnResponsesFrontDoor.native_read_server_capability)
         def __init__(self, **_kwargs):
             pass
         async def run(self, **kwargs):
