@@ -56,7 +56,7 @@ def test_portfolio_mode_must_match_executed_query(actual, expected):
     result = asyncio.run(executor(source)(call))
     assert source.calls[0]['selector']['environment'] == 'live'
     row = next(row for row in result['results'] if row['scope'] == 'read_portfolio')
-    assert row['effective_read_selector']['environment'] == 'live'
+    assert row['submitted_read_selector']['environment'] == 'live'
     assert row['status'] == expected
     if expected == 'unavailable':
         assert row['data'] is None
