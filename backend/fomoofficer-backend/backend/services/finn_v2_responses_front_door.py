@@ -3986,9 +3986,11 @@ class FinnResponsesFrontDoor:
         return proven
 
     async def _run_existing_proposal_handoff(
-        self, *, operation_id: str, original_kwargs: Mapping[str, Any],
+        self, *, handoff: FinnResponsesProposalHandoff,
+        original_kwargs: Mapping[str, Any],
     ) -> FinnResponsesFrontDoorResult:
         """Re-enter the existing action executor with a server-stamped choice."""
+        operation_id = handoff.operation_id
         session_factory = getattr(self.reads, "session_factory", None)
         if session_factory is None or not self.conversation_id:
             raise FinnResponsesError("proposal_handoff_state_unavailable")
@@ -4007,7 +4009,9 @@ class FinnResponsesFrontDoor:
         result = await self._run(
             **{"instructions": "", "verified_asset": None, **original_kwargs,
                "conversation_context": current_context,
-               "server_selected_operation_id": operation_id},
+               "server_selected_operation_id": operation_id,
+               "server_selected_remaining_tool_rounds": handoff.remaining_tool_rounds,
+               "server_selected_remaining_tool_calls": handoff.remaining_tool_calls},
         )
         proposal = result.proposal_analysis
         if (proposal is None or proposal.request_plan.operation_id != operation_id
@@ -4248,7 +4252,7 @@ class FinnResponsesFrontDoor:
             if result.operation_id not in catalog.handoff_operations():
                 raise FinnResponsesError("proposal_handoff_operation_invalid")
             return await self._run_existing_proposal_handoff(
-                operation_id=result.operation_id, original_kwargs=kwargs,
+                handoff=result, original_kwargs=kwargs,
             )
         from backend.services.finn_v2_model_owned_read import admit_model_owned_read, shadow_read_quality
         quality_outcome = shadow_read_quality(message=message, response=result)
@@ -4297,6 +4301,8 @@ class FinnResponsesFrontDoor:
         force_read_repair: bool = False,
         rejection_feedback: dict[str, Any] | None = None,
         server_selected_operation_id: str | None = None,
+        server_selected_remaining_tool_rounds: int | None = None,
+        server_selected_remaining_tool_calls: int | None = None,
         feed_evidence: list[dict[str, Any]] | None = None,
         workspace_hints: Mapping[str, object] | None = None,
         prior_visible_turns: tuple[dict[str, str], ...] = (),
@@ -10534,6 +10540,12 @@ class FinnResponsesFrontDoor:
             model=os.getenv("FINN_RESPONSES_CHAT_MODEL", "gpt-6-luna"),
             clarification_model=os.getenv("FINN_RESPONSES_CLARIFICATION_MODEL", "gpt-6-luna"),
             reasoning_effort=os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none"),
+            max_rounds=(server_selected_remaining_tool_rounds
+                        if server_selected_operation_id is not None
+                        and server_selected_remaining_tool_rounds is not None else 5),
+            max_tool_calls=(server_selected_remaining_tool_calls
+                            if server_selected_operation_id is not None
+                            and server_selected_remaining_tool_calls is not None else 10),
         )
         result = await loop.run(
             message=model_message or message,
@@ -10795,6 +10807,7 @@ class FinnResponsesFrontDoor:
         logger.info("FINN Responses tool loop completed in %.2fs", monotonic() - loop_started)
         if (
             not individual_proposals
+            and server_selected_operation_id is None
             and selected is None
             and pending_operation is None
             and not force_read_repair

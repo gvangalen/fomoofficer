@@ -485,6 +485,8 @@ class FinnResponsesProposalHandoff:
     operation_id: str
     response_id: str
     tool_trace: tuple[dict[str, Any], ...]
+    remaining_tool_rounds: int
+    remaining_tool_calls: int
 
 
 class FinnResponsesLoop:
@@ -1620,6 +1622,8 @@ class FinnResponsesLoop:
                         and call.operation_id in self.catalog.handoff_operations()):
                     return FinnResponsesProposalHandoff(
                         call.operation_id, response_id, tuple(trace),
+                        max(0, self.max_rounds - tool_rounds),
+                        max(0, self.max_tool_calls - len(trace)),
                     )
                 model_visible = minimize_provider_tool_payload(
                     model_output if model_output is not None else output)

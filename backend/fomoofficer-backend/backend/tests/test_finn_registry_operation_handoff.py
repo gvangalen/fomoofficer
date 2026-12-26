@@ -83,6 +83,7 @@ def test_handoff_stops_outer_main_without_a_publishable_answer():
     assert isinstance(result, FinnResponsesProposalHandoff)
     assert result.operation_id == "watchlist_add"
     assert result.response_id == "main-1"
+    assert (result.remaining_tool_rounds, result.remaining_tool_calls) == (4, 9)
     assert len(provider.requests) == 1
     assert len(calls) == 1 and calls[0].inputs == {}
 
@@ -221,7 +222,7 @@ def test_verified_feed_parent_keeps_existing_journey_before_main():
 
 
 def test_unrelated_read_discards_old_journey_marker_and_keeps_native_choice():
-    from backend.services.finn_v2_run_service import _verified_journey_affirmative_message
+    from backend.services.finn_v2_run_service import _verified_affirmative_continuation_message
 
     context = {
         "strict_immediate_action_lineage": True,
@@ -232,16 +233,50 @@ def test_unrelated_read_discards_old_journey_marker_and_keeps_native_choice():
         "verified_journey_affirmative": {
             "operation_id": "create_strategy", "setup_id": 17,
         },
+        "verified_feed_strategy_affirmative": {
+            "operation_id": "create_strategy", "setup_id": 11,
+            "source_run_id": "old-run",
+        },
     }
     message = "Wat is mijn Paper-saldo?"
-    assert asyncio.run(_verified_journey_affirmative_message(
+    assert asyncio.run(_verified_affirmative_continuation_message(
         object(), context=context, message=message, user_id=7,
+        conversation_id="conversation-1",
     )) is None
     assert "verified_journey_affirmative" not in context
+    assert "verified_feed_strategy_affirmative" not in context
     facts = FinnV2RequestPreprocessorService().preprocess(message=message)
     assert FinnResponsesFrontDoor.native_read_server_capability(
         message=message, context=context, facts=facts, model_led_coach=True, user_id=7,
     ) is True
+
+
+def test_feed_continuation_clears_coexisting_old_action_marker(monkeypatch):
+    from backend.services import finn_v2_run_service as run_service
+
+    context = {
+        "verified_journey_affirmative": {"operation_id": "create_bot", "strategy_id": 9},
+        "verified_feed_strategy_affirmative": {"operation_id": "create_strategy", "setup_id": 11},
+    }
+
+    async def feed(_session, *, context, **_kwargs):
+        context["verified_feed_strategy_affirmative"] = {
+            "operation_id": "create_strategy", "setup_id": 11,
+        }
+        return "Prepare the owner-verified feed strategy."
+
+    async def skipped_journey(*_args, **_kwargs):
+        raise AssertionError("the feed continuation already selected this turn")
+
+    monkeypatch.setattr(run_service, "_verified_feed_strategy_affirmative_message", feed)
+    monkeypatch.setattr(run_service, "_verified_journey_affirmative_message", skipped_journey)
+    result = asyncio.run(run_service._verified_affirmative_continuation_message(
+        object(), context=context, message="ja", user_id=7,
+        conversation_id="conversation-1",
+    ))
+    assert result == "Prepare the owner-verified feed strategy."
+    assert "verified_journey_affirmative" not in context
+    assert context["verified_feed_strategy_affirmative"]["setup_id"] == 11
 
 
 def test_front_door_handoff_uses_fresh_owner_state_and_existing_action_route(monkeypatch):
@@ -305,6 +340,8 @@ def test_front_door_handoff_uses_fresh_owner_state_and_existing_action_route(mon
     assert result.shared_main_proposal_handoff is True
     assert result.proposal_analysis is selected
     assert observed["server_selected_operation_id"] == "watchlist_add"
+    assert observed["server_selected_remaining_tool_rounds"] == 4
+    assert observed["server_selected_remaining_tool_calls"] == 9
     assert observed["message"] == "Voeg AAPL toe aan mijn watchlist."
 
 

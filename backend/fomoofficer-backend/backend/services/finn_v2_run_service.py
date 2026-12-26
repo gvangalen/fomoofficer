@@ -241,6 +241,21 @@ async def _verified_journey_affirmative_message(
     return None
 
 
+async def _verified_affirmative_continuation_message(
+    session: AsyncSession, *, context: dict, message: str, user_id: int,
+    conversation_id: str,
+) -> str | None:
+    """Clear old continuation evidence before either owner-verified path runs."""
+    context.pop("verified_journey_affirmative", None)
+    context.pop("verified_feed_strategy_affirmative", None)
+    return (await _verified_feed_strategy_affirmative_message(
+        session, context=context, message=message, user_id=user_id,
+        conversation_id=conversation_id,
+    ) or await _verified_journey_affirmative_message(
+        session, context=context, message=message, user_id=user_id,
+    ))
+
+
 def _native_unverified_read_state(state: dict) -> bool:
     """Native prose is visible chat, never a verified-answer premise."""
     response = dict(state.get("terminal_response") or {})
@@ -5994,11 +6009,9 @@ class FinnV2RunService:
             # binds it only to an owner-scoped read.
             message, smart_dca_clarification_name = _smart_dca_identity_resume_input(context, message)
             if conversation_id:
-                message = (await _verified_feed_strategy_affirmative_message(
+                message = (await _verified_affirmative_continuation_message(
                     session, context=context, message=message, user_id=user_id,
                     conversation_id=conversation_id,
-                ) or await _verified_journey_affirmative_message(
-                    session, context=context, message=message, user_id=user_id,
                 )) or message
             # The sealed prior run can rehydrate a card through
             # proposal_revision even without an active guided projection.
