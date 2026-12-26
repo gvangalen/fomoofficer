@@ -276,7 +276,7 @@ def test_paper_exit_followup_reads_current_portfolio_before_claiming_closure():
 
     front.reads = read
     result = asyncio.run(front.run(
-        message="Is de AAPL-positie echt gesloten na die Paper-exit?",
+        force_read_repair=True, message="Is de AAPL-positie echt gesloten na die Paper-exit?",
         instructions="", conversation_context={}, verified_asset="AAPL", locale="nl",
     ))
     assert len(calls) == 1
@@ -284,6 +284,53 @@ def test_paper_exit_followup_reads_current_portfolio_before_claiming_closure():
     assert calls[0].inputs == {"environment": "paper"}
     assert "geen open positie meer" in result.response.text
     assert "Paper-portefeuille" in result.response.text
+
+
+def test_native_paper_exit_main_reads_current_owner_portfolio_without_rewriting_draft():
+    from types import SimpleNamespace
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
+
+    question = "Is de AAPL-positie echt gesloten na die Paper-exit?"
+    source = {"status": "completed", "results": [{"scope": "read_portfolio",
+        "status": "completed", "data": {"environment": "paper",
+            "read_at": "2026-11-19T15:00:00+00:00", "bots": [{
+                "symbol": "AAPL", "is_live": False, "position_qty": 0,
+            }]}}]}
+
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("read", calls=(tool_call("portfolio", "get_portfolio_and_exposure", {
+                "environment": "paper"}),)), response("answer", text=text),
+        )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(), user_id=42,
+            run_id="native-paper-exit", model_led_coach=True,
+        )
+        calls = []
+
+        async def read(call):
+            calls.append(call)
+            return source
+
+        front.reads = read
+        result = asyncio.run(front.run(
+            message=question, instructions="", conversation_context={},
+            verified_asset="AAPL", locale="nl",
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert len(calls) == 1 and calls[0].name == "get_portfolio_and_exposure"
+        assert calls[0].inputs == {"environment": "paper"}
+        assert result.response.tool_trace[0]["result"]["results"] == source["results"]
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        return result
+
+    wrong = run_with_main_text("De AAPL Paper-positie staat nog open.")
+    assert "geen open positie" not in wrong.response.text  # Scripted Main is QA content-negative.
+    correct = run_with_main_text("In de gelezen Paper-portefeuille staat geen open AAPL-positie meer.")
+    assert "geen open AAPL-positie" in correct.response.text
 
 
 def test_active_risk_card_updates_and_only_worsening_reopens_handled_alert():
