@@ -1,6 +1,6 @@
 # Registry operation handoff from the ordinary Main turn
 
-Status: design for independent Security and Architecture review. No product code or release candidate is changed by this document. Baseline application: `553c1707893b1f3cbe80f1c6d33c9f43c4d96665`.
+Status: locally implemented successor, final composed review and runtime gates pending. Design baseline: `553c1707893b1f3cbe80f1c6d33c9f43c4d96665`. This document records the intended boundary, not a release or QA verdict.
 
 ## Observed failure and existing seams
 
@@ -8,7 +8,7 @@ The local action matrix on the integrated source completed 11 of 18 cases. Reque
 
 The existing catalog already maps proposal tools to registry operations (`finn_v2_responses_tool_catalog.py`, `_PROPOSAL_OPERATIONS`). The legacy `_run` executor calls `FinnResponsesProposalSelection.from_call`, followed by the existing orchestrator's `analysis_override`. The legacy action route contains operation-specific owner, parent, market, input, relevance, correction and guided-state checks. A direct `from_call` call with arbitrary model inputs would skip those checks. `corrected_guided_operation_id` is also unsuitable: it calls `from_call` with empty inputs before the normal legacy executor.
 
-## Proposed call flow
+## Implemented call flow
 
 1. **Server admission before Main.** Pending operation, open proposal/revision, active guided draft, confirmation/replay, financial execution, mixed trade and other established hard states keep their existing routes. On an ordinary eligible turn, expose the existing READ and read-only EVALUATE tools. If the current user expressly excluded changes, expose no proposal choice.
 2. **One choice in the same Main tool catalog.** Add one internal `begin_existing_proposal` tool. Its entire argument is `operation_id`, an enum made from the intersection of supported registry `CREATE_PROPOSAL`/`ACTION_PROPOSAL` contracts and operations already reachable through the catalog's existing proposal mapping. It accepts no inputs, target IDs, changed fields, confirmation or execution fields. The enum is a candidate operation, not authority to write.
@@ -23,8 +23,10 @@ The existing catalog already maps proposal tools to registry operations (`finn_v
 - The server revalidates the selected operation, owner, run and conversation before action-field collection and again at the existing atomic persistence boundary. Model output, an older READ, workspace data and previous answer prose cannot become a trusted target or changed value.
 - Exact user read-only/no-write exclusions remove `begin_existing_proposal` before the provider call. The action executor also rejects a proposal if the user exclusion is present. No new request-phrase or asset-specific classifier is introduced.
 - Legacy pending/guided continuation and short confirmation take precedence over a fresh Main choice. Their state remains server owned; a first-turn handoff does not overwrite or reset it.
-- The existing action path may issue its existing relevance/domain provider checks. No extra selector or postgeneration coach judge is introduced. If a candidate cannot pass those checks or provide required values, the existing `needs_input`/unavailable result applies; no default/model-only value is promoted by the handoff tool.
-- No changes to operation contracts, repository ownership predicates, hard READ source selectors, actual execution adapters, or confirmation/idempotency logic are proposed.
+- The existing action path may issue its existing relevance/domain provider checks. No extra selector or postgeneration coach judge is introduced. If a candidate cannot pass those checks or provide required values, the existing `needs_input`/unavailable result applies; the handoff tool supplies no values. The existing second round may suggest draft values; these remain unconfirmed proposals for owner review, not verified account facts. Explicit user values and domain validation retain their existing handling.
+- Existing confirmation and replay contracts remain mandatory. A scoped assistant update boundary now rejects model-supplied environment, risk-acknowledgement and concurrency-control fields before proposal publication; the adapter derives revision from sealed owner state. BotService rechecks assistant Live pressure/environment changes inside fresh owner locks. Ordinary REST/UI updates retain their existing contract.
+- One absolute deadline and remaining tool-call/round budget span Main and the action round. Server-verified short journey continuation keeps priority; stale client/context markers cannot authorize it.
+- Explicit Main READ names, pairs and environments are preserved. Page/card/prior identities supply only missing defaults when the matching current owner graph is available; unavailable or contradictory source data remains typed unavailable. Original Main READ text is never rewritten.
 
 ## Source plan and tests before a provider run
 
@@ -39,3 +41,10 @@ The existing catalog already maps proposal tools to registry operations (`finn_v
 ## Implementation risk to resolve in source review
 
 `_run` does not currently accept a guided operation from its caller. It derives one late from pending state or its own coarse classifier, and contains early returns before the loop. The private handoff must reach the existing action loop without those early returns replacing the selected operation, while retaining every action validation in the legacy executor. `read_only_turn=True` would filter proposal tools even with a guided operation, so the selected action round must be marked as an action by server provenance only. This is a bounded action-route extraction, not a one-line catalog expansion. If preserving those checks requires duplicating or bypassing them, stop and return for review.
+
+
+## Superseded local prototype and retained negatives
+
+The undeployed three-update typed-quote prototype is superseded by the operation-only handoff. Its literal-span parser was an extra action admission mechanism, not the existing proposal workflow. The new first round cannot carry any changed field or quote. The second round uses the established draft workflow, including model suggestions; such suggestions are not certified user facts and never execute without the existing explicit review/confirmation path. Do not claim that first-round injection tests prove every old literal check end to end. Preserve the old cases as first-round schema denials, second-round domain/owner/confirmation regressions and quality-negative draft witnesses. Known wrong Main answers remain quality failures even when faithfully delivered.
+
+Final composition must independently rerun the ordinary provider three-turn proof, exact owner READ→proposal→confirmation→execution/replay transition, all 18 local worker action cases, backend and frontend suites. Neither source clearance nor earlier 99ecc provider3/3 substitutes for these final-source gates. No production question or release has occurred for this successor.

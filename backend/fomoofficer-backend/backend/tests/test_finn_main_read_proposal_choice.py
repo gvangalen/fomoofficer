@@ -834,3 +834,40 @@ def test_locked_shared_handoff_refreshes_cached_identity_after_second_session_up
             assert cached.context_json == {"open_proposal_id": "new-proposal"}
     finally:
         engine.dispose()
+
+
+def test_qa_natural_rename_current_value_reaches_confirmation_only(monkeypatch):
+    """Retained QA rename witness through operation choice + legacy draft."""
+    front = _front(monkeypatch, _update_rounds(
+        legacy=_legacy_update({"name": "Kalm"}),
+    ))
+    front.relevance_guard.requested_mutation_domain = AsyncMock(return_value=None)
+    result = asyncio.run(front.run(
+        message="Hernoem mijn bot Rust naar Kalm.", conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"] == {
+        "bot_id": 17, "changed_fields": {"name": "Kalm"},
+    }
+    assert result.shared_main_proposal_handoff is True
+    assert result.model_owned_read_admission is None
+    assert front.reads.calls == []
+
+
+def test_qa_natural_rename_wrong_user_span_never_selects_proposal(monkeypatch):
+    """Old quote witness remains invalid at the operation-only entry seam.
+
+    This is no claim of a runtime prose/literal verifier: the subsequent legacy
+    draft is unconfirmed and owner-reviewed, not a certified account fact.
+    """
+    provider = _Provider(_response("choice", calls=(_choice(extra={
+        "changed_fields": {"name": "Kalm"},
+        "user_value_evidence": [{"field": "name", "literal": "Rust"}],
+    }),)))
+    front = _front(monkeypatch, provider)
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        asyncio.run(front.run(
+            message="Hernoem mijn bot Rust naar Kalm.", conversation_context={}, locale="nl",
+        ))
+    assert front.reads.calls == []
+    assert _Resolver.owner_ids == []
