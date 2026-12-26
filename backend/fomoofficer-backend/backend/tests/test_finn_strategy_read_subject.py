@@ -341,16 +341,23 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
     assert "120" not in json.dumps(responses.requests[1]["input"])
 
 
-@pytest.mark.parametrize("tool,arguments,reason", [
+@pytest.mark.parametrize("tool,arguments,message,reason", [
     ("get_linked_strategies", {"setup_name": "Eigen Strategie",
                                "reference": "current_request",
                                "selection_scope": "single_subject"},
-     "strategy_name_is_not_setup_name"),
+     QUESTION,
+     "strategy_setup_name_ambiguous"),
+    ("get_linked_strategies", {"setup_name": "Eigen Strategie",
+                               "reference": "current_request",
+                               "selection_scope": "single_subject"},
+     "Controleer de opgeslagen strategie Eigen Strategie.",
+     "strategy_setup_name_ambiguous"),
     ("get_active_plan_and_strategy", {"reference": "previous_confirmed_action",
                                       "selection_scope": "collection"},
+     QUESTION,
      "confirmed_action_read_scope_invalid"),
 ])
-def test_wrong_tool_or_collection_gets_typed_error_before_read(tool, arguments, reason):
+def test_wrong_tool_or_collection_gets_typed_error_before_read(tool, arguments, message, reason):
     class Responses:
         def __init__(self):
             self.requests = []
@@ -371,23 +378,81 @@ def test_wrong_tool_or_collection_gets_typed_error_before_read(tool, arguments, 
     class Reads:
         session_factory = None
 
-        async def __call__(self, _call):
-            raise AssertionError("the wrong entity type must not reach an owner read")
+        def __init__(self):
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "completed", "results": [{
+                "scope": "read_active_setup", "status": "completed",
+                "data": {"setup_id": 81, "name": "Eigen Strategie", "symbol": "ETH"},
+            }]}
 
     responses = Responses()
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=responses), session=object(),
         user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
     )
-    front.reads = Reads()
+    reads = Reads()
+    front.reads = reads
     prepared = asyncio.run(front.run(
-        message=QUESTION, instructions="legacy", conversation_context=_action(),
+        message=message, instructions="legacy", conversation_context=_action(),
         confirmed_strategy_reference=_reference(), locale="nl",
     ))
     assert prepared.model_owned_read_admission is not None
+    assert reads.calls == []
     assert reason in json.dumps(responses.requests[1]["input"])
     if tool == "get_linked_strategies":
         assert "previous_confirmed_action" in json.dumps(responses.requests[1]["input"])
+
+
+@pytest.mark.parametrize("setup_name,reference", [
+    ("Andere Setup", True), ("Eigen Strategie", False),
+])
+def test_independently_selected_setup_read_is_not_rewritten(setup_name, reference):
+    class Responses:
+        def __init__(self):
+            self.rounds = 0
+
+        async def create(self, **_kwargs):
+            self.rounds += 1
+            if self.rounds == 1:
+                return SimpleNamespace(
+                    id="read-1", status="completed", output_text="",
+                    output=[SimpleNamespace(
+                        type="function_call", call_id="call-1", name="get_linked_strategies",
+                        arguments=json.dumps({"setup_name": setup_name,
+                                              "reference": "current_request",
+                                              "selection_scope": "single_subject"}),
+                    )],
+                )
+            return SimpleNamespace(id="answer-1", status="completed",
+                                   output_text="Ik lees de gevraagde setup.", output=[])
+
+    class Reads:
+        session_factory = None
+
+        def __init__(self):
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "completed", "results": []}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    reads = Reads()
+    front.reads = reads
+    prepared = asyncio.run(front.run(
+        message=f"Controleer de opgeslagen setup {setup_name}.", instructions="legacy",
+        conversation_context=_action(),
+        confirmed_strategy_reference=_reference() if reference else None, locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert len(reads.calls) == 1
+    assert reads.calls[0].inputs["setup_name"] == setup_name
 
 
 def test_strategy_name_is_not_a_setup_name_in_owner_resolver():

@@ -4249,17 +4249,16 @@ class FinnResponsesFrontDoor:
             if (call.operation_id is not None or not (
                     call.name in catalog.read_tools or registered_evaluation)):
                 return {"status": "unavailable", "reason": "native_read_capability_denied", "results": []}
-            # A strategy action's name is not a setup selector. This is only
-            # a typed source error when the name came from the action hint,
-            # not an independently named current setup in the user request.
+            # A strategy action's name cannot establish a setup identity.
+            # The same literal may name an unrelated owner setup, even when
+            # it also appears in the current request. Require a typed source
+            # choice instead of reading that colliding setup by name.
             if (confirmed_strategy_reference is not None
                     and call.name == "get_linked_strategies"
                     and isinstance(call.inputs.get("setup_name"), str)
                     and call.inputs["setup_name"].strip().casefold()
-                    == confirmed_strategy_reference["strategy_name"].casefold()
-                    and call.inputs["setup_name"].strip().casefold()
-                    not in message.casefold()):
-                return {"status": "unavailable", "reason": "strategy_name_is_not_setup_name",
+                    == confirmed_strategy_reference["strategy_name"].casefold()):
+                return {"status": "unavailable", "reason": "strategy_setup_name_ambiguous",
                         "expected_read": "get_active_plan_and_strategy",
                         "expected_reference": "previous_confirmed_action", "results": []}
             bound = bind_current_read_source(call, source_scope)
