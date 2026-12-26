@@ -42,9 +42,16 @@ async def read_live_account(session, user_id: int) -> dict | None:
     keys = await ExchangeRepository(session).get_active_keys(user_id)
     if len(keys) != 1:
         return None
-    key = keys[0]
+    return await _read_key_account(keys[0], user_id)
+
+
+async def _read_key_account(key, user_id: int, *, client_factory=None, identity=None) -> dict | None:
+    """Shared valuation checks; explicit broker snapshots never choose another key."""
     fingerprint = hashlib.sha256(f"{key.exchange_name}\0{key.api_key}".encode()).hexdigest()
-    cache_key = (user_id, key.id, fingerprint)
+    if identity is not None and not (identity.broker_name == "bitvavo" and identity.credential_version == 1):
+        fingerprint = hashlib.sha256(f"{identity.connection_id}\0{identity.credential_version}\0{identity.region}\0{fingerprint}".encode()).hexdigest()
+    cache_key = (user_id, key.id, fingerprint,
+                 (identity.credential_id,identity.credential_version,identity.region) if identity else None)
     cached = _account_cache.get(cache_key)
     if cached and time.monotonic() - cached[0] < _ACCOUNT_CACHE_SECONDS:
         cached_account = cached[1]
@@ -59,9 +66,9 @@ async def read_live_account(session, user_id: int) -> dict | None:
 
     async def fetch() -> dict | None:
         deadline = time.monotonic() + 19
-        client = await ExchangeService.get_client(
-            key.exchange_name, key.api_key, key.api_secret, key.api_passphrase
-        )
+        client = (await client_factory() if client_factory is not None else
+                  await ExchangeService.get_client(
+                      key.exchange_name, key.api_key, key.api_secret, key.api_passphrase))
         try:
             balance = await asyncio.wait_for(client.fetch_balance(), timeout=10)
             fetched_at = datetime.now(timezone.utc)
@@ -147,6 +154,8 @@ async def read_live_account(session, user_id: int) -> dict | None:
         account = None
     if len(_account_cache) > 512:
         _account_cache.clear()
+    if account is not None and identity is not None:
+        account = {**account, **identity.public_binding()}
     _account_cache[cache_key] = (time.monotonic(), account)
     return account
 

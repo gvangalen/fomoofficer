@@ -1,12 +1,12 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 
 from backend.infrastructure.database import get_db
 from backend.utils.auth_utils import get_current_user
-from backend.schemas.exchange_schema import ExchangeKeySchema, ExchangeBalanceResponse, ExchangeStatusResponse
+from backend.schemas.exchange_schema import ExchangeKeySchema, ExchangeBalanceResponse, ExchangeStatusResponse, BrokerConnectionCreate
 from backend.infrastructure.repositories.exchange_repository import ExchangeRepository
 from backend.services.exchange_service import ExchangeService
 from backend.utils.encryption_utils import EncryptionUtils
@@ -142,3 +142,59 @@ async def delete_exchange_keys(
     except Exception:
         logger.error("Exchange key deletion failed")
         raise HTTPException(status_code=500, detail="Fout bij verwijderen exchange keys")
+
+
+# Account-aware entry points. The connection service retains its second-account
+# gate until every execution/read/recovery consumer is converted and reviewed.
+@router.get('/connections')
+async def list_broker_connections(
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.infrastructure.repositories.broker_account_repository import BrokerAccountRepository
+    response.headers['Cache-Control']='private, no-store'
+    return {'accounts':await BrokerAccountRepository(db).list_accounts(current_user['id'])}
+
+
+@router.post('/connections')
+async def create_broker_connection(
+    payload: BrokerConnectionCreate,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.broker_connection_service import connect_broker
+    return await connect_broker(db,user_id=current_user['id'],broker_name=payload.broker_name,
+        region=payload.region,display_label=payload.display_label,
+        api_key=payload.api_key.get_secret_value(),api_secret=payload.api_secret.get_secret_value(),
+        api_passphrase=payload.api_passphrase.get_secret_value() if payload.api_passphrase else None)
+
+
+@router.delete('/connections/{connection_id}')
+async def disconnect_broker_connection(
+    connection_id: int,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.broker_connection_service import disconnect_broker
+    from backend.domain.broker_account_identity import BrokerIdentityError
+    try:
+        return await disconnect_broker(db,user_id=current_user['id'],connection_id=connection_id)
+    except BrokerIdentityError:
+        raise HTTPException(404,'Brokerrekening niet beschikbaar.') from None
+
+
+@router.get('/connections/portfolio/overview')
+async def broker_connections_portfolio(
+    response: Response,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.multi_broker_portfolio_service import read_multi_broker_portfolio
+    from backend.domain.broker_account_identity import BrokerIdentityError
+    response.headers['Cache-Control']='private, no-store'
+    try:
+        return await read_multi_broker_portfolio(db,user_id=current_user['id'])
+    except BrokerIdentityError:
+        raise HTTPException(409,{'code':'BROKER_MEMBERSHIP_CHANGED',
+            'message':'De brokerkoppelingen zijn gewijzigd; ververs het overzicht.'}) from None

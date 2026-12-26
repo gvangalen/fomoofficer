@@ -94,3 +94,29 @@ review final exact source. No main merge, publication or real order in this task
 - https://www.bybit.eu/en-EU/learn/bybit-guide/what-is-api-trading-and-how-to-set-it-up-on-bybit-eu
 - https://bybit-exchange.github.io/docs/v5/order/create-order
 - https://bybit-exchange.github.io/docs/v5/user/apikey-info
+
+## Local progress checkpoint (not a candidate)
+
+- Additive identity/schema foundation: f512 initially SOURCE_BLOCKED for revoked
+  generations and SQL NULL environment. Successor 929 closes both; independent
+  Architecture/Security NO_BLOCKER_SOURCE for that phase only. Nineteen local
+  identity/real-PostgreSQL tests pass. Historical rejection is retained.
+- Pure complete-coverage equity aggregation: eight synthetic tests pass. A missing
+  or stale member makes the combined amount unknown. No bot equity is an input.
+- Pinned CCXT EU spot HTTP-stub contract: ten tests pass, actual SDK records only
+  EU host, spot category, no leverage and stable orderLinkId. This is not a real
+  EU instrument/liquidity/permission or order acceptance claim.
+- Subsequent execution/read/lifecycle wiring is WIP. Public connection creation
+  still refuses a second account. No Ops migration registration, production
+  change, real key, real order or source publication occurred.
+- Initial unchanged legacy bot/recovery/repository suite: 129 pass / 29 fail on
+  the new mandatory account contract. This is NOT a passed gate. Fixture/schema
+  migrations and genuine regressions must be separated and closed without
+  deleting negative assertions before any local candidate can be proposed.
+- Legacy automatic Live execution lacks the durable exact preflight contract;
+  it is now explicitly blocked. The confirmed manual exact path retains the
+  existing owner/bot pilot allowlist and BTC/EUR restriction. Automatic Live
+  operation is not claimed supported by this WIP.
+- Own disposable PostgreSQL: loopback 55439 only. Docker's custom subnet pool was
+  exhausted; a dedicated container on the existing default bridge provides the
+  isolated lab. Other agents' databases, Redis and APIs were not modified.

@@ -21,6 +21,26 @@ class BrokerCredentialSnapshot:
     api_secret: str = field(repr=False)
     api_passphrase: str | None = field(default=None, repr=False)
 
+    @property
+    def id(self):
+        return self.identity.credential_id
+
+    @property
+    def exchange_name(self):
+        return self.identity.broker_name
+
+    @property
+    def broker_connection_id(self):
+        return self.identity.connection_id
+
+    @property
+    def credential_version(self):
+        return self.identity.credential_version
+
+    @property
+    def region(self):
+        return self.identity.region
+
     async def open_client(self):
         """Use the pinned EU adapter, never a caller URL or global fallback."""
         adapter = execution_adapter(self.identity.broker_name, self.identity.region)
@@ -87,3 +107,39 @@ async def resolve_broker_credential(
     if len(rows) != 1:
         raise BrokerIdentityError('broker_connection_unavailable')
     return credential_snapshot(rows[0])
+
+
+def resolve_broker_credential_sync(conn,*,user_id,connection_id,credential_version,credential_id=None):
+    """Worker/recovery equivalent, with exactly the same owner/epoch predicates."""
+    for value in (user_id,connection_id,credential_version):positive_id(value)
+    if credential_id is not None:positive_id(credential_id)
+    with conn.cursor() as cur:
+        cur.execute('''
+            SELECT a.user_id,a.id AS broker_connection_id,a.broker_name,a.region,
+                   a.account_scope,a.status,k.id AS credential_id,k.credential_version,
+                   k.is_active,k.revoked_at,k.api_key,k.api_secret,k.api_passphrase
+            FROM broker_accounts a
+            JOIN exchange_keys k ON k.user_id=a.user_id AND k.broker_connection_id=a.id
+            WHERE a.user_id=%s AND a.id=%s AND k.credential_version=%s
+              AND (%s::INTEGER IS NULL OR k.id=%s)
+              AND a.status='active' AND k.is_active IS TRUE AND k.revoked_at IS NULL
+        ''',(user_id,connection_id,credential_version,credential_id,credential_id))
+        rows=cur.fetchall()
+        if len(rows)!=1:raise BrokerIdentityError('broker_connection_unavailable')
+        names=[column[0] for column in cur.description]
+        row=dict(zip(names,rows[0]))
+    return credential_snapshot(row)
+
+
+def resolve_live_bot_credential_sync(conn,*,user_id,bot_id):
+    positive_id(user_id);positive_id(bot_id)
+    with conn.cursor() as cur:
+        cur.execute('''SELECT user_id,is_live,broker_connection_id,broker_credential_version
+            FROM bot_configs WHERE user_id=%s AND id=%s''',(user_id,bot_id))
+        rows=cur.fetchall()
+    if len(rows)!=1:raise BrokerIdentityError('broker_connection_unavailable')
+    bot=dict(zip(('user_id','is_live','broker_connection_id','broker_credential_version'),rows[0]))
+    credential=resolve_broker_credential_sync(conn,user_id=user_id,
+        connection_id=bot['broker_connection_id'],credential_version=bot['broker_credential_version'])
+    credential.identity.require_bot(bot)
+    return credential

@@ -90,7 +90,15 @@ class BotRepository:
                     AND o.decision_id=:decision_id
                     AND o.idempotency_key=:idempotency_key
                     AND o.execution_environment='live' AND o.status='sending'
-                    AND o.exchange_name='bitvavo'
+                    AND o.exchange_name=:broker_name
+                    AND o.broker_connection_id=p.broker_connection_id
+                    AND o.broker_credential_version=p.broker_credential_version
+                    AND o.broker_credential_id=p.broker_credential_id
+                    AND o.broker_region=p.broker_region
+                    AND p.broker_connection_id=:broker_connection_id
+                    AND p.broker_credential_version=:broker_credential_version
+                    AND p.broker_credential_id=:broker_credential_id
+                    AND p.broker_region=:broker_region
                     AND o.exchange_symbol=:exchange_pair
                     AND o.exchange_client_order_id=p.id
                     AND o.market_id=:market_id
@@ -105,6 +113,11 @@ class BotRepository:
             "idempotency_key": idempotency_key,
             "context_hash": context_hash, "exchange_key_hash": exchange_key_hash,
             "expected_intent": json.dumps(expected_intent, sort_keys=True),
+            "broker_name": expected_intent["exchange"],
+            "broker_connection_id": expected_intent["broker_connection_id"],
+            "broker_credential_version": expected_intent["broker_credential_version"],
+            "broker_credential_id": expected_intent["broker_credential_id"],
+            "broker_region": expected_intent["broker_region"],
             "exchange_pair": expected_intent["exchange_pair"],
             "market_id": expected_intent["market_id"],
             "base": expected_intent["base"], "side": expected_intent["side"],
@@ -187,7 +200,8 @@ class BotRepository:
         base_currency_select = "b.base_currency" if has_base_currency else "'EUR' AS base_currency"
         query = text("""
             SELECT
-              b.id, b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
+              b.id, b.user_id, b.broker_connection_id, b.broker_credential_version,
+              b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
               b.budget_max_order_eur, b.max_asset_exposure_pct, """ + base_currency_select + """, b.last_run,
               COALESCE(s.symbol, s.data->>'symbol', st.symbol) AS symbol, b.market_id,
@@ -218,7 +232,8 @@ class BotRepository:
         base_currency_select = "b.base_currency" if has_base_currency else "'EUR' AS base_currency"
         query = text("""
             SELECT
-              b.id, b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
+              b.id, b.user_id, b.broker_connection_id, b.broker_credential_version,
+              b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
               b.budget_max_order_eur, b.max_asset_exposure_pct, """ + base_currency_select + """, b.last_run,
               COALESCE(s.symbol, s.data->>'symbol', st.symbol) AS symbol, b.market_id,
@@ -522,6 +537,7 @@ class BotRepository:
         exchange_symbol: Optional[str] = None,
         decision_id: Optional[int] = None,
         exchange_client_order_id: Optional[str] = None,
+        broker_binding: Optional[dict] = None,
     ) -> tuple[int, bool]:
         query = text("""
             INSERT INTO bot_orders (
@@ -529,7 +545,8 @@ class BotRepository:
                 estimated_qty, estimated_price_eur, quote_amount_eur,
                 executed_qty, executed_price_eur, status, idempotency_key,
                 execution_environment, exchange_name, exchange_symbol,
-                exchange_client_order_id, created_at, updated_at
+                exchange_client_order_id, broker_connection_id, broker_credential_version,
+                broker_credential_id, broker_region, created_at, updated_at
             )
             VALUES (:user_id,:bot_id,:decision_id,:symbol,
                     (SELECT market_id FROM bot_configs WHERE id=:bot_id AND user_id=:user_id),
@@ -537,7 +554,8 @@ class BotRepository:
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:quantity AS numeric) ELSE NULL END,
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:price AS numeric) ELSE NULL END,
                     :status,:idempotency_key,:execution_environment,:exchange_name,:exchange_symbol,
-                    CAST(:exchange_client_order_id AS UUID),NOW(),NOW())
+                    CAST(:exchange_client_order_id AS UUID),:broker_connection_id,:broker_credential_version,
+                    :broker_credential_id,:broker_region,NOW(),NOW())
             ON CONFLICT (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
             RETURNING id
         """)
@@ -557,6 +575,10 @@ class BotRepository:
             "exchange_symbol": exchange_symbol,
             "decision_id": decision_id,
             "exchange_client_order_id": exchange_client_order_id,
+            "broker_connection_id": (broker_binding or {}).get("broker_connection_id"),
+            "broker_credential_version": (broker_binding or {}).get("broker_credential_version"),
+            "broker_credential_id": (broker_binding or {}).get("broker_credential_id"),
+            "broker_region": (broker_binding or {}).get("broker_region"),
         })
         row = result.fetchone()
         if row:
@@ -576,7 +598,7 @@ class BotRepository:
 
     async def get_live_pending_order_exposure(self, user_id: int) -> List[dict]:
         result = await self.session.execute(text("""
-            SELECT symbol, side,
+            SELECT symbol, side,broker_connection_id,broker_credential_version,
               COALESCE(quote_amount_eur, estimated_qty * estimated_price_eur, 0) AS notional_eur
             FROM bot_orders
             WHERE user_id=:user_id AND execution_environment='live'
@@ -589,7 +611,8 @@ class BotRepository:
             SELECT id, bot_id, decision_id, market_id, symbol, side, estimated_qty AS quantity,
                    estimated_price_eur AS limit_price, quote_amount_eur,
                    status, execution_environment, exchange_name, exchange_symbol,
-                   exchange_order_id, exchange_client_order_id, created_at
+                   exchange_order_id, exchange_client_order_id, created_at,
+                   broker_connection_id,broker_credential_version,broker_credential_id,broker_region
             FROM bot_orders
             WHERE user_id = :user_id AND idempotency_key = :idempotency_key
             LIMIT 1
@@ -604,7 +627,9 @@ class BotRepository:
             SELECT o.id, o.user_id, o.bot_id, o.symbol, o.side,
                    o.estimated_qty AS quantity, o.estimated_price_eur AS limit_price,
                    o.exchange_symbol, o.exchange_order_id, o.exchange_client_order_id,
-                   p.exchange_key_hash
+                   p.exchange_key_hash,o.exchange_name,o.execution_environment,
+                   o.broker_connection_id,o.broker_credential_version,
+                   o.broker_credential_id,o.broker_region
             FROM bot_orders o
             JOIN live_manual_order_preflights p
               ON p.id=o.exchange_client_order_id
@@ -612,7 +637,11 @@ class BotRepository:
              AND p.consumed_order_id=o.id AND p.consumed_at IS NOT NULL
             WHERE o.id=:order_id AND o.user_id=:user_id
               AND o.execution_environment='live'
-              AND o.exchange_name='bitvavo'
+              AND o.exchange_name IN ('bitvavo','bybit')
+              AND o.broker_connection_id=p.broker_connection_id
+              AND o.broker_credential_version=p.broker_credential_version
+              AND o.broker_credential_id=p.broker_credential_id
+              AND o.broker_region=p.broker_region
               AND o.status='unknown_exchange_state'
               AND o.exchange_symbol=o.symbol || '/EUR'
             LIMIT 1
@@ -739,10 +768,12 @@ class BotRepository:
         query = text("""
             INSERT INTO bot_configs (
                 user_id, name, strategy_id, mode, is_live, is_active, risk_profile, cadence,
+                broker_connection_id, broker_credential_version,
                 budget_total_eur, paper_initial_cash_eur, budget_daily_limit_eur, budget_min_order_eur,
                 budget_max_order_eur, max_asset_exposure_pct, base_currency, symbol, market_id, created_at, updated_at
             )
             VALUES (:user_id, :name, :strategy_id, :mode, :is_live, :is_active, :risk_profile, :cadence,
+                    :broker_connection_id, :broker_credential_version,
                     :budget_total_eur, :paper_initial_cash_eur, :budget_daily_limit_eur, :budget_min_order_eur,
                     :budget_max_order_eur, :max_asset_exposure_pct, :base_currency, :symbol, :market_id, NOW(), NOW())
             RETURNING id
