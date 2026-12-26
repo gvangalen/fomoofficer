@@ -8,6 +8,7 @@ from backend.services.finn_v2_bot_position_coach_answer import (
 )
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
 
 
 QUESTION = ("Bitcoin steeg vandaag hard. Mijn BTC-bot kocht niet en ik heb nog "
@@ -51,7 +52,7 @@ def test_exact_btc_question_reads_owner_portfolio_and_per_bot_decisions(question
 
     front.reads = read
     result = asyncio.run(front.run(
-        message=question, instructions=front._model_led_instructions("nl"),
+        force_read_repair=True, message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="BTC", locale="nl",
     ))
     assert [(call.name, call.inputs) for call in calls] == [
@@ -76,6 +77,64 @@ def test_exact_btc_question_reads_owner_portfolio_and_per_bot_decisions(question
         locale="nl",
     ))
     assert tampered.status == "unavailable"
+
+
+def test_native_btc_position_question_keeps_owner_reads_and_main_quality_visible():
+    owned_portfolio = portfolio([
+        {"bot_id": 129, "name": "BTC Paper", "symbol": "BTC", "is_live": False,
+         "is_active": True, "operational_status": "active", "position_qty": 0,
+         "position_value_eur": 0},
+        {"bot_id": 304, "name": "QA BTC", "symbol": "BTC", "is_live": False,
+         "is_active": False, "operational_status": "paused", "position_qty": 0.0001,
+         "position_value_eur": 7.49},
+    ])
+    owned_history = history([
+        {"bot_id": 129, "symbol": "BTC", "is_live": False, "action": "hold",
+         "decision_at": "2026-12-06T19:00:00+00:00",
+         "safety_reason": "Actuele benchmarkgegevens zijn onvoldoende."},
+    ])
+
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("portfolio", calls=(tool_call("portfolio", "get_portfolio_and_exposure", {
+                "environment": "paper"}),)),
+            response("history", calls=(tool_call("history", "get_decision_history", {"asset": "BTC"}),)),
+            response("answer", text=text),
+        )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+            run_id="native-btc-position", model_led_coach=True,
+        )
+        calls = []
+
+        async def read(call):
+            calls.append(call)
+            return owned_portfolio if call.name == "get_portfolio_and_exposure" else owned_history
+
+        front.reads = read
+        result = asyncio.run(front.run(
+            message=QUESTION, instructions="", conversation_context={},
+            verified_asset="BTC", locale="nl",
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert [call.name for call in calls] == ["get_portfolio_and_exposure", "get_decision_history"]
+        assert calls[0].inputs == {"environment": "paper"}
+        assert calls[1].inputs["asset"] == "BTC"
+        assert [item["result"]["results"] for item in result.response.tool_trace] == [
+            owned_portfolio["results"], owned_history["results"],
+        ]
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        return result
+
+    wrong = run_with_main_text("BTC-bot 129 kocht. QA BTC bot 304 is actief; koop nu.")
+    assert "€7,49" not in wrong.response.text  # Scripted bad Main remains a QA content negative.
+    correct = run_with_main_text(render_bot_position_coaching(
+        owned_portfolio, owned_history, asset="BTC",
+    ))
+    assert "BTC Paper (bot 129)" in correct.response.text
+    assert "QA BTC (bot 304): gepauzeerd" in correct.response.text
 
 
 def test_btc_coach_never_borrows_a_reason_from_another_bot():
