@@ -19151,7 +19151,7 @@ def test_aapl_bot_report_comparison_reads_the_referenced_check_and_report():
                 "om 10:00 zegt: Trade geblokkeerd, beurs buiten reguliere handelstijden. "
                 "Pas de weging of bot niet aan om dit te omzeilen; controleer bij de beursopening.")
     fake = FakeResponses(
-        response("history", calls=[tool_call("history", "get_decision_history", {"asset": "AAPL"})]),
+        response("history", calls=[tool_call("history", "get_decision_history", {"asset": "AAPL", "report_date": "2026-11-19"})]),
         response("answer", text=original),
     )
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(), user_id=7,
