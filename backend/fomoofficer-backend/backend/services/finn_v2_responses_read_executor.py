@@ -161,6 +161,14 @@ class FinnResponsesReadExecutor:
         }
         if not (isinstance(position_scope, dict)
                 and "read_active_setup" in call.read_tools
+                and call.selection_scope not in {"collection", "collection_member", "unresolved"}
+                and not any(call.inputs.get(key) is not None for key in (
+                    "setup_id", "strategy_id", "bot_id", "setup_name", "strategy_name",
+                ))
+                and not any(ref.get("kind") in {
+                    "saved_setup_name", "saved_strategy_name", "saved_bot_name",
+                } for ref in call.user_reference)
+                and call.inputs.get("reference") not in {"previous_response"}
                 and current_position_plan_request(position_scope.get("message", ""))
                 and position_scope.get("asset") == self.named_personal_asset
                 and (self.named_personal_pair is None if implicit_position_quote else
@@ -169,9 +177,9 @@ class FinnResponsesReadExecutor:
                 and call.inputs.get("environment") in {None, "paper"}):
             position_scope = None
         if position_scope:
-            # Discard model-selected parent/name/page selectors. Only this
-            # current generic position request plus real owner reads can bind
-            # a parent. Prelude rows stay in this same call's evidence trace.
+            # A position parent is a default only for an unselected plan read.
+            # Explicit Main target/name selectors retain their own owner read.
+            # Prelude rows stay in this same call's evidence trace.
             call = replace(call, inputs={"asset": position_scope["asset"], "environment": "paper",
                 **({"quote_currency": position_scope["quote"]} if position_scope.get("quote") else {})},
                 read_tools=tuple(dict.fromkeys((*position_prelude, *call.read_tools))))
