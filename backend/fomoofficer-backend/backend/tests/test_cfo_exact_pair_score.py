@@ -110,27 +110,49 @@ def test_eur_decision_is_not_attached_to_usdt_plan_without_selected_setup_id():
 
 
 @pytest.mark.parametrize('asset,target,page', [('BTC','USDT','EUR'),('BTC','EUR','USDT'),('SOL','USDT','EUR'),('ETH','EUR','USDT')])
-def test_public_front_door_uses_user_pair_for_a_model_market_call_from_other_page(asset,target,page):
+def test_public_front_door_rejects_page_quote_and_reads_exact_main_pair(asset,target,page):
     import asyncio
     from types import SimpleNamespace
     from unittest.mock import AsyncMock
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses,response,tool_call
-    fake=FakeResponses(response('read',calls=[tool_call('score','get_current_asset_scores',
-        {'asset':asset,'quote_currency':page})]),response('answer',text='Ik heb de scorebron gelezen.'))
-    front=FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake),session=object(),user_id=7,
-        run_id='public-pair-scope',model_led_coach=True)
-    front.relevance_guard=SimpleNamespace(is_relevant=AsyncMock(return_value=True))
-    calls=[]
-    async def reads(call):
-        calls.append(call)
-        return {'status':'completed','results':list(mixed_quote_evidence(asset,target,page))}
-    front.reads=reads
-    asyncio.run(front.run(message=f'Wat zou jij doen met mijn {asset}/{target}-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.',
-        instructions=front._model_led_instructions('nl'),conversation_context={},verified_asset=asset,
-        workspace_hints={'page':'/asset','symbol':asset,'quote_currency':page}))
+    question=(f'Wat zou jij doen met mijn {asset}/{target}-plan en botvoorstel? '
+              'Gebruik mijn score en Paper-positie. Lees alleen.')
+
+    def run_with_main_quote(main_quote):
+        fake=FakeResponses(response('read',calls=[tool_call('score','get_current_asset_scores',
+            {'asset':asset,'quote_currency':main_quote})]),
+            response('answer',text='Ik heb de scorebron gelezen.'))
+        front=FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake),session=object(),
+            user_id=7,run_id='public-pair-scope',model_led_coach=True)
+        front.relevance_guard=SimpleNamespace(is_relevant=AsyncMock(return_value=True))
+        calls=[]
+        async def reads(call):
+            calls.append(call)
+            return {'status':'completed','results':list(mixed_quote_evidence(asset,target,page))}
+        front.reads=reads
+        result=asyncio.run(front.run(message=question,
+            instructions=front._model_led_instructions('nl'),conversation_context={},
+            verified_asset=asset,workspace_hints={'page':'/asset','symbol':asset,
+                                                  'quote_currency':page}))
+        return result,calls
+
+    # Main's page-derived quote conflicts with the explicit user pair. The
+    # server must not turn that call into a different market read.
+    wrong,calls=run_with_main_quote(page)
+    assert not [call for call in calls if call.name=='get_current_asset_scores']
+    assert not any(row.get('name')=='get_current_asset_scores' and
+                   row.get('result',{}).get('status')=='completed'
+                   for row in wrong.response.tool_trace)
+
+    # A catalog-valid Main choice for the explicit pair reaches the source
+    # unchanged. Source DTO validation remains covered by the tests above.
+    correct,calls=run_with_main_quote(target)
     scores=[call for call in calls if call.name=='get_current_asset_scores']
-    assert scores and all(c.inputs['asset']==asset and c.inputs['quote_currency']==target for c in scores)
+    assert scores and all(c.inputs['asset']==asset and c.inputs['quote_currency']==target
+                          for c in scores)
+    assert correct.response.text=='Ik heb de scorebron gelezen.'
+    assert correct.model_owned_read_admission is not None
 
 
 def test_two_unselected_venues_are_not_resolved_by_last_score_read():
