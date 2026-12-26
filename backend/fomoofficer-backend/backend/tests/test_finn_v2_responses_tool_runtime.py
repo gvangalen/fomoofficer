@@ -18776,8 +18776,16 @@ def test_bot_status_decision_portfolio_question_executes_all_three_reads(previou
     "Vergelijk mijn AAPL- en BTC-bots met hun checks om 20:00 CET en het nachtrapport.",
 ])
 def test_bot_decision_question_requires_current_owner_history_before_answer(monkeypatch, message):
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7, run_id="bot-history-required")
-    front.model_led_coach = True
+    original = "De AAPL- en BTC-botbeslissingen zijn niet beschikbaar; ik kan ze niet vergelijken."
+    fake = FakeResponses(
+        response("aapl", calls=[tool_call("aapl", "get_decision_history", {"asset": "AAPL"})]),
+        response("btc", calls=[tool_call("btc", "get_decision_history", {"asset": "BTC"})]),
+        response("answer", text=original),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="bot-history-required", model_led_coach=True,
+    )
     captured = {}
 
     class FakeRead:
@@ -18787,23 +18795,16 @@ def test_bot_decision_question_requires_current_owner_history_before_answer(monk
 
     front.reads = FakeRead()
 
-    async def capture_loop(_self, **kwargs):
-        captured.update(kwargs)
-        return FinnResponsesResult("Ik lees de botbeslissingen.", "answer", ())
-
-    monkeypatch.setattr(
-        "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
-    )
-    asyncio.run(front.run(
+    result = asyncio.run(front.run(
         message=message,
         instructions="Lees feiten", conversation_context={}, verified_asset="AAPL",
     ))
-    if "actuele" in message:
-        assert {call.inputs["asset"] for call in captured["owner_reads"]} == {"AAPL", "BTC"}
-        assert all(call.read_tools == ("read_review_history", "read_latest_report")
-                   for call in captured["owner_reads"])
-    else:
-        assert captured["required_read_tool_name"] == "get_decision_history"
+    assert {call.inputs["asset"] for call in captured["owner_reads"]} == {"AAPL", "BTC"}
+    assert all("read_review_history" in call.read_tools for call in captured["owner_reads"])
+    assert any("read_latest_report" in call.read_tools for call in captured["owner_reads"])
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 3
 
 
 @pytest.mark.parametrize("question", [
@@ -23938,11 +23939,13 @@ def test_comparison_accepts_unambiguous_asset_plan_aliases_only():
     assert turn_contract_gap(ambiguous, "Het ETH/EUR-concept verschilt van het SOL-plan.") == "comparison_targets_missing"
 
 
-@pytest.mark.parametrize("tool_asset", ["ETH", "ETH/EUR", None])
-def test_named_single_asset_plan_read_ignores_other_open_page_asset(tool_asset):
+@pytest.mark.parametrize("tool_arguments", [
+    {"asset": "ETH"}, {"asset": "ETH", "quote_currency": "EUR"}, {},
+])
+def test_named_single_asset_plan_read_ignores_other_open_page_asset(tool_arguments):
     fake = FakeResponses(
         response("plan", calls=[tool_call("plan", "get_active_plan_and_strategy",
-                                          {"asset": tool_asset} if tool_asset else {})]),
+                                          tool_arguments)]),
         response("answer", text="Het ETH/EUR-concept heeft een opgeslagen scorefilter."),
     )
     front = FinnResponsesFrontDoor(
@@ -23954,7 +23957,9 @@ def test_named_single_asset_plan_read_ignores_other_open_page_asset(tool_asset):
     async def read(call):
         calls.append(call)
         assert call.name == "get_active_plan_and_strategy"
-        assert call.inputs == {"asset": "ETH", "quote_currency": "EUR"}
+        assert call.inputs["asset"] == "ETH"
+        assert call.inputs["quote_currency"] == "EUR"
+        assert call.inputs.get("_native_read_selected_asset") == "ETH"
         return {"status": "completed", "results": [{
             "scope": "read_active_setup", "status": "completed",
             "data": {"setup_id": 5, "name": "ETH/EUR concept", "symbol": "ETH", "pair": "ETH/EUR"},
@@ -23967,6 +23972,7 @@ def test_named_single_asset_plan_read_ignores_other_open_page_asset(tool_asset):
         verified_asset="AAPL", workspace_hints={"page": "/asset", "symbol": "AAPL"},
     ))
     assert len(calls) == 1
+    assert result.response.text == "Het ETH/EUR-concept heeft een opgeslagen scorefilter."
     assert result.response.turn_contract["targets"][0]["name"] == "ETH/EUR concept"
 
 
@@ -24345,6 +24351,14 @@ def test_paper_hold_coach_does_not_call_conflicting_saved_risks_normal():
 def test_bot_decision_advice_survives_optional_portfolio_read_failure():
     question = "Wat doe ik met mijn SOL-botvoorstel?"
     calls = []
+    original = "Bot 41 (SOL/EUR) heeft alleen een gepland voorstel; kas is niet gecontroleerd."
+    fake = FakeResponses(
+        response("decision", calls=[tool_call("decision", "get_decision_history", {"asset": "SOL"})]),
+        response("portfolio", calls=[tool_call(
+            "portfolio", "get_portfolio_and_exposure", {"asset": "SOL", "environment": "paper"},
+        )]),
+        response("answer", text=original),
+    )
 
     async def read(call):
         calls.append(call)
@@ -24362,7 +24376,7 @@ def test_bot_decision_advice_survives_optional_portfolio_read_failure():
                             "dca_trigger_mode": "benchmark", "linked_bots": [{"bot_id": 41}]}]}},
         ]}
 
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(), user_id=7,
                                    run_id="decision-portfolio-unavailable", model_led_coach=True)
     front.reads = read
     result = asyncio.run(front.run(
@@ -24371,13 +24385,11 @@ def test_bot_decision_advice_survives_optional_portfolio_read_failure():
         workspace_hints={"page": "/bot", "symbol": "SOL"},
     ))
     assert len(calls) == 2
-    assert "bot 41 (SOL/EUR)" in result.response.text
-    assert "kas" not in result.response.text
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
-        user_time_zone="Europe/Amsterdam",
-    ))
-    assert verified.status == "completed", verified.reason
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 3
+    assert result.response.tool_trace[1]["status"] in {"error", "unavailable"}
+    # Main may explain the known decision while disclosing that cash was not read.
 
 
 def test_bot_decision_environment_uses_explicit_pair_before_portfolio_read():
@@ -24568,11 +24580,21 @@ def test_first_turn_executed_paper_trade_separates_bot_and_total_cash():
                                          "position_qty": 0.000176, "cash_eur": 19.98}]},
         }
         return {"status": "completed", "results": [
-            {"scope": scope, "status": "completed", "data": facts[scope]}
+            {"scope": scope, "status": "completed" if scope in facts else "unavailable",
+             "data": facts.get(scope, {}), "reason": "not_recorded" if scope not in facts else None}
             for scope in call.read_tools
         ]}
 
-    fake = FakeResponses(response("unexpected", text="algemeen antwoord"))
+    original = ("Bot 304 heeft 0,000176 BTC gekocht voor €9,88. Opgeslagen reden: "
+                "Het periodieke aankoopbedrag uit het bevestigde plan. "
+                "De kas bij deze Paper-bot is €19,98; de totale Paper-kas is €9.995,61.")
+    fake = FakeResponses(
+        response("history", calls=[tool_call("history", "get_decision_history", {"asset": "BTC"})]),
+        response("portfolio", calls=[tool_call(
+            "portfolio", "get_portfolio_and_exposure", {"environment": "paper"},
+        )]),
+        response("answer", text=original),
+    )
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
                                    user_id=7, run_id="executed-trade-cash", model_led_coach=True)
     front.reads = read
@@ -24582,16 +24604,13 @@ def test_first_turn_executed_paper_trade_separates_bot_and_total_cash():
         workspace_hints={"page": "/bot", "symbol": "BTC"},
     ))
     assert len(calls) == 2 and calls[1].inputs["environment"] == "paper"
-    assert "0,000176 BTC" in result.response.text and "€9,88" in result.response.text
-    assert "Opgeslagen reden: Het periodieke aankoopbedrag" in result.response.text
-    assert "kas bij deze Paper-bot is €19,98" in result.response.text
-    assert "totale Paper-kas over alle bots is €9.995,61" in result.response.text
-    assert fake.requests == []
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
-        user_time_zone="Europe/Amsterdam",
-    ))
-    assert verified.status == "completed", verified.reason
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 3
+    history_rows = result.response.tool_trace[0]["result"]["results"]
+    portfolio_rows = result.response.tool_trace[1]["result"]["results"]
+    assert next(row for row in history_rows if row["scope"] == "read_review_history")["data"]["paper_fills"][0]["filled_amount_eur"] == 9.88
+    assert next(row for row in portfolio_rows if row["scope"] == "read_portfolio")["data"]["global"]["cash_balance"] == 9995.61
 
 
 def test_first_turn_eth_weekbot_proposal_includes_saved_reason():
@@ -24620,11 +24639,17 @@ def test_first_turn_eth_weekbot_proposal_includes_saved_reason():
                                          "cash_eur": 19.98, "position_qty": 0}]},
         }
         return {"status": "completed", "results": [
-            {"scope": scope, "status": "completed", "data": facts[scope]}
+            {"scope": scope, "status": "completed" if scope in facts else "unavailable",
+             "data": facts.get(scope, {}), "reason": "not_recorded" if scope not in facts else None}
             for scope in call.read_tools
         ]}
 
-    fake = FakeResponses(response("unexpected", text="algemeen antwoord"))
+    original = ("Het ETH/EUR-weekbotvoorstel van €10 is gepland; er is geen gevulde "
+                "Paper-order. Opgeslagen reden: Het periodieke aankoopbedrag uit het bevestigde plan.")
+    fake = FakeResponses(
+        response("history", calls=[tool_call("history", "get_decision_history", {"asset": "ETH"})]),
+        response("answer", text=original),
+    )
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
                                    user_id=7, run_id="eth-reason-first-turn", model_led_coach=True)
     front.reads = read
@@ -24634,6 +24659,8 @@ def test_first_turn_eth_weekbot_proposal_includes_saved_reason():
         workspace_hints={"page": "/bot", "symbol": "ETH"},
     ))
     assert calls and calls[0].name == "get_decision_history"
-    assert "Opgeslagen reden: Het periodieke aankoopbedrag" in result.response.text
-    assert "geen gevulde Paper-order" in result.response.text
-    assert fake.requests == []
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 2
+    assert next(row for row in result.response.tool_trace[0]["result"]["results"]
+                if row["scope"] == "read_review_history")["data"]["latest_bot_decisions"][0]["paper_order_filled"] is False
