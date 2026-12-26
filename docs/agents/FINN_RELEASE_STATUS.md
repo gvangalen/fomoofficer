@@ -1,3 +1,11 @@
+# Current strategy READ / explicit QA12 batch — local gates blocked
+
+Baseline main/live remains `f46d426dde19776e3bad9893fedd2933146f28eb`. Active [goal](../operations/cfo-strategy-read-subject-20261226/goal.md) includes the explicitly authorized twelve-question measurement contract. No PR, deployment or new official live QA exists for this batch. [Retained local checkpoints](../operations/cfo-strategy-read-subject-20261226/retained-local-checkpoints.md): source473 full backend22 failures and actual action18 only12/18; source8e's full suite intentionally interrupted after independent downstream source blocker. These are not green gates. One coherent successor is being repaired locally; peer WIP remains excluded and release slot coordinated.
+
+Paired synthetic profile/plan coaching is separately **4/6 NOT_ACCEPTED**: both third answers omitted relevant available risk/horizon. Original Main publication stayed unchanged. No postgeneration correction or special-case coaching rule is being added. The fixed broader ordinary live12 remains pending verified deployment and independent QA; technical repair acceptance must not be presented as universal coaching acceptance.
+
+---
+
 # Strategy READ plus explicitly authorized bounded QA12 — local source review
 
 Baseline remains main/livef46d426dde19776e3bad9893fedd2933146f28eb. Active [goal](../operations/cfo-strategy-read-subject-20261226/goal.md) now includes the user's explicit separate twelve-question measurement contract. Strategy Build component9bc1668bc (product84ddf921f) passes targeted220 plus82 runtime tests; Root bounded-capture component passes focused90, combined targeted124. [Measurement design and source-slice Lua evidence](../operations/cfo-strategy-read-subject-20261226/measurement-contract.md):134 assertions/44 named boundaries on ownRedisDB13, no API/provider/production/auth claim.
