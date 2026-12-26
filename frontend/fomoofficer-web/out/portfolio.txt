@@ -140,7 +140,7 @@ f:I[84077,["6479","static/chunks/6479-ed6a2f67696e70c2.js","2115","static/chunks
 11:I[65649,[],"ClientSegmentRoot"]
 12:I[22017,["6479","static/chunks/6479-ed6a2f67696e70c2.js","5655","static/chunks/5655-4ee2991c36644824.js","7088","static/chunks/7088-52ba5dbdfde86faf.js","941","static/chunks/941-dd80ab1de8efbcf6.js","2115","static/chunks/2115-7f6f599b658163d1.js","8179","static/chunks/8179-b054e11fed165b2d.js","531","static/chunks/531-149ecc8f7fd35061.js","4641","static/chunks/4641-f9a1f0f8abe3c26a.js","7333","static/chunks/7333-2565b245db66bba4.js","8140","static/chunks/8140-090e34a38931e426.js","2359","static/chunks/2359-275cdc5c34f8e6f9.js","2224","static/chunks/2224-754061c306e24cfc.js","4163","static/chunks/app/(protected)/layout-53aac42615ec0e1f.js"],"default"]
 14:I[53531,[],"ClientPageRoot"]
-15:I[43961,["6479","static/chunks/6479-ed6a2f67696e70c2.js","6379","static/chunks/6379-ce55a3e3b46e936a.js","272","static/chunks/272-90ba2225073c2885.js","2115","static/chunks/2115-7f6f599b658163d1.js","531","static/chunks/531-149ecc8f7fd35061.js","7333","static/chunks/7333-2565b245db66bba4.js","6867","static/chunks/app/(protected)/portfolio/page-a63a8a38b8748989.js"],"default"]
+15:I[43961,["6479","static/chunks/6479-ed6a2f67696e70c2.js","6379","static/chunks/6379-ce55a3e3b46e936a.js","272","static/chunks/272-90ba2225073c2885.js","2115","static/chunks/2115-7f6f599b658163d1.js","531","static/chunks/531-149ecc8f7fd35061.js","7333","static/chunks/7333-2565b245db66bba4.js","6867","static/chunks/app/(protected)/portfolio/page-b743d64b9ae93765.js"],"default"]
 18:I[41235,[],"OutletBoundary"]
 1a:I[44738,[],"AsyncMetadataOutlet"]
 1c:I[41235,[],"ViewportBoundary"]
