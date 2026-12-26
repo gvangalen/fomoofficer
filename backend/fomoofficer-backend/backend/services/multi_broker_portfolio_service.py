@@ -32,30 +32,43 @@ async def read_broker_account(session,*,user_id,connection_id,credential_version
 
 async def read_multi_broker_portfolio(session,*,user_id):
     metadata=await BrokerAccountRepository(session).list_accounts(user_id)
-    active=[account for account in metadata if account['status']=='active']
-    # One spot account per allowlisted broker: cap remains bounded even if the
-    # database was modified externally or an older migration left duplicates.
-    if len(active)>2:
+    members=[account for account in metadata if account['status']!='disabled']
+    # Unverified legacy accounts remain members with unknown value. Omitting
+    # one must never make the other account look like a complete global total.
+    if len(members)>2:
         raise BrokerIdentityError('broker_account_membership_unsupported')
     identities=[];readings=[]
-    for account in active:
+    for account in members:
+        unavailable={'broker_connection_id':account['broker_connection_id'],
+            'broker_credential_version':account['broker_credential_version'],
+            'broker_name':account['broker_name'],'broker_region':account['broker_region'],
+            'broker_account_scope':account['account_scope'],
+            'display_label':account['display_label'],'environment':'live','currency':'EUR',
+            'status':'incomplete','cash_eur':None,'position_value_eur':None,
+            'equity_eur':None,'holdings':[],'as_of':None}
+        if account['status']!='active' or type(account['broker_credential_version']) is not int:
+            readings.append(unavailable)
+            continue
         try:
             identity,raw=await read_broker_account(session,user_id=user_id,
                 connection_id=account['broker_connection_id'],
                 credential_version=account['broker_credential_version'])
         except BrokerIdentityError:
-            # Never drop a failed member and present the remainder as a total.
-            return {'accounts':[], 'combined':{'environment':'live','currency':'EUR',
-                'status':'incomplete','account_count':len(active),'total_equity':None,
-                'cash_balance':None,'current_position_value':None,'result_eur':None}}
+            readings.append(unavailable)
+            continue
         identities.append(identity)
         reading=account_reading(identity,raw,now=datetime.now(timezone.utc))
         reading['display_label']=account['display_label']
         readings.append(reading)
     current=await BrokerAccountRepository(session).list_accounts(user_id)
-    current_members={(a['broker_connection_id'],a['broker_credential_version'])
-                     for a in current if a['status']=='active'}
-    members={(i.connection_id,i.credential_version) for i in identities}
-    if current_members!=members:raise BrokerIdentityError('broker_binding_changed')
-    return {'accounts':readings,
-            'combined':aggregate_accounts(user_id=user_id,identities=identities,readings=readings)}
+    membership=lambda accounts:{(a['broker_connection_id'],a['broker_credential_version'],a['status'])
+                                for a in accounts if a['status']!='disabled'}
+    if membership(current)!=membership(metadata):raise BrokerIdentityError('broker_binding_changed')
+    if len(identities)!=len(members):
+        combined={'environment':'live','currency':'EUR','status':'incomplete',
+            'account_count':len(members),'complete_account_count':sum(r['status']=='complete' for r in readings),
+            'total_equity':None,'cash_balance':None,'current_position_value':None,
+            'result_eur':None,'as_of':None,'holdings':[]}
+    else:
+        combined=aggregate_accounts(user_id=user_id,identities=identities,readings=readings)
+    return {'accounts':readings,'combined':combined}

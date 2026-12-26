@@ -75,44 +75,44 @@ ALTER TABLE live_manual_order_preflights ADD COLUMN IF NOT EXISTS broker_credent
 ALTER TABLE live_manual_order_preflights ADD COLUMN IF NOT EXISTS broker_region TEXT;
 
 DO $$ BEGIN
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_exchange_keys_broker_owner') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_exchange_keys_broker_owner' AND conrelid='exchange_keys'::regclass) THEN
   ALTER TABLE exchange_keys ADD CONSTRAINT fk_exchange_keys_broker_owner
   FOREIGN KEY(user_id,broker_connection_id) REFERENCES broker_accounts(user_id,id);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_exchange_keys_broker_name') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_exchange_keys_broker_name' AND conrelid='exchange_keys'::regclass) THEN
   ALTER TABLE exchange_keys ADD CONSTRAINT fk_exchange_keys_broker_name
   FOREIGN KEY(user_id,broker_connection_id,exchange_name)
   REFERENCES broker_accounts(user_id,id,broker_name);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_exchange_keys_epoch') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_exchange_keys_epoch' AND conrelid='exchange_keys'::regclass) THEN
   ALTER TABLE exchange_keys ADD CONSTRAINT ck_exchange_keys_epoch
   CHECK (broker_connection_id IS NOT NULL AND credential_version IS NOT NULL AND credential_version>0);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_exchange_keys_not_revoked_active') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_exchange_keys_not_revoked_active' AND conrelid='exchange_keys'::regclass) THEN
   ALTER TABLE exchange_keys ADD CONSTRAINT ck_exchange_keys_not_revoked_active
   CHECK (is_active IS NOT TRUE OR revoked_at IS NULL);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_bot_broker_epoch') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_bot_broker_epoch' AND conrelid='bot_configs'::regclass) THEN
   ALTER TABLE bot_configs ADD CONSTRAINT fk_bot_broker_epoch
   FOREIGN KEY(user_id,broker_connection_id,broker_credential_version)
   REFERENCES exchange_keys(user_id,broker_connection_id,credential_version);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_bot_broker_environment') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_bot_broker_environment' AND conrelid='bot_configs'::regclass) THEN
   ALTER TABLE bot_configs ADD CONSTRAINT ck_bot_broker_environment CHECK (
     (broker_connection_id IS NULL AND broker_credential_version IS NULL) OR
     (is_live IS TRUE AND broker_connection_id IS NOT NULL AND broker_credential_version IS NOT NULL AND broker_credential_version>0));
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_order_broker_epoch') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_order_broker_epoch' AND conrelid='bot_orders'::regclass) THEN
   ALTER TABLE bot_orders ADD CONSTRAINT fk_order_broker_epoch
   FOREIGN KEY(user_id,broker_connection_id,broker_credential_version,broker_credential_id)
   REFERENCES exchange_keys(user_id,broker_connection_id,credential_version,id);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_preflight_broker_epoch') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_preflight_broker_epoch' AND conrelid='live_manual_order_preflights'::regclass) THEN
   ALTER TABLE live_manual_order_preflights ADD CONSTRAINT fk_preflight_broker_epoch
   FOREIGN KEY(user_id,broker_connection_id,broker_credential_version,broker_credential_id)
   REFERENCES exchange_keys(user_id,broker_connection_id,credential_version,id);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_order_broker_binding') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_order_broker_binding' AND conrelid='bot_orders'::regclass) THEN
   ALTER TABLE bot_orders ADD CONSTRAINT ck_order_broker_binding CHECK (
    (broker_connection_id IS NULL AND broker_credential_version IS NULL
     AND broker_credential_id IS NULL AND broker_region IS NULL) OR
@@ -120,17 +120,17 @@ DO $$ BEGIN
     AND broker_credential_version IS NOT NULL AND broker_credential_version>0 AND broker_credential_id IS NOT NULL
     AND broker_region IS NOT NULL AND exchange_name IS NOT NULL));
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_order_broker_region') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_order_broker_region' AND conrelid='bot_orders'::regclass) THEN
   ALTER TABLE bot_orders ADD CONSTRAINT fk_order_broker_region
   FOREIGN KEY(user_id,broker_connection_id,exchange_name,broker_region)
   REFERENCES broker_accounts(user_id,id,broker_name,region);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_preflight_broker_region') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_preflight_broker_region' AND conrelid='live_manual_order_preflights'::regclass) THEN
   ALTER TABLE live_manual_order_preflights ADD CONSTRAINT fk_preflight_broker_region
   FOREIGN KEY(user_id,broker_connection_id,broker_region)
   REFERENCES broker_accounts(user_id,id,region);
  END IF;
- IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_preflight_broker_binding') THEN
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_preflight_broker_binding' AND conrelid='live_manual_order_preflights'::regclass) THEN
   ALTER TABLE live_manual_order_preflights ADD CONSTRAINT ck_preflight_broker_binding CHECK (
    (broker_connection_id IS NULL AND broker_credential_version IS NULL
     AND broker_credential_id IS NULL AND broker_region IS NULL) OR
