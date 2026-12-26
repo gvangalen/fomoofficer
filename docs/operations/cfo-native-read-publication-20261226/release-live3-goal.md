@@ -1,6 +1,8 @@
 # PR1816 ordinary live3 release goal
 
-Status: deployment pending; no live question authorized to start yet.
+Status: immutable live handoff; existing independent QA may now run the exact ordinary live3 below.
+
+Final main CI51968588052 passed all five jobs; backend10810/51skip/684.40s first attempt, provider checks passed. Default Auto Deploy51970078329 and last diagnostic-only activation51970413345 both succeeded. The latter uses the existing LIVE recipient fingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00, capture enabled and protected READ canary disabled. Normal-TLS public proof at2026-12-26T15:49:35.849827Z confirms both HTTP200/exactfcbbd705 and backendok/production, build15:47:36Z. Remote main remains exactfcbb; no newer applicable deploy was present at handoff. See release-public-proof.json. Root holds main/deploy fixed until terminal QA.
 
 Immutable main: `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`. Its full tree `9974f383f093d4c88eb5812a0647a23189e595ce` equals the tested PR head `6fea52ae4d353ad0bec85cd1056fa827c4f835e3`. Exact PR CI51966864646 passed all five jobs; backend10810 passed/51 skips in801.38s, first attempt. Local full backend10813/48 and actual worker18/18 are separately preserved in the existing reports. Main CI51968588052 is pending. This branch is evidence-only and must not trigger a main/docs deployment.
 

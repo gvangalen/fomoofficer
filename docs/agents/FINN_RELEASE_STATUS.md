@@ -1,4 +1,8 @@
-# PR1816 merged — final deployment and ordinary live3 pending
+# PR1816 immutable live — independent ordinary live3 active
+
+Main/backend/frontend are exact `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`. Main CI51968588052 passed all five jobs, first backend10810/51skip/684.40s; default Auto Deploy51970078329 and last diagnostic-only activation51970413345 succeeded. Normal-TLS public proof15:49:35.849827Z gives bothHTTP200/exactSHA/backendokproduction/build15:47:36Z. Remote main remainsfcbb; no newer applicable deploy was present at handoff. Capture uses the same LIVE QA recipient, protected READ canary remainsfalse. Independent existing QA is now assigned the exact bounded [ordinary live3 goal](../operations/cfo-native-read-publication-20261226/release-live3-goal.md), including realDOM receipts and private measurement. No result or broad CFO acceptance is claimed yet. Main/deploy stays fixed through terminal QA and explicit release; no profile/plan/strategy/business writes or protected workflow/fixtures are authorized. Status/proof remain evidence-only, no main/docs deployment.
+
+# Retained PR1816 merged — deployment pending
 
 Definitive remote main is `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`; full tree `9974f383f093d4c88eb5812a0647a23189e595ce` equals exact tested PR head6fea52ae. PR CI51966864646 passed all five jobs, first backend attempt10810 passed/51 skips/801.38s; all provider checks passed. Main CI51968588052 is running. No new public deployment, diagnostic activation, consent or live question is claimed. Peer explicitly released the slot; Root now holds main/deploy through final deployment and terminal independent ordinary live3. Peer login/Portfolio/multi-broker work remains excluded.
 
