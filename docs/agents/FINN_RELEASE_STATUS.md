@@ -1,3 +1,13 @@
+# Current source-time candidate preparation — final local gates passed
+
+One coherent candidate is being prepared on `codex/cfo-source-time-contract-ab-20261226`, tested application137a410c on definitive main/livefcbb. [Final local evidence](../operations/cfo-source-time-contract-ab-20261226/local-validation.md): backend10,830/48 existing skips, real worker18/18, independent own READ3/3 with positive SDK registration-date transport and unchanged Main/HTTP publication. Independent QA and Security/Architecture source reviews are scoped clear. The next candidate commit changes only this evidence/status; exact candidate SHA will be measured externally after commit. No new PR, deploy or live acceptance yet.
+
+The earlier c224 worker RED is retained: empty categories were omitted before strict projection. Both producer and validator now preserve them, without weakening shape/source binding or asserting UTC. Comparison1 remains NO_ADOPTION and compact C2 remains rejected; only the selected minimal B contract is implemented. No postgeneration answer control was added.
+
+Peer explicitly confirmed slot availability; Root reserves main/deploy and later ordinary live3 QA for this release. Other WIP stays excluded. Require exact candidate/main CI and last deploy/public identity, then only the same three ordinary questions with independent private measurement. No protected14+4/fixture or business writes. Historical live content2/3 and capture/publication3/3 remain baseline evidence, not this successor's acceptance.
+
+---
+
 # Contextual comparison 2 terminal — B minimum eligible for local implementation
 
 Independent QA fixed blind grades before mapping. A passed3/6 with three extra tool calls; B passed6/6 with zero false time assertions and two matched gains in relevant registration-date context; C2 passed4/6 with two unsupported physical-measurement-date claims. Under the unchanged predeclared rule, only **B minimal date preservation** qualifies for implementation and local validation. [Independent outcome and hashes](../operations/cfo-source-time-contract-ab-20261226/comparison-2-result.md). The compact C2 block is rejected. This is exploratory synthetic evidence, not live acceptance or a universal reliability claim. Comparison1 remains NO_ADOPTION, including its B false-date witness.
