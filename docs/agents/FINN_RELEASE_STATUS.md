@@ -1,4 +1,10 @@
-# Current candidate preparation — all required local gates passed
+# PR1816 merged — final deployment and ordinary live3 pending
+
+Definitive remote main is `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`; full tree `9974f383f093d4c88eb5812a0647a23189e595ce` equals exact tested PR head6fea52ae. PR CI51966864646 passed all five jobs, first backend attempt10810 passed/51 skips/801.38s; all provider checks passed. Main CI51968588052 is running. No new public deployment, diagnostic activation, consent or live question is claimed. Peer explicitly released the slot; Root now holds main/deploy through final deployment and terminal independent ordinary live3. Peer login/Portfolio/multi-broker work remains excluded.
+
+The active independent QA goal is [release-live3-goal.md](../operations/cfo-native-read-publication-20261226/release-live3-goal.md). It repeats the same three ordinary AAPL Paper questions with real DOM receipts and private measurement only after exact public SHA and activation proof. No protected workflow/fixture/holdout/14+4, production business writes or broad coaching acceptance is added. This status lives on an evidence-only branch; no later docs-only main push/deploy is planned.
+
+# Retained candidate preparation — all required local gates passed
 
 One coherent CFO candidate is being prepared on `codex/cfo-native-read-publication-20261226`, based on remote main `cf39360aa7309ff703121e7670feb0c8f907b63a` (fresh git fetch verified). Tested application/evidence pin is `338c7fe2ccd237cc4fd870410cd10a69ae0f04e2`; the next candidate commit changes only this status and sanitized local reports. Exact candidate head/CI identity will come from GitHub after publication, not from a self-referencing status SHA. No PR, main merge, deploy or production QA has yet occurred for this batch. Peer release-slot coordination has been requested; no merge/deploy occurs during another immutable QA.
 
