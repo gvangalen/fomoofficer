@@ -3818,10 +3818,23 @@ class FinnResponsesFrontDoor:
                 return None
             from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
             pair = setup_pair(setup)
-            if not pair or pair.count("/") != 1:
-                return None
-            asset, quote = pair.upper().split("/")
-            if (str(strategy.get("symbol") or asset).upper().split("/")[0] != asset
+            if pair is not None:
+                if pair.count("/") != 1:
+                    return None
+                asset, quote = pair.upper().split("/")
+            else:
+                # A marketless saved crypto setup can still identify its
+                # strategy and parent. It has no attested trading quote; a
+                # strategy price currency cannot fill that missing market.
+                asset = str(setup.get("symbol") or "").upper()
+                quote = None
+                if (setup.get("market_id") is not None
+                        or any(setup.get(key) for key in ("pair", "trading_pair", "quote_currency"))
+                        or not re.fullmatch(r"[A-Z0-9][A-Z0-9._-]{0,23}", asset)):
+                    return None
+            strategy_symbol = str(strategy.get("symbol") or asset).upper()
+            if (strategy_symbol.split("/")[0] != asset
+                    or (quote is None and "/" in strategy_symbol)
                     or (strategy.get("setup_market_id") is not None
                         and strategy["setup_market_id"] != setup.get("market_id"))
                     or (strategy.get("market_id") is not None
@@ -3832,8 +3845,9 @@ class FinnResponsesFrontDoor:
             selected_asset = str(inputs.get("asset") or "").upper()
             selected_quote = str(inputs.get("quote_currency") or "").upper()
             if (named_assets and named_assets != {asset}
-                    or named_pairs and named_pairs != {(asset, quote)}
-                    or selected_asset and selected_asset not in {asset, pair.upper()}
+                    or named_pairs and (quote is None or named_pairs != {(asset, quote)})
+                    or selected_asset and selected_asset not in (
+                        {asset, pair.upper()} if pair else {asset})
                     or selected_quote and selected_quote != quote):
                 return None
             return {"strategy_id": strategy_id, "setup_id": setup_id}
@@ -4131,7 +4145,9 @@ class FinnResponsesFrontDoor:
                     or FinnV2OperationStateService.pending_operation_id(current_context)):
                 raise FinnResponsesError("proposal_handoff_state_changed")
         result = await self._run(
-            **{"instructions": "", "verified_asset": None, **original_kwargs,
+            **{"instructions": "", "verified_asset": None,
+               **{key: value for key, value in original_kwargs.items()
+                  if key != "confirmed_strategy_reference"},
                "conversation_context": current_context,
                "server_selected_operation_id": operation_id,
                "server_selected_remaining_tool_rounds": handoff.remaining_tool_rounds,
@@ -4278,6 +4294,10 @@ class FinnResponsesFrontDoor:
                 if selected_action is None:
                     return {"status": "unavailable", "reason": "confirmed_action_source_unavailable", "results": []}
                 inputs = {**inputs, **selected_action}
+                # The action reference is already server-bound. A model hint
+                # copied from prior dialogue is not a literal assertion by
+                # the current user, so it cannot accompany this source read.
+                call = replace(call, user_reference=())
             if "read_active_setup" in call.read_tools and inputs.get("reference") != "previous_confirmed_action":
                 selected, unavailable = _selected_plan_read_binding(
                     facts=kwargs.get("feed_evidence"), inputs=inputs,

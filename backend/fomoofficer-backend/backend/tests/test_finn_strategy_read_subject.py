@@ -10,6 +10,8 @@ import pytest
 
 from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
+from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog, FinnResponsesToolError
 from backend.services.finn_v2_run_service import _confirmed_strategy_read_reference
 
@@ -230,6 +232,43 @@ def test_action_pointer_never_uses_deleted_moved_or_foreign_source(monkeypatch, 
     )) is None
 
 
+def test_marketless_saved_strategy_is_readable_without_invented_quote(monkeypatch):
+    class Resolver:
+        def __init__(self, _session):
+            pass
+
+        async def resolve_strategy(self, *, user_id, selector, setup):
+            assert user_id == 7 and selector == {"strategy_id": 42}
+            return {"strategy": {"id": 42, "user_id": 7, "setup_id": 9,
+                                 "symbol": "BTC", "market_id": None,
+                                 "base_amount": 120,
+                                 "data": {"price_currency": "EUR"}}}
+
+        async def resolve_setup(self, *, user_id, selector, asset):
+            assert user_id == 7 and selector == {"setup_id": 9}
+            return {"setup": {"id": 9, "user_id": 7, "symbol": "BTC",
+                              "market_id": None, "quote_currency": None}}
+
+    @asynccontextmanager
+    async def session_factory():
+        yield object()
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    front = FinnResponsesFrontDoor(
+        client=object(), session_factory=session_factory, user_id=7,
+        run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    async def select(inputs, pairs=set()):
+        return await front._fresh_confirmed_strategy_selector(
+            _reference(), inputs=inputs, named_assets=set(), named_pairs=pairs,
+            named_environments=set(),
+        )
+    assert asyncio.run(select({})) == {"strategy_id": 42, "setup_id": 9}
+    assert asyncio.run(select({"asset": "BTC"})) == {"strategy_id": 42, "setup_id": 9}
+    assert asyncio.run(select({"quote_currency": "EUR"})) is None
+    assert asyncio.run(select({}, {("BTC", "EUR")})) is None
+
+
 @pytest.mark.parametrize("scope", [
     {"named_assets": {"ETH"}},
     {"named_pairs": {("BTC", "USDT")}},
@@ -308,6 +347,8 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
                         type="function_call", call_id="call-1",
                         name="get_active_plan_and_strategy",
                         arguments=json.dumps({"reference": "previous_confirmed_action",
+                                              "user_reference": [{"kind": "saved_strategy_name",
+                                                                  "span": "Eigen Strategie"}],
                                               "selection_scope": "single_subject"}),
                     )],
                 )
@@ -336,6 +377,7 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
     assert len(reads.calls) == 1
     assert reads.calls[0].inputs["strategy_id"] == 42
     assert reads.calls[0].inputs["setup_id"] == 9
+    assert reads.calls[0].user_reference == ()
     assert "base_amount" not in reads.calls[0].inputs
     assert "155" in json.dumps(responses.requests[1]["input"])
     assert "120" not in json.dumps(responses.requests[1]["input"])
@@ -453,6 +495,70 @@ def test_independently_selected_setup_read_is_not_rewritten(setup_name, referenc
     assert prepared.model_owned_read_admission is not None
     assert len(reads.calls) == 1
     assert reads.calls[0].inputs["setup_name"] == setup_name
+
+
+def test_read_only_action_hint_does_not_leak_into_existing_proposal_handoff(monkeypatch):
+    from backend.infrastructure.repositories import finn_v2_conversation_repository as repo_module
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def commit(self):
+            return None
+
+    class Repo:
+        def __init__(self, _session):
+            pass
+
+        async def get_by_id_for_user(self, conversation_id, user_id, **_kwargs):
+            assert (conversation_id, user_id) == ("conversation-1", 7)
+            return SimpleNamespace(last_run_id="current-run", context_json={})
+
+    class Responses:
+        async def create(self, **_kwargs):
+            return SimpleNamespace(
+                id="choice-1", status="completed", output_text="",
+                output=[SimpleNamespace(
+                    type="function_call", call_id="call-1", name="begin_existing_proposal",
+                    arguments=json.dumps({"operation_id": "watchlist_add"}),
+                )],
+            )
+
+    monkeypatch.setattr(repo_module, "FinnV2ConversationRepository", Repo)
+    async def checkpoint(_repo, **_kwargs):
+        return None
+    monkeypatch.setattr(
+        "backend.services.finn_v2_responses_front_door.FinnV2RuntimeContractRepository.record_responses_progress",
+        checkpoint,
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session_factory=Session,
+        user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    selected = SimpleNamespace(request_plan=SimpleNamespace(
+        operation_id="watchlist_add", selector_source="responses_tool_call",
+        operation_contract_version=front.proposals.registry.require_supported("watchlist_add").version,
+    ))
+    observed = {}
+
+    async def existing_route(**kwargs):
+        observed.update(kwargs)
+        return FinnResponsesFrontDoorResult(
+            FinnResponsesResult("Bestaand voorstel", "action-1", ()), selected,
+        )
+
+    front._run = existing_route
+    prepared = asyncio.run(front.run(
+        message="Voeg AAPL toe aan mijn watchlist.", instructions="legacy",
+        conversation_context=_action(), confirmed_strategy_reference=_reference(), locale="nl",
+    ))
+    assert prepared.shared_main_proposal_handoff is True
+    assert observed["server_selected_operation_id"] == "watchlist_add"
+    assert "confirmed_strategy_reference" not in observed
 
 
 def test_strategy_name_is_not_a_setup_name_in_owner_resolver():
