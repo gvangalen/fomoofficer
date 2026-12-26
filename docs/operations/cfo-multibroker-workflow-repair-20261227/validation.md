@@ -33,3 +33,7 @@ Independent QA accepted the complete measured second broker execution/read/recov
 READ3 has3completed READs, one dispatch/attempt each; Main chose live owner collection and BTC scope, selected source data and answers are independently3/3 accepted. Main/exchange/public/stored READ content is byte-identical; owned business hashes unchanged. Exact complete SDK request bytes were not separately captured in READ3, so that broader input-byte claim remains unknown. See qa-local-broker-read3.md.
 
 The third full backend run on2b was11173passed/1failed/1skipped in388.46seconds. The remaining metadata check revealed that the test service's separate durable persistence sessions still used its application-global factory rather than the test-dispatch pool. A controlled warm-global-connection/closed-loop reproduction failed before the five-line test-only factory binding, and the same reproduction passed afterwards. The transaction body/FK/committed-state/metadata/cleanup assertions remain unchanged. Security reviewed this exact test-only closure; no production code was changed. A complete final backend repetition remains required, without a waiver.
+
+## Complete final local gate
+
+Full backend sourcefd1f968f81f251a759149ed3b0546d9043ac3380:11174passed/1existing opt-in skipped,388.75seconds,exit0. Candidatea548 differs only in statusdoc. All prior failed full checkpoints remain retained. Exact CI52019707814 is still pending its backend job; no merge or deployment yet. See local-final-gate-manifest.json for checksums and scope.
