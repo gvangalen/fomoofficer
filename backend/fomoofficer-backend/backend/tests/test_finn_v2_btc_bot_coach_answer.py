@@ -261,7 +261,7 @@ def test_enriched_position_answer_is_rebuilt_from_same_owner_parent_before_accep
         )
         return {'status':'completed','results':[dict(scope=k,status='completed',data=v) for k,v in facts.items()]}
     front.reads = read
-    result = asyncio.run(front.run(message=QUESTION,instructions='',conversation_context={},locale='nl',
+    result = asyncio.run(front.run(force_read_repair=True,message=QUESTION,instructions='',conversation_context={},locale='nl',
         verified_asset='BTC',workspace_hints={'time_zone':'Europe/Amsterdam'}))
     assert '40' in result.response.text and '60–90' in result.response.text
     verified = asyncio.run(FinnResponsesAnswerVerifier().verify(message=QUESTION,result=result.response,
@@ -273,3 +273,54 @@ def test_enriched_position_answer_is_rebuilt_from_same_owner_parent_before_accep
     rejected = asyncio.run(FinnResponsesAnswerVerifier().verify(message=QUESTION,
         result=replace(result.response,tool_trace=altered),locale='nl',user_time_zone='Europe/Amsterdam'))
     assert rejected.status == 'unavailable'
+
+
+def test_native_btc_parent_read_preserves_same_owner_facts_without_main_rewrite():
+    parent = {"status": "completed", "results": [
+        {"scope": "read_active_setup", "status": "completed", "data": {
+            "setup_id": 9, "name": "Mijn bevestigd BTC-plan", "symbol": "BTC",
+            "pair": "BTC/EUR", "market_id": 2,
+            "min_benchmark_score": 60, "max_benchmark_score": 90,
+        }},
+        {"scope": "read_linked_strategy", "status": "completed", "data": {
+            "setup_id": 9, "strategy_id": 3, "name": "Mijn BTC-strategie",
+        }},
+        {"scope": "read_linked_bot", "status": "completed", "data": {
+            "bot_id": 129, "setup_id": 9, "strategy_id": 3, "symbol": "BTC",
+            "is_live": False,
+        }},
+        {"scope": "read_asset_scores", "status": "completed", "data": {
+            "symbol": "BTC", "pair": "BTC/EUR", "market_id": 2,
+            "source_status": "available", "benchmark_score": 40,
+        }},
+    ]}
+
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("read", calls=(tool_call("plan", "get_active_plan_and_strategy", {
+                "asset": "BTC", "quote_currency": "EUR",
+            }),)),
+            response("answer", text=text),
+        )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+            run_id="native-parent-plan", model_led_coach=True,
+        )
+        async def read(_call):
+            return parent
+        front.reads = read
+        result = asyncio.run(front.run(
+            message=QUESTION, instructions="", conversation_context={}, locale="nl",
+            verified_asset="BTC",
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert result.response.tool_trace[0]["result"]["results"] == parent["results"]
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        return result
+
+    wrong = run_with_main_text("Mijn BTC-plan scoort 99 en geeft nu koopruimte.")
+    assert "60–90" not in wrong.response.text  # QA content negative, never source-certified.
+    right = run_with_main_text("Mijn opgeslagen BTC/EUR-plan heeft scoreband 60–90; de gelezen score is 40.")
+    assert "60–90" in right.response.text and "score is 40" in right.response.text
