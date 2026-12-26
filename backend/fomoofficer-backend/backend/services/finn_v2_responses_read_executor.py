@@ -275,7 +275,7 @@ class FinnResponsesReadExecutor:
                     if selector.get("environment") not in {None, "paper"}:
                         results.append({"scope": read_tool, "status": "unavailable",
                                         "data": None, "reason": "read_environment_not_supported",
-                                        "effective_read_selector": {"environment": selector["environment"]}})
+                                        "submitted_read_selector": {"environment": selector["environment"]}})
                         continue
                     selector = {**selector, "environment": "paper"}
             if read_tool == "read_portfolio" and call.name == "get_personal_coaching_context":
@@ -367,7 +367,7 @@ class FinnResponsesReadExecutor:
                 "asset": result.asset or selector.get("asset"),
                 "data": data,
                 "reason": result.error_codes[0] if result.error_codes else None,
-                "effective_read_selector": {key: value for key, value in selector.items()
+                "submitted_read_selector": {key: value for key, value in selector.items()
                                             if key in {"asset", "quote_currency", "environment", "pair"}},
             }
             if (read_tool == "read_portfolio" and result.success
