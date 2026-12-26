@@ -1,3 +1,9 @@
+## Frozen draft candidate — exact CI may run in parallel with final local suite
+
+Branch `codex/cfo-multibroker-workflow-repair-20261227` is the single reserved combined candidate on definitive4111. The source/user goal, product repair, preserved multi-broker safety/cutover contract, scoped independent source/client/provider18/broker/READ3 evidence are committed. Final full local backend is running on application/test-equivalent fd1; this prefix changes documentation only. A draft PR and exact-head CI may now run; merge/deploy remain gated on a complete successful local full suite and all five final CI jobs. No main/deploy/production change has occurred. After the last successful main CI/default Auto Deploy and immutable public SHA proof, independent QA alone owns the bounded protected profile/strategy backend journey and applicable authenticated live checks. Backend journey is not mislabeled as browser/Celery transport or broad coaching acceptance.
+
+All prior red/local-instrumentation checkpoints and older LIVE12/D1/C3/profile-quality findings remain retained. No actual broker key attachment, Live pilot/order, withdrawal/transfer/derivative or ordinary production preference write is part of this release.
+
 ## Latest local gate checkpoint
 
 Independent local broker execution/read/recovery and fresh providerREAD3 are scoped ACCEPTED, alongside provideraction18 and web7/mobile6/source/export clearance. Third full backend2b11173/1/1 is retained; the final failure was the test's separate durable session factory still bound to the old global loop. Exact same warm-global reproduction is now RED→PASS after a reviewed five-line test-only factory binding. Complete final full suite pending. No new PR/deploy or production action. Product, ops, workflow and client code remain byte-identical to97d/cf9.
