@@ -5,6 +5,7 @@ import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -14,6 +15,7 @@ from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog, FinnResponsesToolError
 from backend.services.finn_v2_run_service import _confirmed_strategy_read_reference
+from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
 
 
 QUESTION = "Wat heb je zojuist veranderd en wat bleef gelijk? Controleer de opgeslagen strategie."
@@ -267,6 +269,62 @@ def test_marketless_saved_strategy_is_readable_without_invented_quote(monkeypatc
     assert asyncio.run(select({"asset": "BTC"})) == {"strategy_id": 42, "setup_id": 9}
     assert asyncio.run(select({"quote_currency": "EUR"})) is None
     assert asyncio.run(select({}, {("BTC", "EUR")})) is None
+
+
+@pytest.mark.parametrize("selector,available", [
+    ({"setup_id": 9, "asset": "BTC"}, True),
+    ({"setup_id": 9, "_native_read_selected_asset": "BTC"}, True),
+    ({"setup_id": 9, "asset": "ETH"}, False),
+    ({"setup_id": 9, "asset": "BTC/EUR"}, False),
+    ({"setup_id": 9, "asset": "BTC", "quote_currency": "EUR"}, False),
+    ({"setup_id": 9, "asset": "BTC", "_verified_coach_read_pair": "BTC/EUR"}, False),
+])
+def test_actual_setup_read_executor_keeps_unknown_market_quote_unknown(selector, available):
+    setup = {"id": 9, "user_id": 7, "symbol": "BTC", "market_id": None,
+             "quote_currency": None}
+    service = FinnV2ToolExecutionService(session=object())
+    service.resolver.resolve_setup = AsyncMock(return_value={
+        "setup": setup, "resolution_source": "explicit_setup_id",
+    })
+    service.setup_adapter.execute = AsyncMock(return_value={"data": {
+        "setup_id": 9, "symbol": "BTC", "pair": None,
+    }})
+    call = service._dispatch_tool(
+        tool_name="read_active_setup", user_id=7, selector=selector,
+        run=SimpleNamespace(workspace_hints_json={}, client_context_json={}), shared_state={},
+    )
+    if available:
+        assert asyncio.run(call)["data"]["pair"] is None
+        service.setup_adapter.execute.assert_awaited_once()
+    else:
+        with pytest.raises(LookupError, match="setup_pair_conflict"):
+            asyncio.run(call)
+        service.setup_adapter.execute.assert_not_called()
+
+
+@pytest.mark.parametrize("stored_change", [
+    {"market_id": 21},
+    {"pair": "BTC/EUR"},
+    {"trading_pair": "BTC/EUR"},
+    {"symbol": "BTC/EUR"},
+    {"symbol": ""},
+])
+def test_asset_only_setup_read_does_not_certify_incomplete_market_identity(stored_change):
+    setup = {"id": 9, "user_id": 7, "symbol": "BTC", "market_id": None,
+             "quote_currency": None, **stored_change}
+    service = FinnV2ToolExecutionService(session=object())
+    service.resolver.resolve_setup = AsyncMock(return_value={
+        "setup": setup, "resolution_source": "explicit_setup_id",
+    })
+    service.setup_adapter.execute = AsyncMock()
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        asyncio.run(service._dispatch_tool(
+            tool_name="read_active_setup", user_id=7,
+            selector={"setup_id": 9, "asset": "BTC"},
+            run=SimpleNamespace(workspace_hints_json={}, client_context_json={}),
+            shared_state={},
+        ))
+    service.setup_adapter.execute.assert_not_called()
 
 
 @pytest.mark.parametrize("scope", [
