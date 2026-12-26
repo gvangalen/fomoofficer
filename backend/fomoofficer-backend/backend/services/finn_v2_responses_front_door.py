@@ -3860,52 +3860,77 @@ class FinnResponsesFrontDoor:
                 or {item["field"] for item in evidence} != set(changes)):
             return None
         proven: dict[str, Any] = {}
+        used_quotes: list[tuple[int, int]] = []
+
+        def whole_token(start: int, end: int, text: str) -> bool:
+            return (not start or not (text[start - 1].isalnum() or text[start - 1] == "_")) and (
+                end == len(text) or not (text[end].isalnum() or text[end] == "_")
+            )
+
         for item in evidence:
             field = item["field"]
             literal = item["span"]
             if not literal or len(literal) > 100:
                 return None
-            occurrences = (match for match in re.finditer(re.escape(literal), message))
-            if not any(
-                (not match.start() or not (message[match.start() - 1].isalnum()
-                                           or message[match.start() - 1] == "_"))
-                and (match.end() == len(message) or not (message[match.end()].isalnum()
-                                                        or message[match.end()] == "_"))
-                and not (match.end() + 1 < len(message) and message[match.end()] in {".", ","}
-                         and message[match.end() + 1].isdigit())
-                for match in occurrences
-            ):
+            quote_matches = [match for match in re.finditer(re.escape(literal), message)
+                             if whole_token(match.start(), match.end(), message)
+                             and not (match.end() + 1 < len(message)
+                                      and message[match.end()] in {".", ","}
+                                      and message[match.end() + 1].isdigit())]
+            if len(quote_matches) != 1:
                 return None
+            quote_start, quote_end = quote_matches[0].span()
+            if any(quote_start < prior_end and prior_start < quote_end
+                   for prior_start, prior_end in used_quotes):
+                return None
+            used_quotes.append((quote_start, quote_end))
             value = changes[field]
             if field == "name":
                 if (not isinstance(value, str) or not 1 <= len(value) <= 80
-                        or literal != value or any(ord(char) < 32 for char in literal)):
+                        or any(ord(char) < 32 for char in value)):
                     return None
-                proven[field] = literal
+                candidates = [match for match in re.finditer(re.escape(value), literal)
+                              if whole_token(match.start(), match.end(), literal)]
+                if len(candidates) != 1:
+                    return None
+                proven[field] = value
             elif field == "timeframe":
-                canonical = FinnV2SetupInputCatalog.canonical_timeframe(literal)
-                if canonical is None or canonical != value:
+                candidates = [FinnV2SetupInputCatalog.canonical_timeframe(match.group())
+                              for match in re.finditer(r"(?<!\w)\d+\s*[A-Za-z]{1,3}(?!\w)", literal)]
+                candidates = [candidate for candidate in candidates if candidate is not None]
+                if len(candidates) != 1 or candidates[0] != value:
                     return None
-                proven[field] = canonical
+                proven[field] = candidates[0]
             elif field == "cadence":
                 from backend.schemas.bot_schema import _canonical_bot_cadence
-                canonical = _canonical_bot_cadence(literal)
-                if canonical not in {"hourly", "daily", "weekly", "monthly"} or canonical != value:
+                candidates = [_canonical_bot_cadence(match.group())
+                              for match in re.finditer(r"(?<!\w)[^\W\d_]+(?!\w)", literal)]
+                candidates = [candidate for candidate in candidates
+                              if candidate in {"hourly", "daily", "weekly", "monthly"}]
+                if len(candidates) != 1 or candidates[0] != value:
                     return None
-                proven[field] = canonical
+                proven[field] = candidates[0]
             elif field == "budget_total_eur":
-                # The unit is part of the user's exact span. A bare number,
-                # another currency, or a substring of a larger amount cannot
-                # become a EUR update through a model-supplied field name.
-                number = re.fullmatch(
-                    r"\s*(?:€\s*)?([0-9]+(?:[.,][0-9]{1,2})?)\s*(?:€|EUR|euro)?\s*",
-                    literal, flags=re.IGNORECASE,
+                # A EUR unit must be adjacent to each complete numeric fact;
+                # a bare number or a substring of a larger amount proves none.
+                if type(value) not in {int, float}:
+                    return None
+                if re.search(
+                    r"(?:[$£¥]\s*\d|(?<!\w)\d+(?:[.,]\d+)?\s*(?:USD|GBP|JPY)\b)",
+                    literal, re.IGNORECASE,
+                ):
+                    return None
+                money = re.compile(
+                    r"(?<![\w.,])(?:€\s*|(?:EUR|euro)\s*)(?P<prefix>\d+(?:[.,]\d{1,2})?)(?!\w|[.,]\d)"
+                    r"|(?<![\w.,])(?P<suffix>\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR|euro)(?!\w)",
+                    re.IGNORECASE,
                 )
-                if (number is None or not re.search(r"€|\bEUR\b|\beuro\b", literal, re.IGNORECASE)
-                        or type(value) not in {int, float}):
+                candidates = [match.group("prefix") or match.group("suffix")
+                              for match in money.finditer(literal)]
+                if len(candidates) != 1:
                     return None
                 try:
-                    if Decimal(number.group(1).replace(",", ".")) != Decimal(str(value)):
+                    if Decimal(candidates[0].replace(",", ".")) != Decimal(str(value)):
                         return None
                 except InvalidOperation:
                     return None

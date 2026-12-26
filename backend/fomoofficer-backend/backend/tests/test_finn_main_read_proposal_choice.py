@@ -342,6 +342,23 @@ def test_natural_rename_uses_exact_current_user_value_not_old_polarity(monkeypat
     }
 
 
+def test_real_provider_clause_quote_can_prove_name_without_phrase_parser(monkeypatch):
+    message = "Hernoem mijn bot Rust naar Kalm."
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(
+            {"name": "Kalm"}, message=message, literal=message, field="name",
+        ),)),
+        _response("main", text="Dit voorstel vraagt om bevestiging."),
+    )
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message=message, conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"] == {
+        "bot_id": 17, "changed_fields": {"name": "Kalm"},
+    }
+
+
 @pytest.mark.parametrize("literal", ["weekly", "wekelijks"])
 def test_existing_bot_cadence_value_can_enter_shared_confirmable_update(monkeypatch, literal):
     message = f"Pas mijn bot Rust aan: cadence {literal}."
@@ -361,8 +378,10 @@ def test_existing_bot_cadence_value_can_enter_shared_confirmable_update(monkeypa
 
 
 @pytest.mark.parametrize("domain,message,field,value,literal", [
-    ("setup", "Pas mijn setup Rust aan: timeframe naar 4H.", "timeframe", "4H", "4H"),
-    ("strategy", "Hernoem mijn strategie Rust naar Kalm.", "name", "Kalm", "Kalm"),
+    ("setup", "Pas mijn setup Rust aan: timeframe naar 4H.", "timeframe", "4H",
+     "Pas mijn setup Rust aan: timeframe naar 4H."),
+    ("strategy", "Hernoem mijn strategie Rust naar Kalm.", "name", "Kalm",
+     "Hernoem mijn strategie Rust naar Kalm."),
 ])
 def test_shared_proposal_catalog_reaches_other_owner_bound_update_domains(
     monkeypatch, domain, message, field, value, literal,
@@ -392,6 +411,15 @@ def test_shared_proposal_catalog_reaches_other_owner_bound_update_domains(
     ("Pas mijn bot Rust aan: budget naar €2000.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
     ("Hernoem mijn bot Rust naar Kalmer.", "Kalm", {"name": "Kalm"}, "name"),
     ("Pas mijn bot Rust aan: cadence onbekend.", "onbekend", {"cadence": "weekly"}, "cadence"),
+    ("Hernoem mijn bot Rust naar Kalm.", "Hernoem mijn bot Rust", {"name": "Kalm"}, "name"),
+    ("Hernoem mijn bot Rust naar Kalmer.", "Hernoem mijn bot Rust naar Kalmer.", {"name": "Kalm"}, "name"),
+    ("Hernoem mijn bot Rust naar Kalm en Kalm.", "Hernoem mijn bot Rust naar Kalm en Kalm.", {"name": "Kalm"}, "name"),
+    ("Pas mijn bot Rust aan: budget naar €2000.", "Pas mijn bot Rust aan: budget naar €2000.", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar €200.50.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar €200,50.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar $200.50.", "Pas mijn bot Rust aan: budget naar $200.50.", {"budget_total_eur": 200.5}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget van €100 naar €200.", "budget van €100 naar €200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget $150 of €200.", "budget $150 of €200", {"budget_total_eur": 200}, "budget_total_eur"),
 ])
 def test_unsupported_or_mismatched_user_value_evidence_is_inert(
     monkeypatch, message, literal, changes, field,
@@ -407,6 +435,53 @@ def test_unsupported_or_mismatched_user_value_evidence_is_inert(
     ))
     assert result.proposal_analysis is None
     assert result.response.tool_trace[0]["status"] == "unavailable"
+
+
+def test_prior_only_name_quote_cannot_prove_current_update(monkeypatch):
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(
+            {"name": "Kalm"}, literal="Hernoem mijn bot Rust naar Kalm.", field="name",
+        ),)),
+        _response("main", text="Er is geen voorstel vastgelegd."),
+    )
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message="Welke naam past bij mijn bot Rust?", conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    assert result.response.tool_trace[0]["status"] == "unavailable"
+
+
+def test_two_fields_cannot_reuse_overlapping_user_quote():
+    message = "Hernoem bot Rust naar Kalm en zet cadence weekly."
+    assert FinnResponsesFrontDoor._native_user_changed_fields(
+        message=message, changes={"name": "Kalm", "cadence": "weekly"},
+        evidence=(
+            {"field": "name", "span": message},
+            {"field": "cadence", "span": "cadence weekly"},
+        ),
+    ) is None
+
+
+@pytest.mark.parametrize("field,value,message,literal", [
+    ("budget_total_eur", 200, "Pas mijn bot Rust aan: budget naar €200.",
+     "Pas mijn bot Rust aan: budget naar €200."),
+    ("cadence", "weekly", "Pas mijn bot Rust aan: cadence wekelijks.",
+     "Pas mijn bot Rust aan: cadence wekelijks."),
+])
+def test_clause_quote_proves_one_typed_bot_field(monkeypatch, field, value, message, literal):
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(
+            {field: value}, message=message, literal=literal, field=field,
+        ),)),
+        _response("main", text="Dit voorstel vraagt om bevestiging."),
+    )
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message=message, conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"] == {
+        "bot_id": 17, "changed_fields": {field: value},
+    }
 
 
 def test_missing_user_value_evidence_never_executes_proposal(monkeypatch):

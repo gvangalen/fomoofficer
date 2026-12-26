@@ -654,7 +654,7 @@ class FinnResponsesToolCatalog:
                     }
                     properties["field_evidence"] = {
                         "type": "array", "minItems": 1, "maxItems": 8,
-                        "description": "Copy one short exact value span from the current user message for each changed field. This is provenance, not a target ID.",
+                        "description": "Copy one short exact quote from the current user message containing the complete changed value for each field. This is provenance, not a target ID.",
                         "items": {"type": "object", "properties": {
                             "field": {"type": "string", "enum": sorted(supported_fields)},
                             "span": {"type": "string", "minLength": 1, "maxLength": 100},
