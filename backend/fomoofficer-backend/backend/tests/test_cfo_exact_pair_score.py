@@ -129,7 +129,14 @@ def test_public_front_door_rejects_page_quote_and_reads_exact_main_pair(asset,ta
         calls=[]
         async def reads(call):
             calls.append(call)
-            return {'status':'completed','results':list(mixed_quote_evidence(asset,target,page))}
+            # A source responds for the submitted selector, never with the
+            # user's target plan or the other market's score by accident.
+            source=deepcopy(next(row for row in mixed_quote_evidence(asset,target,page)
+                                 if row['scope']=='read_asset_scores'))
+            source['data'].update(symbol=asset,pair=f'{asset}/{main_quote}',
+                                  quote_currency=main_quote,
+                                  market_id=2 if main_quote==target else 1)
+            return {'status':'completed','results':[source]}
         front.reads=reads
         result=asyncio.run(front.run(message=question,
             instructions=front._model_led_instructions('nl'),conversation_context={},
@@ -138,12 +145,18 @@ def test_public_front_door_rejects_page_quote_and_reads_exact_main_pair(asset,ta
         return result,calls
 
     # Main's page-derived quote conflicts with the explicit user pair. The
-    # server must not turn that call into a different market read.
+    # source follows Main's selector honestly; this is a Step-2 model-choice
+    # negative and cannot certify a score for the requested target pair.
     wrong,calls=run_with_main_quote(page)
-    assert not [call for call in calls if call.name=='get_current_asset_scores']
-    assert not any(row.get('name')=='get_current_asset_scores' and
-                   row.get('result',{}).get('status')=='completed'
-                   for row in wrong.response.tool_trace)
+    scores=[call for call in calls if call.name=='get_current_asset_scores']
+    assert scores and all(c.inputs['asset']==asset and c.inputs['quote_currency']==page
+                          for c in scores)
+    assert wrong.response.text=='Ik heb de scorebron gelezen.'
+    observed=[row for event in wrong.response.tool_trace
+              for row in (event.get('result') or {}).get('results') or []]
+    assert observed and all(row['data']['pair']==f'{asset}/{page}' for row in observed)
+    assert not any(row['data']['pair']==f'{asset}/{target}' for row in observed)
+    assert wrong.model_owned_read_admission is not None
 
     # A catalog-valid Main choice for the explicit pair reaches the source
     # unchanged. Source DTO validation remains covered by the tests above.
@@ -151,6 +164,9 @@ def test_public_front_door_rejects_page_quote_and_reads_exact_main_pair(asset,ta
     scores=[call for call in calls if call.name=='get_current_asset_scores']
     assert scores and all(c.inputs['asset']==asset and c.inputs['quote_currency']==target
                           for c in scores)
+    observed=[row for event in correct.response.tool_trace
+              for row in (event.get('result') or {}).get('results') or []]
+    assert observed and all(row['data']['pair']==f'{asset}/{target}' for row in observed)
     assert correct.response.text=='Ik heb de scorebron gelezen.'
     assert correct.model_owned_read_admission is not None
 
