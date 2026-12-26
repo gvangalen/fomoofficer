@@ -1,3 +1,11 @@
+# Current exact candidate CI — PR1818, not deployed
+
+PR [#1818](https://github.com/gvangalen/fomoofficer/pull/1818) is the only candidate, frozen `55d4c929c3a44b14873e5b2cd34860e03c7023ac`, on definitive main/livef46. Exact PR-CI [52002639948](https://github.com/gvangalen/fomoofficer/actions/runs/52002639948) is in progress: workflow, frontend, mobile and security jobs succeeded; first full backend attempt is still running. No main merge, new deployment or official live12 has occurred. Local gates on byte-equivalent b434 and all quality limitations are retained below.
+
+This status update is an isolated evidence-only branch, not a change to the frozen candidate or main. Root holds the coordinated main/deploy/QA slot. The [live12 goal template](../operations/cfo-strategy-read-subject-20261226/live12-qa-goal.md) is explicitly NOT ACTIVE until exact final deployment and capture12 activation. Ordinary existing test tab is passively confirmed logged in; its client must refresh and prove current release identity before new consent. No authenticated production test, capture or profile write was done for this availability check.
+
+---
+
 # Current candidate preparation — typed strategy READ and bounded QA12
 
 One coherent candidate is being prepared on `codex/cfo-strategy-read-subject-20261226`, based only on definitive main/live `f46d426dde19776e3bad9893fedd2933146f28eb`. Tested application/evidence pin `b434333568462a855468cce5cf44e8c81f420507`; the candidate adds only sanitized evidence/status. [Local measured gates](../operations/cfo-strategy-read-subject-20261226/local-validation.md): full backend **10,907 passed / 48 existing skips**, actual complete action18 **18/18**, independently verified fresh strategy/parent READ, and separate API/worker/provider capture12 **12/12** (four leases×three). QA and Security/Architecture source scopes are clear; Ops/workflow syntax checks pass. Frontend/mobile bytes remain identical to main. All own API/worker services are stopped.
