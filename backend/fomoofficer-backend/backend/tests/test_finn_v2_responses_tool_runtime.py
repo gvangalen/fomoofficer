@@ -589,7 +589,8 @@ def test_exact_coach_question_offers_reads_without_guided_mutation(monkeypatch):
 
     async def capture_loop(_self, **kwargs):
         captured.update(kwargs)
-        return FinnResponsesResult("Ik controleer de bronnen.", "answer", ())
+        captured["available"] = {item["name"] for item in _self.catalog.definitions()}
+        return FinnResponsesResult("Ik controleer de bronnen.", "answer", (), model_led_coach=True)
 
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
@@ -604,9 +605,12 @@ def test_exact_coach_question_offers_reads_without_guided_mutation(monkeypatch):
         instructions="Lees de gevraagde feiten.", conversation_context={}, verified_asset="AAPL",
         workspace_hints={"page": "/setup", "symbol": "AAPL"},
     ))
-    assert captured["guided_operation_id"] is None
+    assert captured.get("guided_operation_id") is None
     assert captured["read_only_turn"] is True
-    assert captured["required_read_tool_name"] == "evaluate_plan"
+    assert captured.get("required_read_tool_name") is None
+    assert "evaluate_plan" in captured["available"]
+    assert captured["native_read_turn"] is True
+    assert captured["model_led_coach"] is True
 
 
 @pytest.mark.parametrize("asset,quote", [("ETH", "EUR"), ("SOL", "USDT")])
@@ -17119,7 +17123,8 @@ def test_open_position_question_requires_portfolio_read_before_model_answer(monk
 
     async def capture_loop(_self, **kwargs):
         captured.update(kwargs)
-        return FinnResponsesResult("Ik lees de open positie.", "answer", ())
+        captured["available"] = {item["name"] for item in _self.catalog.definitions()}
+        return FinnResponsesResult("Ik lees de open positie.", "answer", (), model_led_coach=True)
 
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
@@ -17129,7 +17134,10 @@ def test_open_position_question_requires_portfolio_read_before_model_answer(monk
         conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/asset", "symbol": "BTC"},
     ))
-    assert captured["required_read_tool_name"] == "get_portfolio_and_exposure"
+    assert captured.get("required_read_tool_name") is None
+    assert "get_portfolio_and_exposure" in captured["available"]
+    assert captured["native_read_turn"] is True
+    assert captured["model_led_coach"] is True
 
 
 def test_named_bot_and_other_open_position_require_owner_portfolio_read(monkeypatch):
@@ -17144,7 +17152,8 @@ def test_named_bot_and_other_open_position_require_owner_portfolio_read(monkeypa
 
     async def capture_loop(_self, **kwargs):
         captured.update(kwargs)
-        return FinnResponsesResult("Ik lees de eigenaargebonden feiten.", "answer", ())
+        captured["available"] = {item["name"] for item in _self.catalog.definitions()}
+        return FinnResponsesResult("Ik lees de eigenaargebonden feiten.", "answer", (), model_led_coach=True)
 
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
@@ -17154,7 +17163,10 @@ def test_named_bot_and_other_open_position_require_owner_portfolio_read(monkeypa
         message=question, instructions="Lees feiten", conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/bot", "symbol": "BTC"},
     ))
-    assert captured["required_read_tool_name"] == "get_portfolio_and_exposure"
+    assert captured.get("required_read_tool_name") is None
+    assert "get_portfolio_and_exposure" in captured["available"]
+    assert captured["native_read_turn"] is True
+    assert captured["model_led_coach"] is True
 
 
 @pytest.mark.parametrize("model_environment,suffix,expected_inputs", [
