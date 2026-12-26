@@ -151,7 +151,7 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT o.id, o.user_id, o.bot_id, o.decision_id, o.symbol, o.side, o.exchange_name,
-                       o.exchange_order_id, o.exchange_symbol, COALESCE(o.estimated_qty, o.quantity) AS submitted_qty,
+                       o.exchange_order_id, o.exchange_symbol, o.estimated_qty AS submitted_qty,
                        o.estimated_price_eur, o.executed_qty, o.executed_price_eur,
                        o.market_id,o.broker_connection_id,o.broker_credential_version,
                        o.broker_credential_id,o.broker_region,o.execution_environment,o.exchange_client_order_id
