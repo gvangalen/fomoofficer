@@ -1652,7 +1652,9 @@ class FinnCoachFeedService:
                  "cash_eur": format(cash.quantize(Decimal("0.01")), "f"),
                  "equity_eur": format(equity.quantize(Decimal("0.01")), "f"),
                  "limit_pct": limit, "valuation_as_of": observed.isoformat(),
-                 "exchange_name": str(account["exchange_name"])}
+                 "broker_scope":"combined_live_spot_accounts",
+                 "broker_accounts":[{name:reading.get(name) for name in ("broker_connection_id","broker_credential_version","broker_name","broker_region")}
+                                    for reading in context["accounts"]]}
         item = await self.publish(
             user_id=user_id, event_key="portfolio-cash:live",
             event_type="live_portfolio_cash_low", subject_type="portfolio",
