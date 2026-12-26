@@ -91,6 +91,57 @@ from backend.utils import openai_client
 logger = logging.getLogger(__name__)
 
 
+def _confirmed_strategy_read_reference(
+    *, context: dict, preceding_contract: Any, user_id: int,
+    conversation_id: str | None, current_created_at: datetime | None,
+) -> dict[str, Any] | None:
+    """Offer only the directly preceding confirmed strategy as a read hint.
+
+    A latest successful action elsewhere in the conversation is deliberately
+    insufficient. The IDs remain server-side selectors for a fresh owner read.
+    """
+    if (context.get("strict_immediate_action_lineage") is not True
+            or preceding_contract is None or not conversation_id
+            or preceding_contract.user_id != user_id
+            or preceding_contract.conversation_id != conversation_id):
+        return None
+    state = getattr(preceding_contract, "state_json", None) or {}
+    action = state.get("action_result") if isinstance(state, dict) else None
+    if not isinstance(action, dict):
+        return None
+    if (action.get("run_id") != preceding_contract.run_id
+            or action.get("owner_user_id") != user_id
+            or action.get("result_status") != "succeeded"
+            or action.get("operation_id") not in {"create_strategy", "update_strategy"}
+            or action.get("entity_type") != "strategy"
+            or action.get("parent_entity_type") not in {None, "setup"}
+            or not action.get("execution_id") or not action.get("proposal_id")):
+        return None
+    try:
+        strategy_id = int(action["entity_id"])
+        parent_id = int(action.get("parent_entity_id") or
+                        (action.get("canonical_entity") or {})["setup_id"])
+        if strategy_id <= 0 or parent_id <= 0:
+            return None
+        completed_at = datetime.fromisoformat(str(action["created_at"]).replace("Z", "+00:00"))
+        if (not isinstance(current_created_at, datetime)
+                or completed_at.tzinfo is None or current_created_at.tzinfo is None
+                or completed_at > current_created_at):
+            return None
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    name = action.get("canonical_name")
+    if (not isinstance(name, str) or not name.strip() or len(name) > 160
+            or any(ord(char) < 32 for char in name)):
+        return None
+    return {
+        "owner_user_id": user_id, "conversation_id": conversation_id,
+        "source_run_id": preceding_contract.run_id,
+        "strategy_id": strategy_id, "setup_id": parent_id,
+        "strategy_name": name.strip(), "entity_type": "strategy",
+    }
+
+
 async def _verified_feed_strategy_affirmative_message(
     session: AsyncSession, *, context: dict, message: str, user_id: int,
     conversation_id: str,
@@ -6633,6 +6684,11 @@ class FinnV2RunService:
             ) if ordinary_read and conversation_id
                and isinstance(getattr(run, "created_at", None), datetime)
                else None)
+            confirmed_strategy_reference = _confirmed_strategy_read_reference(
+                context=context, preceding_contract=preceding_read,
+                user_id=user_id, conversation_id=conversation_id,
+                current_created_at=getattr(run, "created_at", None),
+            )
             prior_contract = preceding_read if ordinary_read else latest_contract
             # Keep verified conversation facts across a language switch. Only
             # the provider continuation belongs to the previous language. A
@@ -7056,6 +7112,7 @@ class FinnV2RunService:
             conversation_id=conversation_id,
         ).run(
             message=message,
+            confirmed_strategy_reference=confirmed_strategy_reference,
             prior_visible_turns=prior_visible_turns,
             workspace_context=workspace_navigation_hint(
                 getattr(run, "workspace_hints_json", None)),

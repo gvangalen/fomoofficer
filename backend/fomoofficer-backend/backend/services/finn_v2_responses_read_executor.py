@@ -169,7 +169,7 @@ class FinnResponsesReadExecutor:
                 and not any(ref.get("kind") in {
                     "saved_setup_name", "saved_strategy_name", "saved_bot_name",
                 } for ref in call.user_reference)
-                and call.inputs.get("reference") not in {"previous_response"}
+                and call.inputs.get("reference") not in {"previous_response", "previous_confirmed_action"}
                 and current_position_plan_request(position_scope.get("message", ""))
                 and position_scope.get("asset") == self.named_personal_asset
                 and (self.named_personal_pair is None if implicit_position_quote else

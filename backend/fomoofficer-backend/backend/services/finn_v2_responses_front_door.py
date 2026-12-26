@@ -3548,6 +3548,7 @@ class FinnResponsesFrontDoor:
         this owner; neither prior prose nor a browser hint is domain evidence.
         """
         data_only_read_authorized = kwargs.pop("data_only_read_authorized", False)
+        confirmed_strategy_reference = kwargs.pop("confirmed_strategy_reference", None)
         message = kwargs["message"]
         context = kwargs.get("conversation_context") or {}
         if data_only_read_authorized is True:
@@ -3562,7 +3563,9 @@ class FinnResponsesFrontDoor:
                      and not conflicts_trade_action_with_read_only(message)
                      and not FinnV2OperationStateService.pending_operation_id(context))
         if self._native_read_entry_allowed(kwargs, facts=facts):
-            return await self._run_native_read(**kwargs)
+            return await self._run_native_read(
+                **kwargs, confirmed_strategy_reference=confirmed_strategy_reference,
+            )
         if not read_only:
             return await self._run(**kwargs)
         from backend.services.finn_v2_bot_read_continuity import (
@@ -3767,6 +3770,91 @@ class FinnResponsesFrontDoor:
             facts=facts, model_led_coach=bool(getattr(self, "model_led_coach", False)),
             force_read_repair=bool(kwargs.get("force_read_repair")), user_id=self.user_id,
         )
+
+    async def _fresh_confirmed_strategy_selector(
+        self, reference: Mapping[str, Any] | None, *, inputs: Mapping[str, Any],
+        named_assets: set[str], named_pairs: set[tuple[str, str]],
+        named_environments: set[str],
+    ) -> dict[str, int] | None:
+        """Resolve an action identity to a current owner strategy and parent.
+
+        The action result supplies IDs for navigation, never saved values or
+        execution authority. Every selected READ still runs through its usual
+        owner-scoped executor after this check.
+        """
+        if (not reference or reference.get("owner_user_id") != self.user_id
+                or not self.conversation_id
+                or reference.get("conversation_id") != self.conversation_id
+                or reference.get("entity_type") != "strategy"
+                or not reference.get("source_run_id")
+                or any(inputs.get(key) is not None for key in (
+                    "setup_id", "strategy_id", "bot_id", "setup_name", "strategy_name"))
+                or inputs.get("environment") is not None
+                or named_environments):
+            return None
+        strategy_id, setup_id = reference.get("strategy_id"), reference.get("setup_id")
+        if (type(strategy_id) is not int or strategy_id <= 0
+                or type(setup_id) is not int or setup_id <= 0):
+            return None
+        session_factory = getattr(self.reads, "session_factory", None)
+        if session_factory is None:
+            return None
+        try:
+            async with session_factory() as session:
+                resolver = FinnV2EntityResolutionService(session)
+                strategy = (await resolver.resolve_strategy(
+                    user_id=self.user_id, selector={"strategy_id": strategy_id}, setup=None
+                ))["strategy"]
+                setup = (await resolver.resolve_setup(
+                    user_id=self.user_id, selector={"setup_id": setup_id}, asset=None
+                ))["setup"]
+            if ((strategy.get("user_id") is not None
+                    and strategy["user_id"] != self.user_id)
+                    or (setup.get("user_id") is not None
+                        and setup["user_id"] != self.user_id)
+                    or str(strategy.get("setup_id") or "") != str(setup_id)
+                    or str(strategy.get("id", strategy.get("strategy_id")) or "") != str(strategy_id)
+                    or str(setup.get("id", setup.get("setup_id")) or "") != str(setup_id)):
+                return None
+            from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+            pair = setup_pair(setup)
+            if pair is not None:
+                if pair.count("/") != 1:
+                    return None
+                asset, quote = pair.upper().split("/")
+            else:
+                # A marketless saved crypto setup can still identify its
+                # strategy and parent. It has no attested trading quote; a
+                # strategy price currency cannot fill that missing market.
+                asset = str(setup.get("symbol") or "").upper()
+                quote = None
+                if (setup.get("market_id") is not None
+                        or any(setup.get(key) for key in ("pair", "trading_pair", "quote_currency"))
+                        or not re.fullmatch(r"[A-Z0-9][A-Z0-9._-]{0,23}", asset)):
+                    return None
+            strategy_symbol = str(strategy.get("symbol") or asset).upper()
+            if (strategy_symbol.split("/")[0] != asset
+                    or (quote is None and "/" in strategy_symbol)
+                    or (strategy.get("setup_market_id") is not None
+                        and strategy["setup_market_id"] != setup.get("market_id"))
+                    or (strategy.get("market_id") is not None
+                        and strategy["market_id"] != setup.get("market_id"))
+                    or (strategy.get("market_quote_currency") is not None
+                        and str(strategy["market_quote_currency"]).upper() != quote)):
+                return None
+            selected_asset = str(inputs.get("asset") or "").upper()
+            selected_quote = str(inputs.get("quote_currency") or "").upper()
+            if (named_assets and named_assets != {asset}
+                    or named_pairs and (quote is None or named_pairs != {(asset, quote)})
+                    or selected_asset and selected_asset not in (
+                        {asset, pair.upper()} if pair else {asset})
+                    or selected_quote and selected_quote != quote):
+                return None
+            return {"strategy_id": strategy_id, "setup_id": setup_id}
+        except Exception as exc:
+            logger.warning("FINN confirmed strategy read identity unavailable type=%s",
+                           type(exc).__name__)
+            return None
 
     @staticmethod
     def _verified_journey_continuation(
@@ -4057,7 +4145,9 @@ class FinnResponsesFrontDoor:
                     or FinnV2OperationStateService.pending_operation_id(current_context)):
                 raise FinnResponsesError("proposal_handoff_state_changed")
         result = await self._run(
-            **{"instructions": "", "verified_asset": None, **original_kwargs,
+            **{"instructions": "", "verified_asset": None,
+               **{key: value for key, value in original_kwargs.items()
+                  if key != "confirmed_strategy_reference"},
                "conversation_context": current_context,
                "server_selected_operation_id": operation_id,
                "server_selected_remaining_tool_rounds": handoff.remaining_tool_rounds,
@@ -4085,6 +4175,15 @@ class FinnResponsesFrontDoor:
         named_assets = mentioned_catalog_symbols(message)
         named_pairs = positive_trading_pair_mentions(message)
         named_environments = self._requested_portfolio_environments(message)
+        confirmed_strategy_reference = kwargs.get("confirmed_strategy_reference")
+        if (not isinstance(confirmed_strategy_reference, dict)
+                or confirmed_strategy_reference.get("owner_user_id") != self.user_id
+                or not self.conversation_id
+                or confirmed_strategy_reference.get("conversation_id") != self.conversation_id
+                or confirmed_strategy_reference.get("entity_type") != "strategy"
+                or not isinstance(confirmed_strategy_reference.get("strategy_name"), str)
+                or not confirmed_strategy_reference["strategy_name"].strip()):
+            confirmed_strategy_reference = None
         prior_subject = (dict((previous or {}).get("verified_setup_subject") or {})
                          if (previous or {}).get("read_focus_is_immediate") is True else {})
         historical_subject = (
@@ -4166,12 +4265,46 @@ class FinnResponsesFrontDoor:
             if (call.operation_id is not None or not (
                     call.name in catalog.read_tools or registered_evaluation)):
                 return {"status": "unavailable", "reason": "native_read_capability_denied", "results": []}
+            # A strategy action's name cannot establish a setup identity.
+            # The same literal may name an unrelated owner setup, even when
+            # it also appears in the current request. Require a typed source
+            # choice instead of reading that colliding setup by name.
+            if (confirmed_strategy_reference is not None
+                    and call.name == "get_linked_strategies"
+                    and isinstance(call.inputs.get("setup_name"), str)
+                    and call.inputs["setup_name"].strip().casefold()
+                    == confirmed_strategy_reference["strategy_name"].casefold()):
+                return {"status": "unavailable", "reason": "strategy_setup_name_ambiguous",
+                        "expected_read": "get_active_plan_and_strategy",
+                        "expected_reference": "previous_confirmed_action", "results": []}
             bound = bind_current_read_source(call, source_scope)
             if bound.reason:
                 return {"status": "unavailable", "reason": bound.reason, "results": []}
             call = bound.call
             inputs = dict(call.inputs)
-            if "read_active_setup" in call.read_tools:
+            if inputs.get("reference") == "previous_confirmed_action":
+                if (call.name != "get_active_plan_and_strategy"
+                        or call.selection_scope != "single_subject"):
+                    return {"status": "unavailable", "reason": "confirmed_action_read_scope_invalid", "results": []}
+                # The confirmed action and a named entity are independent
+                # selectors. Even equal names cannot prove that the two
+                # owner entities are the same. Ask Main to choose one source.
+                if (inputs.get("setup_name") is not None
+                        or inputs.get("strategy_name") is not None
+                        or any(reference.get("kind") in {
+                            "saved_setup_name", "saved_strategy_name", "saved_bot_name"}
+                            for reference in call.user_reference)):
+                    return {"status": "unavailable",
+                            "reason": "confirmed_action_current_target_conflict", "results": []}
+                selected_action = await self._fresh_confirmed_strategy_selector(
+                    confirmed_strategy_reference, inputs=inputs,
+                    named_assets=named_assets, named_pairs=named_pairs,
+                    named_environments=named_environments,
+                )
+                if selected_action is None:
+                    return {"status": "unavailable", "reason": "confirmed_action_source_unavailable", "results": []}
+                inputs = {**inputs, **selected_action}
+            if "read_active_setup" in call.read_tools and inputs.get("reference") != "previous_confirmed_action":
                 selected, unavailable = _selected_plan_read_binding(
                     facts=kwargs.get("feed_evidence"), inputs=inputs,
                     edited=hints.get("feed_draft_edited") is True,
@@ -4307,6 +4440,11 @@ class FinnResponsesFrontDoor:
             prior_visible_turns=kwargs.get("prior_visible_turns") or (),
             workspace_context=kwargs.get("workspace_context"),
             verified_subject_context=historical_subject_context,
+            confirmed_action_read_context=(
+                {"entity_type": "strategy",
+                 "name": confirmed_strategy_reference["strategy_name"],
+                 "reference": "previous_confirmed_action"}
+                if confirmed_strategy_reference is not None else None),
             locale=locale, model_led_coach=True, read_only_turn=True,
             native_read_turn=True, native_proposal_choice=proposal_choice,
         )

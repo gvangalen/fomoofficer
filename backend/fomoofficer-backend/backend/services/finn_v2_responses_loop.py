@@ -540,6 +540,7 @@ class FinnResponsesLoop:
         prior_visible_turns: tuple[dict[str, str], ...] = (),
         workspace_context: dict[str, Any] | None = None,
         verified_subject_context: dict[str, Any] | None = None,
+        confirmed_action_read_context: dict[str, str] | None = None,
         previous_response_id: str | None = None,
         verified_turn_context: dict[str, Any] | None = None,
         previous_verified_answer: str | None = None,
@@ -637,6 +638,15 @@ class FinnResponsesLoop:
                 "Prior owner-verified identity for possible reference only; the latest user "
                 "request wins and current values require a fresh read: "
                 + json.dumps({"historical_subject": verified_subject_context},
+                             ensure_ascii=False, sort_keys=True, allow_nan=False))})
+        if model_led_coach and read_only_turn and confirmed_action_read_context:
+            current_input.append({"role": "user", "content": (
+                "Directly preceding confirmed action identity, for navigation only. "
+                "It does not prove any current saved value or authorize another action. "
+                "To inspect this strategy, select get_active_plan_and_strategy with "
+                "reference=previous_confirmed_action; the server will re-read its owner "
+                "and parent: "
+                + json.dumps({"confirmed_action_subject": confirmed_action_read_context},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         current_input.append({"role": "user", "content": message})
         if rejection_feedback:

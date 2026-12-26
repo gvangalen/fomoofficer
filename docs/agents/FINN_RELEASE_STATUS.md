@@ -1,3 +1,37 @@
+# Current candidate preparation — typed strategy READ and bounded QA12
+
+One coherent candidate is being prepared on `codex/cfo-strategy-read-subject-20261226`, based only on definitive main/live `f46d426dde19776e3bad9893fedd2933146f28eb`. Tested application/evidence pin `b434333568462a855468cce5cf44e8c81f420507`; the candidate adds only sanitized evidence/status. [Local measured gates](../operations/cfo-strategy-read-subject-20261226/local-validation.md): full backend **10,907 passed / 48 existing skips**, actual complete action18 **18/18**, independently verified fresh strategy/parent READ, and separate API/worker/provider capture12 **12/12** (four leases×three). QA and Security/Architecture source scopes are clear; Ops/workflow syntax checks pass. Frontend/mobile bytes remain identical to main. All own API/worker services are stopped.
+
+This is a technical source/measurement repair, not general CFO coaching acceptance. Paired-profile original-answer quality remains **4/6 NOT_ACCEPTED**, and the separate incomplete-profile continuation diagnostic remains unresolved. [All earlier failed checkpoints](../operations/cfo-strategy-read-subject-20261226/retained-local-checkpoints.md) are retained. The [fixed ordinary live12](../operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md) has not run. No protected/sealed14+4 or production business writes are included. Original Main publication remains unchanged.
+
+No new PR/merge/deployment or official live QA yet. Require exact candidateCI, last mainCI/AutoDeploy, public backend/frontend/main identity, then explicit bounded12 activation with the existing QA recipient and independent QA's complete four-stage live verdict. Root holds the coordinated release/QA slot; peer WIP stays excluded. No docs-only mainpush/deploy during QA.
+
+---
+
+# Current strategy READ / explicit QA12 batch — local gates blocked
+
+Baseline main/live remains `f46d426dde19776e3bad9893fedd2933146f28eb`. Active [goal](../operations/cfo-strategy-read-subject-20261226/goal.md) includes the explicitly authorized twelve-question measurement contract. No PR, deployment or new official live QA exists for this batch. [Retained local checkpoints](../operations/cfo-strategy-read-subject-20261226/retained-local-checkpoints.md): source473 full backend22 failures and actual action18 only12/18; source8e's full suite intentionally interrupted after independent downstream source blocker. These are not green gates. One coherent successor is being repaired locally; peer WIP remains excluded and release slot coordinated.
+
+Paired synthetic profile/plan coaching is separately **4/6 NOT_ACCEPTED**: both third answers omitted relevant available risk/horizon. Original Main publication stayed unchanged. No postgeneration correction or special-case coaching rule is being added. The fixed broader ordinary live12 remains pending verified deployment and independent QA; technical repair acceptance must not be presented as universal coaching acceptance.
+
+---
+
+# Strategy READ plus explicitly authorized bounded QA12 — local source review
+
+Baseline remains main/livef46d426dde19776e3bad9893fedd2933146f28eb. Active [goal](../operations/cfo-strategy-read-subject-20261226/goal.md) now includes the user's explicit separate twelve-question measurement contract. Strategy Build component9bc1668bc (product84ddf921f) passes targeted220 plus82 runtime tests; Root bounded-capture component passes focused90, combined targeted124. [Measurement design and source-slice Lua evidence](../operations/cfo-strategy-read-subject-20261226/measurement-contract.md):134 assertions/44 named boundaries on ownRedisDB13, no API/provider/production/auth claim.
+
+Independent source reviews and final real runtime gates remain pending. No PR/candidate/deploy/new official QA yet. Peer confirmed its release/QA inactive and slot available; Root reserves the eventual combined release and broader QA, excluding all peer multi-brokerWIP. [Twelve exact live questions](../operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md) were frozen before product/provider work and remain unmodified. No protected/sealed14+4, orders or production profile/plan/strategy/settings/feedback writes. Original Main responses remain untouched.
+
+---
+
+# Active investigation — strategy-to-setup READ subject repair
+
+The new explicit user goal is [strategy READ reference repair and broader coaching QA](../operations/cfo-strategy-read-subject-20261226/goal.md). Branch `codex/cfo-strategy-read-subject-20261226` starts from freshly verified remote mainf46d426d. No product modification, provider replay, PR, merge/deploy or new official QA yet. Existing negative strategy-followup witness is retained; root cause mechanism and broader ordinary/non-sealed QA matrix are being independently investigated before changes. Peer slot/source coordination is pending.
+
+Previous source-time release remains terminal ACCEPTED for its exact ordinary live3, with main/backend/frontend f46d426dde19776e3bad9893fedd2933146f28eb and immutable evidencecommit1099a728c8e03cbc9ce4a0dfc9307331ff79eb3d. No universal CFO acceptance is inferred. Peer multi-broker WIP stays excluded; the new goal is the generic READ reference boundary only, not a financial/broker release.
+
+---
+
 # Current source-time candidate preparation — final local gates passed
 
 One coherent candidate is being prepared on `codex/cfo-source-time-contract-ab-20261226`, tested application137a410c on definitive main/livefcbb. [Final local evidence](../operations/cfo-source-time-contract-ab-20261226/local-validation.md): backend10,830/48 existing skips, real worker18/18, independent own READ3/3 with positive SDK registration-date transport and unchanged Main/HTTP publication. Independent QA and Security/Architecture source reviews are scoped clear. The next candidate commit changes only this evidence/status; exact candidate SHA will be measured externally after commit. No new PR, deploy or live acceptance yet.

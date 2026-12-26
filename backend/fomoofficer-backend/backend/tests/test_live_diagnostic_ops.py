@@ -31,7 +31,7 @@ VALID = {"LIVE_DIAGNOSTIC_REQUEST": "1", "APP_ENV": "production",
 
 def test_default_off_needs_no_private_identity_and_clears_stale_grant():
     result = config.build_settings({"FINN_LIVE_DIAGNOSTIC_ENABLED": "1"}, NOW)
-    assert result == dict(zip(config.KEYS, ("0", "", "", "")))
+    assert result == dict(zip(config.KEYS, ("0", "", "", "", "3")))
 
 
 def test_activation_has_fixed_one_hour_expiry_and_private_exclusions():
