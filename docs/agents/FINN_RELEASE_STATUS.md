@@ -1,4 +1,10 @@
-# Context-matched comparison 2 executed — blind grading pending
+# Contextual comparison 2 terminal — B minimum eligible for local implementation
+
+Independent QA fixed blind grades before mapping. A passed3/6 with three extra tool calls; B passed6/6 with zero false time assertions and two matched gains in relevant registration-date context; C2 passed4/6 with two unsupported physical-measurement-date claims. Under the unchanged predeclared rule, only **B minimal date preservation** qualifies for implementation and local validation. [Independent outcome and hashes](../operations/cfo-source-time-contract-ab-20261226/comparison-2-result.md). The compact C2 block is rejected. This is exploratory synthetic evidence, not live acceptance or a universal reliability claim. Comparison1 remains NO_ADOPTION, including its B false-date witness.
+
+Build is now implementing one generic source-contract batch locally, preserving original model-answer publication and all owner/action/confirmation controls. No product candidate, source acceptance, new deployment or live retest is claimed. Final source review, actual provider/worker/backend/applicable-client gates, coordinated exact deployment and the same independent ordinary live3 remain pending. Main/live baseline remainsfcbb; no third exploratory trial will be run.
+
+# Retained contextual comparison 2 execution — blind grading pending at that time
 
 The single separately predeclared contextual follow-up has completed all18 provider requests, no retries or mid-run changes. Fifteen requests returned final text; three returned extra tool calls or incomplete output and remain in the denominator. Model returned `gpt-6-luna` throughout. Independent QA is grading blind outputs before mapping; no adoption or release is claimed. [Case2 protocol](../operations/cfo-source-time-contract-ab-20261226/experiment-case2.md) and [execution hashes](../operations/cfo-source-time-contract-ab-20261226/execution-case2.json). Product code remains byte-equivalent tofcbb. The same stopping criteria apply, and no third exploratory trial will be started automatically.
 
