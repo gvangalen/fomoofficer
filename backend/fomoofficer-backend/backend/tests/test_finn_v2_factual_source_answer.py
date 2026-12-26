@@ -1,5 +1,6 @@
 import asyncio
 import copy
+import json
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -185,6 +186,89 @@ def test_historical_bot_clock_verifier_uses_the_user_zone_on_all_paths():
     assert without_zone.status == "unavailable"
 
 
+class _ScriptedReadResponses:
+    def __init__(self, tool, arguments, text):
+        self.requests = []
+        self.responses = [
+            SimpleNamespace(id="native-read", status="completed", output_text="", output=[
+                SimpleNamespace(type="function_call", call_id="native-call", name=tool,
+                                arguments=json.dumps(arguments))]),
+            SimpleNamespace(id="native-final", status="completed", output_text=text, output=[]),
+        ]
+
+    async def create(self, **kwargs):
+        self.requests.append(kwargs)
+        return self.responses.pop(0)
+
+
+def _native_source_contrast(message, rows, legacy_call, *, verified_asset=None,
+                            workspace_hints=None, previous_response=None):
+    """Per-fixture native protocol counterpart, not a Main-quality proof.
+
+    The legacy renderer assertions below stay active for legacy action/repair
+    consumers. This scripted Main independently chooses the same registered
+    READ and publishes a fact-free literal; it must never be replaced by that
+    renderer. Server-only selectors are not submitted as model arguments.
+    """
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    catalog = FinnResponsesToolCatalog()
+    definitions = {d["name"]: d for d in catalog.definitions()}
+    definition = definitions[legacy_call.name]
+    allowed = set(definition["parameters"]["properties"])
+    server_only = set(legacy_call.inputs).difference(allowed)
+    assert server_only.issubset({
+        "bot_id", "setup_id", "strategy_id", "quote_currency", "environment",
+        "historical_date", "historical_time_zone_name", "_verified_coach_read_pair",
+        "_decision_window_start_utc", "_decision_window_end_utc",
+        "_report_comparison_bot_id", "_report_comparison_pair", "_selected_feed_setup_id",
+        "report_date", "report_date_unresolved", "_latest_bot_decisions_only", "pair",
+        "_selected_feed_source_at", "_selected_paper_feed_decision",
+        "_expected_bot_decision_fingerprint", "_expected_report_fingerprint",
+    }), server_only
+    arguments = {key: value for key, value in legacy_call.inputs.items() if key in allowed}
+    catalog.validate(legacy_call.name, arguments)  # Reject invalid old SDK shapes.
+    text = "Dit is Main's ongewijzigde uitleg; er is niets uitgevoerd."
+    sdk = _ScriptedReadResponses(legacy_call.name, arguments, text)
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=sdk), session=object(),
+                                   user_id=7, run_id="native-factual-contrast", model_led_coach=True)
+    observed = []
+
+    async def read(call):
+        observed.append(call)
+        return {"status": "completed", "results": copy.deepcopy(rows)}
+
+    front.reads = read
+    result = asyncio.run(front.run(
+        message=message, instructions="", conversation_context={}, verified_asset=verified_asset,
+        locale="nl", workspace_hints=workspace_hints, previous_response=previous_response,
+    ))
+    assert sdk.requests[0]["tool_choice"] == "auto"
+    assert len(observed) == 1 and observed[0].name == legacy_call.name
+    for key, value in arguments.items():
+        if value is not None:
+            assert observed[0].inputs.get(key) == value
+    assert result.response.tool_trace[0]["result"]["results"] == rows
+    assert result.response.text == text
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    return result
+
+
+def _native_missing_card_contrast():
+    text = "Welke opgeslagen kaart bedoel je? Ik heb nog geen kaartgegevens gelezen."
+    sdk = _ScriptedReadResponses("get_decision_history", {}, text)
+    sdk.responses.pop(0)  # Main elects a source-free clarification.
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=sdk), session=object(),
+                                   user_id=7, run_id="missing-card-native", model_led_coach=True)
+    front.reads = SimpleNamespace(session_factory=None)
+    result = asyncio.run(front.run(
+        message="Bespreek dit opgeslagen Paper-botbesluit voor AAPL.", instructions="",
+        conversation_context={}, verified_asset="AAPL", locale="nl"))
+    assert result.response.text == text and result.response.tool_trace == ()
+    assert result.model_owned_read_admission.source_count == 0
+    assert result.proposal_analysis is None
+
+
 def _run(message, results, *, verified_asset=None, workspace_hints=None, previous_response=None):
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="factual-source-test", model_led_coach=True)
@@ -198,7 +282,7 @@ def _run(message, results, *, verified_asset=None, workspace_hints=None, previou
     prepared = asyncio.run(front.run(
         message=message, instructions="", conversation_context={},
         verified_asset=verified_asset, locale="nl", workspace_hints=workspace_hints,
-        previous_response=previous_response,
+        previous_response=previous_response, force_read_repair=True,
     ))
     assert len(calls) == 1
     checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
@@ -207,6 +291,8 @@ def _run(message, results, *, verified_asset=None, workspace_hints=None, previou
     ))
     assert checked.status == "completed", (checked.reason, checked.rejection_details)
     assert checked.text == prepared.response.text
+    _native_source_contrast(message, results, calls[0], verified_asset=verified_asset,
+                            workspace_hints=workspace_hints, previous_response=previous_response)
     return prepared.response, calls[0]
 
 
@@ -451,13 +537,15 @@ def test_clicked_paper_wait_card_uses_selected_decision_not_later_history():
     front.reads = read
     message = ("Bespreek dit opgeslagen Paper-botbesluit voor BTC: Je BTC-bot wacht · Paper. "
                "Controleer de beslissing en eventuele uitvoering in de botgeschiedenis.")
-    result = asyncio.run(front.run(message=message, instructions="", conversation_context={},
+    result = asyncio.run(front.run(message=message, instructions="", conversation_context={}, force_read_repair=True,
         verified_asset="BTC", locale="nl", workspace_hints={"time_zone": "America/New_York"},
         feed_evidence=[{"source": "owner_scoped_feed",
             "facts": {"event_type": "bot_decision", "historical_notification": True,
                       "selection_origin": "current_run", "symbol": "BTC",
                       "historical_source_observed_at": "2026-11-16T06:00:18+00:00",
                       "historical_event_facts": {"action": "hold"}}}]))
+    _native_source_contrast(message, result.response.tool_trace[0]["result"]["results"],
+                            calls[0], verified_asset="BTC" if "BTC" in message else "AAPL")
     assert len(calls) == 1 and calls[0].read_tools == ("read_review_history",)
     assert "2026-11-16 01:00:18 EST (America/New_York)" in result.response.text
     assert "10:45" not in result.response.text
@@ -471,11 +559,13 @@ def test_clicked_paper_wait_card_uses_selected_decision_not_later_history():
 def test_clicked_paper_card_without_owner_feed_context_fails_closed():
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="missing-feed-test", model_led_coach=True)
-    result = asyncio.run(front.run(
+    result = asyncio.run(front.run(force_read_repair=True,
         message="Bespreek dit opgeslagen Paper-botbesluit voor AAPL: Je AAPL-bot wacht · Paper.",
         instructions="", conversation_context={}, verified_asset="AAPL", locale="nl",
     ))
     assert "kaart niet verifiëren" in result.response.text
+
+    _native_missing_card_contrast()
 
 
 def test_clicked_paper_sale_uses_selected_historical_decision_without_model_clock():
@@ -494,11 +584,13 @@ def test_clicked_paper_sale_uses_selected_historical_decision_without_model_cloc
     front.reads = read
     message = ("Controleer deze uitgevoerde Paper-verkoop voor AAPL in de botgeschiedenis, "
                "order en portefeuille. Leg uit of de positie echt is gesloten en bied een reflectievraag aan.")
-    result = asyncio.run(front.run(message=message, instructions="", conversation_context={},
+    result = asyncio.run(front.run(message=message, instructions="", conversation_context={}, force_read_repair=True,
         verified_asset="AAPL", locale="nl", feed_evidence=[{"source": "owner_scoped_feed",
             "facts": {"event_type": "bot_decision", "historical_notification": True,
                       "selection_origin": "current_run", "symbol": "AAPL",
                       "historical_source_observed_at": "2026-11-10T14:45:00+00:00"}}]))
+    _native_source_contrast(message, result.response.tool_trace[0]["result"]["results"],
+                            calls[0], verified_asset="BTC" if "BTC" in message else "AAPL")
     assert len(calls) == 1 and calls[0].read_tools == ("read_review_history",)
     assert "Opgeslagen stop geraakt" in result.response.text
     assert "controleer de resterende hoeveelheid AAPL" in result.response.text
@@ -518,7 +610,7 @@ def test_clicked_paper_card_without_matching_saved_decision_never_uses_latest():
                     "decision_at": "2026-11-16T09:45:18+00:00"}]}}]}
 
     front.reads = read
-    result = asyncio.run(front.run(
+    result = asyncio.run(front.run(force_read_repair=True,
         message="Bespreek dit opgeslagen Paper-botbesluit voor AAPL.", instructions="",
         conversation_context={}, verified_asset="AAPL", locale="nl",
         feed_evidence=[{"source": "owner_scoped_feed", "facts": {
@@ -528,6 +620,8 @@ def test_clicked_paper_card_without_matching_saved_decision_never_uses_latest():
     ))
     assert "niet aan een opgeslagen beslissing koppelen" in result.response.text
     assert "10:45" not in result.response.text
+
+    _native_missing_card_contrast()
 
 
 def test_clicked_paper_card_rejects_decision_from_later_source_moment():
