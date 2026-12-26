@@ -29,8 +29,8 @@ const component=ts.transpileModule(readFileSync(new URL('../components/portfolio
 const formatExports={};
 runInNewContext(ts.transpileModule(readFileSync(new URL('../lib/i18n.ts',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,{exports:formatExports,Intl,Date});
 const copies=JSON.parse(readFileSync(new URL('../lib/brokerAccountPerformanceCopy.json',import.meta.url),'utf8'));
-function mount({holdGet=false,result=base}={}){
- const calls=[],state=[],effects=[];let cursor=0,tree,releaseGet,cleanup;
+function mount({holdGet=false,holdSync=false,getResult={sync_required:true},result=base}={}){
+ const calls=[],state=[],effects=[];let cursor=0,tree,releaseGet,releaseSync,cleanup;
  const context={AbortController,Headers,Promise,Error,JSON,Object,String,
   IS_NATIVE_APP:false,API_BASE_URL:'https://local-fixture.invalid',
   suppressDiagnosticConsentRawLog:()=>false,console:{warn(){},log(){},error(){}},
@@ -39,8 +39,9 @@ function mount({holdGet=false,result=base}={}){
   fetch:async(url,options)=>{
    calls.push({url,options});
    if(holdGet&&options.method!=='POST')await new Promise(resolve=>{releaseGet=resolve;});
+   if(holdSync&&options.method==='POST')await new Promise(resolve=>{releaseSync=resolve;});
    return {ok:true,status:200,headers:new Headers({'content-type':'application/json'}),
-    json:async()=>options.method==='POST'?result:{sync_required:true}};
+    json:async()=>options.method==='POST'?result:getResult};
   }};
  runInNewContext(ts.transpileModule(authFn,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText+'\nglobalThis.fetchAuth=fetchAuthInternal;',context);
  const hooks={
@@ -56,7 +57,7 @@ function mount({holdGet=false,result=base}={}){
  const render=()=>{cursor=0;tree=exports.default({ownerId:1,locale:'nl'});return tree;};
  const nodes=()=>{const all=[];function visit(node){if(!node||typeof node!=='object')return;all.push(node);React.Children.forEach(node.props?.children,visit);}visit(tree);return all;};
  return {calls,render,nodes,async start(){render();cleanup=effects.shift()();await new Promise(setImmediate);},
-  retire(){cleanup();},release(){releaseGet();},async finish(){await new Promise(setImmediate);render();}};
+  retire(){cleanup();},release(){releaseGet();},releaseSync(){releaseSync();},async finish(){await new Promise(setImmediate);render();}};
 }
 test('mounted desktop result consumes real fetchAuth JSON objects and preserves authenticated POST transport',async()=>{
  const ui=mount();await ui.start();await ui.finish();
@@ -70,4 +71,60 @@ test('mounted desktop result consumes real fetchAuth JSON objects and preserves 
 test('retired desktop selection cannot start a cache sync after its pending authenticated GET',async()=>{
  const ui=mount({holdGet:true});await ui.start();ui.retire();ui.release();await ui.finish();
  assert.equal(ui.calls.length,1);assert.equal(ui.calls[0].options.method||'GET','GET');
+});
+
+async function verifyImmediateRead(reader) {
+ const cached={...base,status:'stale',sync_required:true};
+ let finish, published, posts=0;
+ const waiting=reader(async(path)=>{
+  if(path.endsWith('/sync')){posts++;return new Promise(resolve=>{finish=resolve;});}
+  return cached;
+ },()=>true,new AbortController().signal,value=>{published=value;});
+ await new Promise(setImmediate);
+ assert.equal(published,cached);assert.equal(posts,1);
+ finish({...base,result_eur:0,closing_equity_eur:1400});
+ assert.equal((await waiting).result_eur,0);
+}
+test('cached authenticated result is published while the slow sync is still pending',()=>verifyImmediateRead(readBrokerAccountResult));
+test('refresh failure keeps only a validated cached result',async()=>{
+ for(const cached of [{...base,status:'stale',sync_required:true},{sync_required:true}]){
+  const call=readBrokerAccountResult(async path=>{if(path.endsWith('/sync'))throw new Error('offline');return cached;},()=>true,new AbortController().signal);
+  if(canShowBrokerResult(cached))assert.equal(await call,cached);else await assert.rejects(call,/offline/);
+ }
+});
+test('retired selection cannot publish the completed refresh',async()=>{
+ let active=true,finish;const published=[];
+ const waiting=readBrokerAccountResult(async path=>path.endsWith('/sync')?new Promise(resolve=>{finish=resolve;}):({...base,sync_required:true}),()=>active,new AbortController().signal,value=>published.push(value));
+ await new Promise(setImmediate);active=false;finish(base);
+ assert.equal(await waiting,null);assert.equal(published.length,1);
+});
+test('an authoritative unavailable refresh replaces the previous cached value',async()=>{
+ const unavailable={status:'unavailable',reason:'account_changed'};
+ const data=await readBrokerAccountResult(async path=>path.endsWith('/sync')?unavailable:({...base,sync_required:true}),()=>true,new AbortController().signal);
+ assert.equal(data,unavailable);assert.equal(canShowBrokerResult(data),false);
+});
+
+test('mounted result is visible before a delayed POST finishes',async()=>{
+ const ui=mount({holdSync:true,getResult:{...base,status:'stale',sync_required:true},result:{status:'unavailable',reason:'account_changed'}});
+ await ui.start();await ui.finish();
+ assert.equal(ui.nodes().find(node=>node.props?.className?.includes('tabular-nums')).props.children,'€ 200,00');
+ ui.releaseSync();await ui.finish();
+ assert.equal(ui.nodes().find(node=>node.props?.className?.includes('tabular-nums')).props.children,'—');
+ ui.retire();
+});
+
+test('retirement during cached publication prevents the optional POST',async()=>{
+ let active=true;const calls=[];
+ const result=await readBrokerAccountResult(async path=>{calls.push(path);return {...base,sync_required:true};},()=>active,new AbortController().signal,()=>{active=false;});
+ assert.equal(result,null);assert.equal(calls.length,1);
+});
+
+test('only a clean pending refresh for the same account retains the verified dated result',async()=>{
+ const cached={...base,status:'stale',sync_required:true};
+ const pending={status:'syncing',reason:null,sync_required:true,account_binding:base.account_binding,currency:base.currency,scope:base.scope,basis:base.basis};
+ for(const delta of [{},{account_binding:'b'.repeat(64)},{reason:'history_invalid'},{currency:'USD'},{scope:'bot_ledger'},{status:'unavailable'}]){
+  const refreshed={...pending,...delta};
+  const result=await readBrokerAccountResult(async path=>path.endsWith('/sync')?refreshed:cached,()=>true,new AbortController().signal);
+  assert.equal(result,Object.keys(delta).length?refreshed:cached);
+ }
 });

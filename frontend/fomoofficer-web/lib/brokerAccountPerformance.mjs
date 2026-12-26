@@ -13,12 +13,24 @@ export function canShowBrokerResult(input) {
 }
 
 /** fetchAuth already returns parsed JSON, not a native Response object. */
-export async function readBrokerAccountResult(fetcher, current, signal) {
+export async function readBrokerAccountResult(fetcher, current, signal, onRead) {
   const data = await fetcher("/api/portfolio/account-performance", {forceFresh:true, signal});
   if (!current()) return null;
+  onRead?.(data);
+  if (!current()) return null;
   if (data?.sync_required === true) {
-    const synced = await fetcher("/api/portfolio/account-performance/sync", {method:"POST", signal});
-    return current() ? synced : null;
+    try {
+      const synced = await fetcher("/api/portfolio/account-performance/sync", {method:"POST", signal});
+      if (!current()) return null;
+      if (canShowBrokerResult(data) && synced?.status === "syncing" && synced.reason === null
+          && synced.sync_required === true && synced.account_binding === data.account_binding
+          && synced.currency === data.currency && synced.scope === data.scope && synced.basis === data.basis) return data;
+      return synced;
+    } catch (error) {
+      if (!current()) return null;
+      if (canShowBrokerResult(data)) return data;
+      throw error;
+    }
   }
   return data;
 }

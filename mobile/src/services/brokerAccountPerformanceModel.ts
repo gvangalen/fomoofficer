@@ -12,3 +12,33 @@ export function canShowBrokerResult(input: unknown): boolean {
   if (!values.every(value => known(value) && value >= 0) || !known(data.result_eur)) return false;
   return Math.abs(Number(data.closing_equity_eur) - Number(data.opening_equity_eur) - Number(data.deposits_eur) + Number(data.withdrawals_eur) - data.result_eur) <= 0.01;
 }
+
+/** Publish the authenticated cached read before awaiting an optional refresh. */
+export async function readBrokerAccountResult<T>(
+  fetcher: (path: string, options: {signal: AbortSignal; method?: 'POST'}) => Promise<T>,
+  current: () => boolean,
+  signal: AbortSignal,
+  onRead?: (data: T) => void,
+): Promise<T | null> {
+  const data = await fetcher('/api/portfolio/account-performance', {signal});
+  if (!current()) return null;
+  onRead?.(data);
+  if (!current()) return null;
+  if ((data as {sync_required?: boolean} | null)?.sync_required === true) {
+    try {
+      const synced = await fetcher('/api/portfolio/account-performance/sync', {method: 'POST', signal});
+      if (!current()) return null;
+      const pending = synced as Record<string, unknown> | null;
+      const cached = data as Record<string, unknown>;
+      if (canShowBrokerResult(data) && pending?.status === 'syncing' && pending.reason === null
+          && pending.sync_required === true && pending.account_binding === cached.account_binding
+          && pending.currency === cached.currency && pending.scope === cached.scope && pending.basis === cached.basis) return data;
+      return synced;
+    } catch (error) {
+      if (!current()) return null;
+      if (canShowBrokerResult(data)) return data;
+      throw error;
+    }
+  }
+  return data;
+}
