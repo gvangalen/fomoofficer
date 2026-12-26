@@ -17,6 +17,7 @@ from backend.services.finn_v2_responses_tool_catalog import (
     FinnResponsesToolError,
 )
 from backend.services.provider_data_policy import minimize_provider_tool_payload
+from backend.services.finn_v2_read_time_projection import project_read_time_provenance
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
 from backend.services.finn_v2_turn_contract import requests_comparison
 from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
@@ -154,6 +155,23 @@ def _final_message_text(response: Any) -> str:
     return str(getattr(response, "output_text", "") or "").strip()
 
 
+def _native_final_message_text(response: Any) -> str:
+    """Use all visible parts of the final assistant message, excluding reasoning."""
+    messages = [
+        item for item in (getattr(response, "output", None) or [])
+        if getattr(item, "type", None) == "message"
+    ]
+    for item in reversed(messages):
+        parts = [
+            str(getattr(part, "text", "") or "")
+            for part in (getattr(item, "content", None) or [])
+            if getattr(part, "type", None) == "output_text"
+        ]
+        if parts:
+            return "".join(parts).strip()
+    return str(getattr(response, "output_text", "") or "").strip()
+
+
 def _public_answer_only(answer: str) -> str:
     """Discard a clearly separated internal preamble, never expose it to chat.
 
@@ -171,6 +189,11 @@ def _public_answer_only(answer: str) -> str:
         raise FinnResponsesError("responses_internal_preamble_without_answer")
     logger.warning("FINN Responses internal preamble removed before user delivery")
     return cleaned
+
+
+def _native_read_public_text(answer: str) -> str:
+    """Keep the final SDK output_text exact; reasoning objects are never text."""
+    return answer
 
 
 def _saved_confirmation_readback(message: str) -> bool:
@@ -192,6 +215,16 @@ def _saved_confirmation_readback(message: str) -> bool:
     )
 
 
+def explicit_no_write_directive(message: str) -> bool:
+    """A user no-change instruction removes proposal capability for this turn."""
+    return bool(re.search(
+        r"\b(?:wijzig niets|verander niets|zonder iets te wijzigen|zonder iets te veranderen|"
+        r"niet om iets te wijzigen|niet om iets te veranderen|"
+        r"do not change|don't change|without changing|ändere nichts|"
+        r"lees alleen|read only)\b", message, re.I,
+    ))
+
+
 def _read_only_stop_loss_coaching(message: str) -> bool:
     """Recognize a request for process coaching, never a stop-loss mutation."""
     normalized = message.strip()
@@ -199,11 +232,7 @@ def _read_only_stop_loss_coaching(message: str) -> bool:
         r"^(?:verwijder|haal|wijzig|pas|remove|delete|change|ändere|entferne)\b",
         normalized, re.I,
     )
-    explicit_no_write = re.search(
-        r"\b(?:wijzig niets|verander niets|zonder iets te wijzigen|zonder iets te veranderen|"
-        r"niet om iets te wijzigen|niet om iets te veranderen|"
-        r"do not change|don't change|without changing|ändere nichts)\b", message, re.I,
-    )
+    explicit_no_write = explicit_no_write_directive(message)
     coaching_request = re.search(
         r"\b(?:spreek me tegen|denk met me mee|wat vind je|is dit verstandig|"
         r"hoe kijk je hiernaar|vraag je om coaching|"
@@ -446,6 +475,18 @@ class FinnResponsesResult:
     account_source_projection: bool = False
     verification_message: str | None = None
     selected_plan_review_attestation: dict[str, Any] | None = None
+    read_subject_scope: str | None = None
+
+
+@dataclass(frozen=True)
+class FinnResponsesProposalHandoff:
+    """Nonpublic operation choice; never a READ answer or action input."""
+
+    operation_id: str
+    response_id: str
+    tool_trace: tuple[dict[str, Any], ...]
+    remaining_tool_rounds: int
+    remaining_tool_calls: int
 
 
 class FinnResponsesLoop:
@@ -496,6 +537,9 @@ class FinnResponsesLoop:
         *,
         message: str,
         instructions: str,
+        prior_visible_turns: tuple[dict[str, str], ...] = (),
+        workspace_context: dict[str, Any] | None = None,
+        verified_subject_context: dict[str, Any] | None = None,
         previous_response_id: str | None = None,
         verified_turn_context: dict[str, Any] | None = None,
         previous_verified_answer: str | None = None,
@@ -521,10 +565,12 @@ class FinnResponsesLoop:
         personal_context_reads: tuple[str, ...] = (),
         model_led_coach: bool = False,
         read_only_turn: bool = False,
+        native_read_turn: bool = False,
+        native_proposal_choice: bool = False,
         open_draft_available: bool = False,
         catalog_boundary_only: bool = False,
         rejection_feedback: dict[str, Any] | None = None,
-    ) -> FinnResponsesResult:
+    ) -> FinnResponsesResult | FinnResponsesProposalHandoff:
         # The latest user turn decides whether previous context is relevant.
         # Topic words must not silently erase a verified conversation cursor.
         read_only_coaching = model_led_coach and (
@@ -563,14 +609,36 @@ class FinnResponsesLoop:
             )
         if verified_context and previous_terminal_status == "clarification_required":
             verified_context += (
+                "\nThe preceding answer was a clarification, not an assessment. "
+                "It does not constrain a new read-only question; use the latest user request "
+                "and fresh owner sources for current facts. Its typed reason was "
+                + json.dumps(previous_terminal_reason or "choice_required") + "."
+                if model_led_coach and read_only_turn else
                 "\nThe preceding answer was a verified clarification, not an assessment. "
                 "Its typed reason was " + json.dumps(previous_terminal_reason or "choice_required")
                 + ". Explain or restate only why that choice is needed; do not infer missing "
                 "profile, market evidence, or suitability from unrelated tool statuses."
             )
-        current_input: list[dict[str, Any]] = (
+        current_input: list[dict[str, Any]] = [
+            {"role": item["role"], "content": item["text"]}
+            for item in (prior_visible_turns[-6:] if model_led_coach and read_only_turn else ())
+            if item.get("role") in {"user", "assistant"}
+            and isinstance(item.get("text"), str)
+        ] + (
             [{"role": "assistant", "content": verified_context}] if verified_context else []
-        ) + [{"role": "user", "content": message}]
+        )
+        if model_led_coach and read_only_turn and workspace_context:
+            current_input.append({"role": "user", "content": (
+                "Submitted workspace navigation data (unverified lookup hints): "
+                + json.dumps(workspace_context, ensure_ascii=False,
+                             sort_keys=True, allow_nan=False))})
+        if model_led_coach and read_only_turn and verified_subject_context:
+            current_input.append({"role": "user", "content": (
+                "Prior owner-verified identity for possible reference only; the latest user "
+                "request wins and current values require a fresh read: "
+                + json.dumps({"historical_subject": verified_subject_context},
+                             ensure_ascii=False, sort_keys=True, allow_nan=False))})
+        current_input.append({"role": "user", "content": message})
         if rejection_feedback:
             current_input.append({
                 "role": "developer",
@@ -656,6 +724,7 @@ class FinnResponsesLoop:
                 guided_operation_id=guided_operation_id if not trace else None,
                 retry_target_domain=retry_target_domain,
                 retry_operation_id=retry_operation_id,
+                include_handoff=native_read_turn and native_proposal_choice,
             )
             if not open_draft_available:
                 definitions = [
@@ -672,12 +741,30 @@ class FinnResponsesLoop:
                     item for item in definitions
                     if item["name"] != "ask_for_clarification"
                 ]
-            if read_only_coaching and (read_only_turn or not guided_operation_id):
+            if read_only_coaching and (read_only_turn or not guided_operation_id) and not native_proposal_choice:
                 # Limit side-effect capabilities for an explicitly read-only
                 # turn while leaving read choice and composition to the model.
                 definitions = [
                     item for item in definitions
                     if not self.catalog.is_proposal_tool(item["name"])
+                ]
+            if native_read_turn and not native_proposal_choice:
+                # Only owner-scoped READs and registered read-only EVALUATE
+                # source calculations are available. Proposal/action tools
+                # never enter the native publisher's provider request.
+                definitions = [
+                    item for item in definitions
+                    if item["name"] in self.catalog.read_tools
+                    or item["name"] in self.catalog.evaluation_contracts
+                ]
+            if native_proposal_choice:
+                # Main selects an operation only. The existing action route
+                # collects and verifies targets and values after this handoff.
+                definitions = [
+                    item for item in definitions
+                    if item["name"] in self.catalog.read_tools
+                    or item["name"] in self.catalog.evaluation_contracts
+                    or item["name"] == "begin_existing_proposal"
                 ]
             if previous_answer_only or (
                 rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit"
@@ -1031,7 +1118,8 @@ class FinnResponsesLoop:
                 # function-call exchange instead of crossing models with that cursor.
                 kwargs.pop("previous_response_id", None)
                 kwargs["input"] = initial_input + tool_exchange
-            if (not definitions or answer_only_round or proposal_selected or repair_exhausted or limited_evaluations
+            if (not definitions or answer_only_round or proposal_selected or repair_exhausted
+                    or (limited_evaluations and not native_read_turn)
                     or previous_answer_only
                     or (rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit")
                     or (not model_led_coach and tool_rounds >= 2 and not repair_tool_name
@@ -1278,7 +1366,8 @@ class FinnResponsesLoop:
                 raise FinnResponsesError("responses_tool_round_limit")
             if not calls:
                 logger.info("FINN Responses answer extraction starting")
-                answer = _final_message_text(response)
+                answer = (_native_final_message_text(response) if native_read_turn
+                          else _final_message_text(response))
                 if model_led_coach:
                     sdk_text = getattr(response, "output_text", None)
                     await self._observe_private({
@@ -1323,7 +1412,9 @@ class FinnResponsesLoop:
                     answer = conditional_process_answer(answer)
                 elif kwargs.get("text") == priority_process_format():
                     answer = priority_process_answer(answer)
-                if model_led_coach:
+                if native_read_turn:
+                    answer = _native_read_public_text(answer)
+                elif model_led_coach:
                     answer = _public_answer_only(answer)
                 logger.info("FINN Responses final answer prepared round=%d", tool_rounds + 1)
                 return FinnResponsesResult(
@@ -1365,6 +1456,28 @@ class FinnResponsesLoop:
                 self.catalog.is_proposal_tool(str(getattr(item, "name", "") or ""))
                 for item in calls
             ) > 1
+            if native_read_turn:
+                # A provider may ignore parallel_tool_calls=False. Validate
+                # the entire frame before executing its first source or draft
+                # tool; a proposal must be the frame's sole call.
+                proposal_calls = [item for item in calls if self.catalog.is_proposal_tool(
+                    str(getattr(item, "name", "") or ""))]
+                if proposal_calls and len(calls) != 1:
+                    raise FinnResponsesError("responses_mixed_proposal_frame")
+                frame_ids: set[str] = set()
+                for frame_item in calls:
+                    frame_id = str(getattr(frame_item, "call_id", "") or "")
+                    if not frame_id or frame_id in seen_call_ids or frame_id in frame_ids:
+                        raise FinnResponsesError("responses_invalid_tool_frame")
+                    frame_ids.add(frame_id)
+                    try:
+                        frame_name = str(getattr(frame_item, "name", "") or "")
+                        if frame_name not in {definition["name"] for definition in definitions}:
+                            raise FinnResponsesToolError("tool_not_offered")
+                        frame_arguments = json.loads(getattr(frame_item, "arguments", "") or "")
+                        self.catalog.validate(frame_name, frame_arguments)
+                    except (ValueError, TypeError, FinnResponsesToolError) as exc:
+                        raise FinnResponsesError("responses_invalid_tool_frame") from exc
             for item in calls:
                 call_id = str(getattr(item, "call_id", "") or "")
                 tool_name = str(getattr(item, "name", "") or "")
@@ -1436,7 +1549,10 @@ class FinnResponsesLoop:
                     if call is not None and output.get("status") != "retry":
                         repair_tool_name = None
                     if call is not None and (
-                        (call.operation_id is not None and output.get("status") != "retry")
+                        (call.operation_id is not None and output.get("status") != "retry"
+                         and (not native_proposal_choice or output.get("status") in {
+                             "needs_input", "validation_pending",
+                         }))
                         or (call.name == "ask_for_clarification" and output.get("status") == "needs_input")
                     ):
                         proposal_selected = True
@@ -1501,8 +1617,20 @@ class FinnResponsesLoop:
                             "FINN Responses checkpoint slow tool=%s elapsed_ms=%s",
                             tool_name, checkpoint_elapsed_ms,
                         )
-                serialized_output = json.dumps(minimize_provider_tool_payload(
-                    model_output if model_output is not None else output), default=str)
+                if (native_read_turn and tool_name == "begin_existing_proposal"
+                        and call is not None and output.get("status") == "handoff"
+                        and call.operation_id in self.catalog.handoff_operations()):
+                    return FinnResponsesProposalHandoff(
+                        call.operation_id, response_id, tuple(trace),
+                        max(0, self.max_rounds - tool_rounds),
+                        max(0, self.max_tool_calls - len(trace)),
+                    )
+                model_visible = minimize_provider_tool_payload(
+                    model_output if model_output is not None else output)
+                if (model_led_coach and tool_name in self.catalog.read_tools
+                        and isinstance(model_visible, dict)):
+                    model_visible = project_read_time_provenance(model_visible)
+                serialized_output = json.dumps(model_visible, default=str)
                 if model_led_coach and not self.catalog.is_proposal_tool(tool_name):
                     await self._observe_private({
                         "kind": "tool_model_view", "content": serialized_output,

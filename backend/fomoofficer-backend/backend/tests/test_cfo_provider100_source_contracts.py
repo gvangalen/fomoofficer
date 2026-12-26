@@ -228,7 +228,8 @@ def test_unsupported_usd_recovery_clones_real_frozen_results(monkeypatch, missin
         assert "$100" not in answer.text
 
 
-def test_verified_open_bot_plan_question_reads_current_parent_and_score(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_verified_open_bot_plan_question_reads_current_parent_and_score(monkeypatch, route):
     import backend.services.finn_v2_responses_front_door as front_module
     question = "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen."
     calls = []
@@ -249,11 +250,19 @@ def test_verified_open_bot_plan_question_reads_current_parent_and_score(monkeypa
     front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True),
         requested_action_contract=AsyncMock(return_value=None))
     result = asyncio.run(front.run(message=question, instructions=front._model_led_instructions("nl"),
-        conversation_context={}, verified_asset=None,
+        conversation_context={}, verified_asset=None, force_read_repair=route == "legacy",
         workspace_hints={"page": "/bot", "bot_id": 31, "symbol": "BTC",
             "quote_currency": "USDT", "time_zone": "Europe/Amsterdam"}))
     assert calls, (result.response.text, result.response.answer_kind, result.response.tool_trace)
     bound = next(call for call in calls if not isinstance(call, tuple))
+    if route == "native":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == "Ik kan de bronnen nu niet lezen."
+        assert bound.inputs.get("asset") == "BTC" and bound.inputs.get("bot_id") == 31
+        # A model-selected history read does not silently become the six
+        # current setup/score reads needed for a complete personal answer.
+        return
     assert bound.inputs == {"bot_id": 31, "_latest_bot_decisions_only": True}
     assert {"read_active_setup", "read_linked_strategy", "read_active_asset",
             "read_asset_scores", "read_linked_bot", "read_bot_status"} <= set(bound.read_tools)
@@ -261,7 +270,8 @@ def test_verified_open_bot_plan_question_reads_current_parent_and_score(monkeypa
             "read_linked_bot", "read_bot_status"} <= set(bound.primary_read_tools or ())
 
 
-def test_verified_open_bot_marker_requires_fresh_matching_plan_sources(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_verified_open_bot_marker_requires_fresh_matching_plan_sources(monkeypatch, route):
     import copy
     public = json.loads((FIXTURES / 'cfo_selected_bot_current_source_snapshot.json').read_text())
     question = public['question']
@@ -333,15 +343,21 @@ def test_verified_open_bot_marker_requires_fresh_matching_plan_sources(monkeypat
         requested_action_contract=AsyncMock(return_value=None))
     front_result = asyncio.run(front.run(message=question,
         instructions=front._model_led_instructions('nl'), conversation_context={},
+        force_read_repair=route == 'legacy',
         verified_asset=None, workspace_hints={'page': '/bot', 'bot_id': owner['bot_id'],
             'symbol': 'BTC', 'quote_currency': 'USDT', 'time_zone': 'Europe/Amsterdam'}))
-    final = _minimal_read_answer(message=question,
-        prepared=SimpleNamespace(locale='nl', proposal_analysis=None,
-            previous_response=None, response=front_result.response),
-        owner_user_id=7, conversation_id='public-selected-bot-current',
-        user_time_zone='Europe/Amsterdam')
-    assert final.status == 'completed', (final.reason, final.text)
-    assert 'BTC/EUR' in final.text and '90–100' in final.text and '50' in final.text
+    if route == 'legacy':
+        final = _minimal_read_answer(message=question,
+            prepared=SimpleNamespace(locale='nl', proposal_analysis=None,
+                previous_response=None, response=front_result.response),
+            owner_user_id=7, conversation_id='public-selected-bot-current',
+            user_time_zone='Europe/Amsterdam')
+        assert final.status == 'completed', (final.reason, final.text)
+        assert 'BTC/EUR' in final.text and '90–100' in final.text and '50' in final.text
+    else:
+        assert front_result.model_owned_read_admission is not None
+        assert front_result.proposal_analysis is None
+        assert front_result.response.text == 'Ik kan geen plan bevestigen.'
     from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
     projections = {row['scope']: copy.deepcopy(row['data'])
         for row in complete_result['results'] if row.get('status') == 'completed'}
@@ -369,8 +385,17 @@ def test_verified_open_bot_marker_requires_fresh_matching_plan_sources(monkeypat
         requested_action_contract=AsyncMock(return_value=None))
     producer_result = asyncio.run(front_executor.run(message=question,
         instructions=front_executor._model_led_instructions('nl'), conversation_context={},
+        force_read_repair=route == 'legacy',
         verified_asset=None, workspace_hints={'page': '/bot', 'bot_id': owner['bot_id'],
             'symbol': 'BTC', 'quote_currency': 'USDT', 'time_zone': 'Europe/Amsterdam'}))
+    if route == 'native':
+        assert producer_result.model_owned_read_admission is not None
+        assert producer_result.proposal_analysis is None
+        assert producer_result.response.text == 'Ik kan geen plan bevestigen.'
+        assert any(read['tool_name'] == 'read_review_history' for read in actual_reads)
+        assert not any(read['tool_name'] == 'read_active_setup' for read in actual_reads)
+        # A history-only Main choice does not certify the full current parent.
+        return
     assert any(read['tool_name'] == 'read_active_setup'
         and read['selector'].get('bot_id') == owner['bot_id'] for read in actual_reads)
     assert all(read['selector'].get('quote_currency') != 'USDT' for read in actual_reads)
@@ -383,7 +408,8 @@ def test_verified_open_bot_marker_requires_fresh_matching_plan_sources(monkeypat
     assert 'BTC/EUR' in produced.text and '90–100' in produced.text
 
 
-def test_raw_open_bot_question_crosses_owner_canonicalization_and_reads_current_plan(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_raw_open_bot_question_crosses_owner_canonicalization_and_reads_current_plan(monkeypatch, route):
     import copy
     import backend.services.finn_v2_responses_front_door as front_module
     from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
@@ -397,7 +423,8 @@ def test_raw_open_bot_question_crosses_owner_canonicalization_and_reads_current_
     child = setup['linked_bots'][0]
     owner_bot = {**child, 'id': child['bot_id'], 'symbol': 'BTC',
         'market_id': 2, 'market_active': True, 'market_asset_symbol': 'BTC',
-        'quote_currency': 'EUR', 'setup_id': setup['setup_id']}
+        'quote_currency': 'EUR', 'setup_id': setup['setup_id'],
+        'strategy_market_id': 2, 'setup_market_id': 2}
     template = _stock_source()['tool_trace'][0]['result']['results']
     for scope in ('read_active_setup', 'read_linked_strategy', 'read_active_asset',
                   'read_asset_scores', 'read_linked_bot', 'read_bot_status'):
@@ -437,9 +464,13 @@ def test_raw_open_bot_question_crosses_owner_canonicalization_and_reads_current_
             )
             self.strategies = SimpleNamespace(
                 get_raw_strategy_with_setup=AsyncMock(return_value={**strategy,
-                    'id': strategy['strategy_id'], 'setup_id': setup['setup_id']}),
+                    'id': strategy['strategy_id'], 'setup_id': setup['setup_id'],
+                    'market_id': 2, 'setup_market_id': 2, 'setup_symbol': 'BTC',
+                    'market_quote_currency': 'EUR', 'symbol': 'BTC'}),
                 query_strategies=AsyncMock(return_value=[{**strategy,
-                    'id': strategy['strategy_id'], 'setup_id': setup['setup_id']}]),
+                    'id': strategy['strategy_id'], 'setup_id': setup['setup_id'],
+                    'market_id': 2, 'setup_market_id': 2, 'setup_symbol': 'BTC',
+                    'market_quote_currency': 'EUR', 'symbol': 'BTC'}]),
             )
             self.setups = SimpleNamespace(
                 get_setup_by_id=AsyncMock(return_value={**setup, 'id': setup['setup_id']}),
@@ -470,8 +501,18 @@ def test_raw_open_bot_question_crosses_owner_canonicalization_and_reads_current_
         requested_action_contract=AsyncMock(return_value=None))
     result = asyncio.run(front.run(message=question,
         instructions=front._model_led_instructions('nl'), conversation_context={},
+        force_read_repair=route == 'legacy',
         verified_asset=None, workspace_hints={'page': '/bot', 'bot_id': child['bot_id'],
             'symbol': 'BTC', 'quote_currency': 'USDT', 'time_zone': 'Europe/Amsterdam'}))
+    if route == 'native':
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == 'Ik kan geen plan bevestigen.'
+        assert reads.calls and all(call.inputs.get('quote_currency') != 'USDT'
+                                   for call in reads.calls)
+        # A coherent owner page graph is available, but Main's thin history
+        # read and unhelpful answer remain a visible Step-2/3 QA negative.
+        return
     completed_scopes = {row['scope'] for item in result.response.tool_trace
         for row in (item.get('result') or {}).get('results') or []
         if row.get('status') == 'completed'}
@@ -486,7 +527,8 @@ def test_raw_open_bot_question_crosses_owner_canonicalization_and_reads_current_
     assert 'BTC/EUR' in answer.text and '90–100' in answer.text and '50' in answer.text
 
 
-def test_new_explicit_pair_followup_rebinds_current_owner_reads(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_new_explicit_pair_followup_rebinds_current_owner_reads(monkeypatch, route):
     import backend.services.finn_v2_responses_front_door as front_module
     question = 'En hoe zit dat met ETH/EUR? Lees alleen.'
     calls = []
@@ -507,19 +549,28 @@ def test_new_explicit_pair_followup_rebinds_current_owner_reads(monkeypatch):
         'read_focus_is_immediate': True,
         'turn_contract': {'coach_evidence_plan': {'personal_plan_advice': True}},
         'tool_trace': ()}
-    asyncio.run(front.run(message=question, instructions=front._model_led_instructions('nl'),
+    result = asyncio.run(front.run(message=question, instructions=front._model_led_instructions('nl'),
         conversation_context={}, previous_response=previous, verified_asset='BTC',
+        force_read_repair=route == "legacy",
         workspace_hints={'page': '/bot', 'symbol': 'BTC', 'quote_currency': 'USDT',
                          'bot_id': 11968, 'time_zone': 'Europe/Amsterdam'}))
     assert calls
     bound = calls[0]
     assert bound.inputs.get('asset') == 'ETH' and bound.inputs.get('quote_currency') == 'EUR'
+    if route == "native":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == 'Ik kan de nieuwe bronnen niet lezen.'
+        assert bound.name == 'get_saved_setup_inventory'
+        assert bound.inputs.get('setup_id') is None and bound.inputs.get('bot_id') is None
+        return
     assert {'read_active_setup', 'read_linked_strategy', 'read_asset_scores',
             'read_linked_bot', 'read_bot_status'} <= set(bound.read_tools)
     assert bound.inputs.get('setup_id') is None
 
 
-def test_new_pair_followup_reads_owner_eth_plan_without_borrowing_btc_page(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_new_pair_followup_reads_owner_eth_plan_without_borrowing_btc_page(monkeypatch, route):
     import copy
     import backend.services.finn_v2_responses_front_door as front_module
     from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
@@ -591,9 +642,20 @@ def test_new_pair_followup_reads_owner_eth_plan_without_borrowing_btc_page(monke
         'tool_trace': ()}
     response_result = asyncio.run(front.run(message=question,
         instructions=front._model_led_instructions('nl'), conversation_context={},
+        force_read_repair=route == 'legacy',
         previous_response=previous, verified_asset='BTC',
         workspace_hints={'page': '/bot', 'symbol': 'BTC', 'quote_currency': 'USDT',
                          'bot_id': 11968, 'time_zone': 'Europe/Amsterdam'}))
+    if route == 'native':
+        assert response_result.model_owned_read_admission is not None
+        assert response_result.proposal_analysis is None
+        assert response_result.response.text == 'Welk plan wil je aan de scoreband toetsen?'
+        assert calls and all(call['selector'].get('asset') != 'BTC' for call in calls)
+        assert not any(call['selector'].get('bot_id') == 11968 for call in calls)
+        assert not any(call['tool_name'] == 'read_active_setup' for call in calls)
+        # Main's inventory/portfolio choice is incomplete for the requested
+        # plan score; the server must not silently add an old BTC page parent.
+        return
     assert any(call['tool_name'] == 'read_active_setup' for call in calls)
     assert all(call['selector'].get('asset') != 'BTC' for call in calls)
     current_scopes = {row['scope'] for call in response_result.response.tool_trace

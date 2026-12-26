@@ -123,14 +123,13 @@ def parent_executor(reads=None, *, changed_scope=None):
 
 
 def test_frontdoor_reads_position_parent_and_bot_decision_before_answering():
-    # The same normal source call retains its full contract. The real owner
-    # prelude runs before any default/newest setup can be resolved.
+    # Main leaves the setup unnamed; the real owner prelude can then bind the
+    # current position's parent before any newer sibling is selected.
     from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
     from dataclasses import replace
     executor,calls=parent_executor()
-    call=FinnResponsesToolCatalog().validate("get_active_plan_and_strategy",dict(asset="BTC",quote_currency="USDT"))
-    call=replace(call,inputs=dict(asset="BTC",quote_currency="USDT",setup_id=78),
-        read_tools=(*call.read_tools,"read_review_history"))
+    call=FinnResponsesToolCatalog().validate("get_active_plan_and_strategy",dict(asset="BTC",quote_currency="EUR"))
+    call=replace(call,read_tools=(*call.read_tools,"read_review_history"))
     result=asyncio.run(executor(call))
     assert [row["tool_name"] for row in calls[:3]]==["read_active_asset","read_saved_setup_inventory","read_portfolio"]
     assert sum(row["tool_name"]=="read_portfolio" for row in calls)==1
@@ -217,7 +216,8 @@ def test_frontdoor_does_not_take_over_a_different_or_historical_subject(message,
     from unittest.mock import AsyncMock
     # Keep the existing model/read route available; this test asserts only
     # that the new implicit-parent preflight cannot preempt that route.
-    monkeypatch.setattr(FinnResponsesLoop,"run",AsyncMock(return_value=FinnResponsesResult(text="Bronkeuze nodig.",response_id="normal-route",tool_trace=())))
+    monkeypatch.setattr(FinnResponsesLoop,"run",AsyncMock(return_value=FinnResponsesResult(
+        text="Bronkeuze nodig.",response_id="normal-route",tool_trace=(),model_led_coach=True)))
     front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id="unrecognized-parent",model_led_coach=True)
     front.relevance_guard=SimpleNamespace(is_relevant=AsyncMock(return_value=True),requested_action_contract=AsyncMock(return_value=None))
     calls=[]
@@ -230,7 +230,7 @@ def test_frontdoor_does_not_take_over_a_different_or_historical_subject(message,
     assert not any(call.inputs.get("setup_id")==77 for call in calls)
 
 
-def test_inventory_explain_call_cannot_erase_same_call_proven_position_parent():
+def test_native_inventory_only_does_not_certify_an_unread_position_parent():
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses,response,tool_call
     from types import SimpleNamespace
@@ -246,9 +246,14 @@ def test_inventory_explain_call_cannot_erase_same_call_proven_position_parent():
     result=asyncio.run(front.run(message='Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.',
         instructions=front._model_led_instructions('nl'),conversation_context={},verified_asset='BTC'))
     trace=result.response.tool_trace[0]['result']
-    assert trace['position_plan_resolution']['setup_id']==77
-    assert trace['turn_request']['target_ids']==[77]
-    assert [row['setup_id'] for row in result.response.turn_contract['targets']]==[77]
+    # Quality-negative witness: Main claimed a held-parent relation after only
+    # reading inventory. Delivery is faithful, not a certificate for that claim.
+    assert result.response.text == 'Het huidige gekoppelde plan Eigen gekoppeld dagplan is gelezen.'
+    assert result.model_owned_read_admission is not None
+    assert not trace.get('position_plan_resolution') and not trace.get('turn_request')
+    assert not any(row['tool_name'] in {'read_portfolio','read_active_setup','read_linked_strategy'}
+                   for row in _calls)
+    assert target({'results':trace['results']}) is None
     assert result.proposal_analysis is None
 
 

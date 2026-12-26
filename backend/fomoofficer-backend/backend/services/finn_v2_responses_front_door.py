@@ -13,6 +13,7 @@ import os
 import re
 from time import monotonic
 from typing import Any, Mapping
+import unicodedata
 from zoneinfo import ZoneInfo
 
 from backend.services.asset_catalog_service import (
@@ -25,8 +26,9 @@ from backend.domain.finn_v2_setup_input_catalog import FinnV2SetupInputCatalog
 from backend.schemas.finn_v2_orchestrator_schema import RequestAnalysisResult
 from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
 from backend.services.finn_v2_responses_loop import (
-    FinnResponsesError, FinnResponsesLoop, FinnResponsesResult,
+    FinnResponsesError, FinnResponsesLoop, FinnResponsesResult, FinnResponsesProposalHandoff,
     _hypothetical_trade_reflection, _read_only_stop_loss_coaching,
+    explicit_no_write_directive,
     _saved_confirmation_readback,
 )
 from backend.services.finn_v2_selected_plan_review_answer import render_selected_plan_review_answer
@@ -1037,6 +1039,19 @@ def _explicit_discussion_only(message: str) -> bool:
     )
 
 
+def _read_only_tool_mode(*, inferred_read_only: bool, pending_operation: str | None,
+                         explicit_discussion_only: bool, guided_draft_question: bool,
+                         unsupported_pair: bool, server_selected_operation: bool) -> bool:
+    """Keep a sealed guided slot available despite a soft READ classification."""
+    if server_selected_operation:
+        return False
+    if unsupported_pair:
+        return True
+    return bool(inferred_read_only and (
+        pending_operation is None or explicit_discussion_only or guided_draft_question
+    ))
+
+
 def _explicit_create_operation_request(message: str) -> str | None:
     """Recognize a fresh registry creation request across draft domains.
 
@@ -1316,6 +1331,8 @@ class FinnResponsesFrontDoorResult:
     previous_response: dict[str, Any] | None = None
     recent_action_result: dict[str, Any] | None = None
     locale: str = "nl"
+    model_owned_read_admission: Any | None = None
+    shared_main_proposal_handoff: bool = False
 
 
 def _selected_plan_review(facts: list[dict[str, Any]] | None) -> bool:
@@ -1359,6 +1376,43 @@ def _selected_plan_review_target(facts: list[dict[str, Any]] | None) -> tuple[in
             or pair.partition("/")[0] != str(selected.get("symbol") or "").upper()):
         return None
     return setup_id, asset, quote
+
+
+def _selected_plan_read_binding(*, facts: list[dict[str, Any]] | None,
+                                inputs: Mapping[str, Any], edited: bool,
+                                selection_scope: str | None) -> tuple[dict[str, Any], str | None]:
+    """Default an unspecified READ to the selected card, never another plan.
+
+    This is source identity, not question interpretation or an answer. Explicit
+    Main names/previous-source/collection choices keep their own owner READ.
+    """
+    if (edited or selection_scope in {"collection", "collection_member"}
+            or inputs.get("reference") == "previous_response"
+            or any(inputs.get(key) is not None for key in (
+                "setup_id", "strategy_id", "bot_id", "setup_name", "strategy_name"))):
+        return {}, None
+    selected = [item["facts"] for item in facts or []
+                if isinstance(item, dict) and isinstance(item.get("facts"), dict)
+                and item["facts"].get("event_type") == "plan_review"
+                and item["facts"].get("historical_notification") is True
+                and item["facts"].get("selection_origin") == "current_run"]
+    if not selected:
+        return {}, None
+    if len(selected) != 1:
+        return {}, "selected_plan_target_ambiguous"
+    named_asset = str(selected[0].get("symbol") or "").upper()
+    historical = selected[0].get("historical_event_facts") or {}
+    historical_pair = historical.get("trading_pair") if isinstance(historical, dict) else None
+    if (inputs.get("asset") and named_asset and str(inputs["asset"]).upper() != named_asset
+            or inputs.get("quote_currency") and isinstance(historical_pair, str)
+            and historical_pair.partition("/")[2].upper() != str(inputs["quote_currency"]).upper()):
+        return {}, None  # An explicitly different Main source is not the card.
+    target = _selected_plan_review_target(facts)
+    if target is None:
+        return {}, "selected_plan_target_unavailable"
+    setup_id, asset, quote = target
+    return {"setup_id": setup_id, "_selected_feed_setup_id": setup_id,
+            "asset": asset, "quote_currency": quote}, None
 
 
 def _plan_review_context_reads(read_tools: tuple[str, ...]) -> tuple[str, ...]:
@@ -2048,10 +2102,13 @@ class FinnResponsesFrontDoor:
             "explain dates and missing values in ordinary language."
         ) + _feed_evidence_instruction(feed_evidence)
 
-    def __init__(self, *, client: Any, session: Any = None, session_factory: Any = None, user_id: int, run_id: str, model_led_coach: bool = False) -> None:
+    def __init__(self, *, client: Any, session: Any = None, session_factory: Any = None,
+                 user_id: int, run_id: str, model_led_coach: bool = False,
+                 conversation_id: str | None = None) -> None:
         self.client = client
         self.user_id = user_id
         self.run_id = run_id
+        self.conversation_id = conversation_id
         self.model_led_coach = model_led_coach
         self.reads = FinnResponsesReadExecutor(
             session=session, session_factory=session_factory, user_id=user_id, run_id=run_id,
@@ -2156,7 +2213,8 @@ class FinnResponsesFrontDoor:
 
     async def _workspace_bot_plan_selector(
         self, *, workspace_hints: Mapping[str, object], message: str,
-        mentioned_assets: set[str],
+        mentioned_assets: set[str], requested_pair: tuple[str, str] | None = None,
+        requested_environment: str | None = None,
     ) -> dict[str, int] | None:
         """Follow the open bot's owner-scoped lineage for an unnamed plan read.
 
@@ -2184,6 +2242,10 @@ class FinnResponsesFrontDoor:
             bot = await resolver.bots.get_bot_config(self.user_id, bot_id)
             if not bot or not bot.get("strategy_id"):
                 return None
+            if requested_environment:
+                is_live = bot.get("is_live")
+                if type(is_live) is not bool or ("live" if is_live else "paper") != requested_environment:
+                    return None
             strategy = await resolver.strategies.get_raw_strategy_with_setup(
                 int(bot["strategy_id"]), self.user_id,
             )
@@ -2192,7 +2254,12 @@ class FinnResponsesFrontDoor:
             setup = await resolver.setups.get_setup_by_id(
                 int(strategy["setup_id"]), self.user_id,
             )
-            if not setup or (mentioned_assets and str(setup.get("symbol") or "").upper() not in mentioned_assets):
+            page_pair = self._owner_page_bot_pair(bot, strategy, setup) if setup else None
+            if page_pair is None:
+                return None
+            if mentioned_assets and page_pair[0] not in mentioned_assets:
+                return None
+            if requested_pair and page_pair != requested_pair:
                 return None
             mentioned_days = {
                 day for day, words in _WEEKDAY_REFERENCES.items()
@@ -2242,6 +2309,53 @@ class FinnResponsesFrontDoor:
             ):
                 return None
         return {"bot_id": bot_id}
+
+    @staticmethod
+    def _owner_page_bot_pair(bot: Mapping[str, object], strategy: Mapping[str, object],
+                             setup: Mapping[str, object]) -> tuple[str, str] | None:
+        """Require one owner-joined market identity before using a page bot as a hint."""
+        strategy_id = strategy.get("id", strategy.get("strategy_id"))
+        setup_id = setup.get("id", setup.get("setup_id"))
+        if (type(strategy_id) is not int or type(setup_id) is not int
+                or bot.get("strategy_id") != strategy_id
+                or strategy.get("setup_id") != setup_id
+                or bot.get("setup_id") != setup_id):
+            return None
+        markets = (
+            bot.get("market_id"), bot.get("strategy_market_id"), bot.get("setup_market_id"),
+            strategy.get("market_id"), strategy.get("setup_market_id"), setup.get("market_id"),
+        )
+        market_bound = all(type(market_id) is int and market_id > 0 for market_id in markets)
+        marketless = all(market_id is None for market_id in markets)
+        if not (market_bound or marketless) or (market_bound and len(set(markets)) != 1):
+            return None
+        from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+        pair = setup_pair(dict(setup))
+        if not pair or pair.count("/") != 1:
+            return None
+        symbol, quote = pair.upper().split("/")
+        if not symbol or not quote:
+            return None
+        if not isinstance(strategy.get("setup_symbol"), str) or strategy["setup_symbol"].upper() != symbol:
+            return None
+        if market_bound and (not isinstance(bot.get("market_asset_symbol"), str)
+                             or bot["market_asset_symbol"].upper() != symbol):
+            return None
+        for value in (bot.get("market_asset_symbol"),):
+            if value is not None and (not isinstance(value, str) or value.upper() != symbol):
+                return None
+        for value in (bot.get("symbol"), bot.get("setup_symbol"), strategy.get("symbol")):
+            if value is not None and (not isinstance(value, str) or value.upper() != symbol):
+                return None
+        for value in (bot.get("quote_currency"), strategy.get("market_quote_currency")):
+            if market_bound and not isinstance(value, str):
+                return None
+            if value is not None and (not isinstance(value, str) or value.upper() != quote):
+                return None
+        stored_pair = setup.get("pair")
+        if stored_pair is not None and str(stored_pair).upper() != f"{symbol}/{quote}":
+            return None
+        return symbol, quote
 
     @staticmethod
     def _page_bot_reference_is_unqualified(message: str) -> bool:
@@ -2648,6 +2762,11 @@ class FinnResponsesFrontDoor:
     @staticmethod
     def _requested_portfolio_environments(message: str) -> set[str]:
         """Interpret the owner's Paper/Live scope, including a direct exclusion."""
+        # Reuse the established mixed-account exclusion proof. The shorter
+        # direct selector below covers ordinary explicit Paper/Live mentions;
+        # it must not turn a negated Live account into a Live source request.
+        if FinnResponsesFrontDoor._mixed_portfolio_environment(message) == "paper":
+            return {"paper"}
         selected: set[str] = set()
         excluded: set[str] = set()
         for match in re.finditer(r"\b(?:Paper|Live)\b", message, re.I):
@@ -2981,6 +3100,7 @@ class FinnResponsesFrontDoor:
                 requested_date = None
         elif re.search(r"\b(?:gisteren|yesterday)\b", report_clause, re.I):
             requested_date = today - timedelta(days=1)
+        current_request_report_date = requested_date
         unresolved_old_report = (
             requested_date is None
             and bool(re.search(r"\b(?:oud|oude|ouder|oudere|vorig|vorige|older|previous)\b",
@@ -3032,6 +3152,21 @@ class FinnResponsesFrontDoor:
                 except ValueError:
                     prior_report_type = None
                     pass
+        model_report_date = call.inputs.get("report_date")
+        if (model_report_date and current_request_report_date
+                and model_report_date != current_request_report_date.isoformat()):
+            # A selected report date and an explicit report-clause date
+            # conflict. Do not silently substitute either report as evidence.
+            requested_date = None
+            unresolved_old_report = True
+        elif model_report_date and current_request_report_date is None:
+            # Main's catalog-validated query date is a source selector, not
+            # proof that the user's other dated event refers to this report.
+            try:
+                requested_date = date.fromisoformat(model_report_date)
+                unresolved_old_report = False
+            except ValueError:
+                unresolved_old_report = True
         return replace(
             call,
             inputs={**{key: value for key, value in call.inputs.items()
@@ -3426,6 +3561,8 @@ class FinnResponsesFrontDoor:
         read_only = (facts.action_polarity in {"read", "evaluate"}
                      and not conflicts_trade_action_with_read_only(message)
                      and not FinnV2OperationStateService.pending_operation_id(context))
+        if self._native_read_entry_allowed(kwargs, facts=facts):
+            return await self._run_native_read(**kwargs)
         if not read_only:
             return await self._run(**kwargs)
         from backend.services.finn_v2_bot_read_continuity import (
@@ -3624,6 +3761,588 @@ class FinnResponsesFrontDoor:
             return replace(result, response=replace(result.response, verification_message=canonical))
         return await self._run(**kwargs)
 
+    def _native_read_entry_allowed(self, kwargs: Mapping[str, Any], *, facts: Any) -> bool:
+        return self.native_read_server_capability(
+            message=kwargs["message"], context=kwargs.get("conversation_context") or {},
+            facts=facts, model_led_coach=bool(getattr(self, "model_led_coach", False)),
+            force_read_repair=bool(kwargs.get("force_read_repair")), user_id=self.user_id,
+        )
+
+    @staticmethod
+    def _verified_journey_continuation(
+        context: Mapping[str, Any], user_id: int | None,
+    ) -> tuple[str, str, int] | None:
+        journey = context.get("verified_journey_affirmative") or {}
+        action = context.get("immediate_previous_action_result") or {}
+        if (not isinstance(journey, dict) or not isinstance(action, dict)
+                or user_id is None or context.get("strict_immediate_action_lineage") is not True
+                or action.get("owner_user_id") != user_id
+                or action.get("result_status") != "succeeded"):
+            return None
+        operation = journey.get("operation_id")
+        parent_field, expected_action = {
+            "create_strategy": ("setup_id", "create_setup"),
+            "create_bot": ("strategy_id", "create_strategy"),
+        }.get(operation, (None, None))
+        parent_id = journey.get(parent_field) if parent_field else None
+        if (type(parent_id) is not int or parent_id <= 0
+                or action.get("operation_id") != expected_action
+                or str(action.get("entity_id") or "") != str(parent_id)):
+            return None
+        return operation, parent_field, parent_id
+
+    @staticmethod
+    def _verified_feed_continuation(context: Mapping[str, Any]) -> int | None:
+        journey = context.get("verified_feed_strategy_affirmative") or {}
+        feed = context.get("feed_event") or {}
+        cursor = context.get("responses_cursor") or {}
+        if not isinstance(journey, dict) or not isinstance(feed, dict) or not isinstance(cursor, dict):
+            return None
+        setup_id = journey.get("setup_id")
+        if (journey.get("operation_id") != "create_strategy"
+                or type(setup_id) is not int or setup_id <= 0
+                or not journey.get("source_run_id")
+                or journey.get("source_run_id") != cursor.get("run_id")
+                or feed.get("event_type") != "strategy_next_step"
+                or feed.get("subject_type") != "setup"
+                or str(feed.get("subject_id") or "") != str(setup_id)):
+            return None
+        return setup_id
+
+    @staticmethod
+    def native_read_server_capability(*, message: str, context: Mapping[str, Any],
+                                      facts: Any, model_led_coach: bool,
+                                      force_read_repair: bool = False,
+                                      user_id: int | None = None) -> bool:
+        """Admit an owner READ capability before legacy answer-selection branches.
+
+        A discourse polarity is not a registered operation. Actual pending
+        state, execution intent and mutation requests remain on their typed
+        paths; model tool arguments grant no capability.
+        """
+        guided = context.get("active_guided_operation") or {}
+        if not isinstance(guided, dict):
+            return False
+        if (FinnResponsesFrontDoor._verified_journey_continuation(context, user_id)
+                or FinnResponsesFrontDoor._verified_feed_continuation(context)):
+            return False
+        if (not model_led_coach
+                or facts.financial_execution_intent
+                or conflicts_trade_action_with_read_only(message)
+                or context.get("immediate_bot_pair_semantic_candidate")
+                or FinnV2OperationStateService.pending_operation_id(context)
+                or context.get("open_proposal_id") or context.get("proposal_revision")
+                or guided
+                or force_read_repair
+                or _explicit_create_operation_request(message)
+                or FinnV2OperationClassificationService._explicit_mutation_operation(
+                    message=message, facts=facts, workspace_hints=None,
+                    client_context=None, direct_only=True)):
+            return False
+        return True
+
+    @staticmethod
+    def _native_prior_subject_for_turn_contract(
+        subject: Mapping[str, Any] | None, trace: tuple[dict[str, Any], ...], scope: str,
+    ) -> dict[str, Any] | None:
+        """Use a prior identity in metadata only after a matching fresh owner read."""
+        if not subject or scope != "single_candidate":
+            return None
+        selected_calls = [call for call in trace if isinstance(call, dict)
+                          and (call.get("arguments") or {}).get("selection_scope") == "single_subject"]
+        if len(selected_calls) != 1:
+            # Multiple selected reads can concern different actors; the prior
+            # cannot silently win by being one matching row among them.
+            return None
+        matches = []
+        for call in selected_calls:
+            if (not isinstance(call, dict) or call.get("name") != "get_active_plan_and_strategy"
+                    or call.get("status") != "completed"
+                    or (call.get("arguments") or {}).get("reference") != "previous_response"):
+                continue
+            selector = (call.get("result") or {}).get("effective_read_selector") or {}
+            if selector.get("setup_id") != subject.get("setup_id"):
+                continue
+            rows = [row.get("data") for row in (call.get("result") or {}).get("results") or []
+                    if isinstance(row, dict) and row.get("scope") == "read_active_setup"
+                    and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+            if (len(rows) == 1 and all(rows[0].get(key) == subject.get(key)
+                                   for key in ("setup_id", "symbol", "pair", "quote_currency"))):
+                matches.append(call)
+        return dict(subject) if len(matches) == 1 else None
+
+    async def _native_proposal_from_call(
+        self, *, call: FinnResponsesToolCall, message: str,
+        context: Mapping[str, Any], read_context: list[dict[str, Any]],
+    ) -> tuple[RequestAnalysisResult | None, str | None]:
+        """Admit an ambiguous update using only current user and owner facts.
+
+        Directly classified actions continue through the existing action
+        route. This path cannot promote a model edit or an old chat target into
+        a confirmable proposal.
+        """
+        if call.operation_id not in {"update_setup", "update_strategy", "update_bot"}:
+            return None, "proposal_action_not_in_shared_scope"
+        if (_explicit_discussion_only(message) or _proposal_explicitly_excluded(message)
+                or explicit_no_write_directive(message)):
+            return None, "proposal_user_change_unverified"
+        contract = self.proposals.registry.require_supported(call.operation_id)
+        model_changes = call.inputs.get("changed_fields")
+        if not isinstance(model_changes, dict) or not model_changes:
+            return None, "proposal_user_change_unverified"
+        typed = self._native_user_changed_fields(
+            message=message, changes=model_changes, evidence=call.field_evidence,
+        )
+        if typed is None:
+            return None, "proposal_model_change_unverified"
+        domain = contract.domain
+        session_factory = getattr(self.reads, "session_factory", None)
+        if session_factory is None:
+            return None, "proposal_owner_target_unavailable"
+        try:
+            async with session_factory() as session:
+                resolver = FinnV2EntityResolutionService(session)
+                targets = {
+                    kind: await resolver.resolve_canonical_target(
+                        user_id=self.user_id, entity_type=kind, message=message,
+                        conversation_context={},
+                    ) for kind in ("setup", "strategy", "bot")
+                }
+        except Exception:
+            logger.exception("FINN shared proposal target lookup failed")
+            return None, "proposal_owner_target_unavailable"
+        target = targets.get(domain)
+        if (target is None or target.resolution_status != "resolved"
+                or target.owner_id != self.user_id or target.source != "explicit_name"
+                or type(target.entity_id) is not int
+                or any(other.source in {"explicit_name", "explicit_target_correction", "explicit_selector"}
+                       and other.resolution_status != "not_found"
+                       for kind, other in targets.items() if kind != domain)):
+            return None, "proposal_owner_target_unverified"
+        safe_call = replace(call, inputs={"changed_fields": dict(typed)}, field_evidence=())
+        try:
+            analysis = self.proposals.from_call(
+                call=safe_call, message=message, conversation_context=context,
+                verified_asset=None, read_context=read_context,
+                verified_target_inputs={f"{domain}_id": target.entity_id},
+            )
+        except (ValueError, TypeError):
+            return None, "proposal_state_unavailable"
+        state = analysis.request_plan.operation_state
+        collected = dict(state.get("collected_inputs") or {})
+        if (collected.get(f"{domain}_id") != target.entity_id
+                or collected.get("changed_fields") != typed):
+            return None, "proposal_state_identity_mismatch"
+        return analysis, None
+
+    @staticmethod
+    def _native_user_changed_fields(
+        *, message: str, changes: dict[str, Any],
+        evidence: tuple[dict[str, str], ...],
+    ) -> dict[str, Any] | None:
+        """Prove each proposed scalar came from this turn, not from Main or history."""
+        if (len(message) > 4000 or not 1 <= len(changes) <= 8
+                or len(evidence) != len(changes)
+                or {item["field"] for item in evidence} != set(changes)):
+            return None
+        proven: dict[str, Any] = {}
+        used_quotes: list[tuple[int, int]] = []
+
+        def whole_token(start: int, end: int, text: str) -> bool:
+            return (not start or not (text[start - 1].isalnum() or text[start - 1] == "_")) and (
+                end == len(text) or not (text[end].isalnum() or text[end] == "_")
+            )
+
+        def signed_prefix(text: str) -> bool:
+            preceding = text.rstrip()
+            return bool(preceding and (preceding[-1] in {"+", "-"}
+                                       or unicodedata.category(preceding[-1]) in {"Pd", "Sm"}))
+
+        for item in evidence:
+            field = item["field"]
+            literal = item["span"]
+            if not literal or len(literal) > 100:
+                return None
+            quote_matches = [match for match in re.finditer(re.escape(literal), message)
+                             if whole_token(match.start(), match.end(), message)
+                             and not (match.end() + 1 < len(message)
+                                      and message[match.end()] in {".", ","}
+                                      and message[match.end() + 1].isdigit())]
+            if len(quote_matches) != 1:
+                return None
+            quote_start, quote_end = quote_matches[0].span()
+            if any(quote_start < prior_end and prior_start < quote_end
+                   for prior_start, prior_end in used_quotes):
+                return None
+            used_quotes.append((quote_start, quote_end))
+            value = changes[field]
+            if field == "name":
+                if (not isinstance(value, str) or not 1 <= len(value) <= 80
+                        or any(ord(char) < 32 for char in value)):
+                    return None
+                candidates = [match for match in re.finditer(re.escape(value), literal)
+                              if whole_token(match.start(), match.end(), literal)]
+                if len(candidates) != 1:
+                    return None
+                proven[field] = value
+            elif field == "timeframe":
+                candidates = [FinnV2SetupInputCatalog.canonical_timeframe(match.group())
+                              for match in re.finditer(r"(?<!\w)\d+\s*[A-Za-z]{1,3}(?!\w)", literal)]
+                candidates = [candidate for candidate in candidates if candidate is not None]
+                if len(candidates) != 1 or candidates[0] != value:
+                    return None
+                proven[field] = candidates[0]
+            elif field == "cadence":
+                from backend.schemas.bot_schema import _canonical_bot_cadence
+                candidates = [_canonical_bot_cadence(match.group())
+                              for match in re.finditer(r"(?<!\w)[^\W\d_]+(?!\w)", literal)]
+                candidates = [candidate for candidate in candidates
+                              if candidate in {"hourly", "daily", "weekly", "monthly"}]
+                if len(candidates) != 1 or candidates[0] != value:
+                    return None
+                proven[field] = candidates[0]
+            elif field == "budget_total_eur":
+                # A EUR unit must be adjacent to each complete numeric fact;
+                # a bare number or a substring of a larger amount proves none.
+                if type(value) not in {int, float}:
+                    return None
+                if signed_prefix(message[:quote_start]):
+                    return None
+                if re.search(
+                    r"(?:[$£¥]\s*\d|(?<!\w)\d+(?:[.,]\d+)?\s*(?:USD|GBP|JPY)\b)",
+                    literal, re.IGNORECASE,
+                ):
+                    return None
+                money = re.compile(
+                    r"(?<![\w.,])(?:€\s*|(?:EUR|euro)\s*)(?P<prefix>\d+(?:[.,]\d{1,2})?)(?!\w|[.,]\d)"
+                    r"|(?<![\w.,])(?P<suffix>\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR|euro)(?!\w)",
+                    re.IGNORECASE,
+                )
+                candidates = []
+                for match in money.finditer(literal):
+                    if signed_prefix(literal[:match.start()]):
+                        return None
+                    candidates.append(match.group("prefix") or match.group("suffix"))
+                if len(candidates) != 1:
+                    return None
+                try:
+                    if Decimal(candidates[0].replace(",", ".")) != Decimal(str(value)):
+                        return None
+                except InvalidOperation:
+                    return None
+                proven[field] = value
+            else:
+                return None
+        return proven
+
+    async def _run_existing_proposal_handoff(
+        self, *, handoff: FinnResponsesProposalHandoff,
+        original_kwargs: Mapping[str, Any],
+    ) -> FinnResponsesFrontDoorResult:
+        """Re-enter the existing action executor with a server-stamped choice."""
+        operation_id = handoff.operation_id
+        session_factory = getattr(self.reads, "session_factory", None)
+        if session_factory is None or not self.conversation_id:
+            raise FinnResponsesError("proposal_handoff_state_unavailable")
+        from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
+        async with session_factory() as session:
+            row = await FinnV2ConversationRepository(session).get_by_id_for_user(
+                self.conversation_id, self.user_id, populate_existing=True,
+            )
+            current_context = dict((row.context_json if row else None) or {})
+            if (row is None or row.last_run_id != self.run_id
+                    or current_context.get("open_proposal_id")
+                    or current_context.get("proposal_revision")
+                    or current_context.get("active_guided_operation")
+                    or FinnV2OperationStateService.pending_operation_id(current_context)):
+                raise FinnResponsesError("proposal_handoff_state_changed")
+        result = await self._run(
+            **{"instructions": "", "verified_asset": None, **original_kwargs,
+               "conversation_context": current_context,
+               "server_selected_operation_id": operation_id,
+               "server_selected_remaining_tool_rounds": handoff.remaining_tool_rounds,
+               "server_selected_remaining_tool_calls": handoff.remaining_tool_calls},
+        )
+        proposal = result.proposal_analysis
+        if (proposal is None or proposal.request_plan.operation_id != operation_id
+                or proposal.request_plan.selector_source != "responses_tool_call"
+                or proposal.request_plan.operation_contract_version !=
+                self.proposals.registry.require_supported(operation_id).version):
+            raise FinnResponsesError("proposal_handoff_action_route_unverified")
+        return replace(result, shared_main_proposal_handoff=True)
+
+    async def _run_native_read(self, **kwargs: Any) -> FinnResponsesFrontDoorResult:
+        """Let Main choose an owner READ or one registry-backed proposal.
+
+        The read publisher is available only if Main selected no proposal.
+        A proposal passes through the existing analysis/confirmation pipeline.
+        """
+        message = kwargs["message"]
+        context = kwargs.get("conversation_context") or {}
+        previous = kwargs.get("previous_response")
+        locale = kwargs.get("locale", "nl")
+        hints = kwargs.get("workspace_hints") or {}
+        named_assets = mentioned_catalog_symbols(message)
+        named_pairs = positive_trading_pair_mentions(message)
+        named_environments = self._requested_portfolio_environments(message)
+        prior_subject = (dict((previous or {}).get("verified_setup_subject") or {})
+                         if (previous or {}).get("read_focus_is_immediate") is True else {})
+        historical_subject = (
+            prior_subject
+            if prior_subject.get("subject_origin") == "owner_graph_current"
+            and prior_subject.get("owner_id") == self.user_id
+            and (previous or {}).get("owner_user_id") == self.user_id
+            and prior_subject.get("conversation_id") == (previous or {}).get("conversation_id")
+            and (self.conversation_id is None
+                 or (previous or {}).get("conversation_id") == self.conversation_id)
+            and (previous or {}).get("run_id") in (
+                prior_subject.get("source_run_id"), prior_subject.get("carried_in_run_id"))
+            else None
+        )
+        if historical_subject is not None:
+            pair = str(historical_subject.get("pair") or "")
+            asset = str(historical_subject.get("symbol") or "")
+            if ((named_assets and named_assets != {asset})
+                    or (named_pairs and named_pairs != {tuple(pair.split("/"))})
+                    or (positive_bot_ids(message) and positive_bot_ids(message)
+                        != {historical_subject.get("bot_id")})):
+                historical_subject = None
+            else:
+                session_factory = getattr(self.reads, "session_factory", None)
+                if session_factory is not None:
+                    try:
+                        async with session_factory() as session:
+                            resolver = FinnV2EntityResolutionService(session)
+                            owner_setups = await resolver.setups.get_user_setups(self.user_id)
+                            owner_bots = await resolver.bots.get_bot_configs(self.user_id)
+                        if len(owner_setups) >= 200 or len(owner_bots) >= 200 or any(
+                            resolver._message_mentions_name(message, row.get("name"))
+                            and row.get("setup_id", row.get("id")) != historical_subject.get("setup_id")
+                            for row in owner_setups if isinstance(row, dict)
+                        ) or any(
+                            resolver._message_mentions_name(message, row.get("name"))
+                            and row.get("bot_id", row.get("id")) != historical_subject.get("bot_id")
+                            for row in owner_bots if isinstance(row, dict)
+                        ):
+                            historical_subject = None
+                    except Exception:
+                        historical_subject = None
+        if hasattr(self.reads, "named_personal_asset"):
+            self.reads.named_personal_asset = next(iter(named_assets)) if len(named_assets) == 1 else None
+            self.reads.named_personal_pair = (
+                "/".join(next(iter(named_pairs))) if len(named_pairs) == 1 else None
+            )
+            self.reads.account_plan_question = message
+            self.reads.position_plan_request = None
+        catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
+        from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source, excluded_read_environments
+        source_scope = ReadSourceScope(
+            frozenset(named_assets), frozenset(named_pairs), frozenset(named_environments),
+            excluded_environments=excluded_read_environments(message),
+        )
+        # A proposed update remains one of Main's available choices on an
+        # ordinary turn; the coarse action-polarity classifier is not a gate
+        # on question understanding. Explicit no-change/read-only directives
+        # remove that capability before the provider call.
+        proposal_choice = not (
+            _explicit_discussion_only(message)
+            or _proposal_explicitly_excluded(message)
+            or explicit_no_write_directive(message)
+        )
+        read_context: list[dict[str, Any]] = []
+
+        async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
+            if call.name == "begin_existing_proposal":
+                if not proposal_choice or call.operation_id not in catalog.handoff_operations():
+                    return {"status": "unavailable", "reason": "native_read_capability_denied"}
+                return {"status": "handoff", "operation_id": call.operation_id}
+            if call.operation_id is not None:
+                return {"status": "unavailable", "reason": "native_read_capability_denied"}
+            registered_evaluation = (
+                call.name in catalog.evaluation_contracts
+                and call.evaluation_operation_id == call.name
+                and catalog.evaluation_contracts[call.name].mode == "EVALUATE"
+            )
+            if (call.operation_id is not None or not (
+                    call.name in catalog.read_tools or registered_evaluation)):
+                return {"status": "unavailable", "reason": "native_read_capability_denied", "results": []}
+            bound = bind_current_read_source(call, source_scope)
+            if bound.reason:
+                return {"status": "unavailable", "reason": bound.reason, "results": []}
+            call = bound.call
+            inputs = dict(call.inputs)
+            if "read_active_setup" in call.read_tools:
+                selected, unavailable = _selected_plan_read_binding(
+                    facts=kwargs.get("feed_evidence"), inputs=inputs,
+                    edited=hints.get("feed_draft_edited") is True,
+                    selection_scope=call.selection_scope,
+                )
+                if unavailable:
+                    return {"status": "unavailable", "reason": unavailable, "results": []}
+                if selected:
+                    inputs = {**inputs, **selected}
+                    call = replace(call, primary_read_tools=call.primary_read_tools or call.read_tools)
+            requested_read_asset = inputs.get("asset")
+            single_subject = call.selection_scope not in {"collection", "collection_member"}
+            if (historical_subject is not None and single_subject
+                    and call.name == "get_active_plan_and_strategy"
+                    and inputs.get("reference") == "previous_response"
+                    and not inputs.get("setup_name") and not inputs.get("strategy_name")
+                    and type(historical_subject.get("setup_id")) is int
+                    and all(inputs.get(key) in {None, historical_subject.get(key)}
+                            for key in ("setup_id", "strategy_id", "bot_id"))
+                    and (not inputs.get("asset") or str(inputs["asset"]).upper() == historical_subject.get("symbol"))
+                    and (not inputs.get("quote_currency") or str(inputs["quote_currency"]).upper()
+                         == historical_subject.get("quote_currency"))
+                    and (not inputs.get("environment") or
+                         ("live" if historical_subject.get("is_live") is True else "paper"
+                          if historical_subject.get("is_live") is False else None) == inputs["environment"])):
+                # The prior identity is only a selector for a fresh owner read.
+                inputs.setdefault("setup_id", historical_subject["setup_id"])
+                inputs.setdefault("asset", historical_subject["symbol"])
+                inputs.setdefault("quote_currency", historical_subject["quote_currency"])
+            if (single_subject and call.name in {"get_active_plan_and_strategy", "get_decision_history"}
+                    and not any(inputs.get(key) is not None for key in (
+                        "setup_id", "strategy_id", "bot_id", "setup_name", "strategy_name"))):
+                selected_asset = inputs.get("asset")
+                selected_quote = inputs.get("quote_currency")
+                if selected_quote and not selected_asset:
+                    page_subject = None
+                else:
+                    selected_pair = ((str(selected_asset).upper(), str(selected_quote).upper())
+                                     if selected_asset and selected_quote else
+                                     next(iter(named_pairs)) if len(named_pairs) == 1 else None)
+                    page_subject = await self._workspace_bot_plan_selector(
+                        workspace_hints=hints, message=message,
+                        mentioned_assets=({str(selected_asset).upper()} if selected_asset else named_assets),
+                        requested_pair=selected_pair,
+                        requested_environment=(str(inputs["environment"]).lower()
+                                               if inputs.get("environment") else
+                                               next(iter(named_environments)) if len(named_environments) == 1 else None),
+                    )
+                if page_subject is not None and historical_subject is None:
+                    for key, value in page_subject.items():
+                        inputs.setdefault(key, value)
+            if isinstance(requested_read_asset, str) and requested_read_asset:
+                # This value came from the validated Main call or the current
+                # user's literal source binding, before page/prior defaults.
+                # The read executor may later drop `asset` beside an opaque
+                # setup ID, so retain its query constraint separately.
+                inputs["_native_read_selected_asset"] = requested_read_asset
+            call = replace(call, inputs=inputs)
+            # Bind a date only on the report source Main already chose. Do
+            # not add/drop read scopes based on words in the question.
+            if "read_latest_report" in call.read_tools:
+                call = self._bind_explicit_report_evidence(
+                    call, message=message, read_only=True,
+                    previous_response=previous, owner_user_id=self.user_id,
+                )
+            if call.name == "get_decision_history" and "read_review_history" in call.read_tools:
+                # The report calendar and the bot event clock are separate
+                # query fields. Bind only the history source Main selected.
+                minute = self._referenced_bot_check_minute(message)
+                day = (self._referenced_bot_day_window(
+                    message, hints.get("time_zone")) if minute is None else None)
+                if minute is not None:
+                    call = replace(call, inputs={**call.inputs,
+                        "_decision_window_start_utc": minute,
+                        "_decision_window_end_utc": minute})
+                elif day is not None:
+                    call = replace(call, inputs={**call.inputs,
+                        "_decision_window_start_utc": day[0],
+                        "_decision_window_end_utc": day[1]})
+            if call.name == "get_portfolio_and_exposure" and "read_portfolio" in call.read_tools:
+                zone = historical_time_zone(hints.get("time_zone")).key
+                historical = (requested_historical_paper_day(message, time_zone=zone)
+                              if locale.lower().startswith("nl") else None)
+                if historical is not None and call.inputs.get("environment") == "paper":
+                    call = replace(call, inputs={**call.inputs,
+                        "historical_date": historical[0].isoformat(),
+                        "historical_time_zone_name": zone})
+            result = await self.reads(call)
+            if isinstance(result, dict):
+                answer = {**result, "effective_read_selector": {
+                    key: value for key, value in call.inputs.items()
+                    if key in {"asset", "quote_currency", "environment", "setup_id", "bot_id", "report_date"}
+                }}
+                read_context.append(answer)
+                return answer
+            return result
+
+        async def checkpoint(response_id: str, trace: tuple[dict[str, Any], ...]) -> None:
+            session_factory = getattr(self.reads, "session_factory", None)
+            if session_factory is None:
+                return
+            async with session_factory() as session:
+                await FinnV2RuntimeContractRepository(session).record_responses_progress(
+                    run_id=self.run_id, user_id=self.user_id,
+                    response_id=response_id, tool_trace=list(trace),
+                )
+                await session.commit()
+
+        historical_subject_context = (
+            {key: historical_subject.get(key) for key in (
+                "subject_kind", "setup_id", "strategy_id", "bot_id", "name", "symbol",
+                "pair", "quote_currency", "market_id", "is_live",
+            )}
+            if historical_subject is not None else None
+        )
+        loop = FinnResponsesLoop(
+            client=self.client, executor=execute, on_tool_result=checkpoint, catalog=catalog,
+            tool_timeout_seconds=14.0,
+            model=os.getenv("FINN_RESPONSES_CHAT_MODEL", "gpt-6-luna"),
+            clarification_model=os.getenv("FINN_RESPONSES_CLARIFICATION_MODEL", "gpt-6-luna"),
+            reasoning_effort=os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none"),
+        )
+        result = await loop.run(
+            message=kwargs.get("model_message") or message,
+            instructions=(
+                self._model_led_instructions(locale, feed_evidence=kwargs.get("feed_evidence"))
+                + " Choose READ or a registered proposal from the latest user's request. "
+                  "A READ or explanation does not create a proposal. A proposal tool is only "
+                  "for a requested saved-object change; its result still requires server "
+                  "validation and a separate user confirmation. Do not select a proposal "
+                  "to describe, compare, or discuss existing facts."
+            ),
+            prior_visible_turns=kwargs.get("prior_visible_turns") or (),
+            workspace_context=kwargs.get("workspace_context"),
+            verified_subject_context=historical_subject_context,
+            locale=locale, model_led_coach=True, read_only_turn=True,
+            native_read_turn=True, native_proposal_choice=proposal_choice,
+        )
+        if isinstance(result, FinnResponsesProposalHandoff):
+            if result.operation_id not in catalog.handoff_operations():
+                raise FinnResponsesError("proposal_handoff_operation_invalid")
+            return await self._run_existing_proposal_handoff(
+                handoff=result, original_kwargs=kwargs,
+            )
+        from backend.services.finn_v2_model_owned_read import admit_model_owned_read, shadow_read_quality
+        quality_outcome = shadow_read_quality(message=message, response=result)
+        admission = admit_model_owned_read(
+            run_id=self.run_id, user_id=self.user_id, response=result, catalog=catalog,
+            read_only=True, selected_proposal=False, pending_operation=False,
+            explicit_operation=False, open_draft=False, quality_outcome=quality_outcome,
+        )
+        if admission is None:
+            raise FinnResponsesError("native_read_admission_failed")
+        from backend.services.finn_v2_verified_setup_reference import read_subject_scope_from_trace
+        read_subject_scope = read_subject_scope_from_trace(result.tool_trace)
+        subject_for_contract = self._native_prior_subject_for_turn_contract(
+            historical_subject, result.tool_trace, read_subject_scope,
+        )
+        result = replace(
+            result,
+            turn_contract=build_turn_contract(message=message, tool_trace=result.tool_trace,
+                                              previous_subject=subject_for_contract),
+            read_subject_scope=read_subject_scope,
+        )
+        logger.info("FINN native READ shadow quality outcome=%s",
+                    quality_outcome,
+                    extra={"run_id": self.run_id})
+        return FinnResponsesFrontDoorResult(
+            result, None, previous, locale=locale, model_owned_read_admission=admission,
+        )
+
     async def _run(
         self,
         *,
@@ -3643,8 +4362,13 @@ class FinnResponsesFrontDoor:
         locale: str = "nl",
         force_read_repair: bool = False,
         rejection_feedback: dict[str, Any] | None = None,
+        server_selected_operation_id: str | None = None,
+        server_selected_remaining_tool_rounds: int | None = None,
+        server_selected_remaining_tool_calls: int | None = None,
         feed_evidence: list[dict[str, Any]] | None = None,
         workspace_hints: Mapping[str, object] | None = None,
+        prior_visible_turns: tuple[dict[str, str], ...] = (),
+        workspace_context: dict[str, Any] | None = None,
     ) -> FinnResponsesFrontDoorResult:
         if verified_bot_intent_message is not None:
             # The public wrapper has already checked this deictic bot against
@@ -5919,18 +6643,11 @@ class FinnResponsesFrontDoor:
             and immediate_action.get("result_status") == "succeeded"
             else {}
         )
-        journey = dict(conversation_context.get("verified_journey_affirmative") or {})
-        feed_journey = dict(conversation_context.get("verified_feed_strategy_affirmative") or {})
-        journey_operation = journey.get("operation_id")
-        journey_parent = ("setup_id" if journey_operation == "create_strategy" else
-                          "strategy_id" if journey_operation == "create_bot" else None)
-        parent_id = journey.get(journey_parent) if journey_parent else None
-        expected_action = ("create_setup" if journey_operation == "create_strategy" else
-                           "create_strategy" if journey_operation == "create_bot" else None)
-        if (journey_parent and isinstance(parent_id, int) and parent_id > 0
-                and conversation_context.get("strict_immediate_action_lineage")
-                and linked_action.get("operation_id") == expected_action
-                and str(linked_action.get("entity_id") or "") == str(parent_id)):
+        journey_continuation = self._verified_journey_continuation(
+            conversation_context, self.user_id,
+        )
+        if journey_continuation:
+            journey_operation, journey_parent, parent_id = journey_continuation
             # The preceding confirmed action and owner-scoped next-step check
             # already resolved the parent. A short "ja" must not ask the model
             # to supply server-owned symbol, timeframe or parent ID again.
@@ -5957,11 +6674,8 @@ class FinnResponsesFrontDoor:
                 ),
                 selected, previous_response, locale=locale,
             )
-        if (feed_journey.get("operation_id") == "create_strategy"
-                and type(feed_journey.get("setup_id")) is int
-                and feed_journey["setup_id"] > 0
-                and str(feed_journey.get("source_run_id") or "")
-                and conversation_context.get("feed_event", {}).get("event_type") == "strategy_next_step"):
+        feed_setup_id = self._verified_feed_continuation(conversation_context)
+        if feed_setup_id is not None:
             # The worker just re-read the exact owner-bound setup, feed item,
             # and absence of a linked strategy. This selects a proposal
             # contract only; persistence still requires separate confirmation.
@@ -5975,7 +6689,7 @@ class FinnResponsesFrontDoor:
                 ),
                 message=message, conversation_context=conversation_context,
                 verified_asset=verified_asset,
-                verified_target_inputs={"setup_id": feed_journey["setup_id"]},
+                verified_target_inputs={"setup_id": feed_setup_id},
             )
             return FinnResponsesFrontDoorResult(
                 FinnResponsesResult(
@@ -6815,6 +7529,55 @@ class FinnResponsesFrontDoor:
         # on the old prose answer or asking the model to infer an identity.
         prior_selected = _verified_listed_setup_reference(previous_response)
         verified_subject = verified_selected_setup(previous_response)
+        prior_subject = dict((previous_response or {}).get("verified_setup_subject") or {})
+        prior_subject_pair = str(prior_subject.get("pair") or "")
+        if mentioned_pairs and (not prior_subject_pair
+                                or mentioned_pairs != {tuple(prior_subject_pair.split("/"))}):
+            verified_subject = None
+        explicit_bot_ids = positive_bot_ids(message)
+        if explicit_bot_ids and explicit_bot_ids != {prior_subject.get("bot_id")}:
+            verified_subject = None
+        # A current, explicitly named owner object supersedes an older
+        # conversational referent even when both use the same instrument.
+        # Reuse the canonical owner-name matcher; model tool arguments and
+        # workspace hints cannot certify this choice.
+        if (verified_subject and is_read_only_turn
+                and prior_subject.get("subject_origin") == "owner_graph_current"):
+            owner_session_factory = getattr(self.reads, "session_factory", None)
+            if owner_session_factory is not None:
+                try:
+                    async with owner_session_factory() as owner_session:
+                        owner_resolver = FinnV2EntityResolutionService(owner_session)
+                        owner_setups = await owner_resolver.setups.get_user_setups(self.user_id)
+                        owner_bots = await owner_resolver.bots.get_bot_configs(self.user_id)
+                    if len(owner_setups) > 200 or len(owner_bots) > 200:
+                        verified_subject = None
+                    else:
+                        named_setups = {int(row.get("setup_id") or row.get("id"))
+                            for row in owner_setups if isinstance(row, dict)
+                            and type(row.get("setup_id") or row.get("id")) is int
+                            and owner_resolver._message_mentions_name(message, row.get("name"))}
+                        named_bots = {int(row["id"]) for row in owner_bots
+                            if isinstance(row, dict) and type(row.get("id")) is int
+                            and owner_resolver._message_mentions_name(message, row.get("name"))}
+                        if (named_setups and named_setups != {verified_subject[0]}
+                                or named_bots and named_bots != {prior_subject.get("bot_id")}):
+                            verified_subject = None
+                except Exception:
+                    # Missing owner evidence cannot keep an old selector.
+                    verified_subject = None
+        verified_subject_context = (
+            {key: prior_subject.get(key) for key in (
+                "subject_kind", "setup_id", "strategy_id", "bot_id", "name",
+                "symbol", "pair", "quote_currency", "market_id", "is_live",
+            )}
+            if verified_subject and prior_subject.get("subject_origin") == "owner_graph_current"
+            and prior_subject.get("owner_id") == self.user_id
+            and (previous_response or {}).get("run_id") in (
+                prior_subject.get("source_run_id"), prior_subject.get("carried_in_run_id"))
+            and prior_subject.get("conversation_id") == (previous_response or {}).get("conversation_id")
+            else None
+        )
         subject_asset = (
             verified_selected_setup_asset(previous_response, verified_subject[0])
             if verified_subject else None
@@ -6950,9 +7713,22 @@ class FinnResponsesFrontDoor:
             and not mixed_bot_position
             and re.search(r"\b(?:plan\w*|setup\w*|concept\w*|opzet\w*)\b", message, re.I)
         )
+        # The existing explicit collection-read contract is a user-request
+        # constraint. A model-declared single scope cannot silently turn it
+        # into a persisted single-owner selection.
+        explicit_collection_constraint = bool(
+            is_read_only_turn and (
+                complete_collection_read or explicit_list or named_plan_comparison
+            )
+        )
         normalized_inventory_read = (
             complete_collection_read or setup_relationship_read or named_plan_comparison
         )
+        if explicit_collection_constraint:
+            # A collection request has no single inherited current subject.
+            verified_subject = None
+            verified_subject_context = None
+            subject_reference = False
         if (
             getattr(self, "model_led_coach", False)
             and locale.lower().startswith("nl")
@@ -7701,6 +8477,14 @@ class FinnResponsesFrontDoor:
                     # Bind that name only to a unique row from this turn's
                     # owner-scoped inventory; never trust a model-supplied ID.
                     model_setup_name = str(call.inputs.get("setup_name") or "").strip().casefold()
+                    user_named_other_setup = bool(
+                        verified_subject and model_setup_name
+                        and model_setup_name in message.casefold()
+                        and model_setup_name != verified_subject[1].casefold()
+                    )
+                    if (user_named_other_setup and previous_setup_target.get("entity_id")
+                            == verified_subject[0]):
+                        previous_setup_target = {}
                     inventory_target_ids = {
                         int(row["setup_id"])
                         for prior_read in read_context
@@ -7725,31 +8509,18 @@ class FinnResponsesFrontDoor:
                         )
                     ):
                         reference = "previous_response"
-                    prior_setups = [
-                        item for prior_call in (previous_response or {}).get("tool_trace", [])
-                        for item in (prior_call.get("result", {}).get("results") or [])
-                        if item.get("scope") == "read_active_setup"
-                        and item.get("status") == "completed"
-                        and isinstance(item.get("data"), dict)
-                        and item["data"].get("setup_id")
-                    ]
-                    prior_name = str(prior_setups[-1]["data"].get("name") or "") if prior_setups else ""
+                    prior_name = verified_subject[1] if verified_subject else ""
                     matches_prior_name = bool(
                         prior_name and call.inputs.get("setup_name", "").casefold() == prior_name.casefold()
                     )
-                    if verified_subject and (
+                    if verified_subject and not user_named_other_setup and (
                         subject_reference or reference == "previous_response" or matches_prior_name
                     ):
                         previous_setup_target = {
                             "entity_type": "setup", "entity_id": verified_subject[0],
                         }
                     elif reference == "previous_response" or matches_prior_name:
-                        if prior_setups:
-                            previous_setup_target = {
-                                "entity_type": "setup",
-                                "entity_id": prior_setups[-1]["data"]["setup_id"],
-                            }
-                        elif reference == "previous_response":
+                        if reference == "previous_response":
                             action_result = dict(conversation_context.get("previous_action_result") or {})
                             if (
                                 action_result.get("owner_user_id") == self.user_id
@@ -8456,7 +9227,18 @@ class FinnResponsesFrontDoor:
                         "results": [item for row in score_reads for item in row.get("results") or []],
                     }
                 else:
-                    read_result = await self.reads(call)
+                    from backend.services.finn_v2_read_source_binding import (
+                        ReadSourceScope, bind_current_read_source, excluded_read_environments,
+                    )
+                    bound = bind_current_read_source(call, ReadSourceScope(
+                        frozenset(mentioned_assets), frozenset(mentioned_pairs),
+                        frozenset(self._requested_portfolio_environments(message)),
+                        excluded_environments=excluded_read_environments(message),
+                    ))
+                    read_result = (
+                        {"status": "unavailable", "reason": bound.reason, "results": []}
+                        if bound.reason else await self.reads(bound.call)
+                    )
                 if selected_bot_plan is not None:
                     read_result = {**read_result, "verified_current_bot_plan": {
                         "owner_user_id": self.user_id,
@@ -9821,9 +10603,18 @@ class FinnResponsesFrontDoor:
             model=os.getenv("FINN_RESPONSES_CHAT_MODEL", "gpt-6-luna"),
             clarification_model=os.getenv("FINN_RESPONSES_CLARIFICATION_MODEL", "gpt-6-luna"),
             reasoning_effort=os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none"),
+            max_rounds=(server_selected_remaining_tool_rounds
+                        if server_selected_operation_id is not None
+                        and server_selected_remaining_tool_rounds is not None else 5),
+            max_tool_calls=(server_selected_remaining_tool_calls
+                            if server_selected_operation_id is not None
+                            and server_selected_remaining_tool_calls is not None else 10),
         )
         result = await loop.run(
             message=model_message or message,
+            prior_visible_turns=prior_visible_turns,
+            workspace_context=workspace_context,
+            verified_subject_context=verified_subject_context,
             instructions=(
                 self._model_led_instructions(locale, feed_evidence=feed_evidence)
                 + (
@@ -9930,7 +10721,7 @@ class FinnResponsesFrontDoor:
             ),
             guided_operation_id=(
                 None if unsupported_pair or guided_draft_question or _explicit_discussion_only(message)
-                else pending_operation or explicit_create_request or imperative_operation
+                else server_selected_operation_id or pending_operation or explicit_create_request or imperative_operation
             ),
             resuming_clarification=resuming_clarification,
             resumed_clarification_reason=(
@@ -10072,13 +10863,21 @@ class FinnResponsesFrontDoor:
             )),
             rejection_feedback=rejection_feedback,
             model_led_coach=getattr(self, "model_led_coach", False),
-            read_only_turn=is_read_only_turn or bool(unsupported_pair),
+            read_only_turn=_read_only_tool_mode(
+                inferred_read_only=is_read_only_turn,
+                pending_operation=pending_operation,
+                explicit_discussion_only=_explicit_discussion_only(message),
+                guided_draft_question=guided_draft_question,
+                unsupported_pair=bool(unsupported_pair),
+                server_selected_operation=bool(server_selected_operation_id),
+            ),
             open_draft_available=bool(conversation_context.get("proposal_revision") or open_guided_draft),
             catalog_boundary_only=bool(unsupported_pair),
         )
         logger.info("FINN Responses tool loop completed in %.2fs", monotonic() - loop_started)
         if (
             not individual_proposals
+            and server_selected_operation_id is None
             and selected is None
             and pending_operation is None
             and not force_read_repair
@@ -10387,6 +11186,14 @@ class FinnResponsesFrontDoor:
             read_only=is_read_only_turn, pending_operation=pending_operation, locale=locale,
             user_time_zone=workspace_hints.get("time_zone"),
         )
+        if getattr(self, "model_led_coach", False) and is_read_only_turn:
+            from backend.services.finn_v2_verified_setup_reference import read_subject_scope_from_trace
+            scope = read_subject_scope_from_trace(result.tool_trace)
+            if explicit_collection_constraint and scope in {"single_candidate", "unchanged"}:
+                scope = "unresolved"
+            if scope == "unchanged" and prior_subject and verified_subject is None:
+                scope = "unresolved"
+            result = replace(result, read_subject_scope=scope)
         recent_action_result = dict(conversation_context.get("previous_action_result") or {})
         if recent_action_result.get("owner_user_id") != self.user_id or recent_action_result.get("result_status") != "succeeded":
             recent_action_result = {}

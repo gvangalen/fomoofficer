@@ -10,7 +10,7 @@ import pytest
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
-from backend.services.finn_v2_run_service import _minimal_read_answer
+from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
 from backend.tests.test_cfo_plan_source_resolution import sibling, sources
 from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
 
@@ -100,16 +100,38 @@ def read_executor(projections, question):
     return executor, calls
 
 
-def frontdoor_result(projections, question=QUESTION, *, monkeypatch):
+NATIVE_PARENT_ANSWER = "De gekoppelde BTC/EUR-positie hoort bij setup 9; ik wijzig niets."
+NATIVE_PARENT_QUESTION = "De koppeling is niet eenduidig. Welk opgeslagen plan bedoel je?"
+
+
+def inventory_evidence(projections):
+    return {"results": [
+        {"scope": scope, "status": "completed", "data": deepcopy(projections[scope])}
+        for scope in ("read_active_asset", "read_saved_setup_inventory", "read_portfolio")
+    ]}
+
+
+def frontdoor_result(projections, question=QUESTION, *, monkeypatch, select_parent=True):
     import backend.services.finn_v2_responses_front_door as front_module
 
     monkeypatch.setattr(front_module.FinnV2RuntimeContractRepository,
                         "record_responses_progress", AsyncMock())
     executor, calls = read_executor(projections, question)
-    fake = FakeResponses(
-        response("read", calls=(tool_call("read", "get_active_plan_and_strategy",
-                                          {"asset": "BTC", "quote_currency": "USDT"}),)),
-        response("answer", text="Welk plan wil je vergelijken?"))
+    # Main, rather than a question-pattern prelude, chooses the owner inventory,
+    # portfolio, and (only when selected) the explicit linked parent.
+    replies = [
+        response("inventory", calls=(tool_call("inventory", "get_saved_setup_inventory",
+            {"asset": "BTC", "selection_scope": "collection"}),)),
+        response("portfolio", calls=(tool_call("portfolio", "get_portfolio_and_exposure",
+            {"asset": "BTC", "environment": "paper"}),)),
+    ]
+    if select_parent:
+        replies.append(response("parent", calls=(tool_call("parent", "get_active_plan_and_strategy",
+            {"asset": "BTC", "quote_currency": "EUR",
+             "setup_name": projections["read_active_setup"]["name"],
+             "strategy_name": projections["read_linked_strategy"]["name"]}),)))
+    replies.append(response("answer", text=NATIVE_PARENT_ANSWER if select_parent else NATIVE_PARENT_QUESTION))
+    fake = FakeResponses(*replies)
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
                                    user_id=7, run_id="unique-held-public", model_led_coach=True)
     front.reads = executor
@@ -123,26 +145,29 @@ def frontdoor_result(projections, question=QUESTION, *, monkeypatch):
 
 
 @pytest.mark.parametrize("footer", ["", " Lees alleen."])
-def test_public_pair_choice_reads_held_parent_before_final_coaching(footer, monkeypatch):
+def test_native_main_selects_the_held_parent_without_a_server_prose_replacement(footer, monkeypatch):
     question = QUESTION + footer
-    result, calls = frontdoor_result(owner_reads(), question, monkeypatch=monkeypatch)
-    read = result.response.tool_trace[0]["result"]
-    assert read["position_plan_resolution"]["status"] == "resolved_current_parent"
-    assert read["turn_request"]["focused_setup_id"] == 9
-    assert [call["tool_name"] for call in calls[:3]] == [
-        "read_saved_setup_inventory", "read_portfolio", "read_active_asset"]
+    projections = owner_reads()
+    parent = position_plan_inventory_target(question, inventory_evidence(projections), asset="BTC", quote="EUR")
+    assert parent and parent["setup_id"] == 9
+    result, calls = frontdoor_result(projections, question, monkeypatch=monkeypatch)
+    assert result.model_owned_read_admission is not None
+    assert [call["tool_name"] for call in calls[:2]] == [
+        "read_saved_setup_inventory", "read_portfolio"]
     dependent = [call for call in calls if call["tool_name"] in {
         "read_active_setup", "read_linked_strategy", "read_asset_scores", "read_linked_bot"}]
-    assert dependent and all(call["selector"].get("setup_id") == 9 and
+    assert dependent and all(call["selector"].get("setup_name") == projections["read_active_setup"]["name"] and
                              call["selector"].get("quote_currency") == "EUR" for call in dependent)
     assert not any(call["selector"].get("setup_id") == 10 for call in dependent)
-    answer = _minimal_read_answer(message=question,
-        prepared=SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
-                                 response=result.response), owner_user_id=7,
-        conversation_id="unique-held-public", user_time_zone="Europe/Amsterdam")
-    assert answer.status == "completed", (answer.reason, answer.text)
-    assert all(value in answer.text for value in ("BTC/EUR", "61–75", "score is 50"))
-    assert "Welke setup" not in answer.text and "BTC/USDT" not in answer.text
+    assert all(call["user_id"] == 7 for call in calls)
+    rows = [row for item in result.response.tool_trace for row in item["result"].get("results", [])]
+    setup = next(row["data"] for row in rows if row["scope"] == "read_active_setup")
+    score = next(row["data"] for row in rows if row["scope"] == "read_asset_scores")
+    assert setup["setup_id"] == 9 and (setup["min_benchmark_score"], setup["max_benchmark_score"]) == (61, 75)
+    assert score["benchmark_score"] == 50
+    assert result.response.text == NATIVE_PARENT_ANSWER
+    assert not any((item.get("result") or {}).get("position_plan_resolution")
+                   for item in result.response.tool_trace)
 
 
 def test_other_asset_paper_history_cannot_select_or_erase_the_held_parent(monkeypatch):
@@ -153,15 +178,11 @@ def test_other_asset_paper_history_cannot_select_or_erase_the_held_parent(monkey
         "decision_id": None,
     }]
     result, calls = frontdoor_result(projections, monkeypatch=monkeypatch)
-    assert result.response.tool_trace[0]["result"]["position_plan_resolution"]["setup_id"] == 9
+    parent = position_plan_inventory_target(QUESTION, inventory_evidence(projections), asset="BTC", quote="EUR")
+    assert parent and parent["setup_id"] == 9
     assert not any(call["selector"].get("bot_id") == 999 for call in calls)
-    answer = _minimal_read_answer(message=QUESTION,
-        prepared=SimpleNamespace(locale="nl", proposal_analysis=None, previous_response=None,
-                                 response=result.response), owner_user_id=7,
-        conversation_id="unique-held-public", user_time_zone="Europe/Amsterdam")
-    assert answer.status == "completed", (answer.reason, answer.text)
-    assert "BTC/EUR" in answer.text and "61–75" in answer.text
-    assert "10303" not in answer.text and "ETH" not in answer.text
+    assert result.response.text == NATIVE_PARENT_ANSWER
+    assert "10303" not in result.response.text and "ETH" not in result.response.text
 
 
 @pytest.mark.parametrize("change", ["two_held", "unknown_zero", "incomplete", "duplicate_actor",
@@ -170,12 +191,18 @@ def test_other_asset_paper_history_cannot_select_or_erase_the_held_parent(monkey
                                      "live_held", "unknown_mode", "unknown_held_mode", "nonfinite_zero",
                                      "negative_zero", "missing_qty", "incomplete_portfolio", "missing_child"])
 def test_ambiguous_or_incoherent_owner_graph_does_not_read_a_default_parent(change, monkeypatch):
-    result, calls = frontdoor_result(owner_reads(change=change), monkeypatch=monkeypatch)
-    read = result.response.tool_trace[0]["result"]
-    assert read["position_plan_resolution"]["status"] == "unresolved"
+    projections = owner_reads(change=change)
+    # Keep every original bad graph as a relation-negative witness. Changing
+    # publication does not turn an ambiguous actor/parent into verified facts.
+    assert position_plan_inventory_target(QUESTION, inventory_evidence(projections),
+                                          asset="BTC", quote="EUR") is None
+    result, calls = frontdoor_result(projections, monkeypatch=monkeypatch, select_parent=False)
     assert not any(call["tool_name"] in {"read_active_setup", "read_linked_strategy",
                                                "read_asset_scores", "read_linked_bot"} for call in calls)
-    assert not read.get("turn_request")
+    assert result.response.text == NATIVE_PARENT_QUESTION
+    assert result.model_owned_read_admission is not None
+    assert not any((item.get("result") or {}).get("turn_request")
+                   for item in result.response.tool_trace)
 
 
 @pytest.mark.parametrize("suffix", [" Mijn bot heet Rustr.", " Gebruik mijn andere plan.",

@@ -91,6 +91,11 @@ class BotToolAdapter:
                     "persistence_status": decision["status"],
                     "decision_at": display_source_moment(decision.get("decision_ts")),
                     "decision_at_amsterdam": amsterdam_source_moment(decision.get("decision_ts")),
+                    "decision_source_time_raw": (decision["decision_ts"].isoformat()
+                                                 if isinstance(decision.get("decision_ts"), datetime)
+                                                 else decision.get("decision_ts")),
+                    "decision_time_basis": "legacy_naive_utc_convention",
+                    "decision_time_zone_verified": False,
                     "exit_trigger": scores.get("trigger") if is_exit else None,
                     "execution_failure": scores.get("execution_failure") if is_exit else None,
                     "safety_state": safety["state"] if safety else None,

@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import asyncio
+import pytest
 
 from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
 from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
@@ -132,8 +133,7 @@ def test_return_to_owned_pair_reads_held_parent_before_model_sibling_name():
     executor, calls = parent_executor()
     executor.position_plan_request = {"asset": "BTC", "quote": "EUR", "message": question}
     selected = FinnResponsesToolCatalog().validate("get_active_plan_and_strategy", {
-        "asset": "BTC/EUR", "quote_currency": "EUR", "setup_name": "Nieuw plan zonder positie"})
-    selected = replace(selected, inputs={**selected.inputs, "setup_id": 78})
+        "asset": "BTC/EUR", "quote_currency": "EUR"})
     result = asyncio.run(executor(selected))
     assert result["position_plan_resolution"]["status"] == "resolved_current_parent"
     assert result["turn_request"]["target_ids"] == [77]
@@ -142,6 +142,31 @@ def test_return_to_owned_pair_reads_held_parent_before_model_sibling_name():
     assert dependent and all(call["selector"]["setup_id"] == 77 for call in dependent)
     assert all(call["selector"].get("setup_name") != "Nieuw plan zonder positie"
                for call in dependent)
+
+    # An explicit Main sibling is a different query. Its owner adapter must
+    # report the missing sibling instead of returning the position parent 77.
+    sibling = FinnResponsesToolCatalog().validate("get_active_plan_and_strategy", {
+        "asset": "BTC/EUR", "quote_currency": "EUR", "setup_name": "Nieuw plan zonder positie"})
+    sibling = replace(sibling, inputs={**sibling.inputs, "setup_id": 78})
+    other, other_calls = parent_executor()
+    other.position_plan_request = {"asset": "BTC", "quote": "EUR", "message": question}
+    original = other.reads.execute_tool
+
+    async def owner_read(**kwargs):
+        read = await original(**kwargs)
+        if kwargs["selector"].get("setup_id") == 78:
+            return SimpleNamespace(result={}, success=False, as_of=None,
+                selector=kwargs["selector"], availability="unavailable",
+                freshness_status="unknown", source="owner_fixture", asset="BTC",
+                error_codes=["setup_not_found"])
+        return read
+
+    other.reads = SimpleNamespace(execute_tool=owner_read)
+    wrong = asyncio.run(other(sibling))
+    assert "position_plan_resolution" not in wrong
+    assert any(call["selector"].get("setup_id") == 78 for call in other_calls)
+    assert not any(row["scope"] == "read_active_setup" and row["status"] == "completed"
+                   for row in wrong["results"])
 
 
 def test_compound_catalog_position_requires_the_same_owner_bundle_as_spaced_alias():
@@ -257,7 +282,8 @@ def test_past_order_question_with_plan_keeps_typed_history_boundary():
     assert "10:09:17 UTC" not in answer.text
 
 
-def test_screenshot_question_frontdoor_binds_owner_position_not_usdt_page(monkeypatch):
+@pytest.mark.parametrize("route", ["native_unspecified", "native_correct", "native_wrong_quote"])
+def test_screenshot_question_frontdoor_binds_owner_position_not_usdt_page(monkeypatch, route):
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_cfo_position_plan_parent import parent_executor, parent_reads
     from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
@@ -265,7 +291,7 @@ def test_screenshot_question_frontdoor_binds_owner_position_not_usdt_page(monkey
 
     fake = FakeResponses(
         response("position-read", calls=(tool_call("read", "get_active_plan_and_strategy",
-            {"asset": "BTC", "quote_currency": "USDT"}),)),
+            {"asset": "BTC", "quote_currency": "EUR" if route == "native_correct" else "USDT"}),)),
         response("position-answer", text="Ik controleer eerst het huidige plan van deze positie."),
     )
     front = FinnResponsesFrontDoor(
@@ -289,16 +315,19 @@ def test_screenshot_question_frontdoor_binds_owner_position_not_usdt_page(monkey
         workspace_hints={"page": "/bot", "symbol": "BTC", "quote_currency": "USDT",
                          "bot_id": 999, "time_zone": "Europe/Amsterdam"},
     ))
-    assert executor.position_plan_request == {"message": SCREENSHOT_QUESTION,
-                                              "asset": "BTC", "quote": None}
-    assert [row["tool_name"] for row in calls[:3]] == [
-        "read_saved_setup_inventory", "read_portfolio", "read_active_asset"], (
-            [row["tool_name"] for row in calls], result.response.text, result.response.tool_trace,
-            [request.get("tool_choice") for request in fake.requests])
-    assert result.response.tool_trace
+    assert result.model_owned_read_admission is not None
+    assert result.proposal_analysis is None
+    assert result.response.text == "Ik controleer eerst het huidige plan van deze positie."
+    assert executor.position_plan_request is None
     assert not any(row["selector"].get("bot_id") == 999 for row in calls)
-    assert any(row["selector"].get("setup_id") == 77
-               for row in calls if row["tool_name"] == "read_active_setup")
+    submitted = [row["selector"].get("quote_currency") for row in calls
+                 if row["tool_name"] == "read_active_setup"]
+    assert submitted and submitted[-1] == ("EUR" if route == "native_correct" else "USDT")
+    # The screenshot has no selected quote. A page hint and a Main-selected
+    # USDT read cannot certify that the EUR position's saved parent was read.
+    from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
+    assert position_plan_inventory_target(SCREENSHOT_QUESTION, source, asset="BTC", quote=None) is None
+    assert position_plan_inventory_target(SCREENSHOT_QUESTION, source, asset="BTC", quote="EUR")["setup_id"] == 77
 
 
 def test_two_named_bots_with_one_explicit_pair_keep_separate_saved_decisions():
@@ -749,7 +778,8 @@ def test_immediate_partial_subject_reopens_fresh_plan_score_bot_reads():
         named_asset_count=0, read_only=True, owner_id=7) is None
 
 
-def test_partial_subject_frontdoor_rereads_owner_plan_instead_of_page_bot(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_partial_subject_frontdoor_rereads_owner_plan_instead_of_page_bot(monkeypatch, route):
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_cfo_position_plan_parent import parent_executor, parent_reads
     from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
@@ -783,8 +813,18 @@ def test_partial_subject_frontdoor_rereads_owner_plan_instead_of_page_bot(monkey
                         "record_responses_progress", AsyncMock())
     result = asyncio.run(front.run(message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=None, previous_response=previous,
+        force_read_repair=route == "legacy",
         workspace_hints={"page": "/bot", "symbol": "BTC", "quote_currency": "USDT", "bot_id": 999}))
     assert result.response.tool_trace
+    if route == "native":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == "Ik controleer de huidige score."
+        assert not any(row["selector"].get("bot_id") == 999 for row in calls)
+        assert any(row["tool_name"] == "read_active_setup"
+                   and row["selector"].get("quote_currency") == "EUR" for row in calls)
+        assert not any(row["selector"].get("setup_id") == 77 for row in calls)
+        return
     assert any(row["tool_name"] == "read_active_setup" and row["selector"].get("setup_id") == 77
                for row in calls)
     assert any(row["tool_name"] == "read_asset_scores" for row in calls)

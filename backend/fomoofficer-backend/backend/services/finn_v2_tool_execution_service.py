@@ -32,6 +32,9 @@ from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResol
 from backend.services.finn_v2_evidence_validator_service import FinnV2EvidenceValidatorService
 from backend.services.finn_v2_flag_service import FinnV2FlagService
 from backend.services.finn_v2_freshness_service import FinnV2FreshnessService
+from backend.services.finn_v2_read_source_binding import (
+    MODE_FILTERED_ACCOUNT_READS, UNPARTITIONED_ENVIRONMENT_READS, excluded_read_environments,
+)
 from backend.services.finn_v2_state_assembly_service import FinnV2StateAssemblyService
 from backend.services.finn_v2_tool_adapters.asset_tool_adapter import AssetToolAdapter
 from backend.services.finn_v2_tool_adapters.bot_tool_adapter import BotToolAdapter
@@ -574,6 +577,19 @@ class FinnV2ToolExecutionService:
         }
 
     async def _dispatch_tool(self, *, tool_name: str, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:
+        # ``run`` is the immutable context loaded by execute_tool for this
+        # owner/run. Direct legacy callers need the same boundary even when
+        # they never passed through the model tool-call binder.
+        excluded = excluded_read_environments(str(getattr(run, "message", "") or ""))
+        if excluded:
+            if tool_name in UNPARTITIONED_ENVIRONMENT_READS:
+                raise LookupError("read_environment_scope_not_supported")
+            if tool_name in MODE_FILTERED_ACCOUNT_READS:
+                allowed = {"paper", "live"} - excluded
+                if selector.get("environment") in excluded or not allowed:
+                    raise LookupError("native_read_environment_mismatch")
+                if selector.get("environment") is None and len(allowed) == 1:
+                    selector["environment"] = next(iter(allowed))
         workspace_hints = getattr(run, "workspace_hints_json", {}) or {}
         client_context = getattr(run, "client_context_json", {}) or {}
 
@@ -799,6 +815,11 @@ class FinnV2ToolExecutionService:
         if tool_name == "read_linked_bot":
             strategy_state = await self._ensure_strategy(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
             resolved = await self.resolver.resolve_bot(user_id=user_id, selector=selector, strategy=strategy_state["strategy"])
+            requested_mode = selector.get("environment")
+            if requested_mode in {"paper", "live"}:
+                current_mode = (resolved.get("bot") or {}).get("is_live")
+                if type(current_mode) is not bool or current_mode != (requested_mode == "live"):
+                    raise LookupError("bot_environment_mismatch")
             shared_state.update(resolved)
             return await self.bot_adapter.execute_linked_bot(**resolved)
         if tool_name == "read_bot_status":
@@ -1150,13 +1171,25 @@ class FinnV2ToolExecutionService:
 
     @staticmethod
     def _verify_setup_pair(setup: Dict[str, Any], selector: Dict[str, Any]) -> None:
-        requested = selector.get("_verified_coach_read_pair")
-        if not requested:
+        if not any(selector.get(key) for key in (
+                "_verified_coach_read_pair", "asset", "_native_read_selected_asset", "quote_currency")):
             return
-        saved = str(setup.get("trading_pair") or setup.get("pair") or "").upper()
-        if not saved and setup.get("symbol") and setup.get("quote_currency"):
-            saved = f"{setup['symbol']}/{setup['quote_currency']}".upper()
-        if saved != requested:
+        from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+        saved = setup_pair(setup)
+        if not saved or saved.count("/") != 1:
+            raise LookupError("setup_pair_conflict")
+        symbol, quote = saved.upper().split("/")
+        selected_assets = [str(selector[key]).upper() for key in (
+            "asset", "_native_read_selected_asset") if selector.get(key)]
+        from backend.services.asset_catalog_service import resolve_catalog_symbol
+        selected_assets = [(resolve_catalog_symbol(asset) or asset) if "/" not in asset else asset
+                           for asset in selected_assets]
+        if (selector.get("_verified_coach_read_pair")
+                and saved.upper() != str(selector["_verified_coach_read_pair"]).upper()
+                or any(asset not in {symbol, saved.upper()} for asset in selected_assets)
+                or selector.get("quote_currency") and quote != str(selector["quote_currency"]).upper()
+                or any(str(setup.get(field)).upper() != saved.upper()
+                       for field in ("trading_pair", "pair") if setup.get(field) is not None)):
             raise LookupError("setup_pair_conflict")
 
     async def _ensure_setup(self, *, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:

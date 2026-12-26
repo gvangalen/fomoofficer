@@ -115,6 +115,7 @@ def test_recovery_reports_saved_band_without_inventing_eligibility(band):
 
 
 def test_scope_choice_reads_pair_inventory_before_selecting_a_setup():
+    # Explicit legacy feature-off controller coverage; native counterparts below.
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_finn_cfo_read_context import previous
     calls=[]
@@ -124,7 +125,7 @@ def test_scope_choice_reads_pair_inventory_before_selecting_a_setup():
             'asset_filter':'BTC','quote_currency_filter':'EUR','complete':True,'setups':[
                 {'setup_id':77,'name':'Daily EUR','symbol':'BTC','quote_currency':'EUR'},
                 {'setup_id':78,'name':'EUR band','symbol':'BTC','quote_currency':'EUR'}]}}]}
-    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='setup-scope',model_led_coach=True)
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='setup-scope',model_led_coach=False)
     front.reads=reads
     result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',
         previous_response=previous(status='clarification_required'),locale='nl',
@@ -333,6 +334,7 @@ def test_asset_only_setup_choice_never_replaces_an_explicit_unsupported_quote():
 
 @pytest.mark.parametrize("prior_pair", [None, "BTC/EUR", "BTC/USDT"])
 def test_offered_asset_only_setup_choice_dispatches_plural_owner_inventory(prior_pair):
+    # Explicit legacy feature-off controller coverage; native counterparts below.
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_finn_cfo_read_context import previous
     calls=[]
@@ -342,7 +344,7 @@ def test_offered_asset_only_setup_choice_dispatches_plural_owner_inventory(prior
             'asset_filter':'BTC','quote_currency_filter':None,'complete':True,'setups':[
                 {'setup_id':77,'name':'EUR plan','symbol':'BTC','quote_currency':'EUR','pair':'BTC/EUR'},
                 {'setup_id':78,'name':'USDT plan','symbol':'BTC','quote_currency':'USDT','pair':'BTC/USDT'}]}}]}
-    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='asset-inventory',model_led_coach=True)
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='asset-inventory',model_led_coach=False)
     front.reads=reads
     result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',locale='nl',
         previous_response=previous(prior_pair, status='clarification_required') if prior_pair else None,
@@ -674,13 +676,14 @@ def continued_single_setup_fixture(pair='AAPL/USD'):
 
 @pytest.mark.parametrize('pair', ['BTC/EUR','ETH/USDT','AAPL/USD'])
 def test_singular_scope_re_reads_the_only_exact_owner_setup_and_keeps_followup(pair):
+    # Explicit legacy feature-off controller coverage; native counterparts below.
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor,_coaching_plan_for_question
     from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
     inventory,detail,previous=continued_single_setup_fixture(pair);calls=[]
     async def reads(call):
         calls.append(call)
         return {'status':'completed','results':[inventory]} if len(calls)==1 else detail
-    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='single-plan',model_led_coach=True)
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='single-plan',model_led_coach=False)
     front.reads=reads
     result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl',workspace_hints={'time_zone':'Europe/Amsterdam'}))
     assert [c.name for c in calls]==['get_saved_setup_inventory','get_active_plan_and_strategy']
@@ -705,6 +708,7 @@ def test_singular_scope_re_reads_the_only_exact_owner_setup_and_keeps_followup(p
 
 @pytest.mark.parametrize('bad', ['multiple','partial','count','filter','timeframe','symbol','market','bool_id'])
 def test_single_scope_never_selects_from_partial_or_conflicting_inventory(bad):
+    # Explicit legacy feature-off controller coverage; native counterparts below.
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     inventory,detail,previous=continued_single_setup_fixture();data=inventory['data'];calls=[]
     if bad=='multiple':data['setups'].append(deepcopy(data['setups'][0]));data['setup_count']=2
@@ -716,30 +720,32 @@ def test_single_scope_never_selects_from_partial_or_conflicting_inventory(bad):
     if bad=='market':data['setups'][0]['market_id']=999
     if bad=='bool_id':data['setups'][0]['setup_id']=True
     async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]}
-    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='single-negative',model_led_coach=True);front.reads=reads
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='single-negative',model_led_coach=False);front.reads=reads
     result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
     assert len(calls)==1 and result.response.answer_kind=='saved_setup_collection'
 
 
 @pytest.mark.parametrize('field,value', [('name','Changed'),('setup_id',78),('market_id',22),('quote_currency','EUR'),('timeframe','1D')])
 def test_single_scope_does_not_promote_a_changed_detail_read(field,value):
+    # Explicit legacy feature-off controller coverage; native counterparts below.
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     inventory,detail,previous=continued_single_setup_fixture();detail['results'][0]['data'][field]=value;calls=[]
     async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]} if len(calls)==1 else detail
-    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='changed-single',model_led_coach=True);front.reads=reads
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='changed-single',model_led_coach=False);front.reads=reads
     result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
     assert len(calls)==2 and result.response.answer_kind=='saved_setup_collection'
 
 
 @pytest.mark.parametrize('bad', ['owner','stale'])
 def test_sole_setup_read_requires_current_owner_and_immediate_focus(bad):
+    # Explicit legacy feature-off controller coverage; native counterparts below.
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     inventory,detail,previous=continued_single_setup_fixture();calls=[];sentinel=object()
     if bad=='owner':previous['owner_user_id']=8
     if bad=='stale':previous['read_focus_is_immediate']=False
     async def reads(call):calls.append(call);return {'status':'completed','results':[inventory]}
     async def normal(**kwargs):return sentinel
-    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='foreign-single',model_led_coach=True)
+    front=FinnResponsesFrontDoor(client=object(),session=object(),user_id=7,run_id='foreign-single',model_led_coach=False)
     front.reads=reads;front._run=normal
     result=asyncio.run(front.run(message='je opgeslagen setup',instructions='Read only.',previous_response=previous,locale='nl'))
     assert result is sentinel and not calls

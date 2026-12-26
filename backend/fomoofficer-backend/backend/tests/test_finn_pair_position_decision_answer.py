@@ -1,4 +1,5 @@
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -9,6 +10,7 @@ from backend.services.finn_v2_pair_position_decision_answer import (
 )
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
 
 
 QUESTION = ("Bitcoin is vandaag weer flink gedaald. Ik heb een kleine BTC/EUR "
@@ -192,7 +194,7 @@ def test_exact_logbook_question_dispatches_one_read_only_source_bundle():
                                         "results": _trace()[0]["result"]["results"]})
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run") as provider:
         result = asyncio.run(front.run(
-            message=QUESTION, instructions="", conversation_context={},
+            force_read_repair=True, message=QUESTION, instructions="", conversation_context={},
             verified_asset=None, previous_response=None,
         ))
     provider.assert_not_called()
@@ -220,7 +222,7 @@ def test_pair_position_verifier_rejects_changed_answer_and_source_binding():
                                         "results": _trace()[0]["result"]["results"]})
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run"):
         result = asyncio.run(front.run(
-            message=QUESTION, instructions="", conversation_context={},
+            force_read_repair=True, message=QUESTION, instructions="", conversation_context={},
             verified_asset=None, previous_response=None,
         ))
     response = result.response
@@ -239,3 +241,55 @@ def test_pair_position_verifier_rejects_changed_answer_and_source_binding():
         ))
         assert verified.status == "unavailable"
         assert verified.reason == "pair_position_source_mismatch"
+
+
+def test_native_pair_position_main_reads_separate_owner_sources_without_rewrite():
+    old_rows = _trace()[0]["result"]["results"]
+    sources = (
+        [old_rows[0], old_rows[2]],  # owner inventory and Paper exposure
+        [old_rows[1]],               # exact BTC/EUR score
+        [old_rows[3]],               # same-owner bot history
+    )
+
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("owner", calls=(tool_call("owner", "get_personal_coaching_context", {}),)),
+            response("score", calls=(tool_call("score", "get_current_asset_scores", {
+                "asset": "BTC", "quote_currency": "EUR"}),)),
+            response("history", calls=(tool_call("history", "get_decision_history", {
+                "asset": "BTC"}),)),
+            response("answer", text=text),
+        )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+            run_id="paper-btc-native", model_led_coach=True,
+        )
+        calls = []
+
+        async def read(call):
+            rows = sources[len(calls)]
+            calls.append(call)
+            return {"status": "completed", "results": rows}
+
+        front.reads = read
+        result = asyncio.run(front.run(
+            message=QUESTION, instructions="", conversation_context={},
+            verified_asset=None, previous_response=None,
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert [call.name for call in calls] == [
+            "get_personal_coaching_context", "get_current_asset_scores", "get_decision_history",
+        ]
+        assert calls[1].inputs["asset"] == "BTC" and calls[1].inputs["quote_currency"] == "EUR"
+        assert calls[2].inputs["asset"] == "BTC" and calls[2].inputs["quote_currency"] == "EUR"
+        assert [item["result"]["results"] for item in result.response.tool_trace] == list(sources)
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        return result
+
+    wrong = run_with_main_text("BTC/USDT scoort hoog, dus koop nu.")
+    assert "BTC/EUR-score is 36,7" not in wrong.response.text  # QA content negative.
+    correct = run_with_main_text(render_pair_position_decision(QUESTION, _trace()))
+    assert "BTC/EUR-score is 36,7" in correct.response.text
+    assert "scoreband 61–75" in correct.response.text

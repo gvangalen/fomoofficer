@@ -34,6 +34,14 @@ def test_implicit_position_instrument_is_verified_before_parent_reads(asset, quo
     calls=[]
     async def execute_tool(**kwargs):
         calls.append(kwargs)
+        # A model-selected sibling ID is a different owner query. This fake
+        # must not return parent 77 for that selector just to make a source
+        # graph look coherent after the fact.
+        if kwargs['selector'].get('setup_id') == 78:
+            return SimpleNamespace(result={},success=False,as_of=None,
+                selector=kwargs['selector'],availability='unavailable',
+                freshness_status='unknown',source='public_owner_fixture',
+                asset=asset,error_codes=['setup_not_found'])
         return SimpleNamespace(result=deepcopy(projections.get(kwargs['tool_name'], {})),
             success=True,as_of=None,selector=kwargs['selector'],availability='available',
             freshness_status='fresh',source='public_owner_fixture',asset=asset,error_codes=[])
@@ -43,8 +51,18 @@ def test_implicit_position_instrument_is_verified_before_parent_reads(asset, quo
     executor.named_personal_pair=None
     executor.position_plan_request=dict(asset=asset,quote=None,message=question)
     call = FinnResponsesToolCatalog().validate('get_active_plan_and_strategy',dict(asset=asset))
-    # The model's newest sibling and quote are not a user-selected parent.
-    call = replace(call,inputs=dict(asset=asset,setup_id=78,quote_currency='USDT'))
+    # Main's explicit sibling stays a separate owner read. A missing sibling
+    # cannot be laundered into the position's parent or a verified answer.
+    sibling = replace(call,inputs=dict(asset=asset,setup_id=78,quote_currency='USDT'))
+    wrong = asyncio.run(executor(sibling))
+    assert 'position_plan_resolution' not in wrong
+    assert any(row['selector'].get('setup_id') == 78 for row in calls
+               if row['tool_name'] == 'read_active_setup')
+    assert not any(row['scope'] == 'read_active_setup' and row['status'] == 'completed'
+                   for row in wrong['results'])
+    calls.clear()
+    # When Main leaves the parent unspecified, only complete owner graph
+    # evidence may bind it; all malformed/ambiguous negatives below remain.
     result=asyncio.run(executor(call))
     assert all(row['user_id']==7 for row in calls)
     assert [row['tool_name'] for row in calls[:2]]==['read_saved_setup_inventory','read_portfolio']

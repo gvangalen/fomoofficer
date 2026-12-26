@@ -560,8 +560,9 @@ def test_update_strategy_normalizes_natural_execution_mode_before_persistence():
 
 def test_update_bot_maps_the_contract_budget_slot_to_the_persisted_schema():
     class _Bots:
-        async def update_bot_config(self, bot_id, payload, user_id):
-            return {"bot_id": bot_id, "payload": payload.dict(exclude_unset=True), "user_id": user_id}
+        async def update_bot_config(self, bot_id, payload, user_id, *, assistant_proposal=False):
+            return {"bot_id": bot_id, "payload": payload.dict(exclude_unset=True),
+                    "user_id": user_id, "assistant_proposal": assistant_proposal}
 
     registry = FinnV2ActionAdapterRegistry(session=object())
     registry.flags.execute_bot_changes_enabled = lambda: True
@@ -573,6 +574,7 @@ def test_update_bot_maps_the_contract_budget_slot_to_the_persisted_schema():
     ))
 
     assert result["payload"] == {"budget_total_eur": 100.0, "risk_acknowledged": True}
+    assert result["assistant_proposal"] is True
 
 
 def test_supported_v1_write_contracts_resolve_to_exactly_one_registered_adapter():

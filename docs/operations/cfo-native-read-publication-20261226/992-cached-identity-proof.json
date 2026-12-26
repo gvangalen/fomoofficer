@@ -1,0 +1,10 @@
+{
+  "business_actions": 0,
+  "cached_identity_last_run": "own-original-run",
+  "database_last_run": "own-newer-run",
+  "guard_rejected_after_explicit_refresh": true,
+  "guard_rejected_newer_state": false,
+  "own_local_fixture_only": true,
+  "provider_calls": 0,
+  "source_sha": "992b381d0b427bc66e24a0adaef5d0e4b388fa69"
+}

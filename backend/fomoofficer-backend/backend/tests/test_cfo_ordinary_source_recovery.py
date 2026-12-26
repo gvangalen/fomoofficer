@@ -92,21 +92,41 @@ def test_account_score_rejection_preserves_existing_account_recovery_even_with_c
 
 
 @pytest.mark.parametrize("written,expected",[("",None),(" op 4H","4H"),(" op 1D","1D")])
-def test_coach_inventory_timeframe_is_user_owned_not_model_or_page(written,expected):
+def test_native_coach_timeframe_records_main_choice_without_certifying_wrong_scope(written,expected):
     import asyncio
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses,response,tool_call
-    fake=FakeResponses(response("read",calls=[tool_call("plan","get_active_plan_and_strategy",dict(asset="SOL",quote_currency="EUR",timeframe="1W"))]),response("answer",text="De bronnen zijn gelezen."))
-    front=FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake),session=object(),user_id=7,run_id="user-timeframe",model_led_coach=True)
-    calls=[]
-    async def reads(call):
-        calls.append(call)
-        return dict(status="completed",results=[])
-    front.reads=reads
-    asyncio.run(front.run(message=f"Wat zou jij doen met mijn SOL/EUR-plan{written}? Lees alleen.",
-        instructions=front._model_led_instructions("nl"),conversation_context={},verified_asset="SOL"))
-    assert calls
-    assert calls[0].inputs.get("timeframe")==expected
+    question=f"Wat zou jij doen met mijn SOL/EUR-plan{written}? Lees alleen."
+
+    def run_with_main_timeframe(timeframe):
+        fake=FakeResponses(response("read",calls=[tool_call("plan","get_active_plan_and_strategy",
+            dict(asset="SOL",quote_currency="EUR",timeframe=timeframe))]),
+            response("answer",text="De bronnen zijn gelezen."))
+        front=FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake),session=object(),
+            user_id=7,run_id="user-timeframe",model_led_coach=True)
+        calls=[]
+        async def reads(call):
+            calls.append(call)
+            return dict(status="completed",results=[])
+        front.reads=reads
+        result=asyncio.run(front.run(message=question,
+            instructions=front._model_led_instructions("nl"),conversation_context={},
+            verified_asset="SOL"))
+        return result,calls
+
+    # Main's 1W choice is a Step-2 quality negative for these user scopes.
+    # The server must not silently relabel that source as user-requested.
+    wrong,calls=run_with_main_timeframe("1W")
+    assert calls and calls[0].inputs.get("timeframe")=="1W"
+    assert wrong.response.text=="De bronnen zijn gelezen."
+    assert wrong.model_owned_read_admission is not None
+
+    # The same registered READ contract can carry the actual requested
+    # timeframe when Main selects it; no page-derived 1W is injected.
+    correct,calls=run_with_main_timeframe(expected)
+    assert calls and calls[0].inputs.get("timeframe")==expected
+    assert correct.response.text=="De bronnen zijn gelezen."
+    assert correct.model_owned_read_admission is not None
 
 
 @pytest.mark.parametrize('quote_filter',[None,'EUR'])

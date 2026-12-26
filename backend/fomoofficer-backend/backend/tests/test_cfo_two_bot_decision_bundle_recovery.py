@@ -56,7 +56,7 @@ def test_two_completed_owner_decisions_keep_real_frontdoor_contract(monkeypatch,
                         "record_responses_progress", AsyncMock())
     fake = FakeResponses(
         response("read", calls=(tool_call("read", "get_decision_history", {
-            "asset": asset, "bot_id": 11115, "pair": f"{asset}/EUR"}),)),
+                "asset": asset}),)),
         response("answer", text="Ik kan dit nog niet onderbouwen met betrouwbare gegevens."))
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake),
         session=object(), user_id=7, run_id="public-real-two-bot-contract",
@@ -68,8 +68,20 @@ def test_two_completed_owner_decisions_keep_real_frontdoor_contract(monkeypatch,
         instructions=front._model_led_instructions("nl"), conversation_context={},
         verified_asset=None, workspace_hints={"page": "/asset", "symbol": asset,
                                               "quote_currency": "USDT"}))
-    assert calls and calls[0].inputs.get("_latest_bot_decision_ids") == [11115, 11117]
-    assert "asset" not in calls[0].inputs and "bot_id" not in calls[0].inputs
+    assert calls and calls[0].name == "get_decision_history"
+    assert calls[0].inputs.get("asset") == asset
+    assert calls[0].inputs.get("quote_currency") == "EUR"
+    assert "bot_id" not in calls[0].inputs
+    completed = [row for item in result.response.tool_trace
+                 for row in (item.get("result") or {}).get("results", [])
+                 if row.get("scope") == "read_review_history" and row.get("status") == "completed"]
+    assert len(completed) == 1
+    decisions = completed[0]["data"]["latest_bot_decisions"]
+    assert {row["bot_id"] for row in decisions} == {11115, 11117}
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Ik kan dit nog niet onderbouwen met betrouwbare gegevens."
+    # Native publication remains that unverified Main answer. The direct
+    # minimal renderer below is the still-reachable legacy repair contract.
     answer = _minimal_read_answer(message=question,
         prepared=SimpleNamespace(locale="nl", proposal_analysis=None,
                                  previous_response=None, response=result.response),
