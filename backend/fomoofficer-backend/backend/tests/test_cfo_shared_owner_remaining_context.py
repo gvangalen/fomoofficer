@@ -477,7 +477,7 @@ def test_two_bot_public_frontdoor_keeps_both_owner_ids_through_finalizer(monkeyp
     monkeypatch.setattr(front_module.FinnV2RuntimeContractRepository,
                         "record_responses_progress", AsyncMock())
     fake = FakeResponses(response("read", calls=(tool_call("read", "get_decision_history",
-        {"asset": "BTC", "bot_id": 11115, "pair": "BTC/EUR"}),)),
+        {"asset": "BTC"}),)),
         response("answer", text=turn["answer"]))
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
                                    user_id=7, run_id="public-two-bot", model_led_coach=True)
@@ -488,8 +488,19 @@ def test_two_bot_public_frontdoor_keeps_both_owner_ids_through_finalizer(monkeyp
         instructions=front._model_led_instructions("nl"), conversation_context={},
         verified_asset=None, workspace_hints={"page": "/asset", "symbol": "BTC",
                                                "quote_currency": "USDT"}))
-    assert selected and selected[0].inputs.get("_latest_bot_decision_ids") == [11115, 11117]
-    assert "bot_id" not in selected[0].inputs and "asset" not in selected[0].inputs
+    assert selected and selected[0].name == "get_decision_history"
+    assert selected[0].inputs.get("asset") == "BTC"
+    assert selected[0].inputs.get("quote_currency") == "EUR"
+    assert "bot_id" not in selected[0].inputs
+    completed = [row for item in result.response.tool_trace
+                 for row in (item.get("result") or {}).get("results", [])
+                 if row.get("scope") == "read_review_history" and row.get("status") == "completed"]
+    assert len(completed) == 1
+    assert {row["bot_id"] for row in completed[0]["data"]["latest_bot_decisions"]} == {11115, 11117}
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == turn["answer"]
+    # The direct minimal renderer below still exercises the legacy repair
+    # contract; native publication preserves this Main answer verbatim.
     verified_response = replace(result.response, turn_contract={"targets": [],
         "coach_evidence_plan": asdict(coach_evidence_plan(
             turn["question"], named_asset_count=1, read_only=True))})
