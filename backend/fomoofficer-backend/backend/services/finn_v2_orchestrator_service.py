@@ -49,6 +49,7 @@ class FinnV2OrchestratorService:
         """Keep the owner conversation locked until selected state commits."""
         conversation = await self.conversations.get_by_id_for_user(
             conversation_id=conversation_id, user_id=user_id, for_update=True,
+            populate_existing=True,
         ) if conversation_id else None
         context = dict((conversation.context_json if conversation else None) or {})
         legacy_state = context.get("operation_state")

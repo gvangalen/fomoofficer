@@ -669,6 +669,7 @@ def test_shared_proposal_handoff_rechecks_locked_current_state(context, last_run
         ))
     assert conversations.calls == [{
         "conversation_id": "conversation-1", "user_id": 7, "for_update": True,
+        "populate_existing": True,
     }]
 
 
@@ -679,6 +680,7 @@ def test_shared_proposal_handoff_accepts_only_current_owner_conversation():
         async def get_by_id_for_user(self, **kwargs):
             assert kwargs == {
                 "conversation_id": "conversation-1", "user_id": 7, "for_update": True,
+                "populate_existing": True,
             }
             return SimpleNamespace(last_run_id="run-1", context_json={
                 "operation_state": {"operation_id": "update_bot", "status": "completed"},
@@ -739,4 +741,62 @@ def test_state_changed_during_main_wait_cannot_persist_proposal_selection(
     orchestrator.runtime_contracts.record_initial_intent.assert_not_awaited()
     orchestrator.conversations.get_by_id_for_user.assert_awaited_once_with(
         conversation_id="conversation-1", user_id=7, for_update=True,
+        populate_existing=True,
     )
+
+
+def test_locked_shared_handoff_refreshes_cached_identity_after_second_session_update(
+    monkeypatch, tmp_path,
+):
+    """The ORM identity map must not hide a newer run or proposal state."""
+    from sqlalchemy import JSON, Integer, String, create_engine
+    from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+    import backend.infrastructure.repositories.finn_v2_conversation_repository as repo_module
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+    from backend.domain.finn_v2_runtime_contract import RuntimeContractConflictError
+
+    class Base(DeclarativeBase):
+        pass
+
+    class Conversation(Base):
+        __tablename__ = "finn_v2_conversations"
+        id: Mapped[str] = mapped_column(String, primary_key=True)
+        user_id: Mapped[int] = mapped_column(Integer, nullable=False)
+        last_run_id: Mapped[str] = mapped_column(String)
+        context_json: Mapped[dict] = mapped_column(JSON)
+
+    monkeypatch.setattr(repo_module, "FinnV2Conversation", Conversation)
+    engine = create_engine(f"sqlite:///{tmp_path / 'identity-map.db'}")
+    Base.metadata.create_all(engine)
+
+    class AsyncExecute:
+        def __init__(self, session):
+            self.session = session
+
+        async def execute(self, statement):
+            return self.session.execute(statement)
+
+    try:
+        with Session(engine, expire_on_commit=False, autoflush=False) as first, \
+                Session(engine, expire_on_commit=False) as second:
+            first.add(Conversation(id="conversation-1", user_id=7,
+                                   last_run_id="run-1", context_json={}))
+            first.commit()
+            repository = repo_module.FinnV2ConversationRepository(AsyncExecute(first))
+            cached = asyncio.run(repository.get_by_id_for_user("conversation-1", 7))
+            first.commit()  # Retain ORM identity while releasing the read transaction.
+            newer = second.get(Conversation, "conversation-1")
+            newer.last_run_id = "newer-run"
+            newer.context_json = {"open_proposal_id": "new-proposal"}
+            second.commit()
+            stale = asyncio.run(repository.get_by_id_for_user("conversation-1", 7, for_update=True))
+            assert stale is cached and stale.last_run_id == "run-1"
+            orchestrator = SimpleNamespace(conversations=repository)
+            with pytest.raises(RuntimeContractConflictError, match="responses_proposal_conversation_state_changed"):
+                asyncio.run(FinnV2OrchestratorService._lock_responses_proposal_handoff(
+                    orchestrator, conversation_id="conversation-1", user_id=7, run_id="run-1",
+                ))
+            assert cached.last_run_id == "newer-run"
+            assert cached.context_json == {"open_proposal_id": "new-proposal"}
+    finally:
+        engine.dispose()
