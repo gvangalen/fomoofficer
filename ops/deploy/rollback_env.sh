@@ -169,6 +169,9 @@ if [ -f backend/fomoofficer-backend/backend/scripts/broker_account_migration_sta
     echo "Cannot verify complete broker identity schema; keep writers stopped." >&2
     exit 1
   fi
+else
+  echo "Broker identity schema probe missing; refuse unverifiable rollback." >&2
+  exit 1
 fi
 
 echo "↩️ Rolling ${ENVIRONMENT} back to ${ROLLBACK_COMMIT}..."
