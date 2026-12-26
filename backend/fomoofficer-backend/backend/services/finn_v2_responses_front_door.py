@@ -3721,6 +3721,30 @@ class FinnResponsesFrontDoor:
             return False
         return True
 
+    @staticmethod
+    def _native_prior_subject_for_turn_contract(
+        subject: Mapping[str, Any] | None, trace: tuple[dict[str, Any], ...], scope: str,
+    ) -> dict[str, Any] | None:
+        """Use a prior identity in metadata only after a matching fresh owner read."""
+        if not subject or scope != "single_candidate":
+            return None
+        matches = []
+        for call in trace:
+            if (not isinstance(call, dict) or call.get("name") != "get_active_plan_and_strategy"
+                    or call.get("status") != "completed"
+                    or (call.get("arguments") or {}).get("reference") != "previous_response"):
+                continue
+            selector = (call.get("result") or {}).get("effective_read_selector") or {}
+            if selector.get("setup_id") != subject.get("setup_id"):
+                continue
+            rows = [row.get("data") for row in (call.get("result") or {}).get("results") or []
+                    if isinstance(row, dict) and row.get("scope") == "read_active_setup"
+                    and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+            if (len(rows) == 1 and all(rows[0].get(key) == subject.get(key)
+                                   for key in ("setup_id", "symbol", "pair", "quote_currency"))):
+                matches.append(call)
+        return dict(subject) if len(matches) == 1 else None
+
     async def _run_native_read(self, **kwargs: Any) -> FinnResponsesFrontDoorResult:
         """Run the existing owner READ executor and publish only its Main answer.
 
@@ -3735,7 +3759,8 @@ class FinnResponsesFrontDoor:
         named_assets = mentioned_catalog_symbols(message)
         named_pairs = positive_trading_pair_mentions(message)
         named_environments = self._requested_portfolio_environments(message)
-        prior_subject = dict((previous or {}).get("verified_setup_subject") or {})
+        prior_subject = (dict((previous or {}).get("verified_setup_subject") or {})
+                         if (previous or {}).get("read_focus_is_immediate") is True else {})
         historical_subject = (
             prior_subject
             if prior_subject.get("subject_origin") == "owner_graph_current"
@@ -3903,11 +3928,15 @@ class FinnResponsesFrontDoor:
         if admission is None:
             raise FinnResponsesError("native_read_admission_failed")
         from backend.services.finn_v2_verified_setup_reference import read_subject_scope_from_trace
+        read_subject_scope = read_subject_scope_from_trace(result.tool_trace)
+        subject_for_contract = self._native_prior_subject_for_turn_contract(
+            historical_subject, result.tool_trace, read_subject_scope,
+        )
         result = replace(
             result,
             turn_contract=build_turn_contract(message=message, tool_trace=result.tool_trace,
-                                              previous_subject=prior_subject),
-            read_subject_scope=read_subject_scope_from_trace(result.tool_trace),
+                                              previous_subject=subject_for_contract),
+            read_subject_scope=read_subject_scope,
         )
         logger.info("FINN native READ shadow quality outcome=%s",
                     quality_outcome,

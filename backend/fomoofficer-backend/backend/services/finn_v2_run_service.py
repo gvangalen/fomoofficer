@@ -5757,7 +5757,8 @@ class FinnV2RunService:
                         "symbol": verified_selected_setup_asset(current_view, selected[0]),
                     }
                 else:
-                    prior_subject = dict((previous_response or {}).get("verified_setup_subject") or {})
+                    prior_subject = (dict((previous_response or {}).get("verified_setup_subject") or {})
+                                     if (previous_response or {}).get("read_focus_is_immediate") is True else {})
                     prior_asset = str(prior_subject.get("symbol") or "").upper()
                     mentioned_assets = mentioned_catalog_symbols(run.message)
                     current_target_ids = {
@@ -5782,7 +5783,8 @@ class FinnV2RunService:
                         subject = prior_subject
         if status in {"completed", "clarification_required"} and not data_only_read and run.conversation_id:
             from backend.services.finn_v2_verified_setup_reference import verified_owner_graph_subject
-            prior_graph = dict((previous_response or {}).get("verified_setup_subject") or {})
+            prior_graph = (dict((previous_response or {}).get("verified_setup_subject") or {})
+                           if (previous_response or {}).get("read_focus_is_immediate") is True else {})
             if ((previous_response or {}).get("run_id") not in (
                     prior_graph.get("source_run_id"), prior_graph.get("carried_in_run_id"))
                     or (previous_response or {}).get("owner_user_id") != user_id

@@ -982,6 +982,7 @@ def test_native_previous_reference_uses_only_stamped_owner_subject(
     front.reads = read
     previous = {"owner_user_id": owner, "run_id": "prior-run",
                 "unverified_native_read": True, "answer": None,
+                "read_focus_is_immediate": True,
                 "conversation_id": previous_conversation, "terminal_status": "completed",
                 "verified_setup_subject": {"subject_origin": "owner_graph_current",
                     "owner_id": 7, "source_run_id": source_run,
@@ -1157,6 +1158,59 @@ def _service_with_exchange(response):
     service._trace_payload = lambda *_args, **_kwargs: {}
     service._commit_session_if_possible = AsyncMock()
     return service, state
+
+
+@pytest.mark.parametrize("immediate", [False, True])
+def test_native_terminal_carries_prior_identity_only_from_immediate_owner_turn(immediate):
+    response = _read_response()
+    response.tool_trace = ()
+    service, state = _service_with_exchange(response)
+    service.runtime_contracts.record_previous_response_reference = AsyncMock()
+    state["responses_exchange"]["tool_trace"] = []
+    state["responses_exchange"]["read_subject_scope"] = "unchanged"
+    prior = {"owner_user_id": 7, "conversation_id": "conversation-1",
+             "run_id": "prior-run", "read_focus_is_immediate": immediate,
+             "verified_setup_subject": {"subject_origin": "owner_graph_current",
+                 "owner_id": 7, "conversation_id": "conversation-1",
+                 "source_run_id": "prior-run", "setup_id": 17,
+                 "strategy_id": 31, "bot_id": 41, "name": "Plan A",
+                 "symbol": "AAPL", "pair": "AAPL/USD", "quote_currency": "USD"}}
+    asyncio.run(service.complete_responses_read(
+        run_id="run-1", user_id=7, response_id=response.response_id,
+        answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+        previous_response=prior, verifier_ran=False,
+        model_owned_read_admission=_admit(response),
+    ))
+    subject = service.runtime_contracts.record_verified_setup_subject.await_args.kwargs["subject"]
+    if immediate:
+        assert subject is not None
+        assert subject["setup_id"] == 17
+        assert subject["carried_in_run_id"] == "run-1"
+    else:
+        assert subject is None
+
+
+def test_native_turn_contract_prior_identity_requires_selected_matching_fresh_read():
+    subject = {"setup_id": 17, "symbol": "AAPL", "pair": "AAPL/USD",
+               "quote_currency": "USD"}
+    call = {"name": "get_active_plan_and_strategy", "status": "completed",
+            "arguments": {"reference": "previous_response",
+                          "selection_scope": "single_subject"},
+            "result": {"effective_read_selector": {"setup_id": 17},
+                       "results": [{"scope": "read_active_setup", "status": "completed",
+                                    "data": dict(subject)}]}}
+    check = FinnResponsesFrontDoor._native_prior_subject_for_turn_contract
+    assert check(subject, (call,), "single_candidate") == subject
+    assert check(subject, (call,), "broad") is None
+    assert check(subject, ({**call, "arguments": {
+        "reference": "current_request", "selection_scope": "single_subject"}},),
+        "single_candidate") is None
+    assert check(subject, ({**call, "result": {**call["result"],
+        "effective_read_selector": {"setup_id": 18}}},), "single_candidate") is None
+    assert check(subject, ({**call, "result": {**call["result"], "results": [{
+        "scope": "read_active_setup", "status": "completed",
+        "data": {**subject, "pair": "AAPL/EUR"}}]}},), "single_candidate") is None
+    assert check(subject, (call, call), "single_candidate") is None
 
 
 def test_terminal_publishes_admitted_text_without_suffix_or_fact_pass_claim():
