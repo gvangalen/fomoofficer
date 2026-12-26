@@ -891,8 +891,10 @@ class FinnResponsesReadExecutor:
             output["evidence_boundary"] = (
                 output.get("evidence_boundary", "") +
                 " When comparing current scores for different saved pairs, name each pair "
-                "and its score date or indicator source time. A score without its own pair "
-                "and time must not be presented as a fresh cross-plan comparison."
+                "and its report date or available indicator stored registration date. "
+                "Those dates do not attest a physical observation clock. A score without "
+                "its own pair and dated source context must not be presented as a fresh "
+                "cross-plan comparison."
             ).strip()
         if any(item["scope"] == "read_linked_bot" and item["status"] == "completed" for item in results):
             output["evidence_boundary"] = (
@@ -916,13 +918,16 @@ class FinnResponsesReadExecutor:
                 "the report price as the latest market price.",
             )))
         if any(
-            item["scope"] == "read_asset_scores" and item["status"] == "completed"
+            item["scope"] in {"read_asset_scores", "read_setup_market_matches"}
+            and item["status"] == "completed"
             for item in results
         ):
             score_boundary = (
                 "Scores are source-verified last-available Score 2.0 snapshots, not live observations. "
-                "When citing a numeric score include its oldest_indicator_source_observed_at "
-                "with full date, clock and zone, even on a followup or account summary. "
+                "The report date and backend score-check instant are separate from each "
+                "indicator's stored registration date. These stored source dates have "
+                "unknown observation clock time, precision and time zone; no oldest "
+                "physical observation instant is attested. "
                 "Never call a score/current components fresh or current on the basis of "
                 "as_of, checked_at, tool freshness or a newer price. Component fresh means "
                 "eligible under each source-specific age policy, not newly measured today. "

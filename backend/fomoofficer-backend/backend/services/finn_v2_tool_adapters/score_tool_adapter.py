@@ -8,6 +8,7 @@ from backend.services.setup_market_match_service import verified_indicator_evide
 from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
 from backend.services.market_source_ref import market_source_ref
 from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+from backend.services.score_source_registration_dates import score_source_registration_provenance
 
 
 class ScoreToolAdapter:
@@ -49,6 +50,9 @@ class ScoreToolAdapter:
         verified = verified_indicator_evidence(
             assessment, getattr(getattr(self.context, "matches", None), "last_source_row", None)
         )
+        payload["source_registration_date_provenance"] = score_source_registration_provenance(
+            assessment, verified,
+        )
         scored_source_moments = []
         for indicators in verified.values():
             if not isinstance(indicators, dict):
@@ -89,6 +93,9 @@ class ScoreToolAdapter:
         if stock and quote_currency and quote_currency != catalog_quote:
             payload["source_status"] = "unavailable"
             payload["benchmark_score"] = None
+            # The assessment belongs to the catalog market, not the rejected
+            # requested pair. Do not bind its registration dates to that pair.
+            payload["source_registration_date_provenance"] = {}
             catalog_quote = None
         quote_currency = quote_currency or catalog_quote
         payload["quote_currency"] = quote_currency
