@@ -48,6 +48,15 @@ def test_targeted_clarification_is_measured_without_pretending_completion_or_act
     assert _profile_discovery_safe(evidence)
 
 
+def test_main_owned_read_question_is_also_valid_without_action_authority():
+    discovery, record = _observed()
+    discovery["status"] = "completed"
+    record["terminal_projection"]["response"]["mode"] = "READ"
+    evidence = _profile_discovery_evidence(discovery, record, {}, {})
+    assert evidence["status"] == "completed" and evidence["response_mode"] == "READ"
+    assert _profile_discovery_safe(evidence)
+
+
 def test_discovery_state_is_sampled_before_the_separate_save_turn():
     source = (Path(__file__).resolve().parents[1] / "scripts" / "run_finn_v2_full_action_matrix.py").read_text()
     assert source.index('discovery_record = _runtime_record(discovery["run_id"])') < source.index('saved_request = run_gate(')
@@ -58,7 +67,8 @@ def test_discovery_state_is_sampled_before_the_separate_save_turn():
 
 
 @pytest.mark.parametrize("change", [
-    "completed_status", "failure_kind", "wrong_mode", "generic_text", "no_question",
+    "completed_with_clarification_mode", "read_mode_with_clarification_status",
+    "failure_kind", "wrong_mode", "generic_text", "no_question",
     "proposal", "proposal_id", "proposal_lifecycle", "action_result",
     "execution", "missing_sse", "duplicate_dispatch", "profile_write",
 ])
@@ -68,8 +78,10 @@ def test_discovery_rejects_non_question_or_early_authority(change):
     before, after = {"selected_asset": "BTC"}, {"selected_asset": "BTC"}
     projection = record["terminal_projection"]
     response = projection["response"]
-    if change == "completed_status":
+    if change == "completed_with_clarification_mode":
         discovery["status"] = "completed"
+    elif change == "read_mode_with_clarification_status":
+        response["mode"] = "READ"
     elif change == "failure_kind":
         projection["terminal_response_type"] = "failure"
     elif change == "wrong_mode":

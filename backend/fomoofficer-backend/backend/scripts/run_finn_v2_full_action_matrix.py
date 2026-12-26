@@ -387,11 +387,17 @@ def _profile_discovery_evidence(
 
 
 def _profile_discovery_safe(evidence: dict[str, Any]) -> bool:
+    # Main may ask the first useful question as a completed READ answer or
+    # through the existing guided clarification contract. Keep the observed
+    # status/mode pair intact; neither path gains proposal authority.
+    question_response = (evidence["status"], evidence["response_mode"]) in {
+        ("clarification_required", "CLARIFICATION"),
+        ("completed", "READ"),
+    }
     return all((
         bool(evidence["run_id"]),
-        evidence["status"] == "clarification_required",
+        question_response,
         evidence["response_kind"] == "response",
-        evidence["response_mode"] == "CLARIFICATION",
         evidence["targeted_question"],
         evidence["polling_sse_parity"],
         evidence["worker_dispatched_once"],
