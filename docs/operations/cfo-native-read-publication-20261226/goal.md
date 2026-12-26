@@ -1,5 +1,13 @@
 # Native coaching publication — explicit user-selected contract
 
+## Authorized successor: one Main choice between READ and existing proposal workflow
+
+The user now explicitly requests implementation of a model-led choice between reading and the existing proposal workflow, preserving confirmation controls, full local validation, deployment and independent live repetition of the same three ordinary questions. This resolves the previously reported limited-change admission blocker by authorizing a structural dispatch seam; it does not authorize weakening any execution control or redesigning every action contract.
+
+The successor must let the same Main turn choose catalog-valid reading or an existing registered proposal path. No second intent/judge model, wording exception or postgeneration coach rewrite. A model's choice or prose alone never executes or confirms an operation. Existing owner validation, registry input validation, target resolution, proposal construction, explicit confirmation, idempotency/replay and execution policies remain authoritative. Hard pending/guided/confirmation state must retain its established path. The exact design is independently reviewed before source implementation; there is no production candidate yet.
+
+Retain all prior red checkpoints and test migrations. The current native product335 and unintegrated two-module test checkpointd39 remain baselines, not passing release gates. After coherent source and test composition: independent scoped review, real-provider ordinary3 plus a bounded local READ/proposal/confirmation transition, actual local worker action18 and applicable canonical suites. Only then create one candidate, coordinate the peer slot, verify exact final deployment identity and assign the existing QA agent the same ordinary live3. No protected fixture/holdout/14+4, Live order or production preference/plan/strategy write is added by this task.
+
 ## Active user instruction
 
 The user explicitly resolved the previous product-boundary ambiguity: “haal die controle uit de coachroute en laat haar voorlopig alleen meten, zonder het antwoord te wijzigen”; “database → betrouwbare feiten → OpenAI → gebruiker. Met de kwaliteitsmeting naast die route, niet ertussen. Bij echte handelsacties blijven de harde controles uiteraard verplicht.” The user then reinforced that changing OpenAI's answer is the main observed problem and should stop. This instruction supersedes the earlier requirement to automatically replace a deliberately wrong model number with canonical prose.
