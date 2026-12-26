@@ -274,6 +274,35 @@ def test_second_round_cannot_draft_live_activation_through_update_bot(monkeypatc
     assert not {"is_active", "risk_acknowledged", "expected_updated_at"}.intersection(changes)
 
 
+def test_second_round_negative_budget_reaches_domain_rejection(monkeypatch):
+    from fastapi import HTTPException
+    from backend.services.bot_service import BotService
+
+    result = asyncio.run(_front(monkeypatch, _update_rounds(
+        legacy=_legacy_update({"budget_total_eur": -200}),
+    )).run(message="Pas mijn bot Rust aan.", conversation_context={}, locale="nl"))
+    changes = result.proposal_analysis.request_plan.operation_state["collected_inputs"]["changed_fields"]
+    assert changes == {"budget_total_eur": -200}
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(BotService(_Session()).validate_bot_payload(
+            dict(changes), user_id=7, is_update=True, bot_id=17,
+        ))
+    assert error.value.status_code == 400
+
+
+def test_second_round_foreign_resolved_bot_cannot_become_proposal_target(monkeypatch):
+    front = _front(monkeypatch, _update_rounds(legacy=_legacy_update({"name": "Kalm"})))
+    _Resolver.owner_override = 99
+    result = asyncio.run(front.run(
+        message="Hernoem mijn bot Rust naar Kalm.", conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert result.model_owned_read_admission is None
+    state = result.proposal_analysis.request_plan.operation_state
+    assert "bot_id" in state["missing_required_inputs"]
+    assert state["collected_inputs"].get("bot_id") is None
+
+
 @pytest.mark.parametrize("domain,message,changed,tool", [
     ("bot", "Hernoem mijn bot Rust naar Kalm.", {"name": "Kalm"},
      "manage_paper_bot_proposal"),
