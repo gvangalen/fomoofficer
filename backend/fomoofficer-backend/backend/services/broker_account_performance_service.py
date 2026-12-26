@@ -12,12 +12,11 @@ import json
 import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import text
 
 from backend.services.exchange_service import ExchangeService
-from backend.services.live_portfolio_allocation_service import read_live_account
 from backend.services.live_portfolio_history_service import verified_point, store_verified_account
 
 PAGE_SIZE = 100
@@ -39,9 +38,12 @@ REASONS = frozenset({"history_unavailable", "history_invalid", "history_limit",
 class KeySnapshot:
     id: int
     exchange_name: str
-    api_key: str
-    api_secret: str
-    api_passphrase: str | None
+    api_key: str = field(repr=False)
+    api_secret: str = field(repr=False)
+    api_passphrase: str | None = field(repr=False)
+    credential_id: int
+    credential_version: int
+    region: str
 
 
 def number(value) -> Decimal:
@@ -202,15 +204,39 @@ def public_result(state: dict | None, *, status: str, reason: str | None = None)
 
 
 def fingerprint(key) -> str:
-    return hashlib.sha256(f"{key.exchange_name}\0{key.api_key}".encode()).hexdigest()
+    from types import SimpleNamespace
+    from backend.services.live_portfolio_allocation_service import account_epoch_fingerprint
+    return account_epoch_fingerprint(key,SimpleNamespace(connection_id=key.id,
+        credential_version=key.credential_version,region=key.region,broker_name=key.exchange_name))
 
 
-async def _key(session, user_id):
-    result = await session.execute(text("""SELECT id, exchange_name, api_key, api_secret, api_passphrase
-        FROM exchange_keys WHERE user_id=:user_id AND is_active IS TRUE ORDER BY id LIMIT 2"""), {"user_id": user_id})
-    rows = result.fetchall()
-    # Fresh scalar values, never a mutable/stale ORM identity-map instance.
-    return KeySnapshot(**dict(rows[0]._mapping)) if len(rows) == 1 else None
+async def _key(session,user_id,connection_id=None,credential_version=None):
+    if (connection_id is None) != (credential_version is None):return None
+    if connection_id is not None:
+        from backend.domain.broker_account_identity import positive_id,BrokerIdentityError
+        try:
+            positive_id(connection_id);positive_id(credential_version)
+        except BrokerIdentityError:return None
+    result=await session.execute(text("""SELECT a.id,k.exchange_name,k.api_key,k.api_secret,
+        k.api_passphrase,k.id AS credential_id,k.credential_version,a.region
+        FROM exchange_keys k
+        JOIN broker_accounts a ON a.id=k.broker_connection_id AND a.user_id=k.user_id
+        WHERE k.user_id=:user_id AND k.is_active IS TRUE AND k.revoked_at IS NULL AND a.status='active'
+          AND (CAST(:connection_id AS BIGINT) IS NULL OR a.id=:connection_id)
+          AND (CAST(:credential_version AS INTEGER) IS NULL OR k.credential_version=:credential_version)
+        ORDER BY a.id LIMIT 2"""),{'user_id':user_id,'connection_id':connection_id,'credential_version':credential_version})
+    rows=result.fetchall()
+    return KeySnapshot(**dict(rows[0]._mapping)) if len(rows)==1 else None
+
+
+async def _valuation_for_key(session,user_id,key):
+    from backend.services.multi_broker_portfolio_service import read_broker_account
+    from backend.domain.broker_account_identity import BrokerIdentityError
+    try:
+        _,account=await read_broker_account(session,user_id=user_id,
+            connection_id=key.id,credential_version=key.credential_version)
+        return account
+    except BrokerIdentityError:return None
 
 
 async def _load(session, user_id, key, *, progress=True):
@@ -229,13 +255,13 @@ async def _lock(session, user_id):
     return bool(result.scalar())
 
 
-async def read_performance(session, user_id: int) -> dict:
+async def read_performance(session,user_id: int,*,connection_id=None,credential_version=None) -> dict:
     if not await _lock(session, user_id):
         return public_result(None, status="retry", reason="busy")
-    key = await _key(session, user_id)
+    key = await _key(session,user_id,connection_id,credential_version)
     if key is None:
         return public_result(None, status="unavailable", reason="account_changed")
-    if key.exchange_name.lower() != "bitvavo":
+    if key.exchange_name.lower() != "bitvavo" or key.region != "eu":
         return public_result(None, status="unavailable", reason="unsupported_exchange")
     row = await _load(session, user_id, key, progress=False)
     if not row:
@@ -252,28 +278,28 @@ def _status(state):
     return "stale" if (datetime.now(timezone.utc) - timestamp(state["end_at"])).total_seconds() > REFRESH_SECONDS else "ready"
 
 
-async def sync_performance(session, user_id: int) -> dict:
+async def sync_performance(session,user_id: int,*,connection_id=None,credential_version=None) -> dict:
     lock = await session.execute(text("SELECT pg_try_advisory_xact_lock(:user_id, 741083)"), {"user_id": user_id})
     if not lock.scalar():
         return public_result(None, status="retry", reason="busy")
-    key = await _key(session, user_id)
+    key = await _key(session,user_id,connection_id,credential_version)
     if key is None:
         return public_result(None, status="unavailable", reason="account_changed")
-    if key.exchange_name.lower() != "bitvavo":
+    if key.exchange_name.lower() != "bitvavo" or key.region != "eu":
         return public_result(None, status="unavailable", reason="unsupported_exchange")
     row = await _load(session, user_id, key)
     state = row["state_json"] if row else None
     if state and state.get("complete") and (datetime.now(timezone.utc) - timestamp(state.get("completed_at", state["end_at"]))).total_seconds() <= REFRESH_SECONDS:
         if not await _lock(session, user_id):
             return public_result(None, status="retry", reason="busy")
-        current = await _key(session, user_id)
+        current = await _key(session,user_id,connection_id,credential_version)
         if current is None or current.id != key.id or fingerprint(current) != fingerprint(key):
             return public_result(None, status="unavailable", reason="account_changed")
         return public_result(state, status=_status(state))
     if not state or state.get("complete"):
         opening_min_at = max((state or {}).get("opening_min_at", "1970-01-01T00:00:00+00:00"),
                              (state or {}).get("opening_boundary_after", "1970-01-01T00:00:00+00:00"))
-        account = await read_live_account(session, user_id)
+        account = await _valuation_for_key(session,user_id,key)
         closing = verified_point(account)
         if closing is None or account.get("connection_id") != key.id or account.get("connection_fingerprint") != fingerprint(key):
             return public_result(None, status="unavailable", reason="valuation_unavailable")
@@ -285,7 +311,7 @@ async def sync_performance(session, user_id: int) -> dict:
         if opening is None:
             if not await _lock(session, user_id):
                 return public_result(None, status="retry", reason="busy")
-            current = await _key(session, user_id)
+            current = await _key(session,user_id,connection_id,credential_version)
             if current is None or current.id != key.id or fingerprint(current) != fingerprint(key):
                 return public_result(None, status="unavailable", reason="account_changed")
             await store_verified_account(session, user_id, account)
@@ -300,7 +326,7 @@ async def sync_performance(session, user_id: int) -> dict:
     if datetime.now(timezone.utc) < timestamp(state["end_at"]) + timedelta(seconds=BOUNDARY_SECONDS):
         if not await _lock(session, user_id):
             return public_result(None, status="retry", reason="busy")
-        current = await _key(session, user_id)
+        current = await _key(session,user_id,connection_id,credential_version)
         if current is None or current.id != key.id or fingerprint(current) != fingerprint(key):
             return public_result(None, status="unavailable", reason="account_changed")
         await _save(session, user_id, key, state)
@@ -343,7 +369,7 @@ async def sync_performance(session, user_id: int) -> dict:
         # around broker RPC (the same lock also serializes live order writes).
         if not await _lock(session, user_id):
             raise ValueError("account_changed")
-        current = await _key(session, user_id)
+        current = await _key(session,user_id,connection_id,credential_version)
         if current is None or current.id != key.id or fingerprint(current) != fingerprint(key):
             raise ValueError("account_changed")
         await _save(session, user_id, key, state)
@@ -352,7 +378,7 @@ async def sync_performance(session, user_id: int) -> dict:
         await session.rollback()
         reason = str(exc) if isinstance(exc, ValueError) and str(exc) in REASONS else "history_unavailable"
         if reason == "balance_changed" and await _lock(session, user_id):
-            current = await _key(session, user_id)
+            current = await _key(session,user_id,connection_id,credential_version)
             if current is not None and current.id == key.id and fingerprint(current) == fingerprint(key):
                 await session.execute(text("""DELETE FROM broker_account_performance_cache
                     WHERE user_id=:user_id AND connection_id=:connection_id
@@ -377,7 +403,7 @@ async def _save(session, user_id, key, state):
     await session.execute(text("""INSERT INTO broker_account_performance_cache
         (user_id, connection_id, connection_fingerprint, state_json, updated_at)
         VALUES (:user_id, :connection_id, :fingerprint, CAST(:state AS JSONB), NOW())
-        ON CONFLICT (user_id) DO UPDATE SET connection_id=EXCLUDED.connection_id,
-        connection_fingerprint=EXCLUDED.connection_fingerprint, state_json=EXCLUDED.state_json, updated_at=NOW()"""),
+        ON CONFLICT (user_id,connection_id,connection_fingerprint)
+        DO UPDATE SET state_json=EXCLUDED.state_json,updated_at=NOW()"""),
         {"user_id": user_id, "connection_id": key.id, "fingerprint": fingerprint(key), "state": encoded})
     await session.commit()

@@ -107,6 +107,11 @@ class ExchangeService:
         """
         Initializes an async CCXT client for the given exchange.
         """
+        if str(exchange_name).lower() == 'bybit':
+            # EU credentials must never reach the global default through an
+            # unconverted import/read caller. New EU callers use the explicit
+            # owner-bound bybiteu factory; legacy region is unverified.
+            raise ValueError("Explicit owner-bound Bybit region required")
         try:
             exchange_class = getattr(ccxt, exchange_name.lower())
         except AttributeError:
@@ -130,6 +135,9 @@ class ExchangeService:
             config['options'] = {'operatorId': 1} # Mandatory integer ID for Bitvavo
 
         client = exchange_class(config)
+        client.verbose = False
+        client.logger = logging.getLogger(f"fomoofficer.broker_transport.{exchange_name.lower()}")
+        client.logger.disabled = True
         return client
 
     @staticmethod
@@ -214,13 +222,22 @@ class ExchangeService:
 
             logger.info(f"🚀 Executing {order_type} {side} order for {amount} {ccxt_symbol} at {price}")
             params = {}
+            if str(getattr(client,'id','')).lower() == 'bybiteu' and client_order_id is None:
+                raise ValueError('Bybit EU requires persisted client order identity')
             if client_order_id is not None:
-                if str(getattr(client, 'id', '')).lower() != 'bitvavo' or order_type != 'limit':
-                    raise ValueError('Client order identity is supported only for Bitvavo limit orders')
+                adapter = str(getattr(client, 'id', '')).lower()
+                if adapter not in {'bitvavo','bybiteu'} or order_type != 'limit':
+                    raise ValueError('Client order identity requires a supported spot limit adapter')
                 params['clientOrderId'] = str(UUID(str(client_order_id)))
-                if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
-                    raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
-                params['operatorId'] = operator_id
+                if adapter == 'bitvavo':
+                    if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
+                        raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
+                    params['operatorId'] = operator_id
+                else:
+                    if (client.hostname != 'bybit.eu' or client.options.get('defaultType') != 'spot'
+                            or not ccxt_symbol.endswith('/EUR')):
+                        raise ValueError('Exact Bybit EU EUR spot route required')
+                    params.update(category='spot',isLeverage=0,orderFilter='Order')
             
             if order_type == 'market':
                 order = await client.create_order(ccxt_symbol, 'market', side, amount)

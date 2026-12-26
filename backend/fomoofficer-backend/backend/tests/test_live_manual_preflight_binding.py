@@ -12,6 +12,13 @@ from fastapi import HTTPException
 from backend.infrastructure.repositories.bot_repository import BotRepository
 from backend.schemas.bot_schema import BotManualOrderSchema
 from backend.services.bot_service import BotService
+from backend.domain.broker_account_identity import BrokerAccountIdentity
+from backend.services.broker_account_resolver import BrokerCredentialSnapshot
+
+
+def _binding():
+    return {"broker_connection_id": 21, "broker_credential_version": 1,
+            "broker_credential_id": 55, "broker_region": "eu"}
 
 
 class _MappingResult:
@@ -138,6 +145,8 @@ def test_exact_live_claim_requires_one_matching_sending_order_and_consumes_once(
                 params["user_id"] == 7 and params["bot_id"] == 9
                 and params["decision_id"] == 3 and params["order_id"] == 12
                 and expected["exchange_pair"] == "BTC/EUR"
+                and params["broker_name"] == expected["exchange"] == "bitvavo"
+                and all(params[name] == expected[name] == value for name, value in _binding().items())
                 and params["context_hash"] == "c" * 64
                 and not self.consumed
             )
@@ -151,7 +160,7 @@ def test_exact_live_claim_requires_one_matching_sending_order_and_consumes_once(
         record_id=str(uuid4()), user_id=7, bot_id=9, order_id=12,
         decision_id=3, idempotency_key="one-exact-order", context_hash="c" * 64,
         exchange_key_hash="k" * 64,
-        expected_intent={"market_id": 44, "base": "BTC", "side": "buy",
+        expected_intent={"market_id": 44, "base": "BTC", "side": "buy", "exchange": "bitvavo", **_binding(),
                          "exchange_pair": "BTC/EUR", "quantity": "0.001", "price_eur": "50000"},
     )
     assert asyncio.run(repository.claim_exact_live_manual_order_preflight(**fields)) is True
@@ -164,6 +173,9 @@ def test_exact_live_claim_requires_one_matching_sending_order_and_consumes_once(
         "p.exchange_key_hash=:exchange_key_hash", "p.intent @>",
         "o.status='sending'", "o.execution_environment='live'",
         "o.exchange_symbol=:exchange_pair", "o.market_id=:market_id",
+        "o.exchange_name=:broker_name", "o.broker_connection_id=p.broker_connection_id",
+        "o.broker_credential_version=p.broker_credential_version", "o.broker_credential_id=p.broker_credential_id",
+        "o.broker_region=p.broker_region", "p.broker_connection_id=:broker_connection_id",
         "o.estimated_qty=", "o.estimated_price_eur=",
     ):
         assert constraint in sql
@@ -177,7 +189,7 @@ def test_exact_live_replay_requires_same_consumed_order_and_market():
         live_preflight_record_id=uuid4(),
     )
     existing = {
-        "id": 12, "bot_id": 9, "execution_environment": "live", "exchange_name": "bitvavo",
+        "id": 12, "bot_id": 9, "execution_environment": "live", "exchange_name": "bitvavo", **_binding(),
         "exchange_symbol": "BTC/EUR", "market_id": 44, "decision_id": 3,
         "exchange_client_order_id": str(payload.live_preflight_record_id),
         "symbol": "BTC", "side": "buy", "quantity": 0.001, "limit_price": 50000,
@@ -188,17 +200,19 @@ def test_exact_live_replay_requires_same_consumed_order_and_market():
             assert kwargs["record_id"] == str(payload.live_preflight_record_id)
             return self.order_id
     service.repository = Repo()
-    context = {"exchange_pair": "BTC/EUR", "decision_freshness": {"decision_id": 3}}
-    asyncio.run(service._verify_exact_live_replay(7, {"market_id": 44}, payload, context, existing))
-    for change in ({"exchange_symbol": "BTC/USDT"}, {"market_id": 45}, {"decision_id": 4}):
+    context = {"exchange_pair": "BTC/EUR", "decision_freshness": {"decision_id": 3}, "broker_name": "bitvavo", **_binding()}
+    asyncio.run(service._verify_exact_live_replay(7, {"market_id": 44, **_binding()}, payload, context, existing))
+    for change in ({"exchange_symbol": "BTC/USDT"}, {"market_id": 45}, {"decision_id": 4},
+                   {"broker_connection_id": 22}, {"broker_credential_id": 56}, {"broker_credential_version": 2},
+                   {"broker_region": "global"}):
         with pytest.raises(HTTPException) as exc:
             asyncio.run(service._verify_exact_live_replay(
-                7, {"market_id": 44}, payload, context, {**existing, **change},
+                7, {"market_id": 44, **_binding()}, payload, context, {**existing, **change},
             ))
         assert exc.value.status_code == 409
     service.repository.order_id = 13
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(service._verify_exact_live_replay(7, {"market_id": 44}, payload, context, existing))
+        asyncio.run(service._verify_exact_live_replay(7, {"market_id": 44, **_binding()}, payload, context, existing))
     assert exc.value.status_code == 409
 
 
@@ -218,17 +232,19 @@ def test_exact_live_retry_reads_bound_order_without_new_exchange_call(monkeypatc
             assert (user_id, bot_id) == (7, 9)
         async def get_bot_config(self, user_id, bot_id):
             return {
-                "id": 9, "is_live": False, "is_active": False, "market_id": 99,
-                "strategy_market_id": 99, "setup_market_id": 99,
-                "market_asset_symbol": "ETH", "symbol": "ETH",
-                "quote_currency": "EUR", "market_active": True,
+                # History-bearing bots keep their account/environment. A pause
+                # and inactive market must still allow an idempotent frozen read.
+                "id": 9, "is_live": True, "is_active": False, "market_id": 44, **_binding(),
+                "strategy_market_id": 44, "setup_market_id": 44,
+                "market_asset_symbol": "BTC", "symbol": "BTC",
+                "quote_currency": "EUR", "market_active": False,
             }
         async def get_manual_order_by_idempotency_key(self, user_id, key):
             assert (user_id, key) == (7, "one-exact-order")
             return {
                 "id": 12, "bot_id": 9, "symbol": "BTC", "side": "buy",
                 "quantity": 0.001, "limit_price": 50000, "quote_amount_eur": 50,
-                "execution_environment": "live", "exchange_name": "bitvavo",
+                "execution_environment": "live", "exchange_name": "bitvavo", **_binding(),
                 "exchange_symbol": "BTC/EUR", "market_id": 44, "decision_id": 3,
                 "exchange_client_order_id": str(payload.live_preflight_record_id),
                 "status": "unknown_exchange_state",
@@ -258,6 +274,9 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch, l
         risk_acknowledged=True, live_preflight_record_id=uuid4(),
     )
     class Session:
+        rollbacks=0
+        async def rollback(self):
+            self.rollbacks+=1
         async def commit(self):
             raise AssertionError("An unbound order must not commit")
     class Repo:
@@ -271,7 +290,7 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch, l
             pass
         async def get_bot_config(self, user_id, bot_id):
             return {
-                "id": 9, "is_live": True, "is_active": True, "market_id": 44,
+                "id": 9, "user_id": 7, "is_live": True, "is_active": True, "market_id": 44, **_binding(),
                 "strategy_market_id": 44, "setup_market_id": 44,
                 "market_asset_symbol": "BTC", "symbol": "BTC",
                 "quote_currency": "EUR", "market_active": True,
@@ -300,11 +319,14 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch, l
             assert kwargs["expected_intent"]["exchange_pair"] == "BTC/EUR"
             assert kwargs["expected_intent"]["decision_snapshot_hash"] == "d" * 64
             return False
-    key = SimpleNamespace(id=55, exchange_name="bitvavo", api_key="test",
-                          api_secret="test", api_passphrase=None)
-    async def active_keys(user_id):
-        return [key]
+    key = BrokerCredentialSnapshot(BrokerAccountIdentity(7, 21, 55, 1, "bitvavo", "eu"),
+                                   "test", "test", None)
+    async def resolve(_session, *, user_id, connection_id, credential_version, credential_id=None):
+        assert (user_id, connection_id, credential_version, credential_id) == (7, 21, 1, None)
+        return key
+    monkeypatch.setattr("backend.services.broker_account_resolver.resolve_broker_credential", resolve)
     class Client:
+        id = "bitvavo"
         async def close(self):
             pass
     async def get_client(*args):
@@ -318,7 +340,6 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch, l
     monkeypatch.setattr("backend.services.bot_service.ExchangeService.create_order", no_order)
     service = BotService(Session())
     service.repository = Repo()
-    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
     async def paper_match(*args):
         return {"allowed": True}
     async def indicator_gate(*args):
@@ -327,6 +348,7 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch, l
         return {
             "decision_freshness": {"decision_id": 3, "source_timestamp": "2026-12-10T12:00:00+00:00"}, "exchange_pair": "BTC/EUR",
             "exchange_key_id": 55, "exchange_key_hash": service._live_exchange_key_hash(key),
+            **key.identity.persisted_binding(),
         }
     async def cash(*args):
         return 1000
@@ -343,6 +365,7 @@ def test_failed_exact_live_claim_stops_before_commit_and_exchange(monkeypatch, l
     assert exc.value.detail["code"] == expected_code
     assert service.repository.created
     assert service.repository.claimed is (latest_id == 3)
+    assert service.session.rollbacks == 1
 
 
 def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
@@ -364,7 +387,8 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                             decision_id BIGINT, idempotency_key TEXT, intent JSONB,
                             context_hash CHAR(64), exchange_key_hash CHAR(64),
                             expires_at TIMESTAMPTZ, consumed_at TIMESTAMPTZ,
-                            consumed_order_id BIGINT
+                            consumed_order_id BIGINT, broker_connection_id BIGINT, broker_credential_version INTEGER,
+                            broker_credential_id INTEGER, broker_region TEXT
                         ) ON COMMIT DROP
                     """))
                     await connection.execute(text("""
@@ -374,7 +398,8 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                             execution_environment TEXT, status TEXT, exchange_name TEXT,
                             exchange_symbol TEXT, exchange_client_order_id UUID,
                             market_id BIGINT, symbol TEXT, side TEXT,
-                            estimated_qty NUMERIC, estimated_price_eur NUMERIC
+                            estimated_qty NUMERIC, estimated_price_eur NUMERIC, broker_connection_id BIGINT,
+                            broker_credential_version INTEGER, broker_credential_id INTEGER, broker_region TEXT
                         ) ON COMMIT DROP
                     """))
                     record_id = str(uuid4())
@@ -384,7 +409,7 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                         context_hash="c" * 64, exchange_key_hash="k" * 64,
                         expected_intent={
                             "market_id": 44, "base": "BTC", "quote": "EUR",
-                            "exchange": "bitvavo", "exchange_key_id": 55,
+                            "exchange": "bitvavo", "exchange_key_id": 55, **_binding(),
                             "exchange_pair": "BTC/EUR", "side": "buy",
                             "quantity": "0.001", "price_eur": "50000",
                             "risk_acknowledged": True,
@@ -395,10 +420,10 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                     await connection.execute(text("""
                         INSERT INTO live_manual_order_preflights
                             (id,user_id,bot_id,decision_id,idempotency_key,intent,
-                             context_hash,exchange_key_hash,expires_at)
+                             context_hash,exchange_key_hash,expires_at,broker_connection_id,broker_credential_version,broker_credential_id,broker_region)
                         VALUES (CAST(:id AS UUID),7,9,3,'one-exact-order',
                                 CAST(:intent AS JSONB),:context_hash,:exchange_key_hash,
-                                NOW()+INTERVAL '5 minutes')
+                                NOW()+INTERVAL '5 minutes',21,1,55,'eu')
                     """), {"id": record_id,
                             "intent": json.dumps(fields["expected_intent"]),
                             "context_hash": fields["context_hash"],
@@ -407,10 +432,10 @@ def test_exact_live_claim_is_atomic_in_postgres_when_local_dsn_is_supplied():
                         INSERT INTO bot_orders
                             (id,user_id,bot_id,decision_id,idempotency_key,execution_environment,
                              status,exchange_name,exchange_symbol,exchange_client_order_id,
-                             market_id,symbol,side,estimated_qty,estimated_price_eur)
+                             market_id,symbol,side,estimated_qty,estimated_price_eur,broker_connection_id,broker_credential_version,broker_credential_id,broker_region)
                         VALUES
                             (12,7,9,3,'one-exact-order','live','sending','bitvavo',
-                             'BTC/EUR',CAST(:client_order_id AS UUID),44,'BTC','buy',0.001,50000)
+                             'BTC/EUR',CAST(:client_order_id AS UUID),44,'BTC','buy',0.001,50000,21,1,55,'eu')
                     """), {"client_order_id": record_id})
                     repo = BotRepository(connection)
                     assert not await repo.claim_exact_live_manual_order_preflight(

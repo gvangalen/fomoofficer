@@ -1,0 +1,84 @@
+{
+  "web": [
+    {
+      "command": "typecheck",
+      "exit_code": 0,
+      "elapsed_seconds": 8.97,
+      "log_sha256": "c8517da43a6c9d02243802f8a95ea6010c3d245a66d62d2550beeefba23e3e68"
+    },
+    {
+      "command": "lint:i18n",
+      "exit_code": 0,
+      "elapsed_seconds": 0.51,
+      "log_sha256": "0a31ede993eceb1685ad60720c74be2be25e163ed844df324811ebef863b0ac1"
+    },
+    {
+      "command": "test:i18n",
+      "exit_code": 0,
+      "elapsed_seconds": 0.54,
+      "log_sha256": "4790b7a30c297efc7f11a23cdbfffb4c917b1823d8a3dcbdf956814dc6a34290"
+    },
+    {
+      "command": "test:commands",
+      "exit_code": 0,
+      "elapsed_seconds": 0.93,
+      "log_sha256": "6a511b012b91275ffad5492bc4a9ac19e29740d1d355db1f8b267b651d484a93"
+    },
+    {
+      "command": "test:proposals",
+      "exit_code": 0,
+      "elapsed_seconds": 0.15,
+      "log_sha256": "82746e316eda4d0835c48ce7a5364f5cf90bb7d60451102d2816aa66e4062ad1"
+    },
+    {
+      "command": "audit:high",
+      "exit_code": 0,
+      "elapsed_seconds": 0.65,
+      "log_sha256": "e0aa0a700da18e43ebd446e4a7f3e66791bbc568839a8bb72204619b8f9f004e"
+    },
+    {
+      "command": "build",
+      "exit_code": 0,
+      "elapsed_seconds": 30.87,
+      "log_sha256": "e415483ab29fefbabf59dc672d6b1700a2de4d355093ad5322023df8cf3136bf"
+    }
+  ],
+  "mobile": [
+    {
+      "command": "typecheck",
+      "exit_code": 0,
+      "elapsed_seconds": 3.87,
+      "log_sha256": "943650e1585832d390af0a1d0b31d785b4e8c19db387734a95d946934fe3ab01"
+    },
+    {
+      "command": "test:chat",
+      "exit_code": 0,
+      "elapsed_seconds": 1.32,
+      "log_sha256": "d186b24f166e466693269aa848a6b5b67080c2603c664cd028b45cd4ef86f448"
+    },
+    {
+      "command": "lint",
+      "exit_code": 0,
+      "elapsed_seconds": 4.05,
+      "log_sha256": "50741fe0a9648335e1132bd3eb0f18c6261e685510eceb0e0eb281312e774124"
+    },
+    {
+      "command": "smoke:web",
+      "exit_code": 0,
+      "elapsed_seconds": 11.17,
+      "log_sha256": "ee8f255294b4c67c8e7086910b9141cc60ba5491e3aba7ae585ea0af4a70be48"
+    },
+    {
+      "command": "smoke:ios",
+      "exit_code": 0,
+      "elapsed_seconds": 11.4,
+      "log_sha256": "30931099ec6af9ff6a70b7c55d2980d4a0ca240d37ee1b2efb860183bf0464a0"
+    },
+    {
+      "command": "smoke:android",
+      "exit_code": 0,
+      "elapsed_seconds": 10.22,
+      "log_sha256": "40e8fc9fd6fbd380c41835d3bf868c6413c942a7c9b9d73744c2ee1a883525e7"
+    }
+  ]
+}

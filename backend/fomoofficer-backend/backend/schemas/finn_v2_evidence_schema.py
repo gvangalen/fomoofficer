@@ -395,6 +395,9 @@ class PortfolioGlobalData(BaseModel):
 
 
 class PortfolioBotData(BaseModel):
+    broker_connection_id: Optional[StrictInt] = Field(default=None,gt=0)
+    broker_credential_version: Optional[StrictInt] = Field(default=None,gt=0)
+    broker_binding_status: Optional[Literal["bound","required"]] = None
     bot_id: Optional[int] = None
     name: Optional[str] = None
     symbol: Optional[str] = None
@@ -444,7 +447,34 @@ class HistoricalPaperPortfolioSnapshotData(BaseModel):
     positions: List[Dict[str, Any]] = Field(default_factory=list)
 
 
+class PortfolioBrokerAccountData(BaseModel):
+    available_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    reserved_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    unallocated_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    broker_connection_id: StrictInt = Field(gt=0)
+    broker_credential_version: Optional[StrictInt] = Field(default=None,gt=0)
+    broker_name: str
+    broker_region: str
+    broker_account_scope: Literal["spot"]
+    display_label: str
+    environment: Literal["live"] = "live"
+    currency: Literal["EUR"] = "EUR"
+    status: Literal["complete","incomplete"]
+    equity_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    position_value_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    holdings: List[PortfolioBrokerHoldingData] = Field(default_factory=list)
+    as_of: Optional[datetime] = None
+
+    @validator("as_of")
+    def require_known_time_zone(cls,value):
+        if value is not None and value.tzinfo is None:
+            raise ValueError("broker_source_time_zone_unavailable")
+        return value
+
+
 class PortfolioData(BaseModel):
+    broker_accounts: List[PortfolioBrokerAccountData] = Field(default_factory=list)
     global_: PortfolioGlobalData = Field(default_factory=PortfolioGlobalData, alias="global")
     bots: List[PortfolioBotData] = Field(default_factory=list)
     broker_holdings: List[PortfolioBrokerHoldingData] = Field(default_factory=list)

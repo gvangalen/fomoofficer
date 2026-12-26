@@ -83,6 +83,9 @@ def test_unknown_order_lookup_is_owner_bound_read_only_and_fails_closed(monkeypa
         "id": 12, "symbol": "BTC", "side": "buy", "quantity": 0.001,
         "limit_price": 50000, "exchange_symbol": "BTC/EUR",
         "exchange_client_order_id": client_order_id, "exchange_key_hash": "same-key",
+        "user_id": 7, "execution_environment": "live", "exchange_name": "bitvavo",
+        "broker_connection_id": 301, "broker_credential_version": 2,
+        "broker_credential_id": 55, "broker_region": "eu",
     }
     class Repo:
         def __init__(self):
@@ -92,19 +95,27 @@ def test_unknown_order_lookup_is_owner_bound_read_only_and_fails_closed(monkeypa
             self.calls.append((user_id, order_id))
             return order if (user_id, order_id) == (7, 12) else None
 
-    class KeyRepo:
-        async def get_active_keys(self, user_id):
-            assert user_id == 7
-            return [key]
+    class EpochSession:
+        async def execute(self, query, params):
+            assert "JOIN exchange_keys" in str(query)
+            assert params == {"user_id": 7, "connection_id": 301,
+                              "credential_version": 2, "credential_id": 55}
+            row = {"user_id": 7, "broker_connection_id": 301, "credential_id": 55,
+                   "credential_version": 2, "broker_name": "bitvavo", "region": "eu",
+                   "account_scope": "spot", "status": "active", "is_active": True,
+                   "revoked_at": None, "api_key": "synthetic", "api_secret": "synthetic",
+                   "api_passphrase": None}
+            return SimpleNamespace(mappings=lambda: SimpleNamespace(all=lambda: [row]))
 
-    service = BotService(SimpleNamespace())
+    service = BotService(EpochSession())
     service.repository = Repo()
-    service.exchange_repo = KeyRepo()
     monkeypatch.setattr(BotService, "_live_exchange_key_hash", staticmethod(lambda _: "same-key"))
     monkeypatch.setattr(ExchangeService, "get_client", staticmethod(lambda *args: _return_client()))
 
     async def _return_client():
-        return SimpleNamespace(id="bitvavo")
+        async def close():
+            pass
+        return SimpleNamespace(id="bitvavo", close=close)
 
     found = {"orderId": "exchange-12", "clientOrderId": client_order_id,
              "market": "BTC-EUR", "side": "buy", "orderType": "limit",

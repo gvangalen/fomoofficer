@@ -1,3 +1,67 @@
+## Frozen draft candidate — exact CI may run in parallel with final local suite
+
+Branch `codex/cfo-multibroker-workflow-repair-20261227` is the single reserved combined candidate on definitive4111. The source/user goal, product repair, preserved multi-broker safety/cutover contract, scoped independent source/client/provider18/broker/READ3 evidence are committed. Final full local backend is running on application/test-equivalent fd1; this prefix changes documentation only. A draft PR and exact-head CI may now run; merge/deploy remain gated on a complete successful local full suite and all five final CI jobs. No main/deploy/production change has occurred. After the last successful main CI/default Auto Deploy and immutable public SHA proof, independent QA alone owns the bounded protected profile/strategy backend journey and applicable authenticated live checks. Backend journey is not mislabeled as browser/Celery transport or broad coaching acceptance.
+
+All prior red/local-instrumentation checkpoints and older LIVE12/D1/C3/profile-quality findings remain retained. No actual broker key attachment, Live pilot/order, withdrawal/transfer/derivative or ordinary production preference write is part of this release.
+
+## Latest local gate checkpoint
+
+Independent local broker execution/read/recovery and fresh providerREAD3 are scoped ACCEPTED, alongside provideraction18 and web7/mobile6/source/export clearance. Third full backend2b11173/1/1 is retained; the final failure was the test's separate durable session factory still bound to the old global loop. Exact same warm-global reproduction is now RED→PASS after a reviewed five-line test-only factory binding. Complete final full suite pending. No new PR/deploy or production action. Product, ops, workflow and client code remain byte-identical to97d/cf9.
+
+## Latest test-only successor checkpoint
+
+Second full backend b175:11173passed/1failed/1skip, retained; remaining opt-in transaction test receives the same fresh per-case async pool boundary, targeted67/67 and independent sourceclear. Product remains byte-identical to97d/cf9. New own broker-round2 passed both fake account execution/duplicate/settlement and uncertain-state/recovery checks, then a summary GET assertion failed without response capture; all own processes stopped and read-only diagnosis remains open. No new PR/deploy or production write. Complete backend and observer/READ3/release gates remain pending.
+
+## Latest measured checkpoint — complete local gates still pending
+
+Provider97d single complete action18:18/18PASS, independently scoped accepted; all55 own sessions revoked/reuse401. First complete backend11147/27/1 retained; causes isolated to old opt-in test schemas/lifecycle, custom unit queue environment, exact QA wiring counters and test loop pool. Successor changes are test-only, with targeted13PG+2workflow+66queue/context PASS; full repeat is required. Brokerround1 helper-state contamination caused a correct disconnect200 after an already-filled fake order; own account remains revoked, old evidence preserved, separate clean round planned. No new PR/push/deploy or production/account mutation. Product code remains byte-identical to97d/cf9. HistoricalCFOnegative scopes remain distinct.
+
+## Active combined workflow repair — coherent source validation
+
+Only the user-authorized profile/strategy repair plus preserved multi-broker combination is active, on branch `codex/cfo-multibroker-workflow-repair-20261227`. The peer explicitly released its terminal slot; Build holds the main/deploy reservation. Remote main remains definitive4111; no new PR, push, deployment or official live QA from this cycle.
+
+Measured own immutable ed61 baseline closes the missing diagnosis: Main and the forced profile proposal choose valid draft fields; a separate latest-message-only intent reclassification rejects the conversational reply and the correct final handoff guard returns unavailable. Own synthetic session logout200/reuse401, API/worker stopped; raw visible SDK only in private own artifacts. See active goal/baseline proof.
+
+Product successor cf9e4c2de keeps one Main operation choice, validated profile draft candidates and a structurally separate previous-confirmed-strategy READ. Source gaps at bde are retained and closed by typed text provenance and actual public-selector rejection. Six targeted modules1620 green; seven web and six mobile gates green. Independent exact successor review, full backend with own PG opt-ins, complete fresh real-provider18, multi-broker READ3/HTTP-worker matrix, exact CI/deploy and independent bounded live QA remain required. No after-generation answer rewriting. The new protected test contract is a bounded backend journey, not by itself HTTP/Celery/browser proof.
+
+Historical16/18, ordinary LIVE12/D1/C3 and paired-profile4/6 remain separate negative findings. No broker key/pilot/order or ordinary production preference change is authorized by this release. Native/real EU provider acceptance is not inferred from bundles/mocks.
+
+# Active combined repair — profile and strategy workflows, local investigation
+
+The user explicitly authorizes [this new coherent repair/release goal](../operations/cfo-multibroker-workflow-repair-20261227/goal.md). Branch codex/cfo-multibroker-workflow-repair-20261227 starts from exact preserved peer tip02b50698 (tested applicationa196) on definitive main4111. Old primary checkout changes and peer private runtime/config/data are excluded. Peer confirmed its work terminal and no competing source/runtime/QA/release; Root reserves the main/deploy slot for this combined task.
+
+Prior complete action18 remains16/18 NOT_ACCEPTED: profile handoff/ordinary pending candidate promotion and mixed-selector strategy READ. Root has not changed product source or run a new provider/PR/deploy/production test. Diagnose/reproduce both before implementation; preserve explicit confirmation and original Main publication. Independent QA/Security/Architecture and complete fresh combined gates are required. Prior ordinary LIVE12 BLOCKED and unrelated D1/C3 remain separate; no general CFO acceptance is claimed.
+
+---
+
+# Multi-broker combined4111 — terminal local BLOCKED, no release
+
+Active authorized [release goal](../operations/multi-broker-release-20261227/goal.md). Definitive4111 was integrated into tested a196; [measured combined validation](../operations/multi-broker-release-20261227/combined-4111-validation.md) and [sanitized gates](../operations/multi-broker-release-20261227/combined-4111-gates.json). Backend11075pass/81skip, own additional80targeted pass covers33PGopt-ins,13client gates pass. Independent multi-broker providerREAD3 ACCEPTED_SCOPED3/3; complete action18 NOT_ACCEPTED16/18 (profile handoff/continuation and mixed-selector strategy READ). No selected retry, relaxed assertion or source exception. Upstream LIVE12 BLOCKED remains separate.
+
+No PR/push/mainmerge/deployment or production QA from this task. Public backend/frontend200/exact4111 was independently observed21:22:29Z. Own API/workers are stopped and evidence retained. Main/deployslot is released; the multi-broker goal remains blocked pending scoped correction plus a new complete combined gate. No general CFO, real EU provider or native acceptance claim.
+
+---
+
+# Multi-broker release — combined 4111 validation in progress
+
+The user-authorized multi-broker release now integrates only definitive upstream main `4111ba28a47ed20306bc55e18e3b8435e54453b4` after its explicit terminal handoff. No new PR, main merge, deployment or production QA from this branch. Fresh combined source review, full backend, worker18 and provider READ3 gates are pending. Historical multi-broker 17/18 remains retained; upstream gates do not substitute for this combination. Upstream ordinary LIVE12 is terminal BLOCKED, visible coaching NOT_ACCEPTED; that separate verdict is preserved. Main/deploy slot is reserved for this release.
+
+---
+
+# Multi-broker release — BLOCKED on complete local action matrix
+
+Active explicit user goal: [multi-broker final checks, merge and deploy after CFO QA](../operations/multi-broker-release-20261227/goal.md). The peer has terminally released its fcbb CFO slot; only definitive `fcbbd70584418bc24d8f08b3d6d1abad639da8e1` was integrated. No peer WIP/evidence branch. Last independently public-verified main/backend/frontend remains fcbb; this branch has no PR/push/merge/deployment or production QA.
+
+Application/operational source `9aa605bac6cd161c028a5d5f2ad5b8005343372d`, backend tree `a113c7d4dac970ee2a4c436e3db232c68eecd39f`; export/goal-only descendant e691 preserves the exact backend. Independent integration, CFO owner-only broker-field authority, controlled cutover/no-order policy and writer-alias source closures are clear. Canonical combined backend **11014 passed/48 skipped/523.96s/exit0**, thirteen web/mobile gates pass, and fresh synthetic actual HTTP/Redis/worker/PostgreSQL two-account, duplicate, uncertainty, coverage/history tests pass. Expo exports are bundles, not native/device acceptance.
+
+**Mandatory real-provider action18 is NOT_ACCEPTED17/18.** Strategy mutation and replay succeed, but its follow-up uses the strategy name as a setup name, gets entity_not_found and admits it cannot verify the saved amount. Independent QA confirms a genuine READ subject failure, not a clock/certificate gap. No selected retry, relaxed assertion, product word-rule or answer rewrite. A separate complete earlier17/18 network-fence failure remains retained: its setup execution was blocked by the local harness's unsigned public Binance exchangeInfo GET fence. The narrowly reviewed harness fix preserves broker doubles and permits only that exact public GET; the fresh run closes that cause, but does not erase the new actual failure.
+
+The three owned multi-broker READ turns are independently accepted3/3: separate account balances, combined EUR1999.98 without bot double counting, and0.2BTC bot versus5.2BTC account holdings/outside5BTC; original visible Main text equals publication, poll/SSE parity, no proposal/confirmation, measured business row hashes unchanged. This is not a blanket zero-database-write or real broker/provider account claim. [Sanitized measured gates](../operations/multi-broker-release-20261227/local-gates.json).
+
+**Merge/deploy remains blocked.** The general confirmed-entity→READ-subject repair is outside the original multi-broker change and the peer's current clock-only A/B goal; user scope confirmation is required before that separate repair. Preserve all failed source/integration/harness/matrix findings. No release gate is waived. Future production requires a drained aggregate inventory, disabled exact Live pilot in protected and old/new effective writer environments, compatible schema health, exact candidate/main CI and final public identity, then independent bounded Portfolio QA. No real key/order, new account binding, protected runner or broad CFO acceptance is authorized by this evidence.
+
+---
+
 # Current candidate preparation — typed strategy READ and bounded QA12
 
 One coherent candidate is being prepared on `codex/cfo-strategy-read-subject-20261226`, based only on definitive main/live `f46d426dde19776e3bad9893fedd2933146f28eb`. Tested application/evidence pin `b434333568462a855468cce5cf44e8c81f420507`; the candidate adds only sanitized evidence/status. [Local measured gates](../operations/cfo-strategy-read-subject-20261226/local-validation.md): full backend **10,907 passed / 48 existing skips**, actual complete action18 **18/18**, independently verified fresh strategy/parent READ, and separate API/worker/provider capture12 **12/12** (four leases×three). QA and Security/Architecture source scopes are clear; Ops/workflow syntax checks pass. Frontend/mobile bytes remain identical to main. All own API/worker services are stopped.

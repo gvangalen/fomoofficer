@@ -199,7 +199,8 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
             paper_initial_cash_eur NUMERIC, budget_daily_limit_eur NUMERIC,
             budget_min_order_eur NUMERIC, budget_max_order_eur NUMERIC,
             max_asset_exposure_pct NUMERIC, last_run DATETIME, market_id INTEGER,
-            created_at DATETIME, updated_at DATETIME, strategy_id INTEGER)"""))
+            created_at DATETIME, updated_at DATETIME, strategy_id INTEGER,
+            broker_connection_id INTEGER, broker_credential_version INTEGER)"""))
         conn.execute(text("""CREATE TABLE strategies (
             id INTEGER, user_id INTEGER, symbol TEXT, data TEXT, market_id INTEGER,
             name TEXT, setup_type TEXT, execution_mode TEXT, base_amount NUMERIC,
@@ -217,16 +218,17 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
             estimated_price_eur NUMERIC, quote_amount_eur NUMERIC, status TEXT,
             execution_environment TEXT, exchange_name TEXT, exchange_symbol TEXT,
             exchange_order_id TEXT, exchange_client_order_id TEXT,
-            created_at DATETIME, idempotency_key TEXT)"""))
+            created_at DATETIME, idempotency_key TEXT, broker_connection_id INTEGER,
+            broker_credential_version INTEGER, broker_credential_id INTEGER, broker_region TEXT)"""))
         conn.execute(text("""CREATE TABLE daily_reports (
             id INTEGER, user_id INTEGER, report_date DATE, report_text TEXT)"""))
         for owner in (1, 2):
-            conn.execute(text("INSERT INTO bot_configs (id,user_id,name) VALUES (:id,:owner,:name)"),
-                         {"id": owner * 10, "owner": owner, "name": f"bot-{owner}"})
+            conn.execute(text("INSERT INTO bot_configs (id,user_id,name,is_live,is_active,broker_connection_id,broker_credential_version) VALUES (:id,:owner,:name,TRUE,FALSE,:account,1)"),
+                         {"id": owner * 10, "owner": owner, "name": f"bot-{owner}", "account": owner * 1000})
             conn.execute(text("""INSERT INTO bot_orders
-                (id,user_id,bot_id,idempotency_key,symbol,side,status)
-                VALUES (:id,:owner,:bot,:key,'BTC','buy','filled')"""),
-                {"id": owner * 100, "owner": owner, "bot": owner * 10, "key": f"key-{owner}"})
+                (id,user_id,bot_id,idempotency_key,symbol,side,status,execution_environment,exchange_name,broker_connection_id,broker_credential_version,broker_credential_id,broker_region)
+                VALUES (:id,:owner,:bot,:key,'BTC','buy','filled','live','bitvavo',:account,1,:credential,'eu')"""),
+                {"id": owner * 100, "owner": owner, "bot": owner * 10, "key": f"key-{owner}", "account": owner * 1000, "credential": owner * 1000 + 1})
             conn.execute(text("""INSERT INTO daily_reports
                 (id,user_id,report_date,report_text) VALUES (:id,:owner,'2026-12-17',:body)"""),
                 {"id": owner, "owner": owner, "body": f"report-{owner}"})
@@ -244,6 +246,7 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
             for owner, foreign in ((1, 2), (2, 1)):
                 rows = await bots.get_bot_configs(owner)
                 assert [row["id"] for row in rows] == [owner * 10]
+                assert rows[0]["broker_connection_id"] == owner * 1000
                 assert await bots.get_bot_config(owner, foreign * 10) is None
                 assert await bots.get_manual_order_by_idempotency_key(owner, f"key-{foreign}") is None
                 assert (await bots.get_manual_order_by_idempotency_key(owner, f"key-{owner}"))["id"] == owner * 100

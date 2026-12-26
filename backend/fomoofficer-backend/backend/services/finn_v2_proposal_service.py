@@ -17,7 +17,7 @@ from backend.infrastructure.repositories.finn_v2_state_repository import FinnV2S
 from backend.infrastructure.repositories.finn_v2_validation_repository import FinnV2ValidationRepository
 from backend.schemas.finn_v2_policy_schema import FinnV2PolicyDecision
 from backend.schemas.finn_v2_proposal_schema import FinnV2ProposalRecord, ValidatedProposalInput
-from backend.schemas.bot_schema import BotConfigUpdateSchema
+from backend.schemas.bot_schema import BotConfigUpdateSchema, BOT_BROKER_BINDING_FIELDS
 from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
 from backend.services.finn_v2_flag_service import FinnV2FlagService
 from backend.services.finn_v2_json_safety import to_json_safe
@@ -311,7 +311,7 @@ class FinnV2ProposalService:
             })})
         if operation == "update_bot":
             allowed = (frozenset(BotConfigUpdateSchema.__fields__)
-                       - {"risk_acknowledged", "expected_updated_at", "is_live"}) | {"budget"}
+                       - {"risk_acknowledged", "expected_updated_at", "is_live"} - BOT_BROKER_BINDING_FIELDS) | {"budget"}
             if not change.changed_fields or set(change.changed_fields).difference(allowed):
                 raise ValueError("invalid_bot_change_fields")
             fields = dict(change.changed_fields)

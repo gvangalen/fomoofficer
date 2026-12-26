@@ -1,0 +1,9 @@
+# Read-only QA diagnosis: broker performance PG opt-in fixture
+
+The single diagnostic case fails during shared `run()` fixture setup: `broker_account_performance_service._key()` joins `broker_accounts`, but `test_broker_account_performance_postgres.py` creates only `users`, old `exchange_keys`, and the 2026-12-11 snapshot and 2026-12-25 performance-cache migrations. The missing relation yields UndefinedTable before that case reaches its assertions. All cases in this file call the same `run()` helper, so the same setup defect is likely to block them; their actual later outcomes remain unmeasured.
+
+Fixture-only repair: retain explicit local `brokerpnl_test` DSN guard, a fresh random schema per test and `DROP SCHEMA` in finally. In that schema create the legacy identity-migration prerequisites (`bot_configs`, `bot_orders`, `live_manual_order_preflights`, `live_portfolio_cash_allocations`) with the columns referenced by the real identity migration; run the two existing snapshot/cache migrations; insert two synthetic legacy keys; run the actual `2026_12_26_broker_account_identity.SQL` in that schema; then call `_key` and seed the original snapshot. Do not stub `broker_accounts` in product code, skip the PG opt-in, or weaken result/owner/clock assertions.
+
+Separate downstream fixture incompatibility: two rotation tests mutate `exchange_keys.api_key`/`api_secret` in place. The real identity migration's immutable-generation trigger correctly forbids that. Simulate a rotation by revoking/deactivating the old generation and inserting a new key at credential_version 2 for the same owner/account. Keep the existing stale ORM, `account_changed`, no-cache, readback and owner-isolation assertions. This is a proposed test-fixture migration only, not a proven green outcome.
+
+No fixture edits, new provider calls or service starts occurred in this read-only assessment.

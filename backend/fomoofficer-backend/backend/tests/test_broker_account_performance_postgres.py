@@ -11,6 +11,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+import psycopg2
+
 import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
@@ -39,6 +41,21 @@ def run(test):
                 await conn.execute(text("CREATE TABLE users(id INTEGER PRIMARY KEY)"))
                 await conn.execute(text("""CREATE TABLE exchange_keys(id INTEGER PRIMARY KEY,user_id INTEGER REFERENCES users(id),
                     exchange_name TEXT,api_key TEXT,api_secret TEXT,api_passphrase TEXT,is_active BOOLEAN,created_at TIMESTAMP)"""))
+                # The identity migration also constrains these legacy tables. Keep
+                # their real column shape in this isolated random-schema fixture.
+                await conn.execute(text("""CREATE TABLE bot_configs(id INTEGER PRIMARY KEY,user_id INTEGER,
+                    is_live BOOLEAN,is_active BOOLEAN)"""))
+                await conn.execute(text("""CREATE TABLE bot_orders(id INTEGER PRIMARY KEY,user_id INTEGER,
+                    execution_environment TEXT,exchange_name TEXT,bot_id INTEGER,decision_id INTEGER,
+                    exchange_symbol TEXT,exchange_client_order_id UUID,market_id INTEGER,symbol TEXT,
+                    side TEXT,estimated_qty NUMERIC,estimated_price_eur NUMERIC,exchange_order_id TEXT)"""))
+                await conn.execute(text("""CREATE TABLE live_manual_order_preflights(id INTEGER PRIMARY KEY,
+                    user_id INTEGER,bot_id INTEGER,decision_id INTEGER,idempotency_key TEXT,intent JSONB,
+                    context_hash TEXT,exchange_key_hash TEXT,expires_at TIMESTAMPTZ,
+                    consumed_at TIMESTAMPTZ,consumed_order_id INTEGER)"""))
+                await conn.execute(text("""CREATE TABLE live_portfolio_cash_allocations(user_id INTEGER,
+                    bot_id INTEGER,exchange_name TEXT,amount_eur NUMERIC,updated_at TIMESTAMPTZ DEFAULT NOW(),
+                    PRIMARY KEY(user_id,bot_id))"""))
                 for name in ["2026_12_11_live_portfolio_value_snapshots", "2026_12_25_broker_account_performance"]:
                     file = Path(__file__).parents[1]/"scripts"/"migrations"/(name+".py")
                     spec=importlib.util.spec_from_file_location(name,file);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
@@ -49,6 +66,15 @@ def run(test):
                 await conn.execute(text("""INSERT INTO exchange_keys VALUES
                     (11,1,'bitvavo','local-test-key-1','local-test-secret',NULL,true,NOW()),
                     (22,2,'bitvavo','local-test-key-2','local-test-secret',NULL,true,NOW())"""))
+            # The migration contains PL/pgSQL bodies; run it as a whole in the
+            # same isolated schema rather than splitting on semicolons.
+            migration_file = Path(__file__).parents[1]/"scripts"/"migrations"/"2026_12_26_broker_account_identity.py"
+            spec = importlib.util.spec_from_file_location("broker_account_identity", migration_file)
+            migration = importlib.util.module_from_spec(spec);spec.loader.exec_module(migration)
+            with psycopg2.connect(URL.replace("postgresql+asyncpg://", "postgresql://", 1)) as identity_db:
+                with identity_db.cursor() as cursor:
+                    cursor.execute(f'SET search_path TO "{schema}"')
+                    cursor.execute(migration.SQL)
             async with sessions() as db:
                 key=await service._key(db,1)
                 await db.execute(text("""INSERT INTO live_portfolio_value_snapshots
@@ -66,8 +92,7 @@ def run(test):
 
 def setup_provider(monkeypatch, start, end, *, on_history=None, staking=None, fail=None):
     calls=[]
-    async def valuation(db, owner):
-        key=await service._key(db,owner)
+    async def valuation(db, owner, key):
         return {"connection_id":key.id,"connection_fingerprint":service.fingerprint(key),"exchange_name":"bitvavo",
                 "observed_at":end,"as_of":end,"balance_time_basis":"retrieval","total_eur":100,"cash_eur":100,
                 "positions":{"BTC":.05},"prices_eur":{"BTC":30000},"position_value_eur":1500}
@@ -89,7 +114,7 @@ def setup_provider(monkeypatch, start, end, *, on_history=None, staking=None, fa
         async def fetch_balance(self):return {"total":{"EUR":100,"BTC":.05}}
         async def close(self):calls.append(('close',))
     async def client(*args):return Client()
-    monkeypatch.setattr(service,'read_live_account',valuation)
+    monkeypatch.setattr(service,'_valuation_for_key',valuation)
     monkeypatch.setattr(service.ExchangeService,'get_client',client)
     return calls
 
@@ -118,7 +143,11 @@ def test_pg_same_row_rotation_during_rpc_cannot_publish_old_orm_epoch(monkeypatc
         async def rotate():
             async with sessions() as other:
                 await other.execute(text('SELECT pg_advisory_xact_lock(1,0)'))
-                await other.execute(text("UPDATE exchange_keys SET api_key='replacement-key',api_secret='replacement-secret' WHERE id=11"))
+                await other.execute(text("UPDATE exchange_keys SET is_active=false,revoked_at=NOW() WHERE id=11"))
+                await other.execute(text("""INSERT INTO exchange_keys
+                    (id,user_id,exchange_name,api_key,api_secret,api_passphrase,is_active,created_at,
+                     broker_connection_id,credential_version,revoked_at)
+                    VALUES (33,1,'bitvavo','replacement-key','replacement-secret',NULL,true,NOW(),11,2,NULL)"""))
                 await other.commit()
             assert stale.api_key=='local-test-key-1'
         setup_provider(monkeypatch,start,end,on_history=rotate)
@@ -142,7 +171,12 @@ def test_pg_cached_complete_return_rechecks_epoch_under_lifecycle_lock(monkeypat
             value=await original(db,owner,key,**kwargs)
             async with sessions() as other:
                 await other.execute(text('SELECT pg_advisory_xact_lock(1,0)'))
-                await other.execute(text("UPDATE exchange_keys SET api_key='rotated' WHERE id=11"));await other.commit()
+                await other.execute(text("UPDATE exchange_keys SET is_active=false,revoked_at=NOW() WHERE id=11"))
+                await other.execute(text("""INSERT INTO exchange_keys
+                    (id,user_id,exchange_name,api_key,api_secret,api_passphrase,is_active,created_at,
+                     broker_connection_id,credential_version,revoked_at)
+                    VALUES (33,1,'bitvavo','rotated','local-test-secret',NULL,true,NOW(),11,2,NULL)"""))
+                await other.commit()
             return value
         monkeypatch.setattr(service,'_load',load)
         async with sessions() as db:

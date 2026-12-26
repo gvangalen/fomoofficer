@@ -18,6 +18,8 @@ from backend.services.finn_v2_responses_front_door import (
 )
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry
+from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
 
 
 def _call(call_id, name, arguments):
@@ -139,12 +141,44 @@ def test_profile_slot_followup_keeps_the_registered_guided_tool(monkeypatch):
     ))
     assert result.proposal_analysis is not None
     assert result.proposal_analysis.request_plan.operation_id == "save_trader_profile"
+    state = result.proposal_analysis.request_plan.operation_state
+    assert state["collected_inputs"]["profile_fields"] == {"trader_context": message}
+    assert state["missing_required_inputs"] == []
     assert provider.requests[0]["tool_choice"] == {
         "type": "function", "name": "save_trader_profile_proposal",
     }
     assert [item["name"] for item in provider.requests[0]["tools"]] == [
         "save_trader_profile_proposal",
     ]
+
+
+def test_ordinary_pending_profile_slot_keeps_enums_but_not_invented_free_text():
+    contract = FinnV2OperationRegistry().require_supported("save_trader_profile")
+    context = {"active_guided_operation": {
+        "status": "collecting", "operation_id": "save_trader_profile",
+        "contract_version": contract.version, "collected_inputs": {},
+        "missing_required_inputs": ["profile_fields"],
+        "next_missing_input": "profile_fields",
+    }}
+    service = FinnV2OperationStateService()
+    state = service.resolve(
+        contract=contract, message="Ik ben beginner.", explicit_asset=None,
+        conversation_context=context,
+        supplied_inputs={"profile_fields": {
+            "experience_levels": ["beginner"],
+            "trader_context": "Ik beleg al twintig jaar.",
+            "portfolio_goal": "Een doel dat de gebruiker niet noemde.",
+        }}, model_tool_inputs=True,
+    )
+    assert state.collected_inputs["profile_fields"] == {"experience_levels": ["beginner"]}
+    free_text_only = service.resolve(
+        contract=contract, message="Ik ben beginner.", explicit_asset=None,
+        conversation_context=context,
+        supplied_inputs={"profile_fields": {"trader_context": "Ik beleg al twintig jaar."}},
+        model_tool_inputs=True,
+    )
+    assert "profile_fields" not in free_text_only.collected_inputs
+    assert "profile_fields" in free_text_only.missing_required_inputs
 
 
 def test_handoff_catalog_has_only_a_registered_operation():
@@ -450,6 +484,74 @@ def test_front_door_handoff_uses_fresh_owner_state_and_existing_action_route(mon
     assert observed["server_selected_remaining_tool_rounds"] == 4
     assert observed["server_selected_remaining_tool_calls"] == 9
     assert observed["message"] == "Voeg AAPL toe aan mijn watchlist."
+
+
+def test_profile_discovery_handoff_keeps_first_main_choice_through_action_contract(monkeypatch):
+    from backend.infrastructure.repositories import finn_v2_conversation_repository as repo_module
+    from backend.services import finn_v2_responses_front_door as front_module
+
+    class _Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def commit(self):
+            return None
+
+    class _Repo:
+        def __init__(self, _session):
+            pass
+
+        async def get_by_id_for_user(self, conversation_id, user_id, **_kwargs):
+            assert (conversation_id, user_id) == ("conversation-1", 7)
+            return SimpleNamespace(last_run_id="run-1", context_json={})
+
+    class _Progress:
+        def __init__(self, _session):
+            pass
+
+        async def record_responses_progress(self, **_kwargs):
+            pass
+
+    monkeypatch.setattr(repo_module, "FinnV2ConversationRepository", _Repo)
+    monkeypatch.setattr(front_module, "FinnV2RuntimeContractRepository", _Progress)
+    fields = {"experience_levels": ["beginner"],
+              "investment_goals_list": ["wealth_building"],
+              "trader_types": ["dca_investor"]}
+    provider = _Provider(
+        _response("main-choice", _call("choose", "begin_existing_proposal",
+                                       {"operation_id": "save_trader_profile"})),
+        _response("guided-profile", _call("proposal", "save_trader_profile_proposal", {
+            "payload": {"operation_id": "save_trader_profile", "draft_intent": "new",
+                        "inputs": {"profile_fields": fields}},
+        })),
+        SimpleNamespace(id="guided-answer", status="completed",
+                        output_text="Controleer het profielconcept.",
+                        output=[SimpleNamespace(type="message", content=[
+                            SimpleNamespace(type="output_text", text="Controleer het profielconcept."),
+                        ])]),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=provider), session_factory=_Session,
+        user_id=7, run_id="run-1", conversation_id="conversation-1", model_led_coach=True,
+    )
+    alignment = AsyncMock(return_value=False)
+    front.relevance_guard = SimpleNamespace(is_relevant=alignment)
+    result = asyncio.run(front.run(
+        message="Ik ben beginner en wil vermogen opbouwen met periodieke inleg.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.shared_main_proposal_handoff is True
+    assert result.proposal_analysis.request_plan.operation_id == "save_trader_profile"
+    assert result.proposal_analysis.request_plan.selector_source == "responses_tool_call"
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"]["profile_fields"] == fields
+    assert provider.requests[1]["tool_choice"] == {
+        "type": "function", "name": "save_trader_profile_proposal",
+    }
+    assert len(provider.requests) == 3
+    alignment.assert_not_awaited()
 
 
 def test_legacy_early_read_cannot_complete_a_selected_action(monkeypatch):

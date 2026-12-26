@@ -7,6 +7,8 @@ import { useModal } from "@/components/modal/ModalProvider";
 import Drawer from "@/components/ui/Drawer";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { formatCurrency } from "@/lib/i18n";
+import { useAuth } from "@/components/auth/AuthProvider";
+import brokerAccountCopies from "@/lib/brokerAccountsCopy.json";
 import { fetchAuth } from "@/lib/api/auth";
 
 function exchangeErrorMessage(error, fallback) {
@@ -18,6 +20,12 @@ function exchangeErrorMessage(error, fallback) {
 }
 
 export default function SystemConnectivity({ variant = "default", onConnectionChanged, onConnectionStatusChange }) {
+  const { user } = useAuth();
+  const ownerId = user?.id;
+  const ownerRef = useRef(ownerId);
+  ownerRef.current = ownerId;
+  const requestId = useRef(0);
+  const [snapshotOwner, setSnapshotOwner] = useState(null);
   const inline = variant === "inline";
   const { showSnackbar } = useModal();
   const { t, locale } = useTranslation();
@@ -29,42 +37,56 @@ export default function SystemConnectivity({ variant = "default", onConnectionCh
   const [disconnecting, setDisconnecting] = useState("");
   const exchangeFormRef = useRef(null);
   const copy = t?.dashboard?.systemConnectivity || {};
+  const accountCopy = brokerAccountCopies[locale?.slice(0, 2)] || brokerAccountCopies.en;
 
   const fetchExchanges = async () => {
+    const owner = ownerId, request = ++requestId.current;
+    const current = () => owner && ownerRef.current === owner && requestId.current === request;
+    if (!owner) return;
     try {
       setStatusError(false);
       const statusData = await fetchAuth("/api/exchange/status", { forceFresh: true });
-      const nextConnections = Array.isArray(statusData) ? statusData : [];
+      if (!current()) return;
+      setSnapshotOwner(owner);
+      const nextConnections = Array.isArray(statusData) ? statusData.filter(account => account.status !== "disabled") : [];
       setConnections(nextConnections);
-      onConnectionStatusChange?.(nextConnections.length > 0);
+      onConnectionStatusChange?.(nextConnections.some(account => account.is_connected));
       if (variant === "default") {
         try {
           const balances = await fetchAuth("/api/exchange/balances", { forceFresh: true });
+          if (!current()) return;
           setExchanges(Array.isArray(balances) ? balances : []);
         } catch {
-          setExchanges([]);
+          if (current()) setExchanges([]);
         }
       }
     } catch (err) {
+      if (!current()) return;
       setStatusError(true);
       onConnectionStatusChange?.(false);
-      console.error("Failed to fetch exchange status", err);
+      setConnections([]); setExchanges([]); setSnapshotOwner(owner);
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchExchanges();
-  }, []);
+    setConnections([]); setExchanges([]); setSnapshotOwner(null); setIsDrawerOpen(false);
+    setDisconnecting(""); setLoading(true);
+    void fetchExchanges();
+    return () => { requestId.current += 1; };
+  }, [ownerId]);
 
   const handleSave = async (payload) => {
-    await fetchAuth("/api/exchange/keys", {
+    const owner = ownerId;
+    if (!owner || ownerRef.current !== owner) throw new Error(copy.saveError);
+    await fetchAuth("/api/exchange/connections", {
       method: "POST",
       body: JSON.stringify(payload),
     }).catch((error) => { throw new Error(exchangeErrorMessage(error, copy.saveError)); });
+    if (ownerRef.current !== owner) return;
     await fetchExchanges();
-    onConnectionChanged?.();
+    if (ownerRef.current === owner) onConnectionChanged?.();
   };
 
   const closeDrawer = () => {
@@ -72,18 +94,25 @@ export default function SystemConnectivity({ variant = "default", onConnectionCh
     setIsDrawerOpen(false);
   };
 
-  const disconnectExchange = async (exchangeName) => {
-    setDisconnecting(exchangeName);
+  const disconnectExchange = async (account) => {
+    const owner = ownerId;
+    if (!owner || ownerRef.current !== owner || snapshotOwner !== owner || !Number.isSafeInteger(account.broker_connection_id)) return;
+    const exchangeName = account.display_label || account.exchange;
+    setDisconnecting(account.broker_connection_id);
     try {
-      await fetchAuth(`/api/exchange/keys/${encodeURIComponent(exchangeName)}`, {
+      await fetchAuth(`/api/exchange/connections/${account.broker_connection_id}`, {
         method: "DELETE",
       });
+      if (ownerRef.current !== owner) return;
       await fetchExchanges();
+      if (ownerRef.current !== owner) return;
+      onConnectionChanged?.();
       showSnackbar(copy.disconnected?.replace("{exchange}", exchangeName) || copy.statusDisconnected, "success");
     } catch (error) {
+      if (ownerRef.current !== owner) return;
       showSnackbar(exchangeErrorMessage(error, copy.disconnectError), "error");
     } finally {
-      setDisconnecting("");
+      if (ownerRef.current === owner) setDisconnecting("");
     }
   };
 
@@ -91,24 +120,27 @@ export default function SystemConnectivity({ variant = "default", onConnectionCh
     setIsDrawerOpen(true);
   };
 
-  const isConnected = connections.length > 0;
+  const visibleConnections = snapshotOwner === ownerId ? connections : [];
+  const visibleBalances = snapshotOwner === ownerId ? exchanges : [];
+  const isConnected = visibleConnections.some(account => account.is_connected);
   const settingsContent = (
     <>
-      {connections.length > 0 && <div className="mb-5 space-y-2">
+      {visibleConnections.length > 0 && <div className="mb-5 space-y-2">
         <p className="text-xs font-bold text-slate-600 dark:text-slate-300">{copy.connectedExchanges}</p>
-        {connections.map((connection) => <div key={connection.exchange} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-          <span className="text-sm font-bold text-slate-900 dark:text-white">{connection.exchange}</span>
-          <button type="button" disabled={Boolean(disconnecting)} onClick={() => disconnectExchange(connection.exchange)} className="text-xs font-bold text-red-700 disabled:opacity-50 dark:text-red-300">
-            {disconnecting === connection.exchange ? copy.disconnecting : copy.disconnectButton}
+        {visibleConnections.map((connection) => <div key={connection.broker_connection_id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+          <span className="text-sm font-bold text-slate-900 dark:text-white">{connection.display_label || connection.exchange} · {connection.broker_region}</span>
+          <button type="button" aria-label={`${accountCopy.disconnect} · ${connection.display_label || connection.exchange}`} disabled={Boolean(disconnecting)} onClick={() => disconnectExchange(connection)} className="text-xs font-bold text-red-700 disabled:opacity-50 dark:text-red-300">
+            {disconnecting === connection.broker_connection_id ? accountCopy.disconnecting : accountCopy.disconnect}
           </button>
         </div>)}
-        <p className="text-xs text-slate-500">{copy.switchExchangeHint}</p>
       </div>}
       <ExchangeSettingsForm
+        key={ownerId || "signed-out"}
         ref={exchangeFormRef}
         onSave={handleSave}
         onCancel={closeDrawer}
         onSaved={(status) => {
+          if (ownerRef.current !== ownerId) return;
           showSnackbar(status?.message || copy.statusConnected, "success");
           setIsDrawerOpen(false);
         }}
@@ -122,7 +154,7 @@ export default function SystemConnectivity({ variant = "default", onConnectionCh
         <div>
           <div className="text-[10px] font-black uppercase tracking-widest text-blue-700">{t?.botPage?.focus?.exchangeTitle}</div>
           <div className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
-            {statusError ? t?.botPage?.focus?.exchangeUnknown : isConnected ? connections.map((connection) => connection.exchange).join(", ") : t?.botPage?.focus?.exchangeMissing}
+            {statusError ? t?.botPage?.focus?.exchangeUnknown : isConnected ? visibleConnections.filter(account => account.is_connected).map((connection) => connection.display_label || connection.exchange).join(", ") : t?.botPage?.focus?.exchangeMissing}
           </div>
           <p className="mt-1 text-xs text-slate-500">{t?.botPage?.focus?.exchangeDescription}</p>
         </div>
@@ -141,7 +173,7 @@ export default function SystemConnectivity({ variant = "default", onConnectionCh
       </button>
 
       {variant === "default" && <div className="flex items-center gap-3">
-        {exchanges.map((ex, idx) => (
+        {visibleBalances.map((ex, idx) => (
           <div key={idx} className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-lg">
              <span className="text-[9px] font-black text-slate-400 uppercase">{ex.exchange}</span>
              <span className="text-[11px] font-black text-slate-900 dark:text-white">

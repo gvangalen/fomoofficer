@@ -33,7 +33,9 @@ def _read_order(conn, user_id: int, order_id: int) -> dict:
             SELECT o.user_id, o.id, o.bot_id, o.decision_id, o.symbol, o.side,
                    o.estimated_qty, o.estimated_price_eur, o.exchange_name,
                    o.exchange_order_id, o.status, o.exchange_client_order_id,
-                   o.exchange_symbol, p.exchange_key_hash
+                   o.exchange_symbol, p.exchange_key_hash,o.broker_connection_id,
+                   o.broker_credential_version,o.broker_credential_id,o.broker_region,
+                   o.execution_environment
             FROM bot_orders o
             LEFT JOIN live_manual_order_preflights p
               ON p.id=o.exchange_client_order_id AND p.user_id=o.user_id
@@ -46,41 +48,37 @@ def _read_order(conn, user_id: int, order_id: int) -> dict:
         raise ValueError("Live order not found for this user and order ID")
     keys = ("user_id", "id", "bot_id", "decision_id", "symbol", "side",
             "quantity", "price", "exchange_name", "exchange_order_id", "status",
-            "exchange_client_order_id", "exchange_symbol", "exchange_key_hash")
+            "exchange_client_order_id", "exchange_symbol", "exchange_key_hash","broker_connection_id",
+            "broker_credential_version","broker_credential_id","broker_region","execution_environment")
     return dict(zip(keys, row))
 
 
 def _fetch_verified_exchange_order(conn, row: dict, exchange_order_id: str) -> dict:
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT id, exchange_name, api_key, api_secret, api_passphrase
-            FROM exchange_keys
-            WHERE user_id=%s AND exchange_name=%s AND is_active=TRUE
-            LIMIT 1
-        """, (row["user_id"], row["exchange_name"]))
-        credentials = cur.fetchone()
-    if not credentials:
-        raise ValueError("The order's exchange connection is not active")
-
+    from backend.services.broker_account_resolver import resolve_broker_credential_sync
+    credential=resolve_broker_credential_sync(conn,user_id=row["user_id"],
+        connection_id=row.get("broker_connection_id"),
+        credential_version=row.get("broker_credential_version"),
+        credential_id=row.get("broker_credential_id"))
+    credential.identity.require_order(row)
     exact_client_id = row.get("exchange_client_order_id")
     if exact_client_id:
-        if (str(row["exchange_name"]).lower() != "bitvavo"
+        if (row["exchange_name"] not in {"bitvavo","bybit"}
                 or not row.get("exchange_key_hash")
                 or row.get("exchange_symbol") != f'{row["symbol"]}/EUR'):
             raise ValueError("Exact Live order binding is incomplete")
-        key = SimpleNamespace(
-            id=credentials[0], exchange_name=credentials[1],
-            api_key=credentials[2], api_secret=credentials[3],
-            api_passphrase=credentials[4],
-        )
+        key = credential
         if BotService._live_exchange_key_hash(key) != row["exchange_key_hash"]:
             raise ValueError("The original exchange connection has changed")
 
         async def fetch_by_client_id():
-            client = await ExchangeService.get_client(credentials[1], *credentials[2:])
-            return await ExchangeService.fetch_bitvavo_order_by_client_id(
-                client, row["exchange_symbol"], str(exact_client_id),
-            )
+            client=await credential.open_client()
+            try:
+                if credential.exchange_name == "bitvavo":
+                    return await ExchangeService.fetch_bitvavo_order_by_client_id(
+                        client,row["exchange_symbol"],str(exact_client_id))
+                from backend.services.bybit_eu_spot_adapter import lookup_by_client_order_id
+                return await lookup_by_client_order_id(client,row["exchange_symbol"],str(exact_client_id))
+            finally:await client.close()
 
         found = asyncio.run(fetch_by_client_id())
         try:
@@ -101,7 +99,7 @@ def _fetch_verified_exchange_order(conn, row: dict, exchange_order_id: str) -> d
         return {"id": exchange_order_id, "symbol": row["exchange_symbol"]}
 
     async def fetch():
-        client = await ExchangeService.get_client(credentials[1], *credentials[2:])
+        client = await credential.open_client()
         return await ExchangeService.fetch_order(client, exchange_order_id, row["symbol"])
 
     order = asyncio.run(fetch())
@@ -175,9 +173,9 @@ def recover_order(*, user_id: int, order_id: int, action: str,
             if action == "attach_exchange_order":
                 cur.execute("""
                     SELECT id FROM bot_orders
-                    WHERE user_id=%s AND exchange_name=%s AND exchange_order_id=%s AND id<>%s
+                    WHERE user_id=%s AND broker_connection_id=%s AND exchange_order_id=%s AND id<>%s
                     LIMIT 1
-                """, (user_id, row["exchange_name"], exchange_order_id, order_id))
+                """, (user_id, row["broker_connection_id"], exchange_order_id, order_id))
                 if cur.fetchone():
                     raise ValueError("Exchange order ID is already linked to another local order")
             if action == "attach_exchange_order":

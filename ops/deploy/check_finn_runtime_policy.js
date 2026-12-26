@@ -14,6 +14,7 @@ var requiredApps = require("./ecosystem.shared.js").createEcosystem(environment)
   .map(function (app) { return app.name; })
   .filter(function (name) { return name.startsWith("backend") || name.startsWith("celery-worker-"); });
 var requiredPolicy = {
+  FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT: "",
   FINN_V2_PROPOSALS_ENABLED: "true",
   FINN_V2_CONFIRMATIONS_ENABLED: "true",
   FINN_V2_WRITE_BLOCKED: "true",
@@ -48,6 +49,7 @@ var liveBotPolicy = {
   FINN_V2_EXECUTE_LIVE_BOT_ACTIVATION: "false"
 };
 var brokerExecutionPolicy = {
+  FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT: "",
   FINN_V2_EXECUTE_TRADE_PLAN_CHANGES: "false"
 };
 

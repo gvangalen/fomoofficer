@@ -30,6 +30,7 @@ _CARDINALS = {
 
 _SUBJECT_READ_NAMES = frozenset({
     "get_decision_history", "get_active_plan_and_strategy", "get_saved_setup_inventory",
+    "get_previous_confirmed_strategy",
     "get_saved_setup", "get_saved_bots", "get_linked_strategies",
     "get_personal_coaching_context",
 })
@@ -48,7 +49,8 @@ def read_subject_scope_from_trace(tool_trace: tuple[dict[str, Any], ...]) -> str
         if call.get("status") != "completed":
             return "unresolved"
         arguments = call.get("arguments")
-        scope = arguments.get("selection_scope") if isinstance(arguments, dict) else None
+        scope = ("single_subject" if call.get("name") == "get_previous_confirmed_strategy"
+                 else arguments.get("selection_scope") if isinstance(arguments, dict) else None)
         if scope not in {"single_subject", "collection", "collection_member"}:
             return "unresolved"
         scopes.append(scope)
@@ -316,7 +318,8 @@ def verified_owner_graph_subject(
     if bot_id is None:
         return None
     focused_calls = [call for call in tool_trace if isinstance(call, dict)
-                     and call.get("name") in {"get_decision_history", "get_active_plan_and_strategy"}
+                     and call.get("name") in {"get_decision_history", "get_active_plan_and_strategy",
+                                              "get_previous_confirmed_strategy"}
                      and call.get("status") == "completed"]
     rows = [row for call in focused_calls
             for row in (call.get("result") or {}).get("results") or []

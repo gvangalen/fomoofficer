@@ -1,0 +1,15 @@
+{
+  "status": "BLOCKED",
+  "application_source": "9aa605bac6cd161c028a5d5f2ad5b8005343372d",
+  "backend_tree": "a113c7d4dac970ee2a4c436e3db232c68eecd39f",
+  "export_goal_descendant": "e6911a8089002ae7c3731ab2797b71f79961ad0a",
+  "canonical_backend": {"passed": 11014, "skipped": 48, "exit_code": 0, "seconds": 523.96, "log_sha256": "6953203a8bb06a5caa40a1bb0181604df501f69325b4d9e90a7184d5026f12ee"},
+  "client_gates": {"web": 7, "mobile": 6, "passed": true, "mobile_lint_warnings": 78, "native_archives": false},
+  "broker_runtime": {"synthetic_http_worker_pg": true, "two_account_settlement": true, "duplicate_no_resend": true, "unknown_retained": true, "no_bot_double_count": true, "partial_coverage_preserved": true, "authenticated_real_broker_calls": false},
+  "real_provider_read3": {"accepted": 3, "public_main_equality": 3, "poll_sse_parity": 3, "proposal_or_confirmation": 0, "measured_business_hashes_equal": true, "sha256": "1207b40e913ed0c5494981fbff48def2a955565035a932d090106e96d212fb9e"},
+  "real_provider_action18": {"complete": true, "passed": 17, "failed": 1, "verdict": "NOT_ACCEPTED", "failed_operation": "update_strategy", "reason": "Confirmed strategy follow-up passes strategy name as setup_name to linked-strategies read; entity_not_found and no current source evidence.", "sha256": "db28e0fe93a5027f44c8c0e0f2cb19a54a685720a37e57da33560d16668f2f29"},
+  "independent_qa": {"verdict": "BLOCKED", "report_sha256": "5e0c4ecfe2790d0ba4c1525d96506c32d12250fd694c7e0592fa1f1d5c3090bc"},
+  "pr": null,
+  "merged": false,
+  "deployed": false
+}

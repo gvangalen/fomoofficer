@@ -531,6 +531,12 @@ class FinnV2OperationStateService:
                 and (not contract.allowed_values_for(key) or canonical in contract.allowed_values_for(key))
             }
         model_inputs = dict(supplied_inputs or {})
+        structured_profile_slot = (
+            is_slot_turn and contract.operation_id == "save_trader_profile"
+            and requested_slot == "profile_fields"
+            and dict((conversation_context or {}).get("active_guided_operation") or {}).get(
+                "onboarding_profile_discovery") is not True
+        )
         if (
             contract.operation_id == "create_indicator_configuration"
             and model_tool_inputs
@@ -541,8 +547,25 @@ class FinnV2OperationStateService:
             # license for the model to pick one for a confirmable card.
             model_inputs.pop("indicator", None)
         for key, value in model_inputs.items():
-            if is_slot_turn:
+            if is_slot_turn and not (structured_profile_slot and key == "profile_fields"):
                 continue
+            if structured_profile_slot and key == "profile_fields":
+                from backend.domain.finn_trader_profile_action_contract import PROFILE_FIELD_OPTIONS
+
+                if not isinstance(value, dict):
+                    continue
+                # Enum selections are reviewable candidates. Free text can
+                # enter the draft only when it is the user's literal current
+                # answer, as in the existing onboarding slot boundary.
+                value = {
+                    field: candidate for field, candidate in value.items()
+                    if field in PROFILE_FIELD_OPTIONS
+                    or (field in {"trader_context", "portfolio_goal"}
+                        and isinstance(candidate, str)
+                        and candidate.strip() == str(message or "").strip())
+                }
+                if not value:
+                    continue
             if contract.operation_id == "create_strategy" and key == "price_currency" and key not in explicit:
                 # A quote unit changes the meaning of every trade level. The
                 # model cannot infer it from an asset or market snapshot.
@@ -3080,14 +3103,14 @@ class FinnV2OperationStateService:
         # A broad natural-language fallback must never turn an object name
         # (for example "deze strategie terug") into a synthetic JSON key that
         # reaches proposal validation and crashes the lifecycle.
-        from backend.schemas.bot_schema import BotConfigUpdateSchema
+        from backend.schemas.bot_schema import BotConfigUpdateSchema, BOT_BROKER_BINDING_FIELDS
         from backend.services.setup_service import SetupService
         from backend.services.strategy_service import StrategyService
 
         allowed_fields = {
             "update_setup": SetupService.UPDATE_ALLOWED_FIELDS,
             "update_strategy": StrategyService.UPDATE_ALLOWED_FIELDS,
-            "update_bot": frozenset(BotConfigUpdateSchema.__fields__) | {"budget"},
+            "update_bot": (frozenset(BotConfigUpdateSchema.__fields__) - BOT_BROKER_BINDING_FIELDS) | {"budget"},
         }.get(contract.operation_id)
         if allowed_fields is not None and field not in allowed_fields:
             return {}

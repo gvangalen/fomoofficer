@@ -17,6 +17,7 @@ CANONICAL_DEPLOY_STEPS = frozenset(
     {
         "remote_preflight",
         "git_sync",
+        "broker_identity_writer_quiesce",
         "runtime_dependencies",
         "migration_plan",
         "migrations",

@@ -43,8 +43,45 @@ def test_report_api_no_longer_returns_raw_internal_errors():
     assert "detail=str(e)" not in source
 
 
-def test_exchange_api_hides_provider_error_details():
-    source = _read(BACKEND_ROOT / "api" / "exchange_api.py")
+def test_exchange_api_hides_provider_error_details(monkeypatch, caplog):
+    import asyncio
+    from types import SimpleNamespace
+    import pytest
+    from fastapi import HTTPException
+    from backend.services import broker_connection_service as connection
 
-    assert 'detail="Exchange-verbinding mislukt."' in source
-    assert 'detail=f"❌ Verbinding mislukt: {str(e)}"' not in source
+    marker = "PRIVATE-BROKER-KEY-AND-ACCOUNT-MARKER"
+    reached = []
+    class Session:
+        rollbacks = 0
+        async def rollback(self):
+            self.rollbacks += 1
+        async def commit(self):
+            pytest.fail("An unverified connection must not commit")
+    class Repository:
+        def __init__(self, _session): pass
+        async def lock_owner(self, user_id): assert user_id == 17
+        async def list_accounts(self, user_id):
+            assert user_id == 17
+            return []
+        async def create(self, **fields):
+            assert fields["user_id"] == 17
+            return {"broker_connection_id": 21, "broker_credential_version": 1, "broker_credential_id": 5}
+    async def open_client():
+        reached.append(True)
+        raise RuntimeError(marker)
+    async def resolve(_session, **fields):
+        assert fields == {"user_id": 17, "connection_id": 21, "credential_version": 1, "credential_id": 5}
+        return SimpleNamespace(open_client=open_client)
+    monkeypatch.setattr(connection, "BrokerAccountRepository", Repository)
+    monkeypatch.setattr(connection, "resolve_broker_credential", resolve)
+    monkeypatch.setattr(connection.EncryptionUtils, "encrypt", staticmethod(lambda _value: "synthetic-encrypted"))
+    session = Session()
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(connection.connect_broker(session, user_id=17, broker_name="bitvavo", region="eu",
+            display_label="Synthetic", api_key="local-placeholder", api_secret="local-placeholder"))
+    assert reached == [True]
+    assert exc.value.status_code == 400
+    assert exc.value.detail["code"] == "BROKER_CONNECTION_UNVERIFIED"
+    assert marker not in str(exc.value.detail) and marker not in caplog.text
+    assert session.rollbacks == 1

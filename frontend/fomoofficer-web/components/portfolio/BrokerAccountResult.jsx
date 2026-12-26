@@ -6,27 +6,27 @@ import { formatCurrency, formatDateTime } from "@/lib/i18n";
 import { canShowBrokerResult, readBrokerAccountResult } from "@/lib/brokerAccountPerformance.mjs";
 import copies from "@/lib/brokerAccountPerformanceCopy.json";
 
-export default function BrokerAccountResult({ ownerId, locale }) {
+export default function BrokerAccountResult({ ownerId, locale, connectionId, credentialVersion }) {
   const [snapshot, setSnapshot] = useState(null);
   const identity = useRef(null);
-  if (identity.current?.owner !== ownerId) identity.current = { owner: ownerId };
+  if (identity.current?.owner !== ownerId || identity.current?.connectionId !== connectionId || identity.current?.credentialVersion !== credentialVersion) identity.current = { owner: ownerId, connectionId, credentialVersion };
   const token = identity.current;
   useEffect(() => {
-    if (!ownerId) return;
+    if (!ownerId || !connectionId || !credentialVersion) return;
     let retired = false, timer;
     const controller = new AbortController();
     const current = () => !retired && identity.current === token;
     async function poll() {
       try {
         if (document.visibilityState === "hidden") return;
-        const data = await readBrokerAccountResult(fetchAuth, current, controller.signal);
+        const data = await readBrokerAccountResult(fetchAuth, current, controller.signal, data => { if (current()) setSnapshot({token, data}); }, {connectionId, credentialVersion});
         if (current()) setSnapshot({token, data});
       } catch { if (current()) setSnapshot({token, data:null, error:true}); }
       finally { if (current()) timer = setTimeout(poll, 30000); }
     }
     void poll();
     return () => { retired = true; clearTimeout(timer); controller.abort(); };
-  }, [ownerId, token]);
+  }, [ownerId, connectionId, credentialVersion, token]);
   const data = snapshot?.token === token ? snapshot.data : null;
   const copy = copies[locale?.slice(0,2)] || copies.en;
   const known = value => typeof value === "number" && Number.isFinite(value);
@@ -49,7 +49,7 @@ export default function BrokerAccountResult({ ownerId, locale }) {
       </details>
     </div>
     <div className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{money(verified ? data.result_eur : null)}</div>
-    <div className="mt-1 text-xs text-slate-500">{verified ? `${copy.since} ${formatDateTime(new Date(data.start_at), locale, {dateStyle:"medium"})}` : status}</div>
+    {!verified ? <div className="mt-1 text-xs text-slate-500">{status}</div> : null}
     {verified && data.status === "stale" ? <div className="text-xs text-slate-500">{copy.through} {date(data.end_at)}</div> : null}
   </div>;
 }

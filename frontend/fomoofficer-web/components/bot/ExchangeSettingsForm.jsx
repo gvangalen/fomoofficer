@@ -5,7 +5,7 @@ import { Shield, Zap, Info, CheckCircle2, AlertCircle } from "lucide-react";
 import { useTranslation } from "@/app/providers/I18nProvider";
 
 const EXCHANGES = [
-  { id: "bybit", name: "Bybit", logo: "🚀", descriptionKey: "bybitDescription" },
+  { id: "bybit", name: "Bybit EU", logo: "🚀", descriptionKey: "bybitDescription" },
   { id: "bitvavo", name: "Bitvavo", logo: "🏦", descriptionKey: "bitvavoDescription" },
 ];
 
@@ -43,7 +43,9 @@ const ExchangeSettingsForm = forwardRef(function ExchangeSettingsForm({ onSave, 
     setStatus(null);
     try {
       await onSave({
-        exchange_name: selectedExchange.id,
+        broker_name: selectedExchange.id,
+        region: "eu",
+        display_label: selectedExchange.name,
         ...form,
       });
       const nextStatus = {

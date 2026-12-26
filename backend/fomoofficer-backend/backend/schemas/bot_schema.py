@@ -1,8 +1,11 @@
-from pydantic import BaseModel, root_validator, Field, Extra, validator, constr
+from pydantic import conint, BaseModel, root_validator, Field, Extra, validator, constr
 from typing import Optional, List, Dict, Any
 from datetime import date, datetime
 from uuid import UUID
 
+
+# Explicit owner-controlled connection selection; never a generic assistant update.
+BOT_BROKER_BINDING_FIELDS = frozenset({"broker_connection_id", "broker_credential_version"})
 
 def _canonical_bot_cadence(value):
     if value is None:
@@ -17,6 +20,8 @@ def _canonical_bot_cadence(value):
 
 class BotConfigCreateSchema(BaseModel):
     name: str
+    broker_connection_id: Optional[conint(strict=True, gt=0)] = None
+    broker_credential_version: Optional[conint(strict=True, gt=0)] = None
     strategy_id: int
     mode: str = "manual"
     is_live: bool = False
@@ -35,6 +40,8 @@ class BotConfigCreateSchema(BaseModel):
     _normalize_cadence = validator("cadence", pre=True, allow_reuse=True)(_canonical_bot_cadence)
 
 class BotConfigUpdateSchema(BaseModel):
+    broker_connection_id: Optional[conint(strict=True, gt=0)] = None
+    broker_credential_version: Optional[conint(strict=True, gt=0)] = None
     name: Optional[str] = None
     mode: Optional[str] = None
     is_live: Optional[bool] = None

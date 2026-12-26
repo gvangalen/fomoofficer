@@ -19,45 +19,32 @@ class _Session:
         return SimpleNamespace(first=lambda: (1,) if self.pending else None)
 
 
-def test_connecting_second_exchange_requires_disconnecting_first(monkeypatch):
-    saved = []
-
-    class Repository:
-        def __init__(self, _db):
-            pass
-
-        async def get_active_keys(self, _user_id):
-            return [SimpleNamespace(exchange_name="bitvavo")]
-
-        async def save_exchange_key(self, *_args):
-            saved.append(True)
-
-    monkeypatch.setattr(exchange_api, "ExchangeRepository", Repository)
+def test_legacy_key_write_requires_explicit_account_route_without_any_write(monkeypatch):
+    async def no_provider(*_args, **_kwargs):
+        pytest.fail("Legacy key writes must not contact a broker")
+    monkeypatch.setattr(ExchangeService, "get_client", no_provider)
     payload = ExchangeKeySchema(exchange_name="bybit", api_key="test", api_secret="test")
+    session = _Session()
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(exchange_api.save_exchange_keys(payload, {"id": 1}, _Session()))
+        asyncio.run(exchange_api.save_exchange_keys(payload, {"id": 1}, session))
     assert exc.value.status_code == 409
-    assert saved == []
+    assert exc.value.detail["code"] == "BROKER_CONNECTION_ID_REQUIRED"
+    assert session.queries == []
 
 
 def test_pending_live_order_prevents_exchange_disconnection(monkeypatch):
-    deleted = []
-
-    class Repository:
-        def __init__(self, _db):
-            pass
-
-        async def delete_exchange_key(self, *_args):
-            deleted.append(True)
-
-    monkeypatch.setattr(exchange_api, "ExchangeRepository", Repository)
+    async def no_disconnect(*_args, **_kwargs):
+        pytest.fail("Pending-order refusal must precede any account mutation")
+    monkeypatch.setattr("backend.services.broker_connection_service.disconnect_broker", no_disconnect)
     session = _Session(pending=True)
     with pytest.raises(HTTPException) as exc:
         asyncio.run(exchange_api.delete_exchange_keys("bitvavo", {"id": 1}, session))
     assert exc.value.status_code == 409
-    assert deleted == []
-    pending_sql = next(sql for sql, _ in session.queries if "FROM bot_orders" in sql)
+    pending_sql, parameters = next((sql, params) for sql, params in session.queries if "FROM bot_orders" in sql)
     assert "exchange_name IS NULL" in pending_sql
+    assert "user_id=:user_id" in pending_sql
+    assert parameters == {"user_id": 1, "exchange_name": "bitvavo"}
+    assert not any(sql.lstrip().upper().startswith(("UPDATE", "DELETE", "INSERT")) for sql, _ in session.queries)
 
 
 def test_exchange_valuation_requires_current_two_sided_quote():

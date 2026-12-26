@@ -260,12 +260,12 @@ class FinnResponsesProposalSelection:
         if contract.operation_id in {"update_setup", "update_strategy", "update_bot"}:
             from backend.services.setup_service import SetupService
             from backend.services.strategy_service import StrategyService
-            from backend.schemas.bot_schema import BotConfigUpdateSchema
+            from backend.schemas.bot_schema import BotConfigUpdateSchema, BOT_BROKER_BINDING_FIELDS
 
             allowed_fields = {
                 "update_setup": SetupService.UPDATE_ALLOWED_FIELDS,
                 "update_strategy": StrategyService.UPDATE_ALLOWED_FIELDS,
-                "update_bot": frozenset(BotConfigUpdateSchema.__fields__) | {"budget"},
+                "update_bot": (frozenset(BotConfigUpdateSchema.__fields__) - BOT_BROKER_BINDING_FIELDS) | {"budget"},
             }[contract.operation_id]
             model_changes = inputs.get("changed_fields")
             if isinstance(model_changes, dict):

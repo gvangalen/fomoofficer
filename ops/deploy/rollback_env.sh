@@ -156,6 +156,25 @@ if [ -f backend/fomoofficer-backend/backend/scripts/trading_market_migration_sta
   fi
 fi
 
+# Never revive singleton writers after broker identity has been persisted.
+if [ -f backend/fomoofficer-backend/backend/scripts/broker_account_migration_state.py ]; then
+  broker_schema_state="$(cd backend/fomoofficer-backend && \
+    python3 -m backend.scripts.broker_account_migration_state | tail -n 1)"
+  if [ "$broker_schema_state" = current ]; then
+    if ! git show "$ROLLBACK_COMMIT:$TARGET_BACKEND_DIR/backend/scripts/broker_account_migration_state.py" \
+        | grep -Fx 'BROKER_ACCOUNT_SCHEMA_CONTRACT = 1' >/dev/null; then
+      echo "Rollback target lacks broker identity support. Deploy a forward repair." >&2
+      exit 1
+    fi
+  elif [ "$broker_schema_state" != legacy ]; then
+    echo "Cannot verify complete broker identity schema; keep writers stopped." >&2
+    exit 1
+  fi
+else
+  echo "Broker identity schema probe missing; refuse unverifiable rollback." >&2
+  exit 1
+fi
+
 echo "↩️ Rolling ${ENVIRONMENT} back to ${ROLLBACK_COMMIT}..."
 PRE_ROLLBACK_FRONTEND_STATIC="$(mktemp -d /tmp/tradamind-rollback-static.XXXXXX)"
 # Preserve the reconciler across checkout of a legacy target that lacks it.

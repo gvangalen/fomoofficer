@@ -1,0 +1,120 @@
+{
+  "source_pin": "a1969276b9cb265d95bbd70ade079c972c27d572",
+  "backend_tree": "ad08d6ed72fdb8d6afc862016ac4ecd792300a4c",
+  "upstream_main": "4111ba28a47ed20306bc55e18e3b8435e54453b4",
+  "release_verdict": "BLOCKED",
+  "full_backend": {
+    "passed": 11075,
+    "skipped": 81,
+    "warnings": 3104,
+    "seconds": 520.21,
+    "exit_code": 0,
+    "log_sha256": "c9cb25c1ae18160ca53ed5ddd151f671c0f0f72a6cf9bafdf83ab5ab5c3b481e",
+    "skip_accounting": "33 multi-broker PostgreSQL opt-ins lacked DSN in this full command; all33 separately passed within80 targeted tests; other48 unchanged opt-ins/boundaries. No skips added to source."
+  },
+  "own_postgres_distinct_tests": 33,
+  "client_gates": [
+    {
+      "surface": "web",
+      "script": "typecheck",
+      "exit_code": 0
+    },
+    {
+      "surface": "web",
+      "script": "lint:i18n",
+      "exit_code": 0
+    },
+    {
+      "surface": "web",
+      "script": "test:i18n",
+      "exit_code": 0
+    },
+    {
+      "surface": "web",
+      "script": "test:commands",
+      "exit_code": 0
+    },
+    {
+      "surface": "web",
+      "script": "test:proposals",
+      "exit_code": 0
+    },
+    {
+      "surface": "web",
+      "script": "audit:high",
+      "exit_code": 0
+    },
+    {
+      "surface": "web",
+      "script": "build",
+      "exit_code": 0
+    },
+    {
+      "surface": "mobile",
+      "script": "typecheck",
+      "exit_code": 0
+    },
+    {
+      "surface": "mobile",
+      "script": "lint",
+      "exit_code": 0
+    },
+    {
+      "surface": "mobile",
+      "script": "test:chat",
+      "exit_code": 0
+    },
+    {
+      "surface": "mobile",
+      "script": "smoke:web",
+      "exit_code": 0
+    },
+    {
+      "surface": "mobile",
+      "script": "smoke:ios",
+      "exit_code": 0
+    },
+    {
+      "surface": "mobile",
+      "script": "smoke:android",
+      "exit_code": 0
+    }
+  ],
+  "provider_action18": {
+    "complete": true,
+    "passed": 16,
+    "failed": 2,
+    "exit_code": 1,
+    "sha256": "b61a95b61cfbc7a067107abae67c367c5675f009e7d62b65e5544ae06278557a",
+    "failed_cases": [
+      "local_action_save_trader_profile",
+      "local_action_update_strategy"
+    ]
+  },
+  "provider_read3": {
+    "complete": true,
+    "turns": 3,
+    "independent_verdict": "ACCEPTED_SCOPED",
+    "business_hashes_equal": true,
+    "original_visible_main_equals_public": true,
+    "sha256": "7f414c7dd58b1e3325ab0f3b43703b84764da779c2b34031274e3bd248fe69a7"
+  },
+  "broker_http": {
+    "coexistence_partial_paper_history": "PASS",
+    "unknown_duplicate": "PASS",
+    "additional_submits": 0
+  },
+  "new_pr": false,
+  "pushed": false,
+  "main_merged": false,
+  "deployed": false,
+  "real_broker_keys_or_orders": false,
+  "historical_red_runs_retained": true,
+  "own_postgres_targeted": {
+    "passed": 80,
+    "skipped": 0,
+    "seconds": 6.39,
+    "exit_code": 0,
+    "log_sha256": "d876b1da0ed721281d50a8f519c8a7747c37d9b24a0744e5ddf7a3606d6fee67"
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "source_sha": "ed61f9fa1181dbc8b30f606849a150cf4cb08197",
+  "database": "own loopback 55440/finn_parity",
+  "capture_count": 8,
+  "capture_incomplete": false,
+  "frames": [
+    {
+      "file": "1798321394301310000-sdk.json",
+      "sha256": "61529dc985ccf1bb22ece6f96073f863ac08a220c35a85f600f8e8ac40be5e93"
+    },
+    {
+      "file": "1798321395105021000-sdk.json",
+      "sha256": "32f0f0caa5d9d2ee4a0856e3bd1766f9842ab109a93836c2c016c4deabb833e7"
+    },
+    {
+      "file": "1798321396476793000-sdk.json",
+      "sha256": "ccf30360b1cddec2c8f71ba72e39c214b4ac130d20f4c472ab14a4633140b638"
+    },
+    {
+      "file": "1798321397641486000-sdk.json",
+      "sha256": "9d5ba56e82040fa3c10c30597a4adcf07b30f941cf4139d154015d6bf0be5691"
+    },
+    {
+      "file": "1798321398311290000-sdk.json",
+      "sha256": "76427403972a6255704d127f719620e2bb19d433a68966647da4bc8f4a014664"
+    },
+    {
+      "file": "1798321398993370000-sdk.json",
+      "sha256": "67e10affa7b7a8cc94da620f6421dfcfd7fa50a5176c3f989e1f8d74b9a5ca3b"
+    },
+    {
+      "file": "1798321399617810000-sdk.json",
+      "sha256": "d2e654ab9de74f7078dfefa5ff33f424e6f3799d11e95af5c9483df18ffcecab"
+    },
+    {
+      "file": "1798321400433891000-sdk.json",
+      "sha256": "f0eca7c05f9d7132768963e8b6cfe67d89e0054c862d3dccb18d884807c4ba58"
+    }
+  ],
+  "run_results": {
+    "owner": {
+      "id": 1,
+      "role": "user"
+    },
+    "results": [
+      {
+        "run_id": "finn-v2-run-7255ee202903435580736c59e3ab2a09",
+        "run_create_http_status": 200,
+        "run_create_elapsed_ms": 109.53,
+        "contract_id": "finn-v2-contract-finn-v2-run-7255ee202903435580736c59e3ab2a09",
+        "conversation_id": "finn-v2-conv-87495f6e9aa64c69b35d6a1a003f3ca4",
+        "status": "completed",
+        "initial_operation_id": null,
+        "final_operation_id": null,
+        "canonical_target": null,
+        "conversation_reference": null,
+        "conversation_reference_kind": null,
+        "phase_timestamps": {
+          "total": 2916,
+          "until_queued": 20,
+          "until_planned": 3,
+          "terminal_persist": 48,
+          "until_collecting": 6,
+          "until_dispatch_claimed": 35,
+          "until_selector_started": 134,
+          "until_dispatch_published": 68,
+          "until_selector_completed": 2597
+        },
+        "dispatch_count": 1,
+        "attempt_count": 1,
+        "elapsed_ms": 3239.51,
+        "polling_terminal_elapsed_ms": 3239.51,
+        "delivery_transport": "sse_primary_polling_fallback",
+        "polling_sse_contract_projection": true
+      },
+      {
+        "run_id": "finn-v2-run-7d52c16dd69d4c91b8bace1aa655e8b3",
+        "run_create_http_status": 200,
+        "run_create_elapsed_ms": 32.96,
+        "contract_id": "finn-v2-contract-finn-v2-run-7d52c16dd69d4c91b8bace1aa655e8b3",
+        "conversation_id": "finn-v2-conv-87495f6e9aa64c69b35d6a1a003f3ca4",
+        "status": "unavailable",
+        "initial_operation_id": null,
+        "final_operation_id": null,
+        "canonical_target": null,
+        "conversation_reference": null,
+        "conversation_reference_kind": null,
+        "phase_timestamps": {
+          "total": 5001,
+          "until_queued": 14,
+          "until_planned": 3,
+          "terminal_persist": 4825,
+          "until_collecting": 3,
+          "until_dispatch_claimed": 8,
+          "until_selector_started": 131,
+          "until_dispatch_published": 14
+        },
+        "dispatch_count": 1,
+        "attempt_count": 1,
+        "elapsed_ms": 5259.55,
+        "polling_terminal_elapsed_ms": 5259.56,
+        "delivery_transport": "sse_primary_polling_fallback",
+        "polling_sse_contract_projection": true
+      }
+    ],
+    "session_revoked": true,
+    "reuse_status": 401
+  },
+  "provider_attempts_per_run": 1,
+  "after_generation_rewrite": false
+}

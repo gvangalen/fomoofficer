@@ -31,24 +31,38 @@ def test_live_point_counts_reserved_cash_once_and_never_invents_missing_prices()
 
 
 def test_live_history_reads_only_current_owners_connection(monkeypatch):
-    class Repo:
-        def __init__(self, _session): pass
-        async def get_active_keys(self, user_id):
-            assert user_id == 8
-            return [SimpleNamespace(id=12, exchange_name="bitvavo", api_key="stored-key")]
-
+    from backend.domain.broker_account_identity import BrokerAccountIdentity
+    from backend.services.broker_account_resolver import BrokerCredentialSnapshot
+    from backend.services.live_portfolio_allocation_service import account_epoch_fingerprint
+    credential = BrokerCredentialSnapshot(BrokerAccountIdentity(8, 12, 45, 2, "bitvavo", "eu"),
+                                           "synthetic-history-key", "synthetic-history-secret")
+    resolves = []
+    async def resolve(session, *, user_id, connection_id, credential_version, credential_id=None):
+        assert (user_id, connection_id, credential_version) == (8, 12, 2)
+        assert credential_id in (None, 45)
+        resolves.append(credential_id)
+        return credential
     class Session:
         async def execute(self, query, parameters):
             sql = str(query)
-            assert "user_id=:user_id AND connection_fingerprint=:connection_fingerprint" in sql
-            assert parameters == {"user_id": 8, "connection_fingerprint": hashlib.sha256(b"bitvavo\0stored-key").hexdigest(), "bucket": "1h", "limit": 40}
+            assert "user_id=:user_id AND connection_id=:connection_id" in sql
+            assert "connection_fingerprint=:fingerprint" in sql
+            assert parameters == {"user_id": 8, "connection_id": 12,
+                "fingerprint": account_epoch_fingerprint(credential, credential.identity),
+                "bucket": "1h", "limit": 40}
             return self
         def fetchall(self):
-            return [SimpleNamespace(_mapping={"ts": datetime.now(timezone.utc), "equity_eur": 10010})]
-
-    monkeypatch.setattr(service, "ExchangeRepository", Repo)
-    result = asyncio.run(service.read_history(Session(), 8, "1h", 40))
+            now = datetime.now(timezone.utc)
+            return [SimpleNamespace(_mapping={"ts": now, "equity_eur": 10010,
+                "cash_eur": 10, "position_value_eur": 10000,
+                "source_min_at": now, "bucket_ts": now.replace(minute=0, second=0, microsecond=0)})]
+    monkeypatch.setattr("backend.services.broker_account_resolver.resolve_broker_credential", resolve)
+    result = asyncio.run(service.read_broker_history(Session(), user_id=8,
+        connection_id=12, credential_version=2, bucket="1h", limit=40))
     assert result["status"] == "available" and len(result["points"]) == 1
+    assert resolves == [None, 45]
+    assert result["points"][0]["equity_eur"] == 10010
+    assert result["broker_connection_id"] == 12 and result["broker_credential_version"] == 2
 
 
 def test_snapshot_worker_reports_live_failure_without_losing_paper_result(monkeypatch):
