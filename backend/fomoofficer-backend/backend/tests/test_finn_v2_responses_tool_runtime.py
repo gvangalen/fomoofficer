@@ -15357,11 +15357,13 @@ def test_explicit_strategy_followup_cannot_borrow_another_owner_target():
 
 
 def test_linked_strategy_delete_uses_confirmed_bot_parent_not_bot_id():
+    # This is the existing server-owned immediate-action continuation. Main
+    # handoff is separately tested with an operation-only tool call below.
     front = object.__new__(FinnResponsesFrontDoor)
     front.client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock()))
     front.user_id = 21
     front.run_id = "linked-strategy-delete"
-    front.model_led_coach = True
+    front.model_led_coach = False
     front.proposals = FinnResponsesProposalSelection()
     front.relevance_guard = None
     front.reads = SimpleNamespace(session_factory=None)
@@ -15387,11 +15389,13 @@ def test_linked_strategy_delete_uses_confirmed_bot_parent_not_bot_id():
 
 
 def test_linked_setup_delete_uses_confirmed_strategy_parent_not_strategy_id():
+    # The legacy continuation still proves the confirmed parent, not a stale
+    # same-owner strategy/setup ID from an unrelated earlier action.
     front = object.__new__(FinnResponsesFrontDoor)
     front.client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock()))
     front.user_id = 21
     front.run_id = "linked-setup-delete"
-    front.model_led_coach = True
+    front.model_led_coach = False
     front.proposals = FinnResponsesProposalSelection()
     front.relevance_guard = None
     front.reads = SimpleNamespace(session_factory=None)
@@ -15414,6 +15418,89 @@ def test_linked_setup_delete_uses_confirmed_strategy_parent_not_strategy_id():
     assert result.proposal_analysis.request_plan.operation_id == "delete_setup"
     assert result.proposal_analysis.request_plan.operation_state["collected_inputs"]["setup_id"] == 42
     front.client.responses.create.assert_not_awaited()
+
+
+@pytest.mark.parametrize("operation,parent_type,parent_id,action_type,action_id,message", [
+    ("delete_strategy", "strategy", "52", "bot", "75", "Delete the linked strategy."),
+    ("delete_setup", "setup", "42", "strategy", "52", "Entferne das verknuepfte Setup."),
+])
+def test_linked_delete_main_handoff_carries_only_operation_not_prior_target(
+    operation, parent_type, parent_id, action_type, action_id, message, monkeypatch,
+):
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
+    from backend.services.finn_v2_responses_loop import FinnResponsesResult
+    from backend.services import finn_v2_responses_front_door as front_module
+    from backend.infrastructure.repositories import finn_v2_conversation_repository as repo_module
+
+    class Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def commit(self):
+            return None
+
+    class Progress:
+        def __init__(self, _session):
+            pass
+
+        async def record_responses_progress(self, **_kwargs):
+            return None
+
+    fake = FakeResponses(response("choose", calls=[tool_call(
+        "handoff", "begin_existing_proposal", {"operation_id": operation},
+    )]))
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session_factory=Session, user_id=21,
+        run_id="linked-delete-handoff", conversation_id="linked-conversation", model_led_coach=True,
+    )
+    front.reads = SimpleNamespace(session_factory=Session)
+    action = {
+        "owner_user_id": 21, "result_status": "succeeded",
+        "operation_id": "delete_" + action_type, "entity_type": action_type,
+        "entity_id": action_id, "parent_entity_type": parent_type,
+        "parent_entity_id": parent_id,
+    }
+    stale = {"owner_user_id": 21, "result_status": "succeeded",
+             "entity_type": parent_type, "entity_id": "999"}
+    context = {"immediate_previous_action_result": action, "previous_action_result": stale}
+
+    class Repo:
+        def __init__(self, _session):
+            pass
+
+        async def get_by_id_for_user(self, conversation_id, user_id, **_kwargs):
+            assert (conversation_id, user_id) == ("linked-conversation", 21)
+            return SimpleNamespace(last_run_id="linked-delete-handoff", context_json=context)
+
+    monkeypatch.setattr(repo_module, "FinnV2ConversationRepository", Repo)
+    monkeypatch.setattr(front_module, "FinnV2RuntimeContractRepository", Progress)
+    observed = {}
+
+    async def existing_route(**kwargs):
+        observed.update(kwargs)
+        return FinnResponsesFrontDoorResult(
+            FinnResponsesResult("Review the proposal", "proposal-response", ()),
+            SimpleNamespace(request_plan=SimpleNamespace(
+                operation_id=operation, selector_source="responses_tool_call",
+                operation_contract_version=front.proposals.registry.require_supported(operation).version,
+            )),
+        )
+
+    front._run = existing_route
+    result = asyncio.run(front.run(
+        message=message, instructions="coach", verified_asset="ETH",
+        conversation_context=context,
+    ))
+    assert result.shared_main_proposal_handoff
+    assert result.proposal_analysis.request_plan.operation_id == operation
+    assert observed["server_selected_operation_id"] == operation
+    assert observed["conversation_context"]["immediate_previous_action_result"] == action
+    assert observed["conversation_context"]["previous_action_result"] == stale
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert "target_id" not in fake.requests[0]
 
 
 def test_unsupported_execution_cannot_turn_into_unrelated_asset_proposal():
