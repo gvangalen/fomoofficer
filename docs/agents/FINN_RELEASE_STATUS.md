@@ -1,3 +1,11 @@
+# Active investigation — strategy-to-setup READ subject repair
+
+The new explicit user goal is [strategy READ reference repair and broader coaching QA](../operations/cfo-strategy-read-subject-20261226/goal.md). Branch `codex/cfo-strategy-read-subject-20261226` starts from freshly verified remote mainf46d426d. No product modification, provider replay, PR, merge/deploy or new official QA yet. Existing negative strategy-followup witness is retained; root cause mechanism and broader ordinary/non-sealed QA matrix are being independently investigated before changes. Peer slot/source coordination is pending.
+
+Previous source-time release remains terminal ACCEPTED for its exact ordinary live3, with main/backend/frontend f46d426dde19776e3bad9893fedd2933146f28eb and immutable evidencecommit1099a728c8e03cbc9ce4a0dfc9307331ff79eb3d. No universal CFO acceptance is inferred. Peer multi-broker WIP stays excluded; the new goal is the generic READ reference boundary only, not a financial/broker release.
+
+---
+
 # Current source-time candidate preparation — final local gates passed
 
 One coherent candidate is being prepared on `codex/cfo-source-time-contract-ab-20261226`, tested application137a410c on definitive main/livefcbb. [Final local evidence](../operations/cfo-source-time-contract-ab-20261226/local-validation.md): backend10,830/48 existing skips, real worker18/18, independent own READ3/3 with positive SDK registration-date transport and unchanged Main/HTTP publication. Independent QA and Security/Architecture source reviews are scoped clear. The next candidate commit changes only this evidence/status; exact candidate SHA will be measured externally after commit. No new PR, deploy or live acceptance yet.
