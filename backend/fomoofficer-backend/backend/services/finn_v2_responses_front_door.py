@@ -3915,6 +3915,8 @@ class FinnResponsesFrontDoor:
                 # a bare number or a substring of a larger amount proves none.
                 if type(value) not in {int, float}:
                     return None
+                if message[:quote_start].rstrip().endswith(("+", "-", "−", "﹣", "－", "＋")):
+                    return None
                 if re.search(
                     r"(?:[$£¥]\s*\d|(?<!\w)\d+(?:[.,]\d+)?\s*(?:USD|GBP|JPY)\b)",
                     literal, re.IGNORECASE,
