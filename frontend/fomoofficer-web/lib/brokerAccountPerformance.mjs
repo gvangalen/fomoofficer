@@ -28,7 +28,9 @@ export async function readBrokerAccountResult(fetcher, current, signal, onRead) 
       return synced;
     } catch (error) {
       if (!current()) return null;
-      if (canShowBrokerResult(data)) return data;
+      const transportFailure = error?.status === 0 || (error?.status === undefined
+        && ["TypeError", "TimeoutError"].includes(error?.name));
+      if (transportFailure && canShowBrokerResult(data)) return data;
       throw error;
     }
   }

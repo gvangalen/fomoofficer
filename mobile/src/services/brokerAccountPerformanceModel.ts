@@ -36,7 +36,10 @@ export async function readBrokerAccountResult<T>(
       return synced;
     } catch (error) {
       if (!current()) return null;
-      if (canShowBrokerResult(data)) return data;
+      const failure = error as {status?: unknown; name?: unknown} | null;
+      const transportFailure = failure?.status === 0 || (failure?.status === undefined
+        && ['TypeError', 'TimeoutError'].includes(String(failure?.name)));
+      if (transportFailure && canShowBrokerResult(data)) return data;
       throw error;
     }
   }

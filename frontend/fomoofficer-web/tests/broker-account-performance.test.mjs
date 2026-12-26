@@ -88,7 +88,7 @@ async function verifyImmediateRead(reader) {
 test('cached authenticated result is published while the slow sync is still pending',()=>verifyImmediateRead(readBrokerAccountResult));
 test('refresh failure keeps only a validated cached result',async()=>{
  for(const cached of [{...base,status:'stale',sync_required:true},{sync_required:true}]){
-  const call=readBrokerAccountResult(async path=>{if(path.endsWith('/sync'))throw new Error('offline');return cached;},()=>true,new AbortController().signal);
+  const call=readBrokerAccountResult(async path=>{if(path.endsWith('/sync'))throw new TypeError('offline');return cached;},()=>true,new AbortController().signal);
   if(canShowBrokerResult(cached))assert.equal(await call,cached);else await assert.rejects(call,/offline/);
  }
 });
@@ -126,5 +126,18 @@ test('only a clean pending refresh for the same account retains the verified dat
   const refreshed={...pending,...delta};
   const result=await readBrokerAccountResult(async path=>path.endsWith('/sync')?refreshed:cached,()=>true,new AbortController().signal);
   assert.equal(result,Object.keys(delta).length?refreshed:cached);
+ }
+});
+
+test('explicit HTTP denial or server failure cannot retain a cached result',async()=>{
+ for(const status of [400,401,403,409,429,500]){
+  const denied=Object.assign(new Error('request denied'),{status});
+  await assert.rejects(readBrokerAccountResult(async path=>{if(path.endsWith('/sync'))throw denied;return {...base,sync_required:true};},()=>true,new AbortController().signal),error=>error===denied);
+ }
+});
+test('native transport status zero and timeout can retain a validated result',async()=>{
+ for(const failure of [Object.assign(new Error('network'),{status:0}),Object.assign(new Error('timeout'),{name:'TimeoutError'})]){
+  const cached={...base,status:'stale',sync_required:true};
+  assert.equal(await readBrokerAccountResult(async path=>{if(path.endsWith('/sync'))throw failure;return cached;},()=>true,new AbortController().signal),cached);
  }
 });
