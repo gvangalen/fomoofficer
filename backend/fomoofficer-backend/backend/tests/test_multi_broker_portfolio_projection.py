@@ -68,3 +68,17 @@ def test_paper_projection_ignores_all_live_accounts():
     result=project_portfolio(data,environment='paper')
     assert result.global_.total_equity==150
     assert [bot.bot_id for bot in result.bots]==[201] and result.broker_accounts==[]
+
+
+def test_shared_public_dto_does_not_publish_overflowing_combined_free_cash():
+    import json
+    data=payload()
+    for reading in data['broker_context']['accounts']:
+        reading['available_cash_eur']=1e308
+        reading['reserved_cash_eur']=1e308
+    data['broker_context']['combined'].update(status='incomplete',total_equity=None)
+    result=project_portfolio(data,environment='live')
+    assert result.available_cash_eur is None and result.reserved_cash_eur is None
+    public=json.loads(result.model_dump_json(by_alias=True))
+    assert public['available_cash_eur'] is None and public['reserved_cash_eur'] is None
+    assert public['broker_accounts'][0]['available_cash_eur']==1e308

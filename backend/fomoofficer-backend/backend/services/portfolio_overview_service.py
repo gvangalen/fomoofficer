@@ -226,6 +226,18 @@ def project_portfolio(
     })
 
 
+def _finite_account_sum(accounts,name):
+    """Unknown or overflowing combined cash never reaches a public float."""
+    from decimal import Decimal,InvalidOperation
+    from math import isfinite
+    try:
+        if not accounts or any(account.get(name) is None for account in accounts):return None
+        total=sum((Decimal(str(account[name])) for account in accounts),Decimal(0))
+        value=float(total)
+        return value if total.is_finite() and isfinite(value) and value>=0 else None
+    except (TypeError,ValueError,InvalidOperation,OverflowError):return None
+
+
 def _project_multi_broker(payload: dict,*,asset=None) -> PortfolioData:
     """The same account facts feed desktop, native and CFO READ DTOs."""
     context=payload["broker_context"]
@@ -272,8 +284,7 @@ def _project_multi_broker(payload: dict,*,asset=None) -> PortfolioData:
         "environment":"live","valuation_available":known,"valuation_status":"available" if known else "incomplete_accounts",
         "read_at":payload.get("read_at"),"valuation_as_of":combined.get("as_of") if known else None,
         "exchange_name":accounts[0]["broker_name"] if len(accounts)==1 else None,
-        **{name:sum(account[name] for account in projected_accounts)
-           if asset is None and projected_accounts and all(account.get(name) is not None for account in projected_accounts) else None
+        **{name:_finite_account_sum(projected_accounts,name) if asset is None else None
            for name in ("available_cash_eur","reserved_cash_eur","unallocated_cash_eur")},
         "covered_scopes":["broker_accounts","bot_ledger","budget","exposure"],
         "excluded_scopes":["broker_account_result","trade_transaction_history","tax_records","tax_calculations"]})

@@ -73,3 +73,17 @@ def test_finite_individual_accounts_cannot_overflow_combined_json_numbers():
         reading.update(cash_eur=1e308,position_value_eur=0,equity_eur=1e308,holdings=[])
     result=aggregate_accounts(user_id=11,identities=ids,readings=readings)
     assert result['status']=='incomplete' and result['total_equity'] is None
+
+
+def test_known_free_cash_and_token_quantity_survive_unknown_total_cash():
+    from backend.domain.broker_account_identity import BrokerAccountIdentity
+    now=datetime.now(timezone.utc)
+    identity=BrokerAccountIdentity(11,1,1,1,'bitvavo','eu')
+    raw={**identity.public_binding(),'connection_id':1,'observed_at':now,'as_of':now,
+        'cash_eur':50,'total_eur':None,'positions':{'BTC':2},'prices_eur':{},
+        'position_value_eur':None,'balance_time_basis':'provider'}
+    reading=account_reading(identity,raw,now=now)
+    assert reading['status']=='incomplete' and reading['cash_eur'] is None
+    assert reading['available_cash_eur']==50 and reading['reserved_cash_eur'] is None
+    assert reading['holdings']==[{'asset':'BTC','quantity':2,'value_eur':None}]
+    assert reading['as_of']==now and reading['equity_eur'] is None

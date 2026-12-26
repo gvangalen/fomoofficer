@@ -39,7 +39,7 @@ def account_reading(identity: BrokerAccountIdentity, account: dict | None, *, no
         cash=None if account.get('total_eur') is None else _decimal(account['total_eur'])
         free=None if account.get('cash_eur') is None else _decimal(account['cash_eur'])
         if cash is not None and (cash<0 or not isfinite(float(cash))):return result
-        if free is not None and (free<0 or cash is None or free>cash+Decimal('0.005')):return result
+        if free is not None and (free<0 or not isfinite(float(free)) or (cash is not None and free>cash+Decimal('0.005'))):return result
         positions=account['positions'];prices=account['prices_eur']
         if not isinstance(positions,dict) or not isinstance(prices,dict) or len(positions)>40:return result
         holdings=[]
