@@ -13,6 +13,7 @@ import os
 import re
 from time import monotonic
 from typing import Any, Mapping
+import unicodedata
 from zoneinfo import ZoneInfo
 
 from backend.services.asset_catalog_service import (
@@ -3867,6 +3868,11 @@ class FinnResponsesFrontDoor:
                 end == len(text) or not (text[end].isalnum() or text[end] == "_")
             )
 
+        def signed_prefix(text: str) -> bool:
+            preceding = text.rstrip()
+            return bool(preceding and (preceding[-1] in {"+", "-"}
+                                       or unicodedata.category(preceding[-1]) in {"Pd", "Sm"}))
+
         for item in evidence:
             field = item["field"]
             literal = item["span"]
@@ -3915,7 +3921,7 @@ class FinnResponsesFrontDoor:
                 # a bare number or a substring of a larger amount proves none.
                 if type(value) not in {int, float}:
                     return None
-                if message[:quote_start].rstrip().endswith(("+", "-", "−", "﹣", "－", "＋")):
+                if signed_prefix(message[:quote_start]):
                     return None
                 if re.search(
                     r"(?:[$£¥]\s*\d|(?<!\w)\d+(?:[.,]\d+)?\s*(?:USD|GBP|JPY)\b)",
@@ -3929,8 +3935,7 @@ class FinnResponsesFrontDoor:
                 )
                 candidates = []
                 for match in money.finditer(literal):
-                    before = literal[:match.start()].rstrip()
-                    if before.endswith(("+", "-", "−", "﹣", "－", "＋")):
+                    if signed_prefix(literal[:match.start()]):
                         return None
                     candidates.append(match.group("prefix") or match.group("suffix"))
                 if len(candidates) != 1:
