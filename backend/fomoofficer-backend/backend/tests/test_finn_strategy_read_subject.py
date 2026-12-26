@@ -1,0 +1,411 @@
+"""A confirmed strategy is an entity reference, never a setup name."""
+
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+
+from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog, FinnResponsesToolError
+from backend.services.finn_v2_run_service import _confirmed_strategy_read_reference
+
+
+QUESTION = "Wat heb je zojuist veranderd en wat bleef gelijk? Controleer de opgeslagen strategie."
+
+
+NOW = datetime(2026, 12, 26, 12, tzinfo=timezone.utc)
+
+
+def _action():
+    return {
+        "strict_immediate_action_lineage": True,
+        "immediate_previous_action_result": {
+            "owner_user_id": 7, "result_status": "succeeded", "run_id": "previous-run",
+            "operation_id": "update_strategy", "entity_type": "strategy", "entity_id": "42",
+            "canonical_name": "Eigen Strategie", "parent_entity_type": "setup",
+            "parent_entity_id": "9", "proposal_id": "proposal-1", "execution_id": "execution-1",
+            "canonical_entity": {"setup_id": 9, "base_amount": 120},
+            "created_at": (NOW - timedelta(minutes=1)).isoformat(),
+        },
+    }
+
+
+def _reference(context=None, contract=None, **changes):
+    return _confirmed_strategy_read_reference(
+        context=context if context is not None else _action(),
+        preceding_contract=contract or SimpleNamespace(
+            run_id="previous-run", user_id=7, conversation_id="conversation-1",
+            state_json={"action_result": _action()["immediate_previous_action_result"]
+                        if context is None else context.get("immediate_previous_action_result")}),
+        user_id=changes.get("user_id", 7),
+        conversation_id=changes.get("conversation_id", "conversation-1"),
+        current_created_at=changes.get("current_created_at", NOW),
+    )
+
+
+def test_native_main_receives_only_typed_confirmed_strategy_navigation():
+    class Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            return SimpleNamespace(id="answer", status="completed", output_text="Ik lees de strategie.", output=[])
+
+    responses = Responses()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=responses), session=object(),
+        user_id=7, run_id="current-run", conversation_id="conversation-1",
+        model_led_coach=True,
+    )
+    prepared = asyncio.run(front.run(
+        message=QUESTION, instructions="legacy", conversation_context=_action(),
+        confirmed_strategy_reference=_reference(),
+        prior_visible_turns=({"role": "assistant", "text": "De wijziging is uitgevoerd."},),
+        locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    offered = "\n".join(
+        item["content"] for item in responses.requests[0]["input"]
+        if isinstance(item.get("content"), str)
+    )
+    assert '"entity_type": "strategy"' in offered
+    assert "previous_confirmed_action" in offered
+    assert '"name": "Eigen Strategie"' in offered
+    assert '"strategy_id"' not in offered
+    assert '"setup_id"' not in offered
+    assert '"base_amount"' not in offered
+    assert "120" not in offered
+
+
+@pytest.mark.parametrize("change", [
+    {"contract": SimpleNamespace(run_id="older-run", user_id=7, conversation_id="conversation-1",
+                                 state_json={"action_result": _action()["immediate_previous_action_result"]})},
+    {"contract": SimpleNamespace(run_id="previous-run", user_id=8, conversation_id="conversation-1",
+                                 state_json={"action_result": _action()["immediate_previous_action_result"]})},
+    {"contract": SimpleNamespace(run_id="previous-run", user_id=7, conversation_id="other",
+                                 state_json={"action_result": _action()["immediate_previous_action_result"]})},
+    {"current_created_at": NOW - timedelta(minutes=2)},
+])
+def test_stale_foreign_cross_conversation_or_future_action_has_no_pointer(change):
+    assert _reference(**change) is None
+
+
+@pytest.mark.parametrize("field,value", [
+    ("strict_immediate_action_lineage", False),
+    ("result_status", "pending"), ("result_status", "failed"),
+    ("operation_id", "update_setup"), ("entity_type", "setup"),
+    ("parent_entity_id", None), ("entity_id", "0"),
+    ("execution_id", None),
+])
+def test_unconfirmed_or_incomplete_action_has_no_pointer(field, value):
+    context = _action()
+    if field == "strict_immediate_action_lineage":
+        context[field] = value
+    else:
+        context["immediate_previous_action_result"][field] = value
+    if field == "parent_entity_id":
+        context["immediate_previous_action_result"]["canonical_entity"] = {}
+    assert _reference(context=context) is None
+
+
+def test_latest_success_projection_cannot_replace_missing_previous_contract_result():
+    contract = SimpleNamespace(
+        run_id="previous-run", user_id=7, conversation_id="conversation-1",
+        state_json={"action_result": None},
+    )
+    assert _reference(contract=contract, context=_action()) is None
+
+
+def test_confirmed_result_may_supply_parent_from_persisted_entity_snapshot():
+    context = _action()
+    context["immediate_previous_action_result"]["parent_entity_id"] = None
+    assert _reference(context=context)["setup_id"] == 9
+
+
+def test_model_cannot_supply_action_identity_in_read_arguments():
+    # The catalog has no operation, ID or value authority in this reference.
+    catalog = FinnResponsesToolCatalog()
+    with pytest.raises(FinnResponsesToolError):
+        catalog.validate("get_active_plan_and_strategy", {
+            "reference": "previous_confirmed_action", "strategy_id": 42,
+        })
+
+
+def test_confirmed_read_hint_does_not_enter_legacy_action_executor():
+    front = FinnResponsesFrontDoor(
+        client=object(), session=object(), user_id=7, run_id="current-run",
+        conversation_id="conversation-1", model_led_coach=False,
+    )
+    async def legacy(**kwargs):
+        assert "confirmed_strategy_reference" not in kwargs
+        return "legacy-action"
+    front._run = legacy
+    assert asyncio.run(front.run(
+        message="Hernoem mijn bot Rust naar Kalm.", instructions="legacy",
+        conversation_context={}, confirmed_strategy_reference=_reference(),
+    )) == "legacy-action"
+
+
+def test_catalog_reference_is_strategy_read_only():
+    catalog = FinnResponsesToolCatalog()
+    call = catalog.validate("get_active_plan_and_strategy", {
+        "reference": "previous_confirmed_action", "selection_scope": "single_subject",
+    })
+    assert call.inputs["reference"] == "previous_confirmed_action"
+    with pytest.raises(FinnResponsesToolError):
+        catalog.validate("get_linked_strategies", {
+            "reference": "previous_confirmed_action", "selection_scope": "single_subject",
+        })
+
+
+@pytest.mark.parametrize("selected,expected", [
+    ({}, {"strategy_id": 42, "setup_id": 9}),
+    ({"asset": "BTC", "quote_currency": "EUR"}, {"strategy_id": 42, "setup_id": 9}),
+    ({"asset": "ETH"}, None), ({"quote_currency": "USDT"}, None),
+    ({"strategy_name": "Andere Strategie"}, None),
+    ({"setup_id": 10}, None),
+])
+def test_action_pointer_revalidates_current_owner_strategy_parent(monkeypatch, selected, expected):
+    class Resolver:
+        def __init__(self, _session):
+            pass
+
+        async def resolve_strategy(self, *, user_id, selector, setup):
+            assert user_id == 7 and selector == {"strategy_id": 42} and setup is None
+            return {"strategy": {"id": 42, "setup_id": 9, "name": "Eigen Strategie",
+                                 "base_amount": 155}}
+
+        async def resolve_setup(self, *, user_id, selector, asset):
+            assert user_id == 7 and selector == {"setup_id": 9} and asset is None
+            return {"setup": {"id": 9, "symbol": "BTC", "quote_currency": "EUR"}}
+
+    @asynccontextmanager
+    async def session_factory():
+        yield object()
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    front = FinnResponsesFrontDoor(
+        client=object(), session_factory=session_factory, user_id=7,
+        run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    actual = asyncio.run(front._fresh_confirmed_strategy_selector(
+        _reference(), inputs=selected, named_assets=set(), named_pairs=set(),
+        named_environments=set(),
+    ))
+    assert actual == expected
+    assert actual is None or "base_amount" not in actual
+
+
+@pytest.mark.parametrize("variant", ["deleted", "moved", "foreign"])
+def test_action_pointer_never_uses_deleted_moved_or_foreign_source(monkeypatch, variant):
+    class Resolver:
+        def __init__(self, _session):
+            pass
+
+        async def resolve_strategy(self, *, user_id, selector, setup):
+            if variant in {"deleted", "foreign"}:
+                raise LookupError("entity_not_found")
+            return {"strategy": {"id": 42, "setup_id": 10}}
+
+        async def resolve_setup(self, *, user_id, selector, asset):
+            return {"setup": {"id": 9, "symbol": "BTC", "quote_currency": "EUR"}}
+
+    @asynccontextmanager
+    async def session_factory():
+        yield object()
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    front = FinnResponsesFrontDoor(
+        client=object(), session_factory=session_factory, user_id=7,
+        run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    assert asyncio.run(front._fresh_confirmed_strategy_selector(
+        _reference(), inputs={}, named_assets=set(), named_pairs=set(),
+        named_environments=set(),
+    )) is None
+
+
+@pytest.mark.parametrize("scope", [
+    {"named_assets": {"ETH"}},
+    {"named_pairs": {("BTC", "USDT")}},
+    {"named_environments": {"live"}},
+])
+def test_current_user_instrument_or_mode_excludes_old_action_subject(monkeypatch, scope):
+    class Resolver:
+        def __init__(self, _session):
+            pass
+
+        async def resolve_strategy(self, *, user_id, selector, setup):
+            return {"strategy": {"id": 42, "setup_id": 9, "symbol": "BTC"}}
+
+        async def resolve_setup(self, *, user_id, selector, asset):
+            return {"setup": {"id": 9, "symbol": "BTC", "quote_currency": "EUR"}}
+
+    @asynccontextmanager
+    async def session_factory():
+        yield object()
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    front = FinnResponsesFrontDoor(
+        client=object(), session_factory=session_factory, user_id=7,
+        run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    assert asyncio.run(front._fresh_confirmed_strategy_selector(
+        _reference(), inputs={}, named_assets=scope.get("named_assets", set()),
+        named_pairs=scope.get("named_pairs", set()),
+        named_environments=scope.get("named_environments", set()),
+    )) is None
+
+
+def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monkeypatch):
+    class Resolver:
+        def __init__(self, _session):
+            pass
+
+        async def resolve_strategy(self, *, user_id, selector, setup):
+            assert user_id == 7 and selector == {"strategy_id": 42}
+            return {"strategy": {"id": 42, "setup_id": 9, "symbol": "BTC",
+                                 "base_amount": 155}}
+
+        async def resolve_setup(self, *, user_id, selector, asset):
+            assert user_id == 7 and selector == {"setup_id": 9}
+            return {"setup": {"id": 9, "symbol": "BTC", "quote_currency": "EUR"}}
+
+    @asynccontextmanager
+    async def session_factory():
+        class Session:
+            async def commit(self):
+                pass
+        yield Session()
+
+    class Reads:
+        def __init__(self):
+            self.session_factory = session_factory
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "completed", "results": [{
+                "scope": "read_linked_strategy", "status": "completed",
+                "data": {"strategy_id": 42, "setup_id": 9, "base_amount": 155},
+            }]}
+
+    class Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            if len(self.requests) == 1:
+                return SimpleNamespace(
+                    id="read-1", status="completed", output_text="",
+                    output=[SimpleNamespace(
+                        type="function_call", call_id="call-1",
+                        name="get_active_plan_and_strategy",
+                        arguments=json.dumps({"reference": "previous_confirmed_action",
+                                              "selection_scope": "single_subject"}),
+                    )],
+                )
+            return SimpleNamespace(id="answer-1", status="completed",
+                                   output_text="Ik lees de huidige strategie.", output=[])
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    async def checkpoint(_repo, **_kwargs):
+        pass
+    monkeypatch.setattr(
+        "backend.services.finn_v2_responses_front_door.FinnV2RuntimeContractRepository.record_responses_progress",
+        checkpoint,
+    )
+    responses, reads = Responses(), Reads()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=responses), session_factory=session_factory,
+        user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    front.reads = reads
+    prepared = asyncio.run(front.run(
+        message=QUESTION, instructions="legacy", conversation_context=_action(),
+        confirmed_strategy_reference=_reference(), locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert prepared.response.text == "Ik lees de huidige strategie."
+    assert len(reads.calls) == 1
+    assert reads.calls[0].inputs["strategy_id"] == 42
+    assert reads.calls[0].inputs["setup_id"] == 9
+    assert "base_amount" not in reads.calls[0].inputs
+    assert "155" in json.dumps(responses.requests[1]["input"])
+    assert "120" not in json.dumps(responses.requests[1]["input"])
+
+
+def test_wrong_setup_tool_gets_typed_identity_error_before_read():
+    class Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            if len(self.requests) == 1:
+                return SimpleNamespace(
+                    id="read-1", status="completed", output_text="",
+                    output=[SimpleNamespace(
+                        type="function_call", call_id="call-1", name="get_linked_strategies",
+                        arguments=json.dumps({"setup_name": "Eigen Strategie",
+                                              "reference": "current_request",
+                                              "selection_scope": "single_subject"}),
+                    )],
+                )
+            return SimpleNamespace(id="answer-1", status="completed",
+                                   output_text="Ik moet de strategie opnieuw lezen.", output=[])
+
+    class Reads:
+        session_factory = None
+
+        async def __call__(self, _call):
+            raise AssertionError("the wrong entity type must not reach an owner read")
+
+    responses = Responses()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=responses), session=object(),
+        user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    front.reads = Reads()
+    prepared = asyncio.run(front.run(
+        message=QUESTION, instructions="legacy", conversation_context=_action(),
+        confirmed_strategy_reference=_reference(), locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert "strategy_name_is_not_setup_name" in json.dumps(responses.requests[1]["input"])
+    assert "previous_confirmed_action" in json.dumps(responses.requests[1]["input"])
+
+
+def test_strategy_name_is_not_a_setup_name_in_owner_resolver():
+    resolver = object.__new__(FinnV2EntityResolutionService)
+    resolver.setups = SimpleNamespace(
+        get_user_setups=lambda _user_id: asyncio.sleep(0, result=[
+            {"id": 9, "name": "Eigen Setup", "symbol": "BTC", "quote_currency": "EUR"},
+        ]),
+        get_setup_by_id=lambda setup_id, user_id: asyncio.sleep(0, result=(
+            {"id": 9, "name": "Eigen Setup", "symbol": "BTC", "quote_currency": "EUR"}
+            if setup_id == 9 and user_id == 7 else None)),
+    )
+    resolver.strategies = SimpleNamespace(query_strategies=lambda user_id, _query: asyncio.sleep(
+        0, result=[{"id": 42, "name": "Eigen Strategie", "setup_id": 9, "user_id": 7}]
+        if user_id == 7 else []))
+
+    async def resolve():
+        try:
+            await resolver.resolve_setup(user_id=7, selector={"setup_name": "Eigen Strategie"}, asset=None)
+        except LookupError as exc:
+            assert str(exc) == "entity_not_found"
+        else:
+            raise AssertionError("strategy name must not select a setup")
+        parent = await resolver.resolve_setup(
+            user_id=7, selector={"strategy_name": "Eigen Strategie"}, asset=None)
+        assert parent["setup"]["id"] == 9
+        assert parent["resolution_source"] == "explicit_strategy_link"
+
+    asyncio.run(resolve())

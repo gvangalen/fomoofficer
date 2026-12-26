@@ -292,6 +292,10 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_active_plan_and_strategy":
                 description += (
+                    " To re-read the strategy changed by the directly preceding confirmed "
+                    "action, use reference=previous_confirmed_action without copying its "
+                    "name into setup_name. The server verifies its current owner and parent; "
+                    "the action result does not prove a current amount. "
                     " Returns one selected saved setup, its linked strategy, the current "
                     "source-verified Score 2.0 components, a separately dated latest "
                     "market quote, and the linked bot's latest dated decision and safety "
@@ -520,8 +524,16 @@ class FinnResponsesToolCatalog:
                     "setup_name": {"type": ["string", "null"],
                                    "description": "Saved setup name explicitly selected by the user. FINN resolves ownership server-side."},
                     "reference": {"type": ["string", "null"],
-                                  "enum": ["current_request", "previous_response", None],
-                                  "description": "Use previous_response only to revisit the owner-scoped setup read in the preceding verified answer."},
+                                  "enum": (["current_request", "previous_response", "previous_confirmed_action", None]
+                                           if name == "get_active_plan_and_strategy" else
+                                           ["current_request", "previous_response", None]),
+                                  "description": (
+                                      "Use previous_response only for the preceding owner-scoped setup read; "
+                                      "previous_confirmed_action requests a fresh owner read of the directly "
+                                      "preceding confirmed strategy."
+                                      if name == "get_active_plan_and_strategy" else
+                                      "Use previous_response only for the preceding owner-scoped setup read."
+                                  )},
                 })
             if name == "get_active_plan_and_strategy":
                 properties.update({
@@ -902,7 +914,10 @@ class FinnResponsesToolCatalog:
                 supplied["report_date"] = self.canonical_report_date(arguments["report_date"])
             if len(supplied.get("hypothetical_change", "")) > 500:
                 raise FinnResponsesToolError("read_arguments_invalid")
-            if "reference" in supplied and supplied["reference"] not in {"current_request", "previous_response"}:
+            if "reference" in supplied and supplied["reference"] not in (
+                    {"current_request", "previous_response", "previous_confirmed_action"}
+                    if name == "get_active_plan_and_strategy" else
+                    {"current_request", "previous_response"}):
                 raise FinnResponsesToolError("read_reference_invalid")
             if "environment" in supplied and supplied["environment"] not in {"paper", "live"}:
                 raise FinnResponsesToolError("read_environment_invalid")
