@@ -1,3 +1,9 @@
+# Reviewed typed-quote successor integrated locally
+
+Product `553c1707893b1f3cbe80f1c6d33c9f43c4d96665` is integrated as `197cc3494`. Independent QA and Security cleared the typed quote boundary for owned local validation after independently measuring signed-negative cases and positive EUR controls. Runtime uses Unicode numeric-sign classification inside the quote and at its original-message boundary; no asset/word exception, second intent model or coach rewrite. All earlier fda/c47/162 negative witnesses remain retained. Source clearance is scoped, not provider or release acceptance. The previous ordinary local3 pass is on9d1, and must be repeated on this composed source. API/worker9d1 were stopped; isolated data/queues and all capture keys/reports are retained. Current no-op/old-name/incidental-cash literals are explicit QA quality limits, not intent guarantees. Final-source proposal transition, worker18, full canonical backend and eventual live3 remain pending.
+
+---
+
 # Main READ/proposal successor — local verification, not deployed
 
 Primary test composition `448b96d4f` on product `40539100ec5de480b1149cb3b5a01bf427ebfd3a` passed all **1612** selected proposal/orchestrator/native-scope/runtime/foundation cases (627 warnings, 36.53s). This closes the earlier 42-case migration inventory without removing cases or introducing skips; it is not the full backend gate. Log SHA256 `f898baba2beb49837831b36adda1fa2eb27319174d51d1d3fb49f8047ab02f92`.
