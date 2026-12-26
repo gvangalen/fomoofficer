@@ -18,6 +18,7 @@ from backend.domain.strategy_level_geometry import strategy_level_geometry
 from backend.schemas.finn_v2_evidence_schema import ActiveSetupData
 from backend.services.finn_v2_json_safety import to_json_safe
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCall
+from backend.services.finn_v2_read_source_binding import UNPARTITIONED_ENVIRONMENT_READS
 from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
 from backend.services.finn_v2_tool_adapters.display_source_moment import (
     amsterdam_source_moment, display_source_moment,
@@ -221,9 +222,7 @@ class FinnResponsesReadExecutor:
             primary_reads.update(position_bound_reads.intersection(call.read_tools))
         supplemental_reads = set(call.personal_context_reads) - primary_reads
         for read_tool in call.read_tools:
-            if (call.excluded_read_environments and read_tool in {
-                    "read_review_history", "read_confirmed_lessons", "read_latest_report",
-                    "read_saved_setup_inventory", "read_bot_status"}):
+            if call.excluded_read_environments and read_tool in UNPARTITIONED_ENVIRONMENT_READS:
                 # These aggregate/historical sources do not attest each row's
                 # execution environment. Do not fetch them and then filter free
                 # text; expose honest capability absence to Main instead.

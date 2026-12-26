@@ -136,3 +136,82 @@ def test_linked_bot_requires_a_fresh_matching_current_mode_before_payload(reques
             asyncio.run(invocation)
         service.bot_adapter.execute_linked_bot.assert_not_called()
     assert service.resolver.resolve_bot.await_args.kwargs['user_id'] == 7
+
+
+def _owned_run_service(message):
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
+    service = FinnV2ToolExecutionService(session=object())
+    service.flags = SimpleNamespace(is_tool_registry_enabled=lambda: True,
+        is_tool_registry_readonly=lambda: True, is_tool_call_logging_enabled=lambda: False,
+        should_run_block3_shadow=lambda _user: False)
+    service.runs.get_by_id_for_user = AsyncMock(return_value=SimpleNamespace(
+        id='owned-run', trace_id='owned-trace', status='planned', message=message,
+        workspace_hints_json={}, client_context_json={}))
+    service._session_requires_rollback = lambda: False
+    service._release_primary_connection = AsyncMock()
+    service.resolver.enrich_tool_selector_from_message = AsyncMock(side_effect=lambda **kw: kw['selector'])
+    service.portfolio_adapter.execute = AsyncMock(return_value={
+        'data': {'environment': 'paper', 'bots': []}, 'summary': {}, 'as_of': None})
+    service.review_adapter.execute = AsyncMock(side_effect=AssertionError('mixed history fetched'))
+    service.bot_adapter.execute_linked_bot = AsyncMock(side_effect=AssertionError('excluded bot payload fetched'))
+    service.bot_adapter.execute_status = AsyncMock(side_effect=AssertionError('unattested decision fetched'))
+    return service
+
+
+@pytest.mark.parametrize('tool', ['read_review_history', 'read_confirmed_lessons', 'read_latest_report',
+                                   'read_saved_setup_inventory', 'read_bot_status'])
+def test_unstamped_legacy_subread_uses_persisted_owner_run_exclusion(tool):
+    import asyncio
+    service = _owned_run_service('Lees geen Live-gegevens.')
+    # No Main call, ToolCall stamp or client scope supplies this restriction.
+    result = asyncio.run(service.execute_tool(run_id='owned-run', user_id=7,
+                                              tool_name=tool, selector={}))
+    assert result.success is False and result.availability == 'unavailable'
+    assert result.error_codes == ['read_environment_scope_not_supported']
+    service.runs.get_by_id_for_user.assert_awaited_once_with(run_id='owned-run', user_id=7)
+    service.review_adapter.execute.assert_not_awaited()
+    service.bot_adapter.execute_status.assert_not_awaited()
+    service.portfolio_adapter.execute.assert_not_awaited()
+
+
+@pytest.mark.parametrize('tool', ['read_portfolio', 'read_linked_bot'])
+def test_unstamped_legacy_explicit_excluded_mode_never_reaches_payload_adapter(tool):
+    import asyncio
+    service = _owned_run_service('Lees geen Live-gegevens.')
+    result = asyncio.run(service.execute_tool(run_id='owned-run', user_id=7,
+                                             tool_name=tool, selector={'environment': 'live'}))
+    assert result.success is False and result.error_codes == ['native_read_environment_mismatch']
+    service.portfolio_adapter.execute.assert_not_awaited()
+    service.bot_adapter.execute_linked_bot.assert_not_awaited()
+
+
+def test_unstamped_legacy_missing_mode_uses_only_allowed_portfolio_source():
+    import asyncio
+    service = _owned_run_service('Lees geen Live-gegevens.')
+    result = asyncio.run(service.execute_tool(run_id='owned-run', user_id=7,
+                                             tool_name='read_portfolio', selector={}))
+    assert result.success is True and result.result['environment'] == 'paper'
+    assert result.selector['environment'] == 'paper'
+    service.portfolio_adapter.execute.assert_awaited_once_with(user_id=7, asset=None, environment='paper')
+
+
+@pytest.mark.parametrize('current,allowed', [(False, True), (True, False)])
+def test_unstamped_legacy_missing_mode_checks_current_bot_before_payload(current, allowed):
+    import asyncio
+    from unittest.mock import AsyncMock
+    service = _owned_run_service('Lees geen Live-gegevens.')
+    service._ensure_strategy = AsyncMock(return_value={'strategy': {'id': 12}})
+    service.resolver.resolve_bot = AsyncMock(return_value={'bot': {'id': 31, 'is_live': current}})
+    service.bot_adapter.execute_linked_bot = AsyncMock(return_value={
+        'data': {'bot_id': 31, 'is_live': current}, 'summary': {}, 'as_of': None})
+    result = asyncio.run(service.execute_tool(run_id='owned-run', user_id=7,
+                                             tool_name='read_linked_bot', selector={}))
+    assert result.selector['environment'] == 'paper'
+    if allowed:
+        assert result.success is True and result.result['is_live'] is False
+        service.bot_adapter.execute_linked_bot.assert_awaited_once()
+    else:
+        assert result.success is False and result.error_codes == ['bot_environment_mismatch']
+        service.bot_adapter.execute_linked_bot.assert_not_awaited()

@@ -32,6 +32,9 @@ from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResol
 from backend.services.finn_v2_evidence_validator_service import FinnV2EvidenceValidatorService
 from backend.services.finn_v2_flag_service import FinnV2FlagService
 from backend.services.finn_v2_freshness_service import FinnV2FreshnessService
+from backend.services.finn_v2_read_source_binding import (
+    MODE_FILTERED_ACCOUNT_READS, UNPARTITIONED_ENVIRONMENT_READS, excluded_read_environments,
+)
 from backend.services.finn_v2_state_assembly_service import FinnV2StateAssemblyService
 from backend.services.finn_v2_tool_adapters.asset_tool_adapter import AssetToolAdapter
 from backend.services.finn_v2_tool_adapters.bot_tool_adapter import BotToolAdapter
@@ -574,6 +577,19 @@ class FinnV2ToolExecutionService:
         }
 
     async def _dispatch_tool(self, *, tool_name: str, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:
+        # ``run`` is the immutable context loaded by execute_tool for this
+        # owner/run. Direct legacy callers need the same boundary even when
+        # they never passed through the model tool-call binder.
+        excluded = excluded_read_environments(str(getattr(run, "message", "") or ""))
+        if excluded:
+            if tool_name in UNPARTITIONED_ENVIRONMENT_READS:
+                raise LookupError("read_environment_scope_not_supported")
+            if tool_name in MODE_FILTERED_ACCOUNT_READS:
+                allowed = {"paper", "live"} - excluded
+                if selector.get("environment") in excluded or not allowed:
+                    raise LookupError("native_read_environment_mismatch")
+                if selector.get("environment") is None and len(allowed) == 1:
+                    selector["environment"] = next(iter(allowed))
         workspace_hints = getattr(run, "workspace_hints_json", {}) or {}
         client_context = getattr(run, "client_context_json", {}) or {}
 

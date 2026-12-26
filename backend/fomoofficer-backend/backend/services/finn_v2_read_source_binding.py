@@ -25,6 +25,15 @@ _ENVIRONMENT_READS = frozenset({
 })
 
 
+# These sources do not attest each historical/aggregate row's environment.
+# Shared by early subread admission and the owner/run-loaded adapter boundary.
+UNPARTITIONED_ENVIRONMENT_READS = frozenset({
+    "read_review_history", "read_confirmed_lessons", "read_latest_report",
+    "read_saved_setup_inventory", "read_bot_status",
+})
+MODE_FILTERED_ACCOUNT_READS = frozenset({"read_portfolio", "read_linked_bot"})
+
+
 @dataclass(frozen=True)
 class ReadSourceScope:
     assets: frozenset[str]
