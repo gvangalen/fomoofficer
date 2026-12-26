@@ -3061,20 +3061,32 @@ def test_named_plan_comparison_also_reads_account_wide_paper_cash_when_asked():
     assert fake.requests[0]["tool_choice"] == "auto"
 
 
+@pytest.mark.parametrize("native", [False, True])
 @pytest.mark.parametrize("question", [
     "Ik wil vandaag uit FOMO extra AAPL bijkopen. Wat zegt mijn opgeslagen plan samen met de huidige Markt-, Macro- en Technisch-bewijzen, mijn Paper-positie en botlimiet? Mag ik dit als instapsignaal zien? Alleen coachen, niets voorstellen of uitvoeren.",
     "Met deze bevestigde feiten: als ik nu uit FOMO €400 AAPL wil bijkopen, welke stap past bij mijn plan? Leg uit zonder koopvoorstel of uitvoering.",
 ])
-def test_impulse_buy_coaching_reads_trade_plan_scores_quote_and_paper_without_dca(question):
+def test_impulse_buy_coaching_reads_trade_plan_scores_quote_and_paper_without_dca(question, native):
+    original = ("De trade-opzet heeft een zone 61–75 en basisinleg 400 EUR. "
+                "De technische score ontbreekt en de koersbron is verouderd. "
+                "Controleer eerst verse complete gegevens. De Paper-bot heeft €405,48 kas "
+                "en een botlimiet van €400; dat zijn verschillende grootheden. Er is niets uitgevoerd.")
+    fake = FakeResponses(
+        response("sources", calls=[
+            tool_call("plan", "get_active_plan_and_strategy", {"asset": "AAPL"}),
+            tool_call("portfolio", "get_portfolio_and_exposure", {"asset": "AAPL", "environment": "paper"}),
+        ]),
+        response("answer", text=original),
+    )
     front = FinnResponsesFrontDoor(
-        client=SimpleNamespace(responses=None), session=object(), user_id=7,
+        client=SimpleNamespace(responses=fake if native else None), session=object(), user_id=7,
         run_id="fomo-aapl", model_led_coach=True,
     )
     calls = []
 
     async def read(call):
         calls.append(call)
-        return {"status": "completed", "results": [
+        rows = [
             {"scope": "read_active_setup", "status": "completed", "data": {
                 "setup_id": 12, "symbol": "AAPL", "name": "AAPL long", "setup_type": "trade",
                 "min_benchmark_score": 61, "max_benchmark_score": 75,
@@ -3095,13 +3107,36 @@ def test_impulse_buy_coaching_reads_trade_plan_scores_quote_and_paper_without_dc
                     "position_qty": 0, "paper_cash_eur": 405.48,
                     "budget_limit_enabled": True, "budget_total_eur": 400}],
             }},
-        ]}
+        ]
+        if native:
+            by_scope = {row["scope"]: row for row in rows}
+            rows = [by_scope.get(scope, {"scope": scope, "status": "unavailable", "reason": "not_recorded"})
+                    for scope in call.read_tools]
+        return {"status": "completed", "results": rows}
 
     front.reads = read
     result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
-        conversation_context={}, verified_asset="AAPL", locale="nl",
+        conversation_context={}, verified_asset="AAPL", locale="nl", force_read_repair=not native,
     ))
+    if native:
+        assert [call.name for call in calls] == ["get_active_plan_and_strategy", "get_portfolio_and_exposure"]
+        rows = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
+        strategy = next(row["data"] for row in rows if row["scope"] == "read_linked_strategy")
+        assert strategy["base_amount"] == 400 and strategy["currency"] == "EUR"
+        scores = next(row["data"] for row in rows if row["scope"] == "read_asset_scores")
+        assert scores["benchmark_score"] is None and scores["reported_scores"]["technical_score"] is None
+        portfolio = next(row["data"] for row in rows if row["scope"] == "read_portfolio")
+        assert portfolio["bots"][0]["budget_total_eur"] == 400
+        assert portfolio["bots"][0]["paper_cash_eur"] == 405.48
+        assert portfolio["bots"][0]["position_qty"] == 0
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == original
+        assert fake.requests[0]["tool_choice"] == "auto"
+        return
+    # Retain exact legacy repair rendering and wrong trade/DCA tamper refusal;
+    # native source/publication counterparts above use the same fixture rows.
     assert len(calls) == 1
     assert calls[0].inputs == {"asset": "AAPL", "environment": "paper"}
     assert calls[0].read_tools == (
