@@ -2191,6 +2191,7 @@ class BotService:
             })
             await self.session.commit()
         except Exception as exc:
+            await self.session.rollback()
             logger.warning("Kon execution audit event niet loggen: %s", exc)
 
     async def record_live_order_block_from_exception(
@@ -2207,6 +2208,9 @@ class BotService:
         if not code.startswith("LIVE_"):
             return
         try:
+            # A blocked-action audit must never commit a rejected order or a
+            # partially consumed preflight from the caller's transaction.
+            await self.session.rollback()
             bot = await self.repository.get_bot_config(user_id, payload.bot_id)
             notional = round(float(payload.quantity or 0) * float(payload.price or 0), 2)
             audit_payload = self._manual_order_audit_payload(
@@ -2960,42 +2964,46 @@ class BotService:
         qty_delta = payload.quantity if payload.side == "buy" else -payload.quantity
 
         if bot.get("is_live"):
-            if exact_live:
-                latest_decision = await self.require_fresh_live_decision_context(
-                    user_id, payload.bot_id,
-                )
-                expected_decision = live_context["decision_freshness"]
-                if (int(latest_decision["decision_id"]) != int(expected_decision["decision_id"])
-                        or latest_decision["source_timestamp"] != expected_decision["source_timestamp"]):
-                    raise HTTPException(409, {
-                        "code": "LIVE_ORDER_DECISION_CHANGED",
-                        "message": "De botbeslissing is gewijzigd. Begin opnieuw.",
-                    })
-                expected_intent = self._exact_live_order_intent(bot, payload, live_context)
-                try:
-                    context_hash = await self.repository.exact_live_order_context_hash(user_id, payload.bot_id)
-                except LookupError as exc:
-                    raise HTTPException(409, {
-                        "code": "LIVE_ORDER_CONTEXT_UNVERIFIED",
-                        "message": "De gekoppelde ordercontext kon niet opnieuw worden gecontroleerd.",
-                    }) from exc
-                claimed = await self.repository.claim_exact_live_manual_order_preflight(
-                    record_id=str(payload.live_preflight_record_id), user_id=user_id,
-                    bot_id=payload.bot_id, order_id=order_id,
-                    decision_id=int(live_context["decision_freshness"]["decision_id"]),
-                    idempotency_key=payload.idempotency_key,
-                    context_hash=context_hash,
-                    exchange_key_hash=live_context["exchange_key_hash"],
-                    expected_intent=expected_intent,
-                )
-                if not claimed:
-                    raise HTTPException(409, {
-                        "code": "LIVE_ORDER_PREFLIGHT_BINDING_MISMATCH",
-                        "message": "De voorcontrole is verlopen, gebruikt of hoort bij andere ordergegevens. Begin opnieuw.",
-                    })
-            # Commit a unique sending intent before contacting the exchange. The
-            # external outcome can be uncertain, so this key must never submit twice.
-            await self.session.commit()
+            try:
+                if exact_live:
+                    latest_decision = await self.require_fresh_live_decision_context(
+                        user_id, payload.bot_id,
+                    )
+                    expected_decision = live_context["decision_freshness"]
+                    if (int(latest_decision["decision_id"]) != int(expected_decision["decision_id"])
+                            or latest_decision["source_timestamp"] != expected_decision["source_timestamp"]):
+                        raise HTTPException(409, {
+                            "code": "LIVE_ORDER_DECISION_CHANGED",
+                            "message": "De botbeslissing is gewijzigd. Begin opnieuw.",
+                        })
+                    expected_intent = self._exact_live_order_intent(bot, payload, live_context)
+                    try:
+                        context_hash = await self.repository.exact_live_order_context_hash(user_id, payload.bot_id)
+                    except LookupError as exc:
+                        raise HTTPException(409, {
+                            "code": "LIVE_ORDER_CONTEXT_UNVERIFIED",
+                            "message": "De gekoppelde ordercontext kon niet opnieuw worden gecontroleerd.",
+                        }) from exc
+                    claimed = await self.repository.claim_exact_live_manual_order_preflight(
+                        record_id=str(payload.live_preflight_record_id), user_id=user_id,
+                        bot_id=payload.bot_id, order_id=order_id,
+                        decision_id=int(live_context["decision_freshness"]["decision_id"]),
+                        idempotency_key=payload.idempotency_key,
+                        context_hash=context_hash,
+                        exchange_key_hash=live_context["exchange_key_hash"],
+                        expected_intent=expected_intent,
+                    )
+                    if not claimed:
+                        raise HTTPException(409, {
+                            "code": "LIVE_ORDER_PREFLIGHT_BINDING_MISMATCH",
+                            "message": "De voorcontrole is verlopen, gebruikt of hoort bij andere ordergegevens. Begin opnieuw.",
+                        })
+                # Commit a unique sending intent before contacting the exchange. The
+                # external outcome can be uncertain, so this key must never submit twice.
+                await self.session.commit()
+            except Exception:
+                await self.session.rollback()
+                raise
             key = live_keys[0]
             try:
                 client = await self._open_live_client(key)

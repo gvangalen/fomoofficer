@@ -27,6 +27,19 @@ class Rows:
         return self.one
 
 
+
+def _portfolio_context(account):
+    binding = {"broker_connection_id": 12, "broker_credential_version": 1,
+               "broker_name": "bitvavo", "broker_region": "eu"}
+    complete = account is not None and account.get("position_value_eur") is not None
+    return {"accounts": [binding], "combined": {
+        "status": "complete" if complete else "valuation_partial",
+        "cash_balance": account.get("total_eur") if account else None,
+        "current_position_value": account.get("position_value_eur") if account else None,
+        "as_of": account.get("as_of") if account else None},
+        "_raw_accounts": {12: account} if account else {}}
+
+
 def test_live_cash_alert_setting_is_independent_of_paper():
     request = AssistantPreferenceUpdate(live_cash_alert_below_pct=25,
                                         paper_cash_alert_below_pct=15)
@@ -65,11 +78,12 @@ def test_confirmed_live_fill_and_complete_broker_balance_create_separate_events(
             return Rows()
         raise AssertionError(query)
 
-    async def balance(session, user_id):
+    async def balance(session, *, user_id, include_context):
+        assert include_context is True
         assert user_id == 7
-        return account
+        return _portfolio_context(account)
 
-    monkeypatch.setattr("backend.services.live_portfolio_allocation_service.read_live_account", balance)
+    monkeypatch.setattr("backend.services.multi_broker_portfolio_service.read_multi_broker_portfolio", balance)
     feed = FinnCoachFeedService(SimpleNamespace(execute=execute))
     feed.publish = AsyncMock(side_effect=["trade", "cash"])
     feed.resolve = AsyncMock()
@@ -106,11 +120,13 @@ def test_live_fill_remains_visible_without_complete_broker_valuation(monkeypatch
             return Rows()
         raise AssertionError(query)
 
-    async def balance(_session, _user_id):
-        return {"total_eur": 200, "cash_eur": 200, "position_value_eur": None,
-                "as_of": now, "exchange_name": "bitvavo"}
+    async def balance(session, *, user_id, include_context):
+        assert include_context is True
+        assert user_id == 7
+        return _portfolio_context({"total_eur": 200, "cash_eur": 200, "position_value_eur": None,
+                "as_of": now, "exchange_name": "bitvavo"})
 
-    monkeypatch.setattr("backend.services.live_portfolio_allocation_service.read_live_account", balance)
+    monkeypatch.setattr("backend.services.multi_broker_portfolio_service.read_multi_broker_portfolio", balance)
     feed = FinnCoachFeedService(SimpleNamespace(execute=execute))
     feed.publish = AsyncMock(return_value="trade")
     feed.resolve = AsyncMock()
@@ -141,10 +157,12 @@ def test_live_cash_alert_resolves_only_on_verified_recovery(monkeypatch):
     account = {"total_eur": 300, "cash_eur": 250, "position_value_eur": 700,
                "as_of": now, "exchange_name": "bitvavo"}
 
-    async def balance(_session, _user_id):
-        return account
+    async def balance(session, *, user_id, include_context):
+        assert include_context is True
+        assert user_id == 7
+        return _portfolio_context(account)
 
-    monkeypatch.setattr("backend.services.live_portfolio_allocation_service.read_live_account", balance)
+    monkeypatch.setattr("backend.services.multi_broker_portfolio_service.read_multi_broker_portfolio", balance)
     feed = FinnCoachFeedService(SimpleNamespace(execute=execute))
     feed.publish = AsyncMock()
     feed.resolve = AsyncMock()
@@ -215,10 +233,12 @@ def test_broker_gap_requires_sustained_failure_and_active_live_bot(monkeypatch):
             return Rows()
         raise AssertionError(query)
 
-    async def balance(_session, _user_id):
-        return state["account"]
+    async def balance(session, *, user_id, include_context):
+        assert include_context is True
+        assert user_id == 7
+        return _portfolio_context(state["account"])
 
-    monkeypatch.setattr("backend.services.live_portfolio_allocation_service.read_live_account", balance)
+    monkeypatch.setattr("backend.services.multi_broker_portfolio_service.read_multi_broker_portfolio", balance)
     feed = FinnCoachFeedService(SimpleNamespace(execute=execute))
     feed.publish = AsyncMock(return_value="broker")
     feed.resolve = AsyncMock()
@@ -253,10 +273,12 @@ def test_empty_but_complete_live_account_does_not_raise_broker_outage(monkeypatc
             return Rows()
         raise AssertionError(query)
 
-    async def balance(_session, _user_id):
-        return account
+    async def balance(session, *, user_id, include_context):
+        assert include_context is True
+        assert user_id == 7
+        return _portfolio_context(account)
 
-    monkeypatch.setattr("backend.services.live_portfolio_allocation_service.read_live_account", balance)
+    monkeypatch.setattr("backend.services.multi_broker_portfolio_service.read_multi_broker_portfolio", balance)
     feed = FinnCoachFeedService(SimpleNamespace(execute=execute))
     feed.publish = AsyncMock()
     feed.resolve = AsyncMock()

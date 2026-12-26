@@ -13,6 +13,24 @@ class ActiveSession:
         return SimpleNamespace(scalar_one_or_none=lambda: True)
 
 
+
+def _install_deposit_account(monkeypatch, *, status="active", resolver_rejects=False):
+    from backend.domain.broker_account_identity import BrokerAccountIdentity, BrokerIdentityError
+    from backend.services.broker_account_resolver import BrokerCredentialSnapshot
+    async def accounts(repo, user_id):
+        assert user_id == 7
+        return [{"broker_connection_id": 12, "broker_credential_version": 2,
+                 "broker_name": "bitvavo", "broker_region": "eu", "status": status}]
+    async def resolve(session, *, user_id, connection_id, credential_version):
+        assert (user_id, connection_id, credential_version) == (7, 12, 2)
+        if resolver_rejects:
+            raise BrokerIdentityError("broker_connection_unavailable")
+        return BrokerCredentialSnapshot(BrokerAccountIdentity(7, 12, 45, 2, "bitvavo", "eu"),
+                                        "synthetic-deposit-key", "synthetic-deposit-secret")
+    monkeypatch.setattr("backend.infrastructure.repositories.broker_account_repository.BrokerAccountRepository.list_accounts", accounts)
+    monkeypatch.setattr("backend.services.broker_account_resolver.resolve_broker_credential", resolve)
+
+
 def _deposit(transaction_id, *, when, amount="1000.00", currency="EUR", kind="deposit"):
     return {"transactionId": transaction_id, "type": kind,
             "executedAt": when.isoformat(), "receivedCurrency": currency,
@@ -20,6 +38,7 @@ def _deposit(transaction_id, *, when, amount="1000.00", currency="EUR", kind="de
 
 
 def test_recent_verified_bitvavo_deposit_creates_one_portfolio_event(monkeypatch):
+    _install_deposit_account(monkeypatch)
     now = datetime.now(timezone.utc)
     pages = [{"currentPage": 1, "totalPages": 2,
               "items": [_deposit("deposit-a", when=now - timedelta(minutes=10))]},
@@ -32,11 +51,14 @@ def test_recent_verified_bitvavo_deposit_creates_one_portfolio_event(monkeypatch
             self.close = AsyncMock()
 
     client = Client()
+    client.id = "bitvavo"
     async def keys(_repo, user_id):
         assert user_id == 7
         return [SimpleNamespace(id=12, exchange_name="bitvavo", api_key="key",
                                 api_secret="secret", api_passphrase=None)]
-    async def get_client(*_args):
+    async def get_client(adapter, api_key, api_secret, passphrase):
+        assert (adapter, api_key, api_secret, passphrase) == (
+            "bitvavo", "synthetic-deposit-key", "synthetic-deposit-secret", None)
         return client
     monkeypatch.setattr("backend.infrastructure.repositories.exchange_repository.ExchangeRepository.get_active_keys", keys)
     monkeypatch.setattr("backend.services.exchange_service.ExchangeService.get_client", get_client)
@@ -49,25 +71,33 @@ def test_recent_verified_bitvavo_deposit_creates_one_portfolio_event(monkeypatch
     assert second["event_key"] == "bitvavo-deposit:deposit-b"
     assert first["event_type"] == "live_deposit_received"
     assert first["evidence"]["amount"] == "1000"
+    assert first["evidence"]["currency"] == "EUR"
+    assert second["evidence"]["amount"] == "0.25" and second["evidence"]["currency"] == "BTC"
+    assert second["source_observed_at"] == now - timedelta(minutes=5)
+    assert first["evidence"]["broker_connection_id"] == 12
+    assert first["evidence"]["broker_credential_version"] == 2
     assert first["source_observed_at"] == now - timedelta(minutes=10)
     assert "Storting" in _fallback("live_deposit_received", "Live", first["evidence"])["nl"]["title"]
     assert client.request.await_count == 2
-    assert client.request.await_args_list[0].args[:3] == ("account/history", "private", "GET")
+    assert client.request.await_args_list[0].args[:3] == ("account/history", ["private"], "GET")
     assert client.request.await_args_list[0].args[3]["type"] == "deposit"
     client.close.assert_awaited_once()
 
 
 def test_incomplete_or_unconfirmed_deposit_is_not_reported(monkeypatch):
+    _install_deposit_account(monkeypatch)
     now = datetime.now(timezone.utc)
     rows = [_deposit("bad", when=now - timedelta(minutes=3), amount="NaN"),
             _deposit("trade", when=now - timedelta(minutes=2), kind="buy"),
             _deposit("old", when=now - timedelta(days=8))]
-    client = SimpleNamespace(request=AsyncMock(return_value={
+    client = SimpleNamespace(id="bitvavo", request=AsyncMock(return_value={
         "currentPage": 1, "totalPages": 1, "items": rows}), close=AsyncMock())
     async def keys(_repo, _user_id):
         return [SimpleNamespace(id=12, exchange_name="bitvavo", api_key="key",
                                 api_secret="secret", api_passphrase=None)]
-    async def get_client(*_args):
+    async def get_client(adapter, api_key, api_secret, passphrase):
+        assert (adapter, api_key, api_secret, passphrase) == (
+            "bitvavo", "synthetic-deposit-key", "synthetic-deposit-secret", None)
         return client
     monkeypatch.setattr("backend.infrastructure.repositories.exchange_repository.ExchangeRepository.get_active_keys", keys)
     monkeypatch.setattr("backend.services.exchange_service.ExchangeService.get_client", get_client)
@@ -78,15 +108,18 @@ def test_incomplete_or_unconfirmed_deposit_is_not_reported(monkeypatch):
 
 
 def test_missing_history_page_fails_closed(monkeypatch):
+    _install_deposit_account(monkeypatch)
     now = datetime.now(timezone.utc)
-    client = SimpleNamespace(request=AsyncMock(return_value={
+    client = SimpleNamespace(id="bitvavo", request=AsyncMock(return_value={
         "currentPage": 1, "totalPages": 6,
         "items": [_deposit("deposit-a", when=now - timedelta(minutes=2))]}),
         close=AsyncMock())
     async def keys(_repo, _user_id):
         return [SimpleNamespace(id=12, exchange_name="bitvavo", api_key="key",
                                 api_secret="secret", api_passphrase=None)]
-    async def get_client(*_args):
+    async def get_client(adapter, api_key, api_secret, passphrase):
+        assert (adapter, api_key, api_secret, passphrase) == (
+            "bitvavo", "synthetic-deposit-key", "synthetic-deposit-secret", None)
         return client
     monkeypatch.setattr("backend.infrastructure.repositories.exchange_repository.ExchangeRepository.get_active_keys", keys)
     monkeypatch.setattr("backend.services.exchange_service.ExchangeService.get_client", get_client)

@@ -604,6 +604,10 @@ class _FakeSession:
         self.duplicate_strategy_bot_id = duplicate_strategy_bot_id
         self.executed = []
         self.commits = 0
+        self.rollbacks = 0
+
+    async def rollback(self):
+        self.rollbacks += 1
 
     async def execute(self, query, params=None):
         sql = str(query).lower()
@@ -4089,6 +4093,7 @@ def test_live_preflight_persists_exact_account_checkpoint_without_creating_order
         if item["params"].get("type") == "live_manual_order_preflight"
     ]
     assert len(audit_events) == 1
+    assert session.rollbacks == 0
     audit_payload = json.loads(audit_events[0]["params"]["payload"])
     assert audit_payload["result"]["execution_audit"]["not_persisted"] is True
     assert audit_payload["result"]["execution_audit"]["exchange_order_created"] is False
@@ -4167,6 +4172,7 @@ def test_live_manual_order_block_records_execution_audit():
         if item["params"].get("type") == "live_manual_order_blocked"
     ]
     assert len(audit_events) == 1
+    assert session.rollbacks == 1
     audit_payload = json.loads(audit_events[0]["params"]["payload"])
     assert audit_payload["result"]["status"] == "blocked"
     assert audit_payload["result"]["execution_audit"]["code"] == "LIVE_MARKET_PRICE_STALE"
@@ -4205,6 +4211,7 @@ def test_live_manual_order_block_records_setup_block_ack_when_acknowledged():
         if item["params"].get("type") == "live_setup_block_acknowledged"
     ]
     assert len(ack_events) == 1
+    assert session.rollbacks == 1
     ack_payload = json.loads(ack_events[0]["params"]["payload"])
     assert ack_payload["result"]["execution_audit"]["setup_block_acknowledged"] is True
     assert ack_payload["result"]["execution_audit"]["code"] == "LIVE_MARKET_PRICE_STALE"

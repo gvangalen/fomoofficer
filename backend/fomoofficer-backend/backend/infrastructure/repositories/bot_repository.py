@@ -1,6 +1,6 @@
 from typing import List, Dict, Optional, Any
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import bindparam, text
+from sqlalchemy import bindparam, text, Numeric
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
@@ -558,15 +558,15 @@ class BotRepository:
                     :broker_credential_id,:broker_region,NOW(),NOW())
             ON CONFLICT (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
             RETURNING id
-        """)
+        """).bindparams(*(bindparam(name,type_=Numeric(asdecimal=True)) for name in ("quantity","price","quote_amount_eur")))
         result = await self.session.execute(query, {
             "user_id": user_id,
             "bot_id": bot_id,
             "symbol": symbol,
             "side": side,
-            "quantity": quantity,
-            "price": price,
-            "quote_amount_eur": quote_amount_eur,
+            "quantity": Decimal(str(quantity)),
+            "price": Decimal(str(price)),
+            "quote_amount_eur": Decimal(str(quote_amount_eur)) if quote_amount_eur is not None else None,
             "status": status,
             "idempotency_key": idempotency_key,
             "execution_environment": "live" if is_live else "paper",
