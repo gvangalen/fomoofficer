@@ -152,8 +152,10 @@ def _dca_schedule_status(setup: Optional[dict], report_date: date, strategy_row:
 def _utc_db_timestamp() -> datetime:
     return datetime.now(timezone.utc).replace(tzinfo=None)
 
-# ==================================================# SYNCHRONOUS WRAPPERS FOR LEGACY COMPONENTS/AGENTS
-# ==================================================def sync_snapshot_all_for_user(user_id: int):
+# =========================================================
+# SYNCHRONOUS WRAPPERS FOR LEGACY COMPONENTS/AGENTS
+# =========================================================
+def sync_snapshot_all_for_user(user_id: int):
     from backend.services.portfolio_snapshot_service import snapshot_all_for_user
     snapshot_all_for_user(user_id, bucket="1h")
     snapshot_all_for_user(user_id, bucket="1d")
@@ -778,8 +780,10 @@ class BotService:
             "verified": {"bot": True},
         }
 
-    # ===================    # BOT CONFIGS
-    # ===================    async def get_bot_configs(self, user_id: int) -> List[dict]:
+    # ==========================
+    # BOT CONFIGS
+    # ==========================
+    async def get_bot_configs(self, user_id: int) -> List[dict]:
         rows = await self.repository.get_bot_configs(user_id)
         paper_assessments = await self.repository.latest_paper_assessments(user_id)
         out = []
@@ -2253,8 +2257,10 @@ class BotService:
         except Exception as audit_exc:
             logger.warning("Kon live order block audit niet loggen: %s", audit_exc)
 
-    # ===================    # BOT DECISIONS (TODAY/HISTORY)
-    # ===================    async def get_bot_today(self, user_id: int, symbol: str = "BTC", *, lean: bool = False) -> dict:
+    # ==========================
+    # BOT DECISIONS (TODAY/HISTORY)
+    # ==========================
+    async def get_bot_today(self, user_id: int, symbol: str = "BTC", *, lean: bool = False) -> dict:
         today = datetime.now(ZoneInfo("Europe/Amsterdam")).date()
         unresolved_orders = [] if lean else [{
             "id": row["id"], "bot_id": row["bot_id"], "status": row["status"],
@@ -2486,8 +2492,10 @@ class BotService:
             })
         return out
 
-    # ===================    # MANUL ORDER & SKIP
-    # ===================    async def preview_manual_order(self, payload: BotManualOrderSchema, user_id: int):
+    # ==========================
+    # MANUL ORDER & SKIP
+    # ==========================
+    async def preview_manual_order(self, payload: BotManualOrderSchema, user_id: int):
         """
         Provides a real-time preview of a manual order with fees and guardrails.
         This endpoint never executes or persists an order.
@@ -3433,8 +3441,10 @@ class BotService:
             logger.warning("FINN Paper decision feed dispatch failed after skip", exc_info=True)
         return {"ok": True, "status": "skipped"}
 
-    # ===================    # AGENT TRIGGERS
-    # ===================    async def assess_exact_live_bot(self, user_id: int, bot_id: int) -> dict:
+    # ==========================
+    # AGENT TRIGGERS
+    # ==========================
+    async def assess_exact_live_bot(self, user_id: int, bot_id: int) -> dict:
         """Persist one current exact-EUR assessment without creating an order."""
         bot = await self.repository.get_bot_config(user_id, bot_id)
         if not bot or not bot.get("is_live"):
@@ -3535,8 +3545,10 @@ class BotService:
             "mode": "manual", "snapshot_updated": snapshot_updated,
         }
 
-    # ===================    # BOT PORTFOLIOS
-    # ===================    async def get_bot_portfolios(self, user_id: int) -> List[dict]:
+    # ==========================
+    # BOT PORTFOLIOS
+    # ==========================
+    async def get_bot_portfolios(self, user_id: int) -> List[dict]:
         bots = await self.repository.get_bot_portfolios_base(user_id)
         if not bots: return []
 
@@ -3683,8 +3695,10 @@ class BotService:
         return {"items": items, "has_more": len(rows) > limit,
                 "next_offset": offset + limit if len(rows) > limit else None}
 
-    # ===================    # BOT TRADE PLAN CRUD
-    # ===================    async def save_trade_plan(self, decision_id: int, payload: TradePlanUpsertSchema, user_id: int) -> dict:
+    # ==========================
+    # BOT TRADE PLAN CRUD
+    # ==========================
+    async def save_trade_plan(self, decision_id: int, payload: TradePlanUpsertSchema, user_id: int) -> dict:
         exists = await self.repository.get_bot_decision(user_id, decision_id)
         if not exists:
             raise HTTPException(404, "Decision niet gevonden")
@@ -3707,8 +3721,10 @@ class BotService:
             "risk": self._safe_json(row["risk_json"], {})
         }
 
-    # ===================    # BALANCE HISTORY (PORTFOLIO/BOT)
-    # ===================    async def get_portfolio_history(self, bucket: str, limit: int, user_id: int, is_live: Optional[bool] = None) -> List[dict]:
+    # ==========================
+    # BALANCE HISTORY (PORTFOLIO/BOT)
+    # ==========================
+    async def get_portfolio_history(self, bucket: str, limit: int, user_id: int, is_live: Optional[bool] = None) -> List[dict]:
         if is_live is not None:
             rows = await self.repository.get_filtered_portfolio_balance_history(user_id, is_live, bucket, max(1, min(limit, 2000)))
             return [{
