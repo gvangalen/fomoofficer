@@ -1,3 +1,7 @@
+## Latest measured checkpoint — complete local gates still pending
+
+Provider97d single complete action18:18/18PASS, independently scoped accepted; all55 own sessions revoked/reuse401. First complete backend11147/27/1 retained; causes isolated to old opt-in test schemas/lifecycle, custom unit queue environment, exact QA wiring counters and test loop pool. Successor changes are test-only, with targeted13PG+2workflow+66queue/context PASS; full repeat is required. Brokerround1 helper-state contamination caused a correct disconnect200 after an already-filled fake order; own account remains revoked, old evidence preserved, separate clean round planned. No new PR/push/deploy or production/account mutation. Product code remains byte-identical to97d/cf9. HistoricalCFOnegative scopes remain distinct.
+
 ## Active combined workflow repair — coherent source validation
 
 Only the user-authorized profile/strategy repair plus preserved multi-broker combination is active, on branch `codex/cfo-multibroker-workflow-repair-20261227`. The peer explicitly released its terminal slot; Build holds the main/deploy reservation. Remote main remains definitive4111; no new PR, push, deployment or official live QA from this cycle.
