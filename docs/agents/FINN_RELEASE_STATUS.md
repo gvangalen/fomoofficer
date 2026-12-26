@@ -1,3 +1,7 @@
+## Latest test-only successor checkpoint
+
+Second full backend b175:11173passed/1failed/1skip, retained; remaining opt-in transaction test receives the same fresh per-case async pool boundary, targeted67/67 and independent sourceclear. Product remains byte-identical to97d/cf9. New own broker-round2 passed both fake account execution/duplicate/settlement and uncertain-state/recovery checks, then a summary GET assertion failed without response capture; all own processes stopped and read-only diagnosis remains open. No new PR/deploy or production write. Complete backend and observer/READ3/release gates remain pending.
+
 ## Latest measured checkpoint — complete local gates still pending
 
 Provider97d single complete action18:18/18PASS, independently scoped accepted; all55 own sessions revoked/reuse401. First complete backend11147/27/1 retained; causes isolated to old opt-in test schemas/lifecycle, custom unit queue environment, exact QA wiring counters and test loop pool. Successor changes are test-only, with targeted13PG+2workflow+66queue/context PASS; full repeat is required. Brokerround1 helper-state contamination caused a correct disconnect200 after an already-filled fake order; own account remains revoked, old evidence preserved, separate clean round planned. No new PR/push/deploy or production/account mutation. Product code remains byte-identical to97d/cf9. HistoricalCFOnegative scopes remain distinct.

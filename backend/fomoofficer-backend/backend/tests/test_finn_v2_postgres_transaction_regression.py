@@ -23,21 +23,25 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_tool_failure_does_not_rollback_committed_collecting_transition():
-    asyncio.run(_run_with_fresh_asyncpg_pool(_run_regression()))
+    asyncio.run(_run_with_fresh_asyncpg_pool(_run_regression))
 
 
-async def _run_with_fresh_asyncpg_pool(coroutine) -> None:
+async def _run_with_fresh_asyncpg_pool(case) -> None:
     """Mirror the FINN worker boundary before its asyncio loop closes."""
-    from backend.infrastructure.database import engine
+    from backend.infrastructure.database import engine as application_engine
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+    assert application_engine.url.host in {"127.0.0.1", "localhost", "::1"}
+    assert application_engine.url.database in {"finn_local", "finn_parity"}
+    engine = create_async_engine(application_engine.url)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
     try:
-        await coroutine
+        await case(sessions)
     finally:
         await engine.dispose()
 
 
-async def _run_regression() -> None:
-    from backend.infrastructure.database import async_session_factory
+async def _run_regression(async_session_factory) -> None:
     from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
 
     run_id = f"finn-v2-pg-regression-{uuid.uuid4().hex}"
