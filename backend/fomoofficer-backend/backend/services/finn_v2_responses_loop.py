@@ -174,6 +174,13 @@ def _public_answer_only(answer: str) -> str:
     return cleaned
 
 
+def _native_read_public_text(answer: str) -> str:
+    """Keep the visible Main answer exact; refuse reserved non-public output."""
+    if _INTERNAL_PLANNING_PREFIX.match(answer.split("\n\n", 1)[0].strip()):
+        raise FinnResponsesError("responses_native_read_nonpublic_output")
+    return answer
+
+
 def _saved_confirmation_readback(message: str) -> bool:
     """A direct question about a stored rule requires an owner-scoped plan read."""
     return bool(
@@ -526,6 +533,7 @@ class FinnResponsesLoop:
         personal_context_reads: tuple[str, ...] = (),
         model_led_coach: bool = False,
         read_only_turn: bool = False,
+        native_read_turn: bool = False,
         open_draft_available: bool = False,
         catalog_boundary_only: bool = False,
         rejection_feedback: dict[str, Any] | None = None,
@@ -705,6 +713,13 @@ class FinnResponsesLoop:
                 definitions = [
                     item for item in definitions
                     if not self.catalog.is_proposal_tool(item["name"])
+                ]
+            if native_read_turn:
+                # The native READ publisher never receives evaluation or
+                # action tools, even before its final trace admission check.
+                definitions = [
+                    item for item in definitions
+                    if item["name"] in self.catalog.read_tools
                 ]
             if previous_answer_only or (
                 rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit"
@@ -1058,7 +1073,8 @@ class FinnResponsesLoop:
                 # function-call exchange instead of crossing models with that cursor.
                 kwargs.pop("previous_response_id", None)
                 kwargs["input"] = initial_input + tool_exchange
-            if (not definitions or answer_only_round or proposal_selected or repair_exhausted or limited_evaluations
+            if (not definitions or answer_only_round or proposal_selected or repair_exhausted
+                    or (limited_evaluations and not native_read_turn)
                     or previous_answer_only
                     or (rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit")
                     or (not model_led_coach and tool_rounds >= 2 and not repair_tool_name
@@ -1350,7 +1366,9 @@ class FinnResponsesLoop:
                     answer = conditional_process_answer(answer)
                 elif kwargs.get("text") == priority_process_format():
                     answer = priority_process_answer(answer)
-                if model_led_coach:
+                if native_read_turn:
+                    answer = _native_read_public_text(answer)
+                elif model_led_coach:
                     answer = _public_answer_only(answer)
                 logger.info("FINN Responses final answer prepared round=%d", tool_rounds + 1)
                 return FinnResponsesResult(

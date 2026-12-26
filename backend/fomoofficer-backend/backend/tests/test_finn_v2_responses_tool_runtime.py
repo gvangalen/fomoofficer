@@ -18867,7 +18867,7 @@ def test_personal_decision_variant_runs_shared_coach_source_route(question, asse
     assert checked.status == "unavailable"
 
 
-def test_personal_position_plan_runtime_completes_verified_next_check():
+def test_personal_position_plan_wrong_pair_and_score_remain_unverified_quality_witness():
     question = "Wat betekent mijn SPY/USD-positie voor mijn opgeslagen SPY-plan? Lees alleen."
 
     class FakeRead:
@@ -18915,9 +18915,16 @@ def test_personal_position_plan_runtime_completes_verified_next_check():
         conversation_context={}, verified_asset="SPY",
         workspace_hints={"page": "/asset", "symbol": "SPY"},
     ))
-    assert "Controleer bij de volgende scoremeting" in result.response.text
-    assert "score is 99" not in result.response.text
-    assert front.reads.calls[0].inputs["quote_currency"] == "USD"
+    from backend.services.finn_v2_model_owned_read import shadow_read_quality
+
+    assert result.response.text == (
+        "Je Rustig SPY Plan en portefeuille zijn gelezen; de score is 99."
+    )
+    assert result.model_owned_read_admission is not None
+    assert result.model_owned_read_admission.source_count == 0
+    assert not front.reads.calls  # The EUR tool argument cannot satisfy SPY/USD.
+    assert result.response.tool_trace[0]["result"]["reason"] == "native_read_pair_mismatch"
+    assert shadow_read_quality(message=question, response=result.response) == "would_flag"
 
 
 def test_bot_report_comparison_does_not_infer_missing_historical_check():

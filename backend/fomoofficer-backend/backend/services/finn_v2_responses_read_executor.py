@@ -361,6 +361,14 @@ class FinnResponsesReadExecutor:
                 "data": data,
                 "reason": result.error_codes[0] if result.error_codes else None,
             }
+            if read_tool == "read_portfolio":
+                # PortfolioData.global_ sums the *executed* asset filter.
+                # Make that scope explicit before Main interprets cash or
+                # equity as an owner-wide amount.
+                evidence["aggregate_scope"] = (
+                    "asset_filtered" if selector.get("asset")
+                    else "owner_environment"
+                )
             if position_parent and result.success and isinstance(data, dict):
                 key_ids = {
                     "read_active_setup": ("setup_id",),

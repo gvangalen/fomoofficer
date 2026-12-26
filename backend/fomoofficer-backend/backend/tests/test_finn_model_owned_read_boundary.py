@@ -1,0 +1,721 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from backend.domain.finn_v2_runtime_contract import RuntimeContractConflictError
+from backend.services.finn_v2_model_owned_read import admit_model_owned_read, shadow_read_quality
+from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
+from backend.services.finn_v2_responses_loop import _native_read_public_text, FinnResponsesError
+from backend.services.finn_v2_run_service import FinnV2RunService
+from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source
+from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import (
+    FinnV2RuntimeContractRepository,
+)
+
+
+def _read_response(*, name="get_active_plan_and_strategy", arguments=None, output=None):
+    trace = ({"call_id": "call-1", "name": name, "arguments": arguments or {},
+              "status": "completed", "result": output or {"status": "completed", "results": []}},)
+    return SimpleNamespace(
+        text="Mijn opgeslagen basisinleg is €400.", response_id="provider-1",
+        tool_trace=trace, model_led_coach=True, answer_kind="free_text",
+    )
+
+
+def _admit(response, **changes):
+    options = dict(run_id="run-1", user_id=7, response=response,
+                   catalog=FinnResponsesToolCatalog(), read_only=True,
+                   selected_proposal=False, pending_operation=False,
+                   explicit_operation=False, open_draft=False)
+    options.update(changes)
+    return admit_model_owned_read(**options)
+
+
+def test_server_catalog_read_admission_binds_owner_run_text_and_trace():
+    response = _read_response()
+    admitted = _admit(response)
+    assert admitted is not None
+    assert admitted.matches(run_id="run-1", user_id=7, response=response)
+    assert admitted.matches_exchange(
+        run_id="run-1", user_id=7, response_id="provider-1",
+        text=response.text, trace=list(response.tool_trace),
+    )
+    assert not admitted.matches(run_id="foreign", user_id=7, response=response)
+    assert not admitted.matches(run_id="run-1", user_id=8, response=response)
+    assert not admitted.matches_exchange(
+        run_id="run-1", user_id=7, response_id="provider-1",
+        text="Een herschreven antwoord.", trace=list(response.tool_trace),
+    )
+    response.tool_trace[0]["result"]["proposal_id"] = "proposal-1"
+    assert not admitted.matches(run_id="run-1", user_id=7, response=response)
+
+
+def test_source_free_native_read_has_empty_evidence_and_no_fact_pass_claim():
+    response = _read_response()
+    response.tool_trace = ()
+    admitted = _admit(response)
+    assert admitted is not None
+    service, _state = _service_with_exchange(response)
+    asyncio.run(service.complete_responses_read(
+        run_id="run-1", user_id=7, response_id=response.response_id,
+        answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+        verifier_ran=False, model_owned_read_admission=admitted,
+    ))
+    public = service.runs.update_status.await_args.kwargs["response_json"]
+    assert public["content"] == response.text
+    assert public["evidence"] == []
+    assert public["verifier_status"] == "not_run"
+    assert public["reasoning_provenance"]["factual_verification_status"] == "not_run"
+
+
+def test_front_door_keeps_original_main_public_text_before_legacy_renderers():
+    original = "Dit opgeslagen plan past bij de eerder opgegeven swingstijl."
+
+    class Responses:
+        def __init__(self):
+            self.calls = []
+            self.items = [
+                SimpleNamespace(id="read-1", status="completed", output_text="",
+                                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                        name="get_active_plan_and_strategy",
+                                                        arguments=json.dumps({"asset": "AAPL", "quote_currency": "USD",
+                                                                              "selection_scope": "single_subject"}))]),
+                SimpleNamespace(id="main-1", status="completed", output_text=original, output=[]),
+            ]
+
+        async def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return self.items.pop(0)
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+
+    async def read(_call):
+        return {"status": "completed", "results": []}
+
+    front.reads = read
+    prepared = asyncio.run(front.run(
+        message="Wat zegt mijn AAPL/USD-plan over mijn swingstijl? Lees alleen.",
+        instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="AAPL", locale="nl",
+    ))
+    assert prepared.proposal_analysis is None
+    assert prepared.model_owned_read_admission is not None
+    assert prepared.response.text == original
+    assert prepared.model_owned_read_admission.matches(
+        run_id="run-1", user_id=7, response=prepared.response)
+    assert front.client.responses.calls[0]["tool_choice"] == "auto"
+    assert all(item["name"] in FinnResponsesToolCatalog().read_tools
+               for item in front.client.responses.calls[0]["tools"])
+    assert "text" not in front.client.responses.calls[1]
+
+
+def test_native_read_enters_before_legacy_content_selection_for_evaluate_question():
+    original = "De score is 99."  # Deliberately wrong versus the owner read's 55.
+
+    class Responses:
+        def __init__(self):
+            self.items = [
+                SimpleNamespace(id="read-1", status="completed", output_text="",
+                                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                        name="get_active_plan_and_strategy",
+                                                        arguments=json.dumps({"asset": "SPY", "quote_currency": "USD"}))]),
+                SimpleNamespace(id="main-1", status="completed", output_text=original, output=[]),
+            ]
+
+        async def create(self, **_kwargs):
+            return self.items.pop(0)
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    seen = []
+
+    async def read(call):
+        seen.append(call)
+        return {"status": "completed", "results": [{"scope": "read_asset_scores",
+                "status": "completed", "data": {"benchmark_score": 55, "pair": "SPY/USD"}}]}
+
+    front.reads = read
+    front._run = AsyncMock(side_effect=AssertionError("legacy content route ran"))
+    prepared = asyncio.run(front.run(
+        message="Wat betekent mijn SPY/USD-positie voor mijn opgeslagen SPY-plan? Lees alleen.",
+        instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="SPY", locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert prepared.response.text == original
+    assert seen and seen[0].inputs["asset"] == "SPY"
+    assert seen[0].inputs["quote_currency"] == "USD"
+
+
+@pytest.mark.parametrize("tool", [
+    "get_active_plan_and_strategy", "get_current_asset_scores", "get_market_snapshot",
+    "get_decision_history", "get_saved_setup", "get_linked_strategies",
+])
+def test_current_explicit_asset_binds_only_the_selected_asset_read(tool):
+    catalog = FinnResponsesToolCatalog()
+    call = catalog.validate(tool, {})
+    scope = ReadSourceScope(frozenset({"AAPL"}), frozenset({("AAPL", "USD")}), frozenset())
+    bound = bind_current_read_source(call, scope)
+    assert bound.reason is None
+    assert bound.call.name == tool
+    assert bound.call.inputs["asset"] == "AAPL"
+
+
+def test_owner_wide_profile_portfolio_read_stays_owner_wide_for_named_asset():
+    catalog = FinnResponsesToolCatalog()
+    call = catalog.validate("get_profile_portfolio_and_bots", {})
+    scope = ReadSourceScope(frozenset({"AAPL"}), frozenset({("AAPL", "USD")}), frozenset())
+    bound = bind_current_read_source(call, scope)
+    assert bound.reason is None
+    assert "asset" not in bound.call.inputs
+
+
+@pytest.mark.parametrize("tool", [
+    "get_saved_setup_inventory", "get_portfolio_and_exposure", "get_saved_bots",
+    "get_profile_portfolio_and_bots", "get_setup_market_matches",
+])
+def test_null_owner_collection_selector_is_not_silently_asset_filtered(tool):
+    catalog = FinnResponsesToolCatalog()
+    call = catalog.validate(tool, {})
+    scope = ReadSourceScope(frozenset({"AAPL"}), frozenset({("AAPL", "USD")}), frozenset())
+    bound = bind_current_read_source(call, scope)
+    assert bound.reason is None
+    assert "asset" not in bound.call.inputs
+
+
+@pytest.mark.parametrize("selection_scope", ["collection", "collection_member"])
+def test_main_selected_secondary_asset_remains_available_for_comparison(selection_scope):
+    catalog = FinnResponsesToolCatalog()
+    call = catalog.validate("get_current_asset_scores", {
+        "asset": "BTC", "quote_currency": "EUR", "selection_scope": selection_scope,
+    })
+    scope = ReadSourceScope(frozenset({"AAPL"}), frozenset({("AAPL", "USD")}), frozenset())
+    bound = bind_current_read_source(call, scope)
+    assert bound.reason is None
+    assert bound.call.inputs["asset"] == "BTC"
+    assert bound.call.inputs["quote_currency"] == "EUR"
+
+
+def test_early_native_read_keeps_open_proposal_on_legacy_route():
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=object()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    front._run = AsyncMock(return_value="legacy")
+    result = asyncio.run(front.run(
+        message="Wat betekent mijn SPY/USD-positie? Lees alleen.",
+        instructions="", conversation_context={"open_proposal_id": "proposal-1"},
+        verified_asset="SPY", locale="nl",
+    ))
+    assert result == "legacy"
+    front._run.assert_awaited_once()
+
+
+def test_early_native_read_keeps_nonempty_guided_state_on_legacy_route():
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=object()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    front._run = AsyncMock(return_value="legacy")
+    result = asyncio.run(front.run(
+        message="Wat zegt mijn AAPL-plan?", instructions="",
+        conversation_context={"active_guided_operation": {"status": "unexpected"}},
+        verified_asset="AAPL", locale="nl",
+    ))
+    assert result == "legacy"
+    front._run.assert_awaited_once()
+
+
+def test_wrong_score_is_shadow_flagged_without_changing_or_verifying_main_text():
+    response = _read_response()
+    response.text = "De score voor SPY/USD is 99."
+    response.tool_trace = ({"name": "get_current_asset_scores", "arguments": {
+        "asset": "SPY", "quote_currency": "USD"}, "status": "completed", "result": {
+        "status": "completed", "results": [{"scope": "read_asset_scores", "status": "completed",
+             "data": {"symbol": "SPY", "quote_currency": "USD", "benchmark_score": 55}}]}},)
+    text = response.text
+    assert shadow_read_quality(message="Wat is de score voor SPY/USD?", response=response) == "would_flag"
+    assert response.text == text
+    assert _admit(response) is not None
+    assert shadow_read_quality(message="Wat is de score voor SPY/USD?", response=SimpleNamespace(
+        text="De score voor SPY/USD is 55.", tool_trace=response.tool_trace)) == "no_flag"
+    assert shadow_read_quality(message="x" * 4001, response=response) == "unknown"
+
+
+def test_quality_measurement_is_private_atomic_run_metadata_not_a_public_verdict():
+    response = _read_response(output={"status": "completed", "results": [
+        {"scope": "read_active_setup", "status": "completed", "data": {"setup_id": 17}},
+    ]})
+    admission = _admit(response, quality_outcome="would_flag")
+    assert admission.private_measurement() == {
+        "measurement_only": True, "outcome": "would_flag", "source_count": 1,
+    }
+    row = SimpleNamespace(user_id=7, state_json={"responses_progress": {"response_id": "provider-1"}},
+                          conversation_id="conversation-1", run_id="run-1")
+    repository = FinnV2RuntimeContractRepository(object())
+    repository._required_for_update = AsyncMock(return_value=row)
+    repository._write_revision = AsyncMock(side_effect=lambda **kwargs: SimpleNamespace(
+        state_json=kwargs["state"], user_id=7, conversation_id="conversation-1"))
+    stored = asyncio.run(repository.record_responses_exchange(
+        run_id="run-1", user_id=7, response_id=response.response_id,
+        tool_trace=list(response.tool_trace), answer=response.text,
+        model_owned_read_measurement=admission.private_measurement(),
+    ))
+    exchange = stored.state_json["responses_exchange"]
+    assert exchange["model_owned_read_measurement"] == admission.private_measurement()
+    assert "responses_progress" not in stored.state_json
+
+    service, state = _service_with_exchange(response)
+    state["responses_exchange"]["model_owned_read_measurement"] = admission.private_measurement()
+    asyncio.run(service.complete_responses_read(
+        run_id="run-1", user_id=7, response_id=response.response_id,
+        answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+        verifier_ran=False, model_owned_read_admission=admission,
+    ))
+    public = service.runs.update_status.await_args.kwargs["response_json"]
+    assert "model_owned_read_measurement" not in str(public)
+    assert public["reasoning_provenance"]["factual_verification_status"] == "not_run"
+
+
+def test_quality_observer_exception_or_limit_never_changes_read_publication():
+    response = _read_response()
+    response.text = "Een vrije uitleg met onbekende bronkwaliteit."
+    response.tool_trace = ({"name": "get_current_asset_scores", "arguments": {
+        "asset": "SPY", "quote_currency": "USD"}, "status": "completed", "result": {
+        "status": "completed", "results": [{"scope": "read_asset_scores", "status": "completed",
+             "data": {"symbol": "SPY", "quote_currency": "USD", "benchmark_score": 55}}]}},)
+    with patch("backend.services.finn_v2_source_moment_claims.score_snapshot_claims_supported",
+               side_effect=RuntimeError("observer unavailable")):
+        assert shadow_read_quality(message="Wat is mijn score?", response=response) == "unknown"
+    admission = _admit(response, quality_outcome="unknown")
+    assert admission.matches(run_id="run-1", user_id=7, response=response)
+
+
+def test_private_measurement_is_sealed_with_exchange():
+    response = _read_response()
+    service, state = _service_with_exchange(response)
+    state["responses_exchange"]["model_owned_read_measurement"] = {
+        "measurement_only": True, "outcome": "no_flag", "source_count": 1,
+    }
+    with pytest.raises(RuntimeContractConflictError, match="model_owned_read_exchange_mismatch"):
+        asyncio.run(service.complete_responses_read(
+            run_id="run-1", user_id=7, response_id=response.response_id,
+            answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+            verifier_ran=False, model_owned_read_admission=_admit(response),
+        ))
+    service.runs.update_status.assert_not_awaited()
+
+
+def test_native_read_rejects_conflicting_paper_environment_before_owner_read():
+    class Responses:
+        def __init__(self):
+            self.items = [
+                SimpleNamespace(id="read-1", status="completed", output_text="",
+                                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                        name="get_portfolio_and_exposure",
+                                                        arguments=json.dumps({"environment": "live"}))]),
+                SimpleNamespace(id="main-1", status="completed", output_text="Mijn Paper-overzicht.", output=[]),
+            ]
+
+        async def create(self, **_kwargs):
+            return self.items.pop(0)
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    seen = []
+
+    async def read(call):
+        seen.append(call)
+        return {"status": "completed", "results": []}
+
+    front.reads = read
+    prepared = asyncio.run(front.run(
+        message="Wat staat er in mijn Paper-portefeuille?", instructions="",
+        conversation_context={}, verified_asset=None, locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert not seen
+    assert prepared.response.tool_trace[0]["result"]["reason"] == "native_read_environment_mismatch"
+    assert shadow_read_quality(message="Wat staat er in mijn Paper-portefeuille?",
+                               response=prepared.response) == "would_flag"
+
+
+@pytest.mark.parametrize("tool", ["get_active_plan_and_strategy", "get_personal_coaching_context"])
+def test_native_read_binds_missing_paper_environment_for_selected_read_tool(tool):
+    class Responses:
+        def __init__(self):
+            self.items = [
+                SimpleNamespace(id="read-1", status="completed", output_text="",
+                                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                        name=tool, arguments=json.dumps(
+                                                            {"user_reference": None} if tool == "get_personal_coaching_context"
+                                                            else {"asset": "AAPL"}))]),
+                SimpleNamespace(id="main-1", status="completed", output_text="Mijn Paper-plan.", output=[]),
+            ]
+
+        async def create(self, **_kwargs):
+            return self.items.pop(0)
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    seen = []
+
+    async def read(call):
+        seen.append(call)
+        return {"status": "completed", "results": []}
+
+    front.reads = read
+    prepared = asyncio.run(front.run(
+        message="Wat past bij mijn AAPL Paper-plan?", instructions="",
+        conversation_context={}, verified_asset="AAPL", locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert seen and seen[0].inputs["environment"] == "paper"
+    assert prepared.response.tool_trace[0]["result"]["effective_read_selector"]["environment"] == "paper"
+
+
+def test_page_bot_reference_does_not_override_explicit_same_asset_other_quote(monkeypatch):
+    class Resolver:
+        def __init__(self, _session):
+            self.bots = SimpleNamespace(
+                get_bot_config=AsyncMock(return_value={"id": 33, "strategy_id": 22}),
+                get_bot_configs=AsyncMock(return_value=[]),
+            )
+            self.strategies = SimpleNamespace(
+                get_raw_strategy_with_setup=AsyncMock(return_value={"id": 22, "setup_id": 11}),
+                query_strategies=AsyncMock(return_value=[]),
+            )
+            self.setups = SimpleNamespace(
+                get_setup_by_id=AsyncMock(return_value={
+                    "id": 11, "symbol": "BTC", "pair": "BTC/USDT"}),
+                get_user_setups=AsyncMock(return_value=[]),
+            )
+
+        @staticmethod
+        def _message_mentions_name(_message, _name):
+            return False
+
+    @asynccontextmanager
+    async def session_factory():
+        yield object()
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    front = FinnResponsesFrontDoor(
+        client=object(), session_factory=session_factory,
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    monkeypatch.setattr(front, "_page_bot_reference_is_unqualified", lambda _message: True)
+    assert asyncio.run(front._workspace_bot_plan_selector(
+        workspace_hints={"page": "/bot", "bot_id": 33},
+        message="Wat zegt BTC/EUR over deze bot?", mentioned_assets={"BTC"},
+        requested_pair=("BTC", "EUR"),
+    )) is None
+    assert asyncio.run(front._workspace_bot_plan_selector(
+        workspace_hints={"page": "/bot", "bot_id": 33},
+        message="Wat zegt BTC/USDT over deze bot?", mentioned_assets={"BTC"},
+        requested_pair=("BTC", "USDT"),
+    )) == {"bot_id": 33}
+
+
+def test_portfolio_aggregate_scope_labels_the_executed_asset_filter():
+    class Reads:
+        async def execute_tool(self, **kwargs):
+            return SimpleNamespace(
+                success=True, availability="available", freshness_status="unknown",
+                source="owner_portfolio", asset=kwargs["selector"].get("asset"),
+                result={"global": {"cash_balance": 9599.97}, "bots": []},
+                error_codes=[], as_of=None,
+            )
+
+    reader = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="run-1")
+    reader.reads = Reads()
+    catalog = FinnResponsesToolCatalog()
+    filtered = asyncio.run(reader(catalog.validate(
+        "get_portfolio_and_exposure", {"asset": "BTC", "environment": "paper"},
+    )))
+    whole = asyncio.run(reader(catalog.validate(
+        "get_portfolio_and_exposure", {"environment": "paper"},
+    )))
+    assert filtered["results"][0]["aggregate_scope"] == "asset_filtered"
+    assert whole["results"][0]["aggregate_scope"] == "owner_environment"
+
+
+@pytest.mark.parametrize("owner,source_run,conversation,previous_conversation,expected_setup", [
+    (7, "prior-run", "conversation-1", "conversation-1", 17),
+    (8, "prior-run", "conversation-1", "conversation-1", None),
+    (7, "stale-run", "conversation-1", "conversation-1", None),
+    (7, "prior-run", "foreign-conversation", "conversation-1", None),
+    (7, "prior-run", "foreign-conversation", "foreign-conversation", None),
+])
+def test_native_previous_reference_uses_only_stamped_owner_subject(
+        owner, source_run, conversation, previous_conversation, expected_setup):
+    class Responses:
+        def __init__(self):
+            self.items = [
+                SimpleNamespace(id="read-1", status="completed", output_text="",
+                                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                        name="get_active_plan_and_strategy",
+                                                        arguments=json.dumps({"reference": "previous_response"}))]),
+                SimpleNamespace(id="main-1", status="completed", output_text="Een nieuw gelezen plan.", output=[]),
+            ]
+
+        async def create(self, **_kwargs):
+            return self.items.pop(0)
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="run-2", model_led_coach=True,
+        conversation_id="conversation-1",
+    )
+    seen = []
+
+    async def read(call):
+        seen.append(call)
+        return {"status": "completed", "results": []}
+
+    front.reads = read
+    previous = {"owner_user_id": owner, "run_id": "prior-run",
+                "conversation_id": previous_conversation, "terminal_status": "completed",
+                "verified_setup_subject": {"subject_origin": "owner_graph_current",
+                    "owner_id": 7, "source_run_id": source_run,
+                    "conversation_id": conversation, "setup_id": 17,
+                    "strategy_id": 31, "bot_id": 41, "symbol": "AAPL",
+                    "pair": "AAPL/USD", "quote_currency": "USD", "name": "Plan A"}}
+    prepared = asyncio.run(front.run(
+        message="Hoe werkt dat plan?", instructions="",
+        conversation_context={}, verified_asset=None, previous_response=previous,
+        prior_visible_turns=({"role": "assistant", "text": "Een eerder plan."},),
+        locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert seen and seen[0].inputs.get("setup_id") == expected_setup
+
+
+@pytest.mark.parametrize("answer", [
+    "Analysis: private planning\n\nA visible answer.",
+])
+def test_native_read_rejects_reserved_nonpublic_output_without_rewriting(answer):
+    with pytest.raises(FinnResponsesError, match="responses_native_read_nonpublic_output"):
+        _native_read_public_text(answer)
+    assert _native_read_public_text("Mijn gewone analyse van je plan.") == "Mijn gewone analyse van je plan."
+
+
+def test_native_read_keeps_visible_citation_text_for_quality_measurement():
+    text = "Een bronverwijzing citesource blijft zichtbaar."
+    assert _native_read_public_text(text) == text
+
+
+def test_open_proposal_blocks_native_read_even_when_pending_operation_is_none(monkeypatch):
+    class Responses:
+        def __init__(self):
+            self.calls = []
+            self.items = [
+                SimpleNamespace(id="read-1", status="completed", output_text="",
+                                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                        name="get_active_plan_and_strategy",
+                                                        arguments=json.dumps({"asset": "AAPL", "quote_currency": "USD"}))]),
+                SimpleNamespace(id="main-1", status="completed", output_text="Een gelezen plan.", output=[]),
+            ]
+
+        async def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return self.items.pop(0)
+
+    from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
+    monkeypatch.setattr(FinnV2OperationStateService, "pending_operation_id", lambda *_: None)
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    async def read(_call):
+        return {"status": "completed", "results": []}
+    front.reads = read
+    prepared = asyncio.run(front.run(
+        message="Wat zegt mijn AAPL/USD-plan? Lees alleen.",
+        instructions=front._model_led_instructions("nl"),
+        conversation_context={"open_proposal_id": "proposal-1"},
+        verified_asset="AAPL", locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is None
+
+
+def test_source_free_ordinary_read_keeps_main_text_without_forcing_a_tool():
+    original = "Een afweging zonder nieuwe opgeslagen feiten."
+    response = SimpleNamespace(id="main-1", status="completed", output_text=original, output=[])
+    create = AsyncMock(return_value=response)
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=SimpleNamespace(create=create)),
+        session=object(), user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    prepared = asyncio.run(front.run(
+        message="Hoe kan ik dit rustig afwegen? Lees alleen.",
+        instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset=None, locale="nl",
+    ))
+    assert create.await_args.kwargs["tool_choice"] == "auto"
+    assert prepared.response.tool_trace == ()
+    assert prepared.response.text == original
+    assert prepared.model_owned_read_admission is not None
+
+
+def test_native_read_preserves_fabricated_score_as_unchecked_quality_witness():
+    # This is deliberately a red quality observation, not an accepted fact.
+    draft = "De laatst beschikbare AAPL/USD-score is 99."
+    class Responses:
+        def __init__(self):
+            self.items = [
+                SimpleNamespace(id="read-1", status="completed", output_text="",
+                                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                        name="get_current_asset_scores",
+                                                        arguments=json.dumps({"asset": "AAPL", "quote_currency": "USD"}))]),
+                SimpleNamespace(id="main-1", status="completed", output_text=draft, output=[]),
+            ]
+        async def create(self, **_kwargs):
+            return self.items.pop(0)
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    async def read(_call):
+        return {"status": "completed", "results": [{
+            "scope": "read_asset_scores", "status": "completed", "data": {
+                "symbol": "AAPL", "quote_currency": "USD", "pair": "AAPL/USD",
+                "benchmark_score": 55, "source_status": "available",
+            },
+        }]}
+    front.reads = read
+    prepared = asyncio.run(front.run(
+        message="Wat is de laatst beschikbare AAPL/USD-score? Lees alleen.",
+        instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="AAPL", locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert prepared.response.text == draft
+    assert prepared.response.tool_trace[0]["result"]["results"][0]["data"]["benchmark_score"] == 55
+
+
+@pytest.mark.parametrize("options", [
+    {"read_only": False}, {"selected_proposal": True}, {"pending_operation": True},
+    {"explicit_operation": True}, {"open_draft": True},
+])
+def test_server_route_conditions_cannot_admit_model_text(options):
+    assert _admit(_read_response(), **options) is None
+
+
+@pytest.mark.parametrize("response", [
+    _read_response(name="get_fabricated_read"),
+    _read_response(name="evaluate_plan"),
+    _read_response(name="create_setup_proposal"),
+    _read_response(output={"status": "completed", "operation_id": "create_setup"}),
+    _read_response(output={"status": "completed", "confirmation_required": True}),
+    _read_response(arguments={"operation_id": "create_setup"}),
+])
+def test_tool_name_prefix_or_operation_metadata_cannot_grant_read(response):
+    assert _admit(response) is None
+
+
+def _service_with_exchange(response):
+    run = SimpleNamespace(id="run-1", user_id=7, conversation_id="conversation-1",
+                          trace_id="trace-1", status="planned", message="Wat is mijn basisinleg?",
+                          client_context_json={})
+    service = FinnV2RunService.__new__(FinnV2RunService)
+    service.session = SimpleNamespace()
+    service.runs = SimpleNamespace(get_by_id_for_user=AsyncMock(return_value=run),
+                                   update_status=AsyncMock())
+    state = {"responses_exchange": {"response_id": response.response_id,
+              "answer": response.text, "tool_trace": list(response.tool_trace),
+              "answer_kind": "free_text", "turn_contract": {},
+              "model_owned_read_measurement": _admit(response).private_measurement(),
+              "run_id": "run-1", "conversation_id": "conversation-1"}}
+    service.runtime_contracts = SimpleNamespace(
+        get_for_run=AsyncMock(return_value=SimpleNamespace(
+            state_json=state, user_id=7, conversation_id="conversation-1")),
+        record_verified_setup_subject=AsyncMock(),
+        materialize_terminal=AsyncMock(return_value=SimpleNamespace(terminal_projection_json={})),
+    )
+    service.traces = SimpleNamespace(append_event=AsyncMock())
+    service.conversations = SimpleNamespace(
+        set_responses_cursor=AsyncMock(),
+        get_by_id_for_user=AsyncMock(return_value=SimpleNamespace(
+            last_run_id="run-1", context_json={})),
+    )
+    service._trace_payload = lambda *_args, **_kwargs: {}
+    service._commit_session_if_possible = AsyncMock()
+    return service, state
+
+
+def test_terminal_publishes_admitted_text_without_suffix_or_fact_pass_claim():
+    response = _read_response()
+    admitted = _admit(response)
+    service, _state = _service_with_exchange(response)
+    with patch("backend.services.finn_v2_saved_amount_provenance.append_saved_amount_provenance",
+               side_effect=AssertionError("post model rewrite")):
+        asyncio.run(service.complete_responses_read(
+            run_id="run-1", user_id=7, response_id="provider-1",
+            answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+            verifier_ran=False, model_owned_read_admission=admitted,
+        ))
+    public = service.runs.update_status.await_args.kwargs["response_json"]
+    assert public["content"] == response.text
+    assert public["verifier_status"] == "not_run"
+    assert public["reasoning_provenance"]["factual_verification_status"] == "not_run"
+    assert public["proposal_id"] is None and public["confirmation_required"] is False
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda state: state.update(proposal_id="proposal-1"),
+    lambda state: state["responses_exchange"].update(answer="Changed after admission"),
+    lambda state: state["responses_exchange"]["tool_trace"].append(
+        {"name": "create_setup_proposal", "result": {"operation_id": "create_setup"}}),
+    lambda state: state["responses_exchange"].update(conversation_id="foreign-conversation"),
+    lambda state: state["responses_exchange"].update(run_id="foreign-run"),
+])
+def test_terminal_rechecks_sealed_exchange_and_operation_state(mutate):
+    response = _read_response()
+    service, state = _service_with_exchange(response)
+    mutate(state)
+    with pytest.raises(RuntimeContractConflictError):
+        asyncio.run(service.complete_responses_read(
+            run_id="run-1", user_id=7, response_id="provider-1",
+            answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+            verifier_ran=False, model_owned_read_admission=_admit(response),
+        ))
+    service.runs.update_status.assert_not_awaited()
+
+
+@pytest.mark.parametrize("context,last_run", [
+    ({"open_proposal_id": "proposal-1"}, "run-1"),
+    ({"active_guided_operation": {"status": "collecting"}}, "run-1"),
+    ({"active_guided_operation": {"status": "unexpected"}}, "run-1"),
+    ({}, "newer-run"),
+])
+def test_terminal_rechecks_current_conversation_state_after_provider(context, last_run):
+    response = _read_response()
+    service, _state = _service_with_exchange(response)
+    service.conversations.get_by_id_for_user.return_value = SimpleNamespace(
+        last_run_id=last_run, context_json=context)
+    with pytest.raises(RuntimeContractConflictError, match="model_owned_read_conversation_state_changed"):
+        asyncio.run(service.complete_responses_read(
+            run_id="run-1", user_id=7, response_id="provider-1",
+            answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+            verifier_ran=False, model_owned_read_admission=_admit(response),
+        ))
+    service.runs.update_status.assert_not_awaited()

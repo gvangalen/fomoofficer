@@ -5472,6 +5472,7 @@ class FinnV2RunService:
         verifier_ran: bool = True,
         reasoning_source: str = "responses_tool_loop",
         nominated_memory: MemoryNomination | None = None,
+        model_owned_read_admission: Any | None = None,
     ) -> None:
         """Publish a verified free-chat read through the same polling/SSE model."""
         run = await self.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
@@ -5489,13 +5490,29 @@ class FinnV2RunService:
                     run_id=run_id, conversation_id=run.conversation_id,
                     user_id=user_id, source=reasoning_source)):
                 raise RuntimeContractConflictError("data_only_read_admission_missing")
+        model_owned_read = model_owned_read_admission is not None
+        if model_owned_read and (data_only_read or answer.status != "completed"
+                                 or verifier_ran or model_only_experiment):
+            raise RuntimeContractConflictError("model_owned_read_boundary_invalid")
+        if model_owned_read:
+            conversation = await self.conversations.get_by_id_for_user(
+                conversation_id=run.conversation_id, user_id=user_id, for_update=True,
+            )
+            current_context = dict((conversation.context_json if conversation else None) or {})
+            guided = current_context.get("active_guided_operation") or {}
+            if (conversation is None or conversation.last_run_id != run_id
+                    or current_context.get("open_proposal_id")
+                    or current_context.get("proposal_revision")
+                    or guided
+                    or FinnV2OperationStateService.pending_operation_id(current_context)):
+                raise RuntimeContractConflictError("model_owned_read_conversation_state_changed")
         status = answer.status
         if status not in {"completed", "unavailable", "clarification_required"}:
             raise ValueError("responses_read_terminal_status_invalid")
         if is_terminal_status(run.status):
             raise RuntimeContractConflictError("runtime_contract_already_terminal")
         validate_run_transition(run.status, status)
-        if status == "completed" and not data_only_read:
+        if status == "completed" and not data_only_read and not model_owned_read:
             from backend.services.finn_v2_saved_amount_provenance import append_saved_amount_provenance
 
             answer = replace(answer, text=append_saved_amount_provenance(
@@ -5548,6 +5565,10 @@ class FinnV2RunService:
                    {"answer_boundary": "owner_scoped_account_bundle"}),
                 **({"answer_boundary": "minimal_typed_source"}
                    if minimal_source_boundary and reasoning_source != "owner_scoped_account_projection" else {}),
+                **({"answer_boundary": "model_owned_read_unverified"}
+                   if model_owned_read else {}),
+                **({"factual_verification_status": "not_run"}
+                   if model_owned_read else {}),
                 **({"local_model_only_experiment": True}
                    if model_only_experiment and not data_only_read else {}),
                 **({"read_coach_qa_canary": True}
@@ -5600,12 +5621,32 @@ class FinnV2RunService:
                 previous_run_id=str(previous_response["run_id"]),
             )
         contract_before_terminal = await self.runtime_contracts.get_for_run(run_id=run_id)
+        if model_owned_read and any(
+            (contract_before_terminal.state_json or {}).get(key) is not None
+            for key in ("initial_operation_id", "final_operation_id", "proposal_id", "confirmation_id")
+        ):
+            raise RuntimeContractConflictError("model_owned_read_operation_metadata_present")
         if data_only_read and any(
             (contract_before_terminal.state_json or {}).get(key) is not None
             for key in ("initial_operation_id", "final_operation_id", "proposal_id", "confirmation_id")
         ):
             raise RuntimeContractConflictError("data_only_read_operation_metadata_present")
         exchange = dict((contract_before_terminal.state_json or {}).get("responses_exchange") or {})
+        if model_owned_read:
+            from backend.services.finn_v2_model_owned_read import ModelOwnedReadAdmission
+            if (not isinstance(model_owned_read_admission, ModelOwnedReadAdmission)
+                    or contract_before_terminal.user_id != user_id
+                    or contract_before_terminal.conversation_id != run.conversation_id
+                    or exchange.get("conversation_id") != run.conversation_id
+                    or exchange.get("run_id") != run_id
+                    or exchange.get("answer") != answer.text
+                    or exchange.get("response_id") != response_id
+                    or exchange.get("model_owned_read_measurement")
+                    != model_owned_read_admission.private_measurement()
+                    or not model_owned_read_admission.matches_exchange(
+                        run_id=run_id, user_id=user_id, response_id=response_id,
+                        text=answer.text, trace=exchange.get("tool_trace") or ())):
+                raise RuntimeContractConflictError("model_owned_read_exchange_mismatch")
         if (minimal_source_boundary and exchange.get("answer")
                 and exchange.get("response_id_reusable", True)
                 and exchange["answer"].strip() != answer.text.strip()):
@@ -5802,6 +5843,16 @@ class FinnV2RunService:
             error_code=answer.reason, retryable=False,
             completed_at=datetime.now(timezone.utc),
         )
+        if model_owned_read:
+            from backend.services.finn_live_diagnostic_sdk import observe_decision
+            observe_decision({
+                "kind": "model_owned_read_publication", "stage": "terminal_publication",
+                "rule": "server_read_catalog_admission", "outcome": "published_unverified_prose",
+                "provider_response_id": response_id,
+                "source_count": len(exchange.get("tool_trace") or ()),
+                "original_public_text_sha256": hashlib.sha256(answer.text.encode()).hexdigest(),
+                "final_text_sha256": hashlib.sha256(answer.text.encode()).hexdigest(),
+            })
         await self.traces.append_event(
             run_id=run.id, user_id=run.user_id, trace_id=run.trace_id,
             event_type=TRACE_EVENT_BY_STATUS[status],
@@ -6914,6 +6965,7 @@ class FinnV2RunService:
         result = await FinnResponsesFrontDoor(
             client=client, session_factory=async_session_factory,
             user_id=user_id, run_id=run_id, model_led_coach=True,
+            conversation_id=conversation_id,
         ).run(
             message=message,
             prior_visible_turns=prior_visible_turns,
@@ -7273,6 +7325,10 @@ class FinnV2RunService:
                 response_id_reusable=result.response.response_id_reusable,
                 turn_contract=result.response.turn_contract,
                 read_subject_scope=result.response.read_subject_scope,
+                model_owned_read_measurement=(
+                    result.model_owned_read_admission.private_measurement()
+                    if result.model_owned_read_admission is not None else None
+                ),
             )
             if (
                 guided.get("status") == "collecting"
@@ -9468,6 +9524,7 @@ class FinnV2RunService:
                         policy_candidate_order = None
                         verifier_candidate_answer = None
                         verifier_candidate_order = None
+                        read_admission = getattr(prepared, "model_owned_read_admission", None)
                         if prepared.proposal_analysis is None:
                             responses_stage_started = monotonic()
                             logger.info(
@@ -9478,7 +9535,18 @@ class FinnV2RunService:
                                 len(prepared.response.tool_trace),
                                 extra={"run_id": run_id},
                             )
-                            if prepared.response.answer_kind in {
+                            if read_admission is not None:
+                                if (not read_admission.matches(
+                                        run_id=run_id, user_id=user_id,
+                                        response=prepared.response)
+                                        or cls._unanalysed_proposal_selected(
+                                            prepared.response.tool_trace)):
+                                    raise RuntimeContractConflictError(
+                                        "model_owned_read_admission_mismatch")
+                                answer = FinnResponsesVerifiedAnswer(
+                                    "completed", prepared.response.text, None, (),
+                                )
+                            elif prepared.response.answer_kind in {
                                 "unsupported_execution", "manual_trade_wait",
                             }:
                                 # These are server-owned, typed policy decisions.
@@ -9661,7 +9729,7 @@ class FinnV2RunService:
                         else:
                             answer = None
                     if answer is not None:
-                        if prepared.proposal_analysis is None:
+                        if prepared.proposal_analysis is None and read_admission is None:
                             if answer.status == "completed":
                                 from backend.services.finn_v2_guided_read_scope import qualify_current_score_wording
                                 answer = replace(answer, text=qualify_current_score_wording(
@@ -9688,6 +9756,7 @@ class FinnV2RunService:
                         if (
                             answer.status == "completed"
                             and prepared.response.answer_kind == "free_text"
+                            and read_admission is None
                             and not _simple_coach_experiment_enabled()
                             and not (_raw_coach_experiment_enabled() and minimal_read_used)
                         ):
@@ -9746,6 +9815,8 @@ class FinnV2RunService:
                                     if prepared.response.account_source_projection else "responses_tool_loop"
                                 ),
                                 nominated_memory=nominated_memory,
+                                verifier_ran=read_admission is None,
+                                model_owned_read_admission=read_admission,
                             )
                         return
 

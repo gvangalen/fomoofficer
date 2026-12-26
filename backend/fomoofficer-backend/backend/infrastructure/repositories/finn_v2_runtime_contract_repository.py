@@ -602,12 +602,22 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
         response_id_reusable: bool = True,
         turn_contract: dict[str, Any] | None = None,
         read_subject_scope: str | None = None,
+        model_owned_read_measurement: dict[str, Any] | None = None,
     ) -> FinnV2RuntimeContract:
         """Keep the model exchange on the existing owner-bound run contract."""
         if not response_id or not answer.strip():
             raise ValueError("responses_exchange_incomplete")
         if read_subject_scope not in {None, "broad", "single_candidate", "unresolved", "unchanged"}:
             raise ValueError("responses_exchange_read_subject_scope_invalid")
+        if model_owned_read_measurement is not None and (
+            not isinstance(model_owned_read_measurement, dict)
+            or model_owned_read_measurement.get("measurement_only") is not True
+            or model_owned_read_measurement.get("outcome") not in {"would_flag", "no_flag", "unknown"}
+            or type(model_owned_read_measurement.get("source_count")) is not int
+            or not 0 <= model_owned_read_measurement["source_count"] <= 32
+            or set(model_owned_read_measurement) != {"measurement_only", "outcome", "source_count"}
+        ):
+            raise ValueError("responses_exchange_read_measurement_invalid")
         row = await self._required_for_update(run_id)
         if row.user_id != user_id:
             raise RuntimeContractConflictError("responses_exchange_owner_mismatch")
@@ -630,6 +640,8 @@ class FinnV2RuntimeContractRepository(FinnV2RepositoryTransactionMixin):
             "response_id_reusable": response_id_reusable,
             "turn_contract": deepcopy(turn_contract),
             **({"read_subject_scope": read_subject_scope} if read_subject_scope else {}),
+            **({"model_owned_read_measurement": deepcopy(model_owned_read_measurement)}
+               if model_owned_read_measurement is not None else {}),
             "conversation_id": row.conversation_id,
             "run_id": row.run_id,
             "supersedes_response_id": supersedes_response_id,
