@@ -1,7 +1,7 @@
 # Multi-broker account contract — isolated local implementation
 
-Status: local implementation; final exact backend gate and independent composite
-verdict pending. No PR, push, main merge, deployment, real key or real order.
+Status: local implementation; exact backend and client gates passed, independent
+source/UI/targeted QA checks clear within their reported scope. No PR, push, main merge, deployment, real key or real order.
 Base: cf39360aa7309ff703121e7670feb0c8f907b63a. Earlier checkpoints below are
 historical and retain the original findings; they are not current gate claims.
 
@@ -48,6 +48,11 @@ historical and retain the original findings; they are not current gate claims.
   Mobile typecheck,161 chat/contract tests and Expo web/iOS/Android exports pass.
   Mobile lint:78 warnings, zero errors. Expo exports are not native archives or
   physical-device/provider execution proof.
+- Final canonical backend on the unchanged0ef backend tree: **10394 passed,
+  48 skipped,2905 warnings,537.34s,exit0**. Log SHA256
+  `b10e220a20f6576bd6de05e3eea46f509afba9623f25bc762383eba1b16ccacb`.
+  The earlier10371/48 run and deliberately aborted successor runs are retained
+  separately; none is substituted for this final result.
 - Independent Architecture closed the source boundaries through0ef4e689a.
   Ops now requires full writer quiescence before checkout, applies the identity
   migration after the performance migration, validates the catalog contract,
