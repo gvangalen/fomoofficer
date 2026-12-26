@@ -170,6 +170,80 @@ def test_short_confirmation_keeps_server_owned_journey_priority(context):
     ) is False
 
 
+def test_verified_immediate_action_parent_keeps_existing_journey_before_main():
+    context = {
+        "strict_immediate_action_lineage": True,
+        "immediate_previous_action_result": {
+            "owner_user_id": 7, "result_status": "succeeded",
+            "operation_id": "create_setup", "entity_id": "17",
+        },
+        "verified_journey_affirmative": {
+            "operation_id": "create_strategy", "setup_id": 17,
+        },
+    }
+    facts = FinnV2RequestPreprocessorService().preprocess(message="ja")
+    assert FinnResponsesFrontDoor.native_read_server_capability(
+        message="ja", context=context, facts=facts, model_led_coach=True, user_id=7,
+    ) is False
+    assert FinnResponsesFrontDoor._verified_journey_continuation(context, 7) == (
+        "create_strategy", "setup_id", 17,
+    )
+    for changed in (
+        {"strict_immediate_action_lineage": False},
+        {"verified_journey_affirmative": {"operation_id": "create_strategy", "setup_id": 18}},
+        {"immediate_previous_action_result": {
+            **context["immediate_previous_action_result"], "owner_user_id": 8,
+        }},
+    ):
+        assert FinnResponsesFrontDoor._verified_journey_continuation(
+            {**context, **changed}, 7,
+        ) is None
+
+
+def test_verified_feed_parent_keeps_existing_journey_before_main():
+    context = {
+        "responses_cursor": {"run_id": "previous-run"},
+        "feed_event": {"event_type": "strategy_next_step", "subject_type": "setup",
+                       "subject_id": "11"},
+        "verified_feed_strategy_affirmative": {
+            "operation_id": "create_strategy", "setup_id": 11,
+            "source_run_id": "previous-run",
+        },
+    }
+    facts = FinnV2RequestPreprocessorService().preprocess(message="ja")
+    assert FinnResponsesFrontDoor.native_read_server_capability(
+        message="ja", context=context, facts=facts, model_led_coach=True, user_id=7,
+    ) is False
+    assert FinnResponsesFrontDoor._verified_feed_continuation(context) == 11
+    assert FinnResponsesFrontDoor._verified_feed_continuation({
+        **context, "responses_cursor": {"run_id": "older-run"},
+    }) is None
+
+
+def test_unrelated_read_discards_old_journey_marker_and_keeps_native_choice():
+    from backend.services.finn_v2_run_service import _verified_journey_affirmative_message
+
+    context = {
+        "strict_immediate_action_lineage": True,
+        "immediate_previous_action_result": {
+            "owner_user_id": 7, "result_status": "succeeded",
+            "operation_id": "create_setup", "entity_id": "17",
+        },
+        "verified_journey_affirmative": {
+            "operation_id": "create_strategy", "setup_id": 17,
+        },
+    }
+    message = "Wat is mijn Paper-saldo?"
+    assert asyncio.run(_verified_journey_affirmative_message(
+        object(), context=context, message=message, user_id=7,
+    )) is None
+    assert "verified_journey_affirmative" not in context
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    assert FinnResponsesFrontDoor.native_read_server_capability(
+        message=message, context=context, facts=facts, model_led_coach=True, user_id=7,
+    ) is True
+
+
 def test_front_door_handoff_uses_fresh_owner_state_and_existing_action_route(monkeypatch):
     from backend.infrastructure.repositories import finn_v2_conversation_repository as repo_module
     from backend.services import finn_v2_responses_front_door as front_module

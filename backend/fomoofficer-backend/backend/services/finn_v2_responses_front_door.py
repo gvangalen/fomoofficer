@@ -3715,13 +3715,55 @@ class FinnResponsesFrontDoor:
         return self.native_read_server_capability(
             message=kwargs["message"], context=kwargs.get("conversation_context") or {},
             facts=facts, model_led_coach=bool(getattr(self, "model_led_coach", False)),
-            force_read_repair=bool(kwargs.get("force_read_repair")),
+            force_read_repair=bool(kwargs.get("force_read_repair")), user_id=self.user_id,
         )
+
+    @staticmethod
+    def _verified_journey_continuation(
+        context: Mapping[str, Any], user_id: int | None,
+    ) -> tuple[str, str, int] | None:
+        journey = context.get("verified_journey_affirmative") or {}
+        action = context.get("immediate_previous_action_result") or {}
+        if (not isinstance(journey, dict) or not isinstance(action, dict)
+                or user_id is None or context.get("strict_immediate_action_lineage") is not True
+                or action.get("owner_user_id") != user_id
+                or action.get("result_status") != "succeeded"):
+            return None
+        operation = journey.get("operation_id")
+        parent_field, expected_action = {
+            "create_strategy": ("setup_id", "create_setup"),
+            "create_bot": ("strategy_id", "create_strategy"),
+        }.get(operation, (None, None))
+        parent_id = journey.get(parent_field) if parent_field else None
+        if (type(parent_id) is not int or parent_id <= 0
+                or action.get("operation_id") != expected_action
+                or str(action.get("entity_id") or "") != str(parent_id)):
+            return None
+        return operation, parent_field, parent_id
+
+    @staticmethod
+    def _verified_feed_continuation(context: Mapping[str, Any]) -> int | None:
+        journey = context.get("verified_feed_strategy_affirmative") or {}
+        feed = context.get("feed_event") or {}
+        cursor = context.get("responses_cursor") or {}
+        if not isinstance(journey, dict) or not isinstance(feed, dict) or not isinstance(cursor, dict):
+            return None
+        setup_id = journey.get("setup_id")
+        if (journey.get("operation_id") != "create_strategy"
+                or type(setup_id) is not int or setup_id <= 0
+                or not journey.get("source_run_id")
+                or journey.get("source_run_id") != cursor.get("run_id")
+                or feed.get("event_type") != "strategy_next_step"
+                or feed.get("subject_type") != "setup"
+                or str(feed.get("subject_id") or "") != str(setup_id)):
+            return None
+        return setup_id
 
     @staticmethod
     def native_read_server_capability(*, message: str, context: Mapping[str, Any],
                                       facts: Any, model_led_coach: bool,
-                                      force_read_repair: bool = False) -> bool:
+                                      force_read_repair: bool = False,
+                                      user_id: int | None = None) -> bool:
         """Admit an owner READ capability before legacy answer-selection branches.
 
         A discourse polarity is not a registered operation. Actual pending
@@ -3730,6 +3772,9 @@ class FinnResponsesFrontDoor:
         """
         guided = context.get("active_guided_operation") or {}
         if not isinstance(guided, dict):
+            return False
+        if (FinnResponsesFrontDoor._verified_journey_continuation(context, user_id)
+                or FinnResponsesFrontDoor._verified_feed_continuation(context)):
             return False
         if (not model_led_coach
                 or facts.financial_execution_intent
@@ -6530,18 +6575,11 @@ class FinnResponsesFrontDoor:
             and immediate_action.get("result_status") == "succeeded"
             else {}
         )
-        journey = dict(conversation_context.get("verified_journey_affirmative") or {})
-        feed_journey = dict(conversation_context.get("verified_feed_strategy_affirmative") or {})
-        journey_operation = journey.get("operation_id")
-        journey_parent = ("setup_id" if journey_operation == "create_strategy" else
-                          "strategy_id" if journey_operation == "create_bot" else None)
-        parent_id = journey.get(journey_parent) if journey_parent else None
-        expected_action = ("create_setup" if journey_operation == "create_strategy" else
-                           "create_strategy" if journey_operation == "create_bot" else None)
-        if (journey_parent and isinstance(parent_id, int) and parent_id > 0
-                and conversation_context.get("strict_immediate_action_lineage")
-                and linked_action.get("operation_id") == expected_action
-                and str(linked_action.get("entity_id") or "") == str(parent_id)):
+        journey_continuation = self._verified_journey_continuation(
+            conversation_context, self.user_id,
+        )
+        if journey_continuation:
+            journey_operation, journey_parent, parent_id = journey_continuation
             # The preceding confirmed action and owner-scoped next-step check
             # already resolved the parent. A short "ja" must not ask the model
             # to supply server-owned symbol, timeframe or parent ID again.
@@ -6568,11 +6606,8 @@ class FinnResponsesFrontDoor:
                 ),
                 selected, previous_response, locale=locale,
             )
-        if (feed_journey.get("operation_id") == "create_strategy"
-                and type(feed_journey.get("setup_id")) is int
-                and feed_journey["setup_id"] > 0
-                and str(feed_journey.get("source_run_id") or "")
-                and conversation_context.get("feed_event", {}).get("event_type") == "strategy_next_step"):
+        feed_setup_id = self._verified_feed_continuation(conversation_context)
+        if feed_setup_id is not None:
             # The worker just re-read the exact owner-bound setup, feed item,
             # and absence of a linked strategy. This selects a proposal
             # contract only; persistence still requires separate confirmation.
@@ -6586,7 +6621,7 @@ class FinnResponsesFrontDoor:
                 ),
                 message=message, conversation_context=conversation_context,
                 verified_asset=verified_asset,
-                verified_target_inputs={"setup_id": feed_journey["setup_id"]},
+                verified_target_inputs={"setup_id": feed_setup_id},
             )
             return FinnResponsesFrontDoorResult(
                 FinnResponsesResult(

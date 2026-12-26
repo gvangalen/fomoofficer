@@ -171,6 +171,7 @@ async def _verified_journey_affirmative_message(
     session: AsyncSession, *, context: dict, message: str, user_id: int,
 ) -> str | None:
     """Expand an immediate yes only from this conversation's confirmed action."""
+    context.pop("verified_journey_affirmative", None)
     if not re.fullmatch(r"(?:ja|ja graag|graag|yes|yes please|sure|ok|okay|ja bitte)",
                         str(message or "").strip(), re.IGNORECASE):
         return None
@@ -6587,6 +6588,7 @@ class FinnV2RunService:
             ordinary_read = FinnResponsesFrontDoor.native_read_server_capability(
                 message=message, context=context, facts=read_facts,
                 model_led_coach=True, force_read_repair=force_read_repair,
+                user_id=user_id,
             )
             preceding_read = (await orchestrator.runtime_contracts.get_preceding_read_turn(
                 conversation_id=conversation_id, user_id=user_id,
