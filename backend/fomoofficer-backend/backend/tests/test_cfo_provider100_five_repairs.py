@@ -213,10 +213,38 @@ def test_eth_risk_frontdoor_binds_current_parent_despite_other_asset_page(monkey
 def test_return_to_btc_pair_uses_position_owner_not_model_sibling_label():
     first = CASES["shared_owner_compound_asset_page_mismatch"]["0"]
     last = CASES["shared_owner_compound_asset_page_mismatch"]["2"]
-    executor, calls = _owner_executor(last["question"], first, asset="BTC", quote="EUR", explicit=True)
+    named_executor, named_calls = _owner_executor(
+        last["question"], first, asset="BTC", quote="EUR", explicit=True)
+    original_read = named_executor.reads.execute_tool
+
+    async def honest_named_source(**kwargs):
+        if (kwargs["tool_name"] == "read_active_setup"
+                and kwargs["selector"].get("setup_name") == "Andere BTC/EUR setup zonder deze bot"):
+            named_calls.append(kwargs)
+            return SimpleNamespace(result={}, success=False, as_of=None,
+                selector=kwargs["selector"], availability="unavailable",
+                freshness_status="unknown", source="public_owner_reads",
+                asset="BTC", error_codes=["setup_not_found"])
+        return await original_read(**kwargs)
+
+    named_executor.reads = SimpleNamespace(execute_tool=honest_named_source)
     selected = FinnResponsesToolCatalog().validate("get_active_plan_and_strategy", {
         "asset": "BTC/EUR", "quote_currency": "EUR", "setup_name": "Andere BTC/EUR setup zonder deze bot"})
-    source = asyncio.run(executor(selected))
+    named = asyncio.run(named_executor(selected))
+    assert "position_plan_resolution" not in named
+    assert any(call["tool_name"] == "read_active_setup"
+               and call["selector"].get("setup_name") == "Andere BTC/EUR setup zonder deze bot"
+               for call in named_calls)
+    assert not any(call["selector"].get("setup_id") == 24617 for call in named_calls)
+    assert not any(row["scope"] == "read_active_setup" and row["status"] == "completed"
+                   for row in named["results"])
+
+    # Main can leave the target unspecified. Only then may the complete
+    # owner-position graph bind the single matching current parent.
+    executor, calls = _owner_executor(last["question"], first, asset="BTC", quote="EUR", explicit=True)
+    current = FinnResponsesToolCatalog().validate("get_active_plan_and_strategy", {
+        "asset": "BTC/EUR", "quote_currency": "EUR"})
+    source = asyncio.run(executor(current))
     assert source["position_plan_resolution"]["status"] == "resolved_current_parent"
     assert source["turn_request"]["target_ids"] == [24617]
     assert all(call["selector"]["setup_id"] == 24617 for call in calls
