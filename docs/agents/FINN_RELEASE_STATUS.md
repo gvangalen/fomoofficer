@@ -1,3 +1,7 @@
+## Latest local gate checkpoint
+
+Independent local broker execution/read/recovery and fresh providerREAD3 are scoped ACCEPTED, alongside provideraction18 and web7/mobile6/source/export clearance. Third full backend2b11173/1/1 is retained; the final failure was the test's separate durable session factory still bound to the old global loop. Exact same warm-global reproduction is now RED→PASS after a reviewed five-line test-only factory binding. Complete final full suite pending. No new PR/deploy or production action. Product, ops, workflow and client code remain byte-identical to97d/cf9.
+
 ## Latest test-only successor checkpoint
 
 Second full backend b175:11173passed/1failed/1skip, retained; remaining opt-in transaction test receives the same fresh per-case async pool boundary, targeted67/67 and independent sourceclear. Product remains byte-identical to97d/cf9. New own broker-round2 passed both fake account execution/duplicate/settlement and uncertain-state/recovery checks, then a summary GET assertion failed without response capture; all own processes stopped and read-only diagnosis remains open. No new PR/deploy or production write. Complete backend and observer/READ3/release gates remain pending.

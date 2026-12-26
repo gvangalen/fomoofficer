@@ -84,6 +84,11 @@ async def _run_regression(async_session_factory) -> None:
 
     async with async_session_factory() as tool_session:
         service = FinnV2ToolExecutionService(tool_session)
+        # Durable tool-call records use a second short-lived session. Bind
+        # that session to this test's pool too, just as production's default
+        # factory shares the application's dispatch-session engine.
+        service.persistence_session_factory = async_session_factory
+        assert async_session_factory.kw["bind"] is tool_session.bind
 
         async def fail_inside_tool_execution(**_kwargs):
             # This is a real PostgreSQL FK violation, not a mocked exception.
