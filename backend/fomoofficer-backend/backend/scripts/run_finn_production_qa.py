@@ -102,6 +102,7 @@ ALLOWED_PROFILES = {
     "plan_review_journey_new_run_cleanup",
     "plan_review_journey_1510_audit",
     "setup_strategy_journey",
+    "profile_strategy_repair_journey",
     "pair_context_journey",
     "pair_context_journey_fixture_audit",
     "pair_context_journey_fixture_cleanup",
@@ -501,6 +502,10 @@ def profile_error_category(profile: str, error: Exception) -> str:
         from backend.scripts.probe_protected_setup_strategy_journey import FAILURES
         code = str(error)
         return code if code in FAILURES else "journey_runtime_failed"
+    if profile == "profile_strategy_repair_journey":
+        from backend.scripts.probe_protected_profile_strategy_repair import FAILURES
+        code = str(error)
+        return code if code in FAILURES else "repair_runtime_failed"
     if profile in {"pair_context_journey", "pair_context_journey_fixture_audit",
                    "pair_context_journey_fixture_cleanup"}:
         from backend.scripts.probe_protected_pair_context_journey import FAILURES
@@ -4541,7 +4546,7 @@ def main() -> int:
             and args.profile not in {"auth_preflight", "coach_feed_journey", "portfolio_goal_journey",
                                      "portfolio_goal_fixture_audit",
                                      "portfolio_goal_fixture_cleanup", "existing_run_transport_audit",
-                                     "read_coach_canary"}):
+                                     "read_coach_canary", "profile_strategy_repair_journey"}):
         raise SystemExit("qa_new_origin_profile_unsupported")
     if args.profile == "read_coach_canary" and (
         args.base_url.rstrip("/") != "https://fomoofficer.com"
@@ -5301,6 +5306,27 @@ def main() -> int:
                 report["journey_runner_stage"] = "probe_result"
                 report["safety"]["live_trading_calls"] = report[args.profile]["live_calls"]
                 report["journey_runner_stage"] = "safety_projection"
+                report["safety"]["execution_calls"] = report[args.profile]["fixture_executions"]
+                report["safety"]["confirmation_calls"] = report[args.profile]["fixture_confirmations"]
+                report["outcome"] = "passed" if report[args.profile]["result"] == "PASS" else "failed"
+                report["qa_status"] = "COMPLETED"
+            elif args.profile == "profile_strategy_repair_journey":
+                if (args.base_url.rstrip("/") != "https://fomoofficer.com"
+                        or args.manifest_id != "none" or args.manifest_bundle_path
+                        or os.getenv("FINN_QA_ALLOW_PROFILE_STRATEGY_REPAIR") != "1"
+                        or os.getenv("FINN_QA_ALLOW_FIXTURE_ACTIONS") != "1"
+                        or os.getenv("FINN_QA_ALLOW_FIXTURE_EXECUTION") != "1"):
+                    raise ValueError("repair_not_authorized")
+                from backend.scripts.probe_protected_profile_strategy_repair import run as run_repair
+
+                report["protected_profile_attempted"] = True
+                report["qa_status"] = "INCOMPLETE"
+                report["outcome"] = "incomplete"
+                report["safety"]["read_only_profile"] = False
+                report["safety"]["live_trading_calls"] = None
+                report[args.profile] = run_repair(
+                    fixture_namespace or "", args.release_sha, args.workflow_run_id)
+                report["safety"]["live_trading_calls"] = report[args.profile]["live_calls"]
                 report["safety"]["execution_calls"] = report[args.profile]["fixture_executions"]
                 report["safety"]["confirmation_calls"] = report[args.profile]["fixture_confirmations"]
                 report["outcome"] = "passed" if report[args.profile]["result"] == "PASS" else "failed"

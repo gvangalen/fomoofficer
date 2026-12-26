@@ -14,14 +14,28 @@ from backend.domain.broker_account_identity import BrokerIdentityError
 from backend.services.broker_account_resolver import resolve_broker_credential
 
 
+def _isolated_lab_dsn(dsn: str) -> bool:
+    parsed = urlparse(dsn)
+    return parsed.hostname in ('127.0.0.1', 'localhost') and parsed.port in (55439, 55440)
+
+
+@pytest.mark.parametrize(('dsn', 'allowed'), [
+    ('postgresql://test@127.0.0.1:55439/lab', True),
+    ('postgresql://test@localhost:55440/lab', True),
+    ('postgresql://test@127.0.0.1:5432/lab', False),
+    ('postgresql://test@remote.example:55440/lab', False),
+])
+def test_isolated_lab_dsn_boundary(dsn, allowed):
+    assert _isolated_lab_dsn(dsn) is allowed
+
+
 @pytest.fixture
 def lab():
     dsn=os.getenv('MULTI_BROKER_TEST_PG_DSN')
     if not dsn:
         pytest.skip('explicit local multi-broker PostgreSQL lab required')
-    parsed=urlparse(dsn)
-    if parsed.hostname not in ('127.0.0.1','localhost') or parsed.port != 55439:
-        pytest.fail('multi-broker test DSN must target its isolated loopback:55439 lab')
+    if not _isolated_lab_dsn(dsn):
+        pytest.fail('multi-broker test DSN must target isolated loopback:55439 or :55440 lab')
     schema='broker_test_'+uuid4().hex
     conn=psycopg2.connect(dsn); conn.autocommit=True
     with conn.cursor() as cur:
