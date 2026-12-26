@@ -2579,12 +2579,11 @@ def test_explicit_saved_setup_mention_is_not_overridden_by_model_named_open_draf
         assert trace_result["results"][0]["scope"] == "read_saved_setup_inventory"
 
 
-def test_cross_asset_followup_binds_verified_source_and_unique_target():
+def test_cross_asset_followup_main_uses_visible_dialogue_and_fresh_owner_inventory():
     question = "Mag ik dezelfde BTC-regel ook voor Apple gebruiken?"
     fake = FakeResponses(
         response("asset-read", calls=[tool_call("asset-call", "get_saved_setup_inventory", {
-            "asset": "BTC", "timeframe": None, "answer_mode": "explain",
-            "setup_names": ["BTC Full Base"],
+            "answer_mode": "explain",
         })]),
         response("asset-answer", text=(
             "De regel van BTC Full Base geldt niet automatisch voor Apple Full Setup op AAPL."
@@ -2616,16 +2615,22 @@ def test_cross_asset_followup_binds_verified_source_and_unique_target():
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=None,
         previous_response=previous, previous_response_id="resp-prior",
+        prior_visible_turns=({"role": "assistant", "content": previous["answer"]},),
     ))
     tool_result = result.response.tool_trace[0]["result"]
-    assert tool_result["turn_request"] == {"answer_type": "explain", "target_ids": [1, 2]}
-    assert tool_result["finalize_now"] is True
+    assert result.model_owned_read_admission is not None
     assert [row["name"] for row in tool_result["results"][0]["data"]["setups"]] == [
-        "BTC Full Base", "Apple Full Setup",
+        "BTC Full Base", "Apple Full Setup", "BTC Breakout Full",
     ]
+    assert "turn_request" not in tool_result
+    assert "finalize_now" not in tool_result
+    assert result.response.text == "De regel van BTC Full Base geldt niet automatisch voor Apple Full Setup op AAPL."
+    # The old unstamped prior ID grants no source/target authority. Main sees
+    # the dialogue and fresh inventory rather than a software-pruned answer.
+    assert fake.requests[0]["tool_choice"] == "auto"
 
 
-def test_score_followup_binds_the_previously_verified_setup_instead_of_sibling_matches():
+def test_score_followup_unstamped_prior_cannot_force_a_saved_setup_id():
     question = "Vergelijk de actuele scores met deze setup."
     fake = FakeResponses(
         response("score-read", calls=[tool_call("score-call", "get_setup_market_matches", {
@@ -2660,14 +2665,20 @@ def test_score_followup_binds_the_previously_verified_setup_instead_of_sibling_m
         },
     ))
     assert reads[0].name == "get_setup_market_matches"
-    assert reads[0].inputs["setup_id"] == 11
-    assert reads[0].inputs["asset"] == "BTC"
+    assert "setup_id" not in reads[0].inputs
+    assert result.model_owned_read_admission is not None
+    # The original claim is preserved, but this broad score read plus an
+    # unstamped predecessor does not prove which saved setup Main means.
+    assert result.response.read_subject_scope != "single_candidate"
     assert result.response.text == "De benchmark ligt buiten de gekozen setupgrens."
 
 
 def test_multi_asset_score_read_uses_named_pair_not_workspace_pair():
     fake = FakeResponses(
-        response("score-read", calls=[tool_call("scores", "get_current_asset_scores", {})]),
+        response("score-read", calls=[
+            tool_call("aapl", "get_current_asset_scores", {"asset": "AAPL", "quote_currency": "USD"}),
+            tool_call("btc", "get_current_asset_scores", {"asset": "BTC", "quote_currency": "EUR"}),
+        ]),
         response("answer", text="AAPL 57,3 en BTC/EUR 40; BTC/USDT heeft geen score."),
     )
     front = FinnResponsesFrontDoor(
@@ -2694,12 +2705,18 @@ def test_multi_asset_score_read_uses_named_pair_not_workspace_pair():
         conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "USDT"},
     ))
-    assert [call.inputs for call in calls] == [
+    assert [{key: value for key, value in call.inputs.items() if key != "_native_read_selected_asset"}
+            for call in calls] == [
         {"asset": "AAPL", "quote_currency": "USD"},
         {"asset": "BTC", "quote_currency": "EUR"},
     ]
-    rows = result.response.tool_trace[0]["result"]["results"]
+    rows = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
     assert [row["data"]["benchmark_score"] for row in rows] == [57.3, 40]
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "AAPL 57,3 en BTC/EUR 40; BTC/USDT heeft geen score."
+    # The extra USDT assertion is a retained unsupported Main claim: only
+    # AAPL/USD and BTC/EUR were fetched. Unchanged publication is not a pass
+    # on that third clause's factual quality.
 
 
 @pytest.mark.parametrize("question", [
@@ -16773,16 +16790,17 @@ def test_broad_evaluation_binds_requested_sources_and_pairs(monkeypatch, asset, 
                     "data": {"matches": [
                         {"symbol": asset, "trading_pair": f"{asset}/EUR"},
                         {"symbol": asset, "trading_pair": f"{asset}/USDT"},
-                        {"symbol": other_asset, "trading_pair": f"{other_asset}/EUR"},
                     ]},
                 }]}
-            return {"status": "completed", "results": [
+            rows = [
                 {"scope": scope, "status": "completed", "data": {
                     "global": {"cash_balance": 10005.45},
                     "bots": [{"symbol": asset}, {"symbol": other_asset}],
                 } if scope == "read_portfolio" else {}}
                 for scope in call.read_tools
-            ]}
+            ]
+            return (_partial_native_plan_evaluation(rows) if call.name == "evaluate_plan"
+                    else {"status": "completed", "results": rows})
 
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnV2RuntimeContractRepository.record_responses_progress",
@@ -16790,7 +16808,14 @@ def test_broad_evaluation_binds_requested_sources_and_pairs(monkeypatch, asset, 
     )
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=FakeResponses(
-            response("read", calls=[tool_call("call-evaluate", "evaluate_plan", {})]),
+            response("read", calls=[tool_call("call-evaluate", "evaluate_plan", {"asset": asset})]),
+            response("related", calls=[
+                tool_call("matches", "get_setup_market_matches", {"asset": asset}),
+                tool_call("eur", "get_market_snapshot", {"asset": asset, "quote_currency": "EUR"}),
+                tool_call("usdt", "get_market_snapshot", {"asset": asset, "quote_currency": "USDT"}),
+                tool_call("history", "get_decision_history", {"asset": asset}),
+                tool_call("cash", "get_portfolio_and_exposure", {"environment": "paper"}),
+            ]),
             response("answer", text="Ik heb de gevraagde bronnen apart gelezen."),
         )), session_factory=session_factory, user_id=7, run_id="broad-evaluation-sources",
         model_led_coach=True,
@@ -16801,14 +16826,15 @@ def test_broad_evaluation_binds_requested_sources_and_pairs(monkeypatch, asset, 
         conversation_context={}, verified_asset=asset,
         workspace_hints={"page": "/asset", "symbol": asset},
     ))
-    rows = result.response.tool_trace[0]["result"]["results"]
+    rows = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
     assert {row["scope"] for row in rows} >= {
         "read_portfolio", "read_review_history", "read_setup_market_matches",
         "read_market_snapshot", "read_technical_snapshot", "read_asset_scores",
     }
     assert {row["trading_pair"] for item in rows if item["scope"] == "read_setup_market_matches"
             for row in item["data"]["matches"]} == {f"{asset}/EUR", f"{asset}/USDT"}
-    assert [call.inputs for call in selected_calls if call.name == "get_market_snapshot"] == [
+    assert [{key: value for key, value in call.inputs.items() if key != "_native_read_selected_asset"}
+            for call in selected_calls if call.name == "get_market_snapshot"] == [
         {"asset": asset, "quote_currency": "EUR"},
         {"asset": asset, "quote_currency": "USDT"},
     ]
@@ -16816,7 +16842,9 @@ def test_broad_evaluation_binds_requested_sources_and_pairs(monkeypatch, asset, 
         "environment": "paper",
     }
     decision_call = next(call for call in selected_calls if call.name == "get_decision_history")
-    assert decision_call.inputs == {"asset": asset, "_latest_bot_decisions_only": True}
+    assert decision_call.inputs["asset"] == asset
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Ik heb de gevraagde bronnen apart gelezen."
     assert all(call.operation_id is None for call in selected_calls)
 
 
