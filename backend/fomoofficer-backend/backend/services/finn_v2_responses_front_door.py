@@ -2161,6 +2161,7 @@ class FinnResponsesFrontDoor:
     async def _workspace_bot_plan_selector(
         self, *, workspace_hints: Mapping[str, object], message: str,
         mentioned_assets: set[str], requested_pair: tuple[str, str] | None = None,
+        requested_environment: str | None = None,
     ) -> dict[str, int] | None:
         """Follow the open bot's owner-scoped lineage for an unnamed plan read.
 
@@ -2188,6 +2189,10 @@ class FinnResponsesFrontDoor:
             bot = await resolver.bots.get_bot_config(self.user_id, bot_id)
             if not bot or not bot.get("strategy_id"):
                 return None
+            if requested_environment:
+                is_live = bot.get("is_live")
+                if type(is_live) is not bool or ("live" if is_live else "paper") != requested_environment:
+                    return None
             strategy = await resolver.strategies.get_raw_strategy_with_setup(
                 int(bot["strategy_id"]), self.user_id,
             )
@@ -3750,21 +3755,46 @@ class FinnResponsesFrontDoor:
                 return {"status": "unavailable", "reason": bound.reason, "results": []}
             call = bound.call
             inputs = dict(call.inputs)
-            if (historical_subject is not None and call.name == "get_active_plan_and_strategy"
+            single_subject = call.selection_scope not in {"collection", "collection_member"}
+            if (historical_subject is not None and single_subject
+                    and call.name == "get_active_plan_and_strategy"
                     and inputs.get("reference") == "previous_response"
                     and not inputs.get("setup_name") and not inputs.get("strategy_name")
-                    and type(historical_subject.get("setup_id")) is int):
+                    and type(historical_subject.get("setup_id")) is int
+                    and all(inputs.get(key) in {None, historical_subject.get(key)}
+                            for key in ("setup_id", "strategy_id", "bot_id"))
+                    and (not inputs.get("asset") or str(inputs["asset"]).upper() == historical_subject.get("symbol"))
+                    and (not inputs.get("quote_currency") or str(inputs["quote_currency"]).upper()
+                         == historical_subject.get("quote_currency"))
+                    and (not inputs.get("environment") or
+                         ("live" if historical_subject.get("is_live") is True else "paper"
+                          if historical_subject.get("is_live") is False else None) == inputs["environment"])):
                 # The prior identity is only a selector for a fresh owner read.
-                inputs.update(setup_id=historical_subject["setup_id"],
-                              asset=historical_subject["symbol"],
-                              quote_currency=historical_subject["quote_currency"])
-            if call.name in {"get_active_plan_and_strategy", "get_decision_history"}:
-                page_subject = await self._workspace_bot_plan_selector(
-                    workspace_hints=hints, message=message, mentioned_assets=named_assets,
-                    requested_pair=(next(iter(named_pairs)) if len(named_pairs) == 1 else None),
-                )
+                inputs.setdefault("setup_id", historical_subject["setup_id"])
+                inputs.setdefault("asset", historical_subject["symbol"])
+                inputs.setdefault("quote_currency", historical_subject["quote_currency"])
+            if (single_subject and call.name in {"get_active_plan_and_strategy", "get_decision_history"}
+                    and not any(inputs.get(key) is not None for key in (
+                        "setup_id", "strategy_id", "bot_id", "setup_name", "strategy_name"))):
+                selected_asset = inputs.get("asset")
+                selected_quote = inputs.get("quote_currency")
+                if selected_quote and not selected_asset:
+                    page_subject = None
+                else:
+                    selected_pair = ((str(selected_asset).upper(), str(selected_quote).upper())
+                                     if selected_asset and selected_quote else
+                                     next(iter(named_pairs)) if len(named_pairs) == 1 else None)
+                    page_subject = await self._workspace_bot_plan_selector(
+                        workspace_hints=hints, message=message,
+                        mentioned_assets=({str(selected_asset).upper()} if selected_asset else named_assets),
+                        requested_pair=selected_pair,
+                        requested_environment=(str(inputs["environment"]).lower()
+                                               if inputs.get("environment") else
+                                               next(iter(named_environments)) if len(named_environments) == 1 else None),
+                    )
                 if page_subject is not None and historical_subject is None:
-                    inputs = {**inputs, **page_subject}
+                    for key, value in page_subject.items():
+                        inputs.setdefault(key, value)
             call = replace(call, inputs=inputs)
             # Bind a date only on the report source Main already chose. Do
             # not add/drop read scopes based on words in the question.

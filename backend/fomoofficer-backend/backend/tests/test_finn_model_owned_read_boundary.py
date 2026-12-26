@@ -634,7 +634,7 @@ def test_page_bot_reference_does_not_override_explicit_same_asset_other_quote(mo
 
     @asynccontextmanager
     async def session_factory():
-        yield object()
+        yield SimpleNamespace(commit=AsyncMock())
 
     monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
     front = FinnResponsesFrontDoor(
@@ -652,6 +652,80 @@ def test_page_bot_reference_does_not_override_explicit_same_asset_other_quote(mo
         message="Wat zegt BTC/USDT over deze bot?", mentioned_assets={"BTC"},
         requested_pair=("BTC", "USDT"),
     )) == {"bot_id": 33}
+
+
+@pytest.mark.parametrize("arguments,message,expected", [
+    ({"asset": "AAPL", "selection_scope": "collection_member"},
+     "Wat betekent dit?", {"asset": "AAPL"}),
+    ({"asset": "BTC", "quote_currency": "EUR"},
+     "Wat betekent dit?", {"asset": "BTC", "quote_currency": "EUR"}),
+    ({"asset": "BTC", "setup_name": "Een ander plan"},
+     "Wat betekent dit?", {"asset": "BTC", "setup_name": "Een ander plan"}),
+    ({"asset": "BTC"}, "Wat betekent dit voor mijn Live-bot?",
+     {"asset": "BTC", "environment": "live"}),
+    ({}, "Wat betekent dit?", {"bot_id": 10}),
+    ({"asset": "BTC", "quote_currency": "USDT"},
+     "Wat betekent dit?", {"asset": "BTC", "quote_currency": "USDT", "bot_id": 10}),
+    ({"asset": "BTC"}, "Wat betekent dit voor mijn Paper-bot?",
+     {"asset": "BTC", "environment": "paper", "bot_id": 10}),
+])
+def test_native_page_subject_only_defaults_compatible_model_selector(monkeypatch, arguments, message, expected):
+    class Resolver:
+        def __init__(self, _session):
+            self.bots = SimpleNamespace(
+                get_bot_config=AsyncMock(return_value={"id": 10, "strategy_id": 20, "is_live": False}),
+                get_bot_configs=AsyncMock(return_value=[]),
+            )
+            self.strategies = SimpleNamespace(
+                get_raw_strategy_with_setup=AsyncMock(return_value={"id": 20, "setup_id": 30}),
+                query_strategies=AsyncMock(return_value=[]),
+            )
+            self.setups = SimpleNamespace(
+                get_setup_by_id=AsyncMock(return_value={"id": 30, "symbol": "BTC", "pair": "BTC/USDT"}),
+                get_user_setups=AsyncMock(return_value=[]),
+            )
+
+        @staticmethod
+        def _message_mentions_name(_message, _name):
+            return False
+
+    @asynccontextmanager
+    async def session_factory():
+        yield SimpleNamespace(commit=AsyncMock())
+
+    class Reads:
+        def __init__(self):
+            self.session_factory = session_factory
+            self.calls = []
+
+        async def __call__(self, call):
+            self.calls.append(call)
+            return {"status": "completed", "results": []}
+
+    class Responses:
+        def __init__(self):
+            self.items = [
+                SimpleNamespace(id="read-1", status="completed", output_text="",
+                    output=[SimpleNamespace(type="function_call", call_id="call-1",
+                        name="get_active_plan_and_strategy", arguments=json.dumps(arguments))]),
+                SimpleNamespace(id="main-1", status="completed", output_text="Een uitleg.", output=[]),
+            ]
+
+        async def create(self, **_kwargs):
+            return self.items.pop(0)
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_responses_progress", AsyncMock())
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=Responses()),
+        session_factory=session_factory, user_id=7, run_id="run-1", model_led_coach=True)
+    monkeypatch.setattr(front, "_page_bot_reference_is_unqualified", lambda _message: True)
+    reads = Reads()
+    front.reads = reads
+    prepared = asyncio.run(front.run(message=message, instructions="",
+        conversation_context={}, verified_asset=None,
+        workspace_hints={"page": "/bot", "bot_id": 10}, locale="nl"))
+    assert prepared.model_owned_read_admission is not None
+    assert reads.calls and reads.calls[0].inputs == expected
 
 
 def test_portfolio_aggregate_scope_labels_the_executed_asset_filter():
@@ -677,22 +751,30 @@ def test_portfolio_aggregate_scope_labels_the_executed_asset_filter():
     assert whole["results"][0]["aggregate_scope"] == "owner_environment"
 
 
-@pytest.mark.parametrize("owner,source_run,conversation,previous_conversation,expected_setup", [
-    (7, "prior-run", "conversation-1", "conversation-1", 17),
-    (8, "prior-run", "conversation-1", "conversation-1", None),
-    (7, "stale-run", "conversation-1", "conversation-1", None),
-    (7, "prior-run", "foreign-conversation", "conversation-1", None),
-    (7, "prior-run", "foreign-conversation", "foreign-conversation", None),
+@pytest.mark.parametrize("owner,source_run,conversation,previous_conversation,arguments,expected_setup", [
+    (7, "prior-run", "conversation-1", "conversation-1", {"reference": "previous_response"}, 17),
+    (8, "prior-run", "conversation-1", "conversation-1", {"reference": "previous_response"}, None),
+    (7, "stale-run", "conversation-1", "conversation-1", {"reference": "previous_response"}, None),
+    (7, "prior-run", "foreign-conversation", "conversation-1", {"reference": "previous_response"}, None),
+    (7, "prior-run", "foreign-conversation", "foreign-conversation", {"reference": "previous_response"}, None),
+    (7, "prior-run", "conversation-1", "conversation-1",
+     {"reference": "previous_response", "asset": "AAPL", "quote_currency": "USD"}, 17),
+    (7, "prior-run", "conversation-1", "conversation-1",
+     {"reference": "previous_response", "asset": "BTC", "quote_currency": "EUR"}, None),
+    (7, "prior-run", "conversation-1", "conversation-1",
+     {"reference": "previous_response", "asset": "AAPL", "selection_scope": "collection_member"}, None),
+    (7, "prior-run", "conversation-1", "conversation-1",
+     {"reference": "previous_response", "asset": "AAPL", "setup_name": "Een ander plan"}, None),
 ])
 def test_native_previous_reference_uses_only_stamped_owner_subject(
-        owner, source_run, conversation, previous_conversation, expected_setup):
+        owner, source_run, conversation, previous_conversation, arguments, expected_setup):
     class Responses:
         def __init__(self):
             self.items = [
                 SimpleNamespace(id="read-1", status="completed", output_text="",
                                 output=[SimpleNamespace(type="function_call", call_id="call-1",
                                                         name="get_active_plan_and_strategy",
-                                                        arguments=json.dumps({"reference": "previous_response"}))]),
+                                                        arguments=json.dumps(arguments))]),
                 SimpleNamespace(id="main-1", status="completed", output_text="Een nieuw gelezen plan.", output=[]),
             ]
 
@@ -727,6 +809,9 @@ def test_native_previous_reference_uses_only_stamped_owner_subject(
     ))
     assert prepared.model_owned_read_admission is not None
     assert seen and seen[0].inputs.get("setup_id") == expected_setup
+    if arguments.get("asset") == "BTC":
+        assert seen[0].inputs["asset"] == "BTC"
+        assert seen[0].inputs["quote_currency"] == "EUR"
 
 
 def test_native_read_keeps_visible_analysis_heading_and_ignores_reasoning_objects():
