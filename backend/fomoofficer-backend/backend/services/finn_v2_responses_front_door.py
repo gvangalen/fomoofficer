@@ -3925,8 +3925,12 @@ class FinnResponsesFrontDoor:
                     r"|(?<![\w.,])(?P<suffix>\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR|euro)(?!\w)",
                     re.IGNORECASE,
                 )
-                candidates = [match.group("prefix") or match.group("suffix")
-                              for match in money.finditer(literal)]
+                candidates = []
+                for match in money.finditer(literal):
+                    before = literal[:match.start()].rstrip()
+                    if before.endswith(("+", "-", "−", "﹣", "－", "＋")):
+                        return None
+                    candidates.append(match.group("prefix") or match.group("suffix"))
                 if len(candidates) != 1:
                     return None
                 try:
