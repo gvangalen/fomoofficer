@@ -1133,7 +1133,10 @@ class BotService:
         return {"ok": True, **result, "amount_eur": float(amount),
                 "source_bot_id": source_bot_id, "target_bot_id": target_bot_id}
 
-    async def update_bot_config(self, bot_id: int, payload: BotConfigUpdateSchema, user_id: int) -> dict:
+    async def update_bot_config(
+        self, bot_id: int, payload: BotConfigUpdateSchema, user_id: int, *,
+        assistant_proposal: bool = False,
+    ) -> dict:
         # Match the order-submission lock order. History and validation must
         # observe any sending intent committed before this update can proceed.
         await self.repository.lock_live_account(user_id)
@@ -1145,6 +1148,11 @@ class BotService:
         # The repository ignores NULL values via COALESCE. Validate against the
         # same effective configuration that the UPDATE will persist.
         updates = payload.dict(exclude_unset=True, exclude_none=True)
+        if assistant_proposal and "is_live" in updates:
+            raise HTTPException(409, {
+                "code": "ASSISTANT_BOT_ENVIRONMENT_IMMUTABLE",
+                "message": "De handelsomgeving kan niet via een assistent-update worden gewijzigd.",
+            })
         risk_acknowledged = bool(updates.pop("risk_acknowledged", False))
         expected_updated_at = updates.pop("expected_updated_at", None)
         if expected_updated_at is not None:
@@ -1195,6 +1203,12 @@ class BotService:
         if "cadence" in updates or merged.get("cadence") != existing.get("cadence"):
             updates["cadence"] = merged.get("cadence")
         pressure_event = self._bot_update_pressure_event(existing, merged, updates)
+        if (assistant_proposal and pressure_event
+                and (bool(existing.get("is_live")) or bool(merged.get("is_live")))):
+            raise HTTPException(409, {
+                "code": "ASSISTANT_LIVE_BOT_PRESSURE_DENIED",
+                "message": "Live-risicowijzigingen vereisen het afzonderlijke Live-actiecontract.",
+            })
         if pressure_event and risk_acknowledged and expected_updated_at is None:
             raise HTTPException(409, {
                 "code": "BOT_CONFIG_REVISION_REQUIRED",

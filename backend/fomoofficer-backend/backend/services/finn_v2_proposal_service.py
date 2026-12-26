@@ -23,6 +23,7 @@ from backend.services.finn_v2_flag_service import FinnV2FlagService
 from backend.services.finn_v2_json_safety import to_json_safe
 from backend.services.setup_service import SetupService
 from backend.services.strategy_service import StrategyService
+from backend.services.bot_service import BotService
 
 
 class FinnV2ProposalService:
@@ -309,17 +310,33 @@ class FinnV2ProposalService:
                 "snapshot_timestamp": datetime.now(timezone.utc),
             })})
         if operation == "update_bot":
-            allowed = frozenset(BotConfigUpdateSchema.__fields__) | {"budget"}
+            allowed = (frozenset(BotConfigUpdateSchema.__fields__)
+                       - {"risk_acknowledged", "expected_updated_at", "is_live"}) | {"budget"}
             if not change.changed_fields or set(change.changed_fields).difference(allowed):
                 raise ValueError("invalid_bot_change_fields")
             fields = dict(change.changed_fields)
             if "budget" in fields and "budget_total_eur" not in fields:
                 fields["budget_total_eur"] = fields.pop("budget")
             canonical = BotConfigUpdateSchema.parse_obj(fields).dict(exclude_unset=True)
-            if canonical.get("is_live") is True:
-                raise ValueError("live_bot_update_not_allowed")
+            resolved = await self.resolver.resolve_bot(
+                user_id=user_id, selector={"bot_id": change.bot_id}, strategy=None,
+            )
+            bot = resolved["bot"]
+            merged = {**bot, **canonical}
+            pressure = BotService(self.session)._bot_update_pressure_event(bot, merged, canonical)
+            if pressure and (bool(bot.get("is_live")) or bool(merged.get("is_live"))):
+                raise ValueError("assistant_live_bot_pressure_not_allowed")
+            before = self._snapshot_changed_fields(bot, canonical)
+            before["updated_at"] = bot.get("updated_at")
             return proposal_input.copy(update={
-                "change": change.copy(update={"changed_fields": canonical})
+                "change": change.copy(update={
+                    "changed_fields": canonical,
+                    "before": before,
+                    "before_state": before,
+                    "requested_state": canonical,
+                    "target_revision": self._target_revision("bot", change.bot_id, user_id, before),
+                    "snapshot_timestamp": datetime.now(timezone.utc),
+                })
             })
         return proposal_input
 
