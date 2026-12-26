@@ -636,6 +636,7 @@ class FinnV2OrchestratorService:
         run_id: str,
         trace_id: str,
         analysis_override: RequestAnalysisResult | None = None,
+        shared_main_proposal_handoff: bool = False,
     ):
         started = monotonic()
         run = await self.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
@@ -732,9 +733,10 @@ class FinnV2OrchestratorService:
             # owner conversation in this same transaction through selection
             # persistence, so a newer turn or pending action cannot inherit
             # the stale proposal as its active operation.
-            await self._lock_responses_proposal_handoff(
-                conversation_id=conversation_id, user_id=user_id, run_id=run_id,
-            )
+            if shared_main_proposal_handoff:
+                await self._lock_responses_proposal_handoff(
+                    conversation_id=conversation_id, user_id=user_id, run_id=run_id,
+                )
             if self.selector_started:
                 await self.selector_started()
             await self._record_phase_timestamp(run_id=run_id, phase="selector_started")

@@ -1318,6 +1318,7 @@ class FinnResponsesFrontDoorResult:
     recent_action_result: dict[str, Any] | None = None
     locale: str = "nl"
     model_owned_read_admission: Any | None = None
+    shared_main_proposal_handoff: bool = False
 
 
 def _selected_plan_review(facts: list[dict[str, Any]] | None) -> bool:
@@ -2710,6 +2711,11 @@ class FinnResponsesFrontDoor:
     @staticmethod
     def _requested_portfolio_environments(message: str) -> set[str]:
         """Interpret the owner's Paper/Live scope, including a direct exclusion."""
+        # Reuse the established mixed-account exclusion proof. The shorter
+        # direct selector below covers ordinary explicit Paper/Live mentions;
+        # it must not turn a negated Live account into a Live source request.
+        if FinnResponsesFrontDoor._mixed_portfolio_environment(message) == "paper":
+            return {"paper"}
         selected: set[str] = set()
         excluded: set[str] = set()
         for match in re.finditer(r"\b(?:Paper|Live)\b", message, re.I):
@@ -3094,6 +3100,19 @@ class FinnResponsesFrontDoor:
                 except ValueError:
                     prior_report_type = None
                     pass
+        model_report_date = call.inputs.get("report_date")
+        if model_report_date and requested_date and model_report_date != requested_date.isoformat():
+            # A selected report date and an explicit report-clause date
+            # conflict. Do not silently substitute either report as evidence.
+            requested_date = None
+            unresolved_old_report = True
+        elif model_report_date and requested_date is None and not unresolved_old_report:
+            # Main's catalog-validated query date is a source selector, not
+            # proof that the user's other dated event refers to this report.
+            try:
+                requested_date = date.fromisoformat(model_report_date)
+            except ValueError:
+                unresolved_old_report = True
         return replace(
             call,
             inputs={**{key: value for key, value in call.inputs.items()
@@ -3830,7 +3849,7 @@ class FinnResponsesFrontDoor:
     @staticmethod
     def _native_user_changed_fields(
         *, message: str, changes: dict[str, Any],
-        evidence: tuple[dict[str, int | str], ...],
+        evidence: tuple[dict[str, str], ...],
     ) -> dict[str, Any] | None:
         """Prove each proposed scalar came from this turn, not from Main or history."""
         if (len(message) > 4000 or not 1 <= len(changes) <= 8
@@ -3840,15 +3859,19 @@ class FinnResponsesFrontDoor:
         proven: dict[str, Any] = {}
         for item in evidence:
             field = item["field"]
-            start, end = item["start"], item["end"]
-            if not (0 <= start < end <= len(message) and end - start <= 100):
+            literal = item["span"]
+            if not literal or len(literal) > 100:
                 return None
-            literal = message[start:end]
-            if ((start and (message[start - 1].isalnum() or message[start - 1] == "_"))
-                    or (end < len(message) and (message[end].isalnum() or message[end] == "_"))):
-                return None
-            if (end + 1 < len(message) and message[end] in {".", ","}
-                    and message[end + 1].isdigit()):
+            occurrences = (match for match in re.finditer(re.escape(literal), message))
+            if not any(
+                (not match.start() or not (message[match.start() - 1].isalnum()
+                                           or message[match.start() - 1] == "_"))
+                and (match.end() == len(message) or not (message[match.end()].isalnum()
+                                                        or message[match.end()] == "_"))
+                and not (match.end() + 1 < len(message) and message[match.end()] in {".", ","}
+                         and message[match.end() + 1].isdigit())
+                for match in occurrences
+            ):
                 return None
             value = changes[field]
             if field == "name":
@@ -3861,7 +3884,13 @@ class FinnResponsesFrontDoor:
                 if canonical is None or canonical != value:
                     return None
                 proven[field] = canonical
-            elif field in {"budget_total_eur", "base_amount"}:
+            elif field == "cadence":
+                from backend.schemas.bot_schema import _canonical_bot_cadence
+                canonical = _canonical_bot_cadence(literal)
+                if canonical not in {"hourly", "daily", "weekly", "monthly"} or canonical != value:
+                    return None
+                proven[field] = canonical
+            elif field == "budget_total_eur":
                 # The unit is part of the user's exact span. A bare number,
                 # another currency, or a substring of a larger amount cannot
                 # become a EUR update through a model-supplied field name.
@@ -4127,6 +4156,7 @@ class FinnResponsesFrontDoor:
         if selected_proposal is not None:
             return FinnResponsesFrontDoorResult(
                 result, selected_proposal, previous, locale=locale,
+                shared_main_proposal_handoff=True,
             )
         from backend.services.finn_v2_model_owned_read import admit_model_owned_read, shadow_read_quality
         quality_outcome = shadow_read_quality(message=message, response=result)

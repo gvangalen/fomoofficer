@@ -9898,6 +9898,9 @@ class FinnV2RunService:
                         await orchestrator.execute_run(
                             run_id=run_id, user_id=user_id, trace_id=trace_id,
                             analysis_override=prepared.proposal_analysis if prepared else None,
+                            shared_main_proposal_handoff=bool(
+                                prepared and prepared.shared_main_proposal_handoff
+                            ),
                         )
                         # The orchestrator has committed every persistence
                         # boundary it owns. Do not refresh the original ORM

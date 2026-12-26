@@ -36,15 +36,16 @@ class _Resolver:
     bot_source = "explicit_name"
     owner_override = None
     conflicting_domain_status = "not_found"
+    selected_domain = "bot"
 
     def __init__(self, _session):
         pass
 
     async def resolve_canonical_target(self, *, user_id, entity_type, **_kwargs):
         self.owner_ids.append(user_id)
-        if entity_type == "bot":
+        if entity_type == self.selected_domain:
             return CanonicalEntityTarget(
-                entity_type="bot", entity_id=17, display_name="Rust",
+                entity_type=entity_type, entity_id=17, display_name="Rust",
                 owner_id=self.owner_override or user_id, source=self.bot_source,
                 resolution_status="resolved",
             )
@@ -97,6 +98,7 @@ def _front(monkeypatch, provider):
     _Resolver.bot_source = "explicit_name"
     _Resolver.owner_override = None
     _Resolver.conflicting_domain_status = "not_found"
+    _Resolver.selected_domain = "bot"
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=provider), session=object(),
         user_id=7, run_id="run-1", model_led_coach=True,
@@ -107,12 +109,11 @@ def _front(monkeypatch, provider):
 
 def _proposal(changes=None, *, message="Pas mijn bot Rust aan: budget naar €200.",
               literal="€200", field="budget_total_eur", evidence=True):
-    start = message.find(literal)
     return _function("p1", "propose_update_bot", {
         "operation_id": "update_bot", "inputs": {
             "changed_fields": changes if changes is not None else {"budget_total_eur": 200},
         },
-        **({"field_evidence": [{"field": field, "start": start, "end": start + len(literal)}]}
+        **({"field_evidence": [{"field": field, "span": literal}]}
            if evidence else {}),
     })
 
@@ -341,13 +342,56 @@ def test_natural_rename_uses_exact_current_user_value_not_old_polarity(monkeypat
     }
 
 
+@pytest.mark.parametrize("literal", ["weekly", "wekelijks"])
+def test_existing_bot_cadence_value_can_enter_shared_confirmable_update(monkeypatch, literal):
+    message = f"Pas mijn bot Rust aan: cadence {literal}."
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(
+            {"cadence": "weekly"}, message=message, literal=literal, field="cadence",
+        ),)),
+        _response("main", text="Dit voorstel vraagt om bevestiging."),
+    )
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message=message, conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"] == {
+        "bot_id": 17, "changed_fields": {"cadence": "weekly"},
+    }
+
+
+@pytest.mark.parametrize("domain,message,field,value,literal", [
+    ("setup", "Pas mijn setup Rust aan: timeframe naar 4H.", "timeframe", "4H", "4H"),
+    ("strategy", "Hernoem mijn strategie Rust naar Kalm.", "name", "Kalm", "Kalm"),
+])
+def test_shared_proposal_catalog_reaches_other_owner_bound_update_domains(
+    monkeypatch, domain, message, field, value, literal,
+):
+    _front_message = _function("p1", f"propose_update_{domain}", {
+        "operation_id": f"update_{domain}", "draft_intent": "new",
+        "inputs": {"changed_fields": {field: value}},
+        "field_evidence": [{"field": field, "span": literal}],
+    })
+    provider = _Provider(
+        _response("proposal", calls=(_front_message,)),
+        _response("main", text="Dit voorstel vraagt om bevestiging."),
+    )
+    front = _front(monkeypatch, provider)
+    _Resolver.selected_domain = domain
+    result = asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"] == {
+        f"{domain}_id": 17, "changed_fields": {field: value},
+    }
+
+
 @pytest.mark.parametrize("message,literal,changes,field", [
     ("Pas mijn bot Rust aan: budget naar $200.", "$200", {"budget_total_eur": 200}, "budget_total_eur"),
     ("Hernoem mijn bot Rust naar Kalm.", "Rust", {"name": "Kalm"}, "name"),
     ("Pas mijn bot Rust aan: budget naar 200.", "200", {"budget_total_eur": 200}, "budget_total_eur"),
-    ("Hernoem mijn bot Rust naar Kalm.", "Kalm", {"name": "Kalm", "budget_total_eur": 200}, "name"),
     ("Pas mijn bot Rust aan: budget naar €2000.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
     ("Hernoem mijn bot Rust naar Kalmer.", "Kalm", {"name": "Kalm"}, "name"),
+    ("Pas mijn bot Rust aan: cadence onbekend.", "onbekend", {"cadence": "weekly"}, "cadence"),
 ])
 def test_unsupported_or_mismatched_user_value_evidence_is_inert(
     monkeypatch, message, literal, changes, field,
@@ -374,6 +418,51 @@ def test_missing_user_value_evidence_never_executes_proposal(monkeypatch):
         ))
 
 
+def test_shared_tool_contract_advertises_only_proven_update_fields():
+    from backend.services.finn_v2_responses_tool_catalog import (
+        FinnResponsesToolCatalog, FinnResponsesToolError,
+    )
+
+    catalog = FinnResponsesToolCatalog(individual_proposals=True)
+    supported = {
+        "propose_update_setup": {"name", "timeframe"},
+        "propose_update_strategy": {"name", "timeframe"},
+        "propose_update_bot": {"name", "budget_total_eur", "cadence"},
+    }
+    definitions = {item["name"]: item for item in catalog.definitions()}
+    for tool, fields in supported.items():
+        payload = definitions[tool]["parameters"]["properties"]["payload"]
+        assert set(payload["properties"]["inputs"]["properties"]["changed_fields"]["properties"]) == fields
+        assert set(payload["properties"]["field_evidence"]["items"]["properties"]["field"]["enum"]) == fields
+    with pytest.raises(FinnResponsesToolError, match="proposal_field_evidence_invalid"):
+        catalog.validate("propose_update_bot", {
+            "operation_id": "update_bot", "draft_intent": "new",
+            "inputs": {"changed_fields": {"unsupported_field": "weekly"}},
+            "field_evidence": [{"field": "unsupported_field", "span": "weekly"}],
+        })
+    with pytest.raises(FinnResponsesToolError, match="proposal_field_evidence_ambiguous"):
+        catalog.validate("propose_update_bot", {
+            "operation_id": "update_bot", "draft_intent": "new",
+            "inputs": {"changed_fields": {"name": "weekly", "cadence": "weekly"}},
+            "field_evidence": [
+                {"field": "name", "span": "weekly"},
+                {"field": "cadence", "span": "weekly"},
+            ],
+        })
+
+
+def test_extra_changed_field_without_evidence_fails_before_tool_execution(monkeypatch):
+    message = "Hernoem mijn bot Rust naar Kalm."
+    provider = _Provider(_response("proposal", calls=(_proposal(
+        {"name": "Kalm", "budget_total_eur": 200},
+        message=message, literal="Kalm", field="name",
+    ),)))
+    front = _front(monkeypatch, provider)
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert front.reads.calls == []
+
+
 @pytest.mark.parametrize("message", [
     "Verwijder mijn bot Rust.",
     "Deactiveer mijn bot Rust.",
@@ -386,6 +475,23 @@ def test_direct_actions_keep_the_existing_legacy_route(message):
     assert not FinnResponsesFrontDoor.native_read_server_capability(
         message=message, context={}, facts=facts, model_led_coach=True,
     )
+
+
+def test_direct_strategy_base_amount_update_keeps_existing_legacy_action_path():
+    from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry
+    from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+
+    message = "Wijzig mijn strategie Rust: basisinleg naar €200."
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    assert not FinnResponsesFrontDoor.native_read_server_capability(
+        message=message, context={}, facts=facts, model_led_coach=True,
+    )
+    typed = FinnV2OperationStateService().explicit_inputs(
+        contract=FinnV2OperationRegistry().require_supported("update_strategy"),
+        message=message, explicit_asset=None,
+    )
+    assert typed["changed_fields"] == {"base_amount": 200.0}
 
 
 def test_pending_proposal_never_enters_shared_choice():
@@ -438,6 +544,23 @@ def test_selected_decision_history_keeps_report_day_and_bot_minute_separate(monk
     assert inputs["_decision_window_end_utc"] == inputs["_decision_window_start_utc"]
 
 
+def test_catalog_valid_main_report_date_survives_undated_report_clause(monkeypatch):
+    provider = _Provider(
+        _response("history", calls=(_function("h1", "get_decision_history", {
+            "asset": "AAPL", "report_date": "2026-11-19",
+            "selection_scope": "single_subject",
+        }),)),
+        _response("main", text="Ik onderscheid het rapport van de botcheck."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message="Op 2026-11-19 vond de botcheck plaats; vergelijk met het rapport van 05:21.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.model_owned_read_admission is not None
+    assert front.reads.calls[0].inputs["report_date"] == "2026-11-19"
+
+
 def test_selected_portfolio_read_binds_requested_historical_day(monkeypatch):
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -466,6 +589,25 @@ def test_selected_portfolio_read_binds_requested_historical_day(monkeypatch):
     assert result.model_owned_read_admission is not None
     assert front.reads.calls[0].inputs["historical_date"] == "2026-12-13"
     assert front.reads.calls[0].inputs["historical_time_zone_name"] == "Europe/Amsterdam"
+
+
+@pytest.mark.parametrize("message", [
+    "Lees geen gegevens uit mijn Live-account; vergelijk mijn Paper-kas en positie.",
+    "Mijn Live-account moet buiten beschouwing blijven; lees mijn Paper-portefeuille.",
+    "Ik bedoel mijn Live-account niet; bespreek mijn Paper-positie.",
+])
+def test_existing_live_exclusion_keeps_main_selected_paper_read(monkeypatch, message):
+    provider = _Provider(
+        _response("portfolio", calls=(_function("r1", "get_portfolio_and_exposure", {
+            "environment": "paper", "selection_scope": "collection",
+        }),)),
+        _response("main", text="Ik bespreek alleen de Paper-bron."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert result.model_owned_read_admission is not None
+    assert front.reads.calls[0].inputs["environment"] == "paper"
+    assert front._requested_portfolio_environments(message) == {"paper"}
 
 
 @pytest.mark.parametrize("context,last_run", [
@@ -560,6 +702,7 @@ def test_state_changed_during_main_wait_cannot_persist_proposal_selection(
     with pytest.raises(RuntimeContractConflictError, match="responses_proposal_conversation_state_changed"):
         asyncio.run(orchestrator.execute_run(
             user_id=7, run_id="run-1", trace_id="trace-1", analysis_override=selected,
+            shared_main_proposal_handoff=True,
         ))
     orchestrator.runtime_contracts.record_initial_intent.assert_not_awaited()
     orchestrator.conversations.get_by_id_for_user.assert_awaited_once_with(

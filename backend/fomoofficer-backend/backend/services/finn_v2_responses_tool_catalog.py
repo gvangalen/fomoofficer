@@ -90,7 +90,7 @@ class FinnResponsesToolCall:
     primary_read_tools: tuple[str, ...] = ()
     user_reference: tuple[dict[str, str], ...] = ()
     selection_scope: str | None = None
-    field_evidence: tuple[dict[str, int | str], ...] = ()
+    field_evidence: tuple[dict[str, str], ...] = ()
 
 
 class FinnResponsesToolCatalog:
@@ -636,14 +636,29 @@ class FinnResponsesToolCatalog:
                 if self.individual_proposals and contract.operation_id in {
                     "update_setup", "update_strategy", "update_bot",
                 }:
+                    supported_fields = {
+                        "update_setup": {"name": {"type": "string"}, "timeframe": {"type": "string"}},
+                        "update_strategy": {"name": {"type": "string"}, "timeframe": {"type": "string"}},
+                        "update_bot": {"name": {"type": "string"}, "budget_total_eur": {"type": "number"},
+                                       "cadence": {"type": "string", "enum": ["hourly", "daily", "weekly", "monthly"]}},
+                    }[contract.operation_id]
+                    for field in ("budget_total_eur",):
+                        if field in supported_fields:
+                            supported_fields[field]["description"] = (
+                                "Only a number with EUR or € explicitly attached in the current user message."
+                            )
+                    properties["inputs"]["properties"]["changed_fields"] = {
+                        "type": "object", "properties": supported_fields,
+                        "minProperties": 1, "maxProperties": len(supported_fields),
+                        "additionalProperties": False,
+                    }
                     properties["field_evidence"] = {
                         "type": "array", "minItems": 1, "maxItems": 8,
-                        "description": "One exact current-user-message character span for each changed field. This is provenance, not a value or target ID.",
+                        "description": "Copy one short exact value span from the current user message for each changed field. This is provenance, not a target ID.",
                         "items": {"type": "object", "properties": {
-                            "field": {"type": "string"},
-                            "start": {"type": "integer", "minimum": 0},
-                            "end": {"type": "integer", "minimum": 1},
-                        }, "required": ["field", "start", "end"], "additionalProperties": False},
+                            "field": {"type": "string", "enum": sorted(supported_fields)},
+                            "span": {"type": "string", "minLength": 1, "maxLength": 100},
+                        }, "required": ["field", "span"], "additionalProperties": False},
                     }
                 if contract.operation_id == "save_trader_profile":
                     from backend.domain.finn_trader_profile_action_contract import PROFILE_FIELD_OPTIONS
@@ -894,14 +909,20 @@ class FinnResponsesToolCatalog:
         contract = self.registry.require_supported(operation_id)
         field_evidence = arguments.get("field_evidence")
         if self.individual_proposals and operation_id in {"update_setup", "update_strategy", "update_bot"}:
+            supported = {
+                "update_setup": {"name", "timeframe"},
+                "update_strategy": {"name", "timeframe"},
+                "update_bot": {"name", "budget_total_eur", "cadence"},
+            }[operation_id]
             if (not isinstance(field_evidence, list) or not 1 <= len(field_evidence) <= 8
-                    or any(not isinstance(item, dict) or set(item) != {"field", "start", "end"}
-                           or not isinstance(item["field"], str) or not 1 <= len(item["field"]) <= 64
-                           or type(item["start"]) is not int or type(item["end"]) is not int
-                           or item["start"] < 0 or item["end"] <= item["start"]
+                    or any(not isinstance(item, dict) or set(item) != {"field", "span"}
+                           or item["field"] not in supported
+                           or not isinstance(item["span"], str) or not 1 <= len(item["span"]) <= 100
                            for item in field_evidence)
                     or len({item["field"] for item in field_evidence}) != len(field_evidence)):
                 raise FinnResponsesToolError("proposal_field_evidence_invalid")
+            if len({item["span"] for item in field_evidence}) != len(field_evidence):
+                raise FinnResponsesToolError("proposal_field_evidence_ambiguous")
         elif field_evidence is not None:
             raise FinnResponsesToolError("proposal_field_evidence_not_allowed")
         target_reference = arguments.get("target_reference")
@@ -913,6 +934,15 @@ class FinnResponsesToolCatalog:
         supplied = arguments.get("inputs")
         if not isinstance(supplied, dict):
             raise FinnResponsesToolError("proposal_inputs_invalid")
+        if self.individual_proposals and operation_id in {"update_setup", "update_strategy", "update_bot"}:
+            changes = supplied.get("changed_fields")
+            if (not isinstance(changes, dict) or not changes
+                    or set(changes) != {item["field"] for item in field_evidence}
+                    or set(changes).difference(supported)
+                    or any((type(value) not in {int, float} if field == "budget_total_eur"
+                            else not isinstance(value, str))
+                           for field, value in changes.items())):
+                raise FinnResponsesToolError("proposal_changed_fields_unsupported")
         if set(supplied).intersection(contract.server_resolved_inputs):
             raise FinnResponsesToolError("server_resolved_input_in_model_arguments")
         if (_FORBIDDEN_MODEL_FIELDS - _SERVER_RESOLVED_ENTITY_FIELDS).intersection(supplied):
