@@ -1,4 +1,16 @@
-# Active native coaching contract — user boundary explicitly resolved
+# Native publication successor — local source, release blocked
+
+Current product source is `335cf1500727ca7ea59663744d423392568d8ead`; subsequent Root commit `f7ab7cac7c003c898f1b50f7e023d3abcd10174b` changes tests/documentation only. Independent scoped source checks clear explicit asset preservation through setup normalization, exact saved-object identity, compatible page defaults and immediate owner/run/conversation-bound prior references. These checks are not provider or release acceptance.
+
+Root's five migrated domain modules plus the two independently added native contract modules measure **496 passed**. Separate two-module migration snapshot `fb912a5b535b0cc9d49dac4650fe43ec06cb7b64` measures **1138 passed / 177 failed**, still red and not yet integrated. Old replacement-text expectations are being migrated explicitly; hard source/action negatives and wrong-Main quality witnesses remain. No blanket legacy flag or skip is a passing gate.
+
+A genuine admission failure remains: a normal request to name the last bot decision can be classified as `update_bot` by a generic polarity fallback before Main. [Measured boundary and independent assessment](../operations/cfo-native-read-publication-20261226/remaining-admission-boundary.md). No phrase exception or unsafe veto relaxation was added. Existing native READ publication has no inert proposal handoff; possible reuse of existing typed operation selection is under investigation. Release is **BLOCKED** pending this boundary, remaining test classification and fresh final-source provider/worker/full-suite gates.
+
+The retained `b7036d9` local three-question 3/3 and worker 18/18 results below apply to that earlier source only. No PR, push, merge, deployment or production question in this native-publication task. Last verified remote baseline remains `cf39360`; no new public health claim or production freeze is inferred. Peer presentation branches stay separate.
+
+---
+
+# Earlier native coaching diagnostic — user boundary explicitly resolved
 
 Latest measured local application: b7036d92419e52ec8f1fafd1a0d89106860b81c0. [Independent own-synthetic diagnostic](../operations/cfo-native-read-publication-20261226/b703-local-qa.md): ACCEPTED_LOCAL, content3/3 and HTTP publication3/3, SDK3/2/2; all first tool choices auto and original Main text equals exchange/terminal/HTTP. Unknown clock stayed unknown, profile was read through registered evaluate_plan, selected AAPL/USD strategy amount was EUR400. ReportSHA0f0be8436882196d5bccbca97a32dfbda0ebc02219501e83cc6669b8183df1b1. Own worker action matrix18/18PASS, complete, Livecalls0/prodconnections0/brokerorders0/livebots0; matrixSHAf5baf21953a843b88b5d1c80f15841f6240183b8b18b68c4aff3127f963690b7. Own API/worker stopped, isolated data/queues preserved. This is not DOM/live/release acceptance.
 
