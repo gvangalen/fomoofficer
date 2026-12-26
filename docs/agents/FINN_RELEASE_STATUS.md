@@ -1,3 +1,11 @@
+# Multi-broker combined4111 — terminal local BLOCKED, no release
+
+Active authorized [release goal](../operations/multi-broker-release-20261227/goal.md). Definitive4111 was integrated into tested a196; [measured combined validation](../operations/multi-broker-release-20261227/combined-4111-validation.md) and [sanitized gates](../operations/multi-broker-release-20261227/combined-4111-gates.json). Backend11075pass/81skip, own additional80targeted pass covers33PGopt-ins,13client gates pass. Independent multi-broker providerREAD3 ACCEPTED_SCOPED3/3; complete action18 NOT_ACCEPTED16/18 (profile handoff/continuation and mixed-selector strategy READ). No selected retry, relaxed assertion or source exception. Upstream LIVE12 BLOCKED remains separate.
+
+No PR/push/mainmerge/deployment or production QA from this task. Public backend/frontend200/exact4111 was independently observed21:22:29Z. Own API/workers are stopped and evidence retained. Main/deployslot is released; the multi-broker goal remains blocked pending scoped correction plus a new complete combined gate. No general CFO, real EU provider or native acceptance claim.
+
+---
+
 # Multi-broker release — combined 4111 validation in progress
 
 The user-authorized multi-broker release now integrates only definitive upstream main `4111ba28a47ed20306bc55e18e3b8435e54453b4` after its explicit terminal handoff. No new PR, main merge, deployment or production QA from this branch. Fresh combined source review, full backend, worker18 and provider READ3 gates are pending. Historical multi-broker 17/18 remains retained; upstream gates do not substitute for this combination. Upstream ordinary LIVE12 is terminal BLOCKED, visible coaching NOT_ACCEPTED; that separate verdict is preserved. Main/deploy slot is reserved for this release.
