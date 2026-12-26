@@ -687,6 +687,17 @@ def test_broad_evaluation_completes_named_setup_strategy_relation(
     assert fake.requests[0]["tool_choice"] == "auto"
 
 
+def _partial_native_plan_evaluation(rows):
+    contract = FinnResponsesToolCatalog().evaluation_contracts["evaluate_plan"]
+    completed = {row["scope"] for row in rows if row["status"] == "completed"}
+    missing = [scope for scope, tool in contract.scope_tool_bindings
+               if scope in contract.required_scopes and tool not in completed]
+    return {"status": "partial", "results": rows,
+            "evaluation_operation_id": "evaluate_plan",
+            "missing_required_scopes": missing,
+            "assessment_status": "insufficient_evidence"}
+
+
 @pytest.mark.parametrize("asset,quote,overlap", [
     ("ETH", "EUR", False), ("SOL", "USDT", False),
     ("ETH", "EUR", True), ("SOL", "USDT", True),
@@ -698,6 +709,10 @@ def test_broad_evaluation_resolves_unique_saved_score_band_or_amount(asset, quot
     )
     fake = FakeResponses(
         response("evaluation", calls=[tool_call("eval", "evaluate_plan", {"asset": asset})]),
+        response("inventory", calls=[tool_call("inventory", "get_saved_setup_inventory", {"asset": asset})]),
+        response("selected-plan", calls=[tool_call("plan", "get_active_plan_and_strategy", {
+            "asset": asset, "quote_currency": quote, "setup_name": "Manual concept",
+        })]),
         response("answer", text="De conceptstrategie noemt €10; de andere bot is apart."),
     )
     front = FinnResponsesFrontDoor(
@@ -708,13 +723,13 @@ def test_broad_evaluation_resolves_unique_saved_score_band_or_amount(asset, quot
 
     async def read(call):
         calls.append(call)
-        if call.name in {"evaluate_plan", "get_active_plan_and_strategy"} and not call.inputs.get("setup_id"):
-            return {"status": "partial", "results": [
+        if call.name == "evaluate_plan":
+            return _partial_native_plan_evaluation([
                 {"scope": "read_active_setup", "status": "unavailable",
                  "reason": "setup_ambiguous"},
                 {"scope": "read_linked_strategy", "status": "unavailable",
                  "reason": "setup_ambiguous"},
-            ]}
+            ])
         if call.name == "get_saved_setup_inventory":
             return {"status": "completed", "results": [{
                 "scope": "read_saved_setup_inventory", "status": "completed",
@@ -734,7 +749,9 @@ def test_broad_evaluation_resolves_unique_saved_score_band_or_amount(asset, quot
                 ]},
             }]}
         if call.name == "get_active_plan_and_strategy":
-            assert call.inputs == {"setup_id": 41}
+            assert call.inputs["setup_name"] == "Manual concept"
+            assert call.inputs["asset"] == asset
+            assert call.inputs["quote_currency"] == quote
             return {"status": "completed", "results": [
                 {"scope": "read_active_setup", "status": "completed",
                  "data": {"setup_id": 41, "symbol": asset, "quote_currency": quote}},
@@ -748,15 +765,17 @@ def test_broad_evaluation_resolves_unique_saved_score_band_or_amount(asset, quot
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=asset,
     ))
-    assert [call.inputs for call in calls if call.name == "get_active_plan_and_strategy"] == [
-        {"asset": asset, "quote_currency": quote}, {"setup_id": 41},
+    assert [call.name for call in calls] == [
+        "evaluate_plan", "get_saved_setup_inventory", "get_active_plan_and_strategy",
     ]
-    items = result.response.tool_trace[0]["result"]["results"]
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "De conceptstrategie noemt €10; de andere bot is apart."
+    items = result.response.tool_trace[-1]["result"]["results"]
     assert any(item.get("scope") == "read_linked_strategy"
                and item.get("status") == "completed"
-               and (item.get("data") or {}).get("setup_id") == 41 for item in items)
-    assert not any(item.get("scope") == "read_active_setup"
-                   and item.get("status") == "unavailable" for item in items)
+               and (item.get("data") or {}).get("setup_id") == 41
+               and (item.get("data") or {}).get("base_amount") == 10 for item in items)
 
 
 @pytest.mark.parametrize("asset,quote", [("ETH", "EUR"), ("SOL", "USDT")])
@@ -768,6 +787,10 @@ def test_broad_evaluation_does_not_accept_separate_bot_plan_as_requested_amount(
     )
     fake = FakeResponses(
         response("evaluation", calls=[tool_call("eval", "evaluate_plan", {"asset": asset})]),
+        response("inventory", calls=[tool_call("inventory", "get_saved_setup_inventory", {"asset": asset})]),
+        response("selected-plan", calls=[tool_call("plan", "get_active_plan_and_strategy", {
+            "asset": asset, "quote_currency": quote, "setup_name": f"{asset}/{quote} handmatig concept",
+        })]),
         response("answer", text="De gevraagde €10-conceptstrategie is apart van de bot gelezen."),
     )
     front = FinnResponsesFrontDoor(
@@ -795,8 +818,8 @@ def test_broad_evaluation_does_not_accept_separate_bot_plan_as_requested_amount(
                     ],
                 },
             }]}
-        setup_id = 41 if call.inputs.get("setup_id") == 41 else 42
-        return {"status": "completed", "results": [
+        setup_id = 41 if call.inputs.get("setup_name") == f"{asset}/{quote} handmatig concept" else 42
+        rows = [
             {"scope": "read_active_setup", "status": "completed", "data": {
                 "setup_id": setup_id, "name": f"{asset}/{quote} handmatig concept"
                 if setup_id == 41 else f"{asset} bot concept",
@@ -807,27 +830,29 @@ def test_broad_evaluation_does_not_accept_separate_bot_plan_as_requested_amount(
                 "setup_id": setup_id, "strategy_id": 51 if setup_id == 41 else 52,
                 "base_amount": 10 if setup_id == 41 else 100,
             }},
-        ]}
+        ]
+        return (_partial_native_plan_evaluation(rows) if call.name == "evaluate_plan"
+                else {"status": "completed", "results": rows})
 
     front.reads = read
     result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=asset,
     ))
-    assert [call.name for call in calls if call.name in {
-        "evaluate_plan", "get_active_plan_and_strategy", "get_saved_setup_inventory",
-    }] == [
-        "evaluate_plan", "get_active_plan_and_strategy", "get_saved_setup_inventory",
-        "get_active_plan_and_strategy",
+    assert [call.name for call in calls] == [
+        "evaluate_plan", "get_saved_setup_inventory", "get_active_plan_and_strategy",
     ]
-    assert [call for call in calls if call.name == "get_active_plan_and_strategy"][-1].inputs == {
-        "setup_id": 41,
-    }
-    assert any(
-        item.get("scope") == "read_linked_strategy" and item.get("status") == "completed"
-        and (item.get("data") or {}).get("setup_id") == 41
-        for item in result.response.tool_trace[0]["result"]["results"]
-    )
+    assert result.model_owned_read_admission is not None
+    # Main, rather than a software resolver, selects the other saved plan after
+    # seeing the bot plan. Preserve that first EUR100 row as a distinct source.
+    first_rows = result.response.tool_trace[0]["result"]["results"]
+    assert any((item.get("data") or {}).get("setup_id") == 42
+               and (item.get("data") or {}).get("base_amount") == 100 for item in first_rows)
+    final_rows = result.response.tool_trace[-1]["result"]["results"]
+    assert any(item.get("scope") == "read_linked_strategy"
+               and (item.get("data") or {}).get("setup_id") == 41
+               and (item.get("data") or {}).get("base_amount") == 10 for item in final_rows)
+    assert result.response.text == "De gevraagde €10-conceptstrategie is apart van de bot gelezen."
 
 
 @pytest.mark.parametrize("score_bounds,names,amounts,question", [
@@ -841,6 +866,7 @@ def test_broad_evaluation_does_not_accept_separate_bot_plan_as_requested_amount(
 def test_broad_evaluation_keeps_ambiguous_saved_pair_unresolved(score_bounds, names, amounts, question):
     fake = FakeResponses(
         response("evaluation", calls=[tool_call("eval", "evaluate_plan", {"asset": "ETH"})]),
+        response("inventory", calls=[tool_call("inventory", "get_saved_setup_inventory", {"asset": "ETH"})]),
         response("answer", text="Welke van de twee ETH/EUR-setups bedoel je?"),
     )
     front = FinnResponsesFrontDoor(
@@ -866,12 +892,12 @@ def test_broad_evaluation_keeps_ambiguous_saved_pair_unresolved(score_bounds, na
                 ]},
             }]}
         if call.name in {"evaluate_plan", "get_active_plan_and_strategy"}:
-            return {"status": "partial", "results": [
+            return _partial_native_plan_evaluation([
                 {"scope": "read_active_setup", "status": "unavailable",
                  "reason": "setup_ambiguous"},
                 {"scope": "read_linked_strategy", "status": "unavailable",
                  "reason": "setup_ambiguous"},
-            ]}
+            ])
         return {"status": "completed", "results": []}
 
     front.reads = read
@@ -884,12 +910,15 @@ def test_broad_evaluation_keeps_ambiguous_saved_pair_unresolved(score_bounds, na
         call.name == "get_active_plan_and_strategy" and "setup_id" in call.inputs
         for call in calls
     )
-    items = result.response.tool_trace[0]["result"]["results"]
+    items = result.response.tool_trace[-1]["result"]["results"]
     assert any(
         item.get("scope") == "read_saved_setup_inventory"
-        and (item.get("data") or {}).get("setup_count") == 2
+        and len((item.get("data") or {}).get("setups") or []) == 2
         for item in items
     )
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Welke van de twee ETH/EUR-setups bedoel je?"
+    assert fake.requests[0]["tool_choice"] == "auto"
 
 
 def test_raw_coach_keeps_general_answer_but_rejects_unread_saved_strategy_claim():
@@ -4851,7 +4880,7 @@ def test_selected_strategy_advice_fails_closed_without_matching_current_read():
         assert _complete_selected_strategy_advice(original, broken, "nl") == original
 
 
-def test_feed_discussion_uses_current_owner_read_without_provider(monkeypatch):
+def test_feed_discussion_lets_main_read_current_owner_sources_without_canned_reply():
     feed = [
         {"facts": {"feed_item_id": "selected", "event_type": "strategy_next_step",
                    "selection_origin": "current_run", "historical_notification": True,
@@ -4863,14 +4892,19 @@ def test_feed_discussion_uses_current_owner_read_without_provider(monkeypatch):
             "current_source_status": "missing_scores", "current_benchmark_score": None,
             "current_score_as_of": ""}},
     ]
-    async def unexpected_provider_call(_self, **kwargs):
-        raise AssertionError("Selected, verified feed discussion must not wait for the provider")
-
-    monkeypatch.setattr(
-        "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", unexpected_provider_call,
+    original = ("De gekoppelde strategie ontbreekt. Er is geen complete actuele benchmarkscore. "
+                "Welke handelsstijl wil je met deze setup volgen?")
+    fake = FakeResponses(
+        response("relations", calls=[tool_call("relations", "get_linked_strategies", {
+            "asset": "BTC", "setup_name": "BTC USDT",
+        })]),
+        response("scores", calls=[tool_call("scores", "get_current_asset_scores", {
+            "asset": "BTC", "quote_currency": "USDT",
+        })]),
+        response("answer", text=original),
     )
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7, run_id="feed-discuss")
-    front.model_led_coach = True
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(),
+                                   user_id=7, run_id="feed-discuss", model_led_coach=True)
     async def read(call):
         if call.name == "get_linked_strategies":
             return {"status": "completed", "results": [
@@ -4896,17 +4930,13 @@ def test_feed_discussion_uses_current_owner_read_without_provider(monkeypatch):
         instructions="", conversation_context={}, verified_asset="BTC", feed_evidence=feed,
     ))
     assert result.proposal_analysis is None
-    assert result.response.answer_kind == "selected_strategy_next_step"
-    assert "gekoppelde strategie ontbreekt" in result.response.text
-    assert "geen complete actuele benchmarkscore" in result.response.text
-    assert "Zal ik een bewerkbaar strategievoorstel voorbereiden?" in result.response.text
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == original
+    assert result.response.answer_kind == "free_text"
+    assert fake.requests[0]["tool_choice"] == "auto"
     assert [call["name"] for call in result.response.tool_trace] == [
         "get_linked_strategies", "get_current_asset_scores",
     ]
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message="Bespreek deze strategiekaart", result=result.response, locale="nl",
-    ))
-    assert verified.status == "completed"
 
 
 def test_selected_strategy_step_verifier_rejects_unverified_marker():
@@ -17877,11 +17907,21 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
                 "read_bot_status": {"bot_id": 41, "status": "active"},
             }
             return {"status": "completed", "results": [
-                {"scope": scope, "status": "completed", "data": data[scope]}
+                ({"scope": scope, "status": "completed", "data": data[scope]}
+                 if scope in data else
+                 {"scope": scope, "status": "unavailable", "reason": "not_recorded"})
                 for scope in call.read_tools
             ]}
 
-    fake = FakeResponses(response("unexpected", text="generic answer"))
+    original = (f"bot 41 ({asset}/{quote}): status {status}. "
+                "Je opgeslagen risicostijl is voorzichtig en je handelsstijl is swingtrading. "
+                "De kas bij deze Paper-bot is €25,00; de totale Paper-kas is €100,00. "
+                + (f"De {asset}-positie is 2." if status == "executed" else "Er is geen gevulde positie vastgelegd."))
+    fake = FakeResponses(
+        response("decision", calls=[tool_call("decision", "get_decision_history", {"asset": asset})]),
+        response("personal", calls=[tool_call("personal", "get_personal_coaching_context", {})]),
+        response("answer", text=original),
+    )
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=fake), session=object(), user_id=7,
         run_id=f"decision-{asset}", model_led_coach=True,
@@ -17892,25 +17932,22 @@ def test_bot_decision_advice_variants_read_one_personal_contract(
         conversation_context={}, verified_asset=asset,
         workspace_hints={"page": "/bot", "symbol": asset},
     ))
-    assert len(calls) == 2
-    assert set(BOT_DECISION_ADVICE_READS) <= set(calls[0].read_tools)
+    assert [call.name for call in calls] == ["get_decision_history", "get_personal_coaching_context"]
+    assert set(BOT_DECISION_ADVICE_READS) <= {scope for call in calls for scope in call.read_tools}
     assert calls[0].inputs["asset"] == asset
-    assert calls[1].read_tools == ("read_portfolio",)
-    assert calls[1].inputs["environment"] == "paper"
-    assert result.response.answer_kind == "factual_source"
-    assert f"bot 41 ({asset}/{quote})" in result.response.text
-    assert "opgeslagen risicostijl is voorzichtig" in result.response.text
-    assert "opgeslagen handelsstijl is swingtrading" in result.response.text
-    assert "kas bij deze Paper-bot is €25,00" in result.response.text
-    assert "€100,00" not in result.response.text
-    if status == "executed":
-        assert f"{asset}-positie" in result.response.text
-    assert fake.requests == []
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
-        user_time_zone="Europe/Amsterdam",
-    ))
-    assert verified.status == "completed", verified.reason
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == original
+    assert fake.requests[0]["tool_choice"] == "auto"
+    # Distinct source fields survive. Publication is not factual certification.
+    rows = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
+    cash = next(row["data"] for row in rows if row["scope"] == "read_portfolio")
+    assert cash["global"]["cash_balance"] == 100
+    assert cash["bots"][0]["cash_eur"] == 25
+    assert cash["bots"][0]["position_qty"] == (2 if status == "executed" else 0)
+    decision = next(row["data"]["latest_bot_decisions"][0] for row in rows
+                    if row["scope"] == "read_review_history")
+    assert decision["pair"] == f"{asset}/{quote}"
+    assert decision["paper_order_filled"] == (status == "executed")
 
 
 @pytest.mark.parametrize("question", [
@@ -17938,12 +17975,19 @@ def test_paper_only_bot_advice_never_reads_live_portfolio(question):
                 "read_profile": {"has_profile": False, "trader_profile": {}},
             }
             return {"status": "completed", "results": [
-                {"scope": scope, "status": "completed", "data": data[scope]}
+                ({"scope": scope, "status": "completed", "data": data[scope]}
+                 if scope in data else
+                 {"scope": scope, "status": "unavailable", "reason": "not_recorded"})
                 for scope in call.read_tools
             ]}
 
+    original = 'Ik vond alleen een Live-botbesluit voor bot 41, niet het gevraagde Paper-besluit. Ik heb geen Live-portefeuille gelezen.'
+    fake = FakeResponses(
+        response("decision", calls=[tool_call("decision", "get_decision_history", {"asset": "SOL"})]),
+        response("answer", text=original),
+    )
     front = FinnResponsesFrontDoor(
-        client=SimpleNamespace(responses=FakeResponses(response("unexpected", text="generic"))),
+        client=SimpleNamespace(responses=fake),
         session=object(), user_id=7, run_id="paper-only-sol", model_led_coach=True,
     )
     front.reads = Reads()
@@ -17952,10 +17996,16 @@ def test_paper_only_bot_advice_never_reads_live_portfolio(question):
         instructions=front._model_led_instructions("nl"), conversation_context={},
         verified_asset="SOL", workspace_hints={"page": "/bot", "symbol": "SOL"},
     ))
-    assert len(calls) == 1
-    assert ("andere omgeving" in result.response.text
-            or "niet eenduidig" in result.response.text)
-    assert "Live-botbesluit" not in result.response.text
+    assert [call.name for call in calls] == ["get_decision_history"]
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == original
+    assert fake.requests[0]["tool_choice"] == "auto"
+    # A history read may return an explicitly labelled Live row; it must not
+    # be relabelled as Paper or treated as account-cash evidence.
+    rows = result.response.tool_trace[0]["result"]["results"]
+    assert next(row["data"]["latest_bot_decisions"][0] for row in rows
+                if row["scope"] == "read_review_history")["is_live"] is True
+    assert not any(row["scope"] == "read_portfolio" for row in rows)
 
 
 @pytest.mark.parametrize("question", [
@@ -17983,12 +18033,19 @@ def test_live_bot_advice_without_account_read_choice_stays_on_decision(question)
                 "read_profile": {"has_profile": False, "trader_profile": {}},
             }
             return {"status": "completed", "results": [
-                {"scope": scope, "status": "completed", "data": data[scope]}
+                ({"scope": scope, "status": "completed", "data": data[scope]}
+                 if scope in data else
+                 {"scope": scope, "status": "unavailable", "reason": "not_recorded"})
                 for scope in call.read_tools
             ]}
 
+    original = 'Voor bot 41 staat een Live-botbesluit vastgelegd. De Live-portefeuille is niet opgehaald; kas en positie zijn onbekend.'
+    fake = FakeResponses(
+        response("decision", calls=[tool_call("decision", "get_decision_history", {"asset": "SPY"})]),
+        response("answer", text=original),
+    )
     front = FinnResponsesFrontDoor(
-        client=SimpleNamespace(responses=FakeResponses(response("unexpected", text="generic"))),
+        client=SimpleNamespace(responses=fake),
         session=object(), user_id=7, run_id="negated-live-order", model_led_coach=True,
     )
     front.reads = Reads()
@@ -17997,14 +18054,16 @@ def test_live_bot_advice_without_account_read_choice_stays_on_decision(question)
         instructions=front._model_led_instructions("nl"), conversation_context={},
         verified_asset="SPY", workspace_hints={"page": "/bot", "symbol": "SPY"},
     ))
-    assert len(calls) == 1
-    assert "bot 41" in result.response.text
-    assert "Live-botbesluit" in result.response.text
-    if "Live-kas" in question or "Live-brokerpositie" in question:
-        assert "niet opgehaald" in result.response.text
-        assert "Live-portefeuille" in result.response.text
-    else:
-        assert "niet opgehaald" not in result.response.text
+    assert [call.name for call in calls] == ["get_decision_history"]
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == original
+    assert fake.requests[0]["tool_choice"] == "auto"
+    # A history read may return an explicitly labelled Live row; it must not
+    # be relabelled as Paper or treated as account-cash evidence.
+    rows = result.response.tool_trace[0]["result"]["results"]
+    assert next(row["data"]["latest_bot_decisions"][0] for row in rows
+                if row["scope"] == "read_review_history")["is_live"] is True
+    assert not any(row["scope"] == "read_portfolio" for row in rows)
 
 
 def test_historical_paper_portfolio_first_turn_reads_dated_snapshot_not_current_balance(monkeypatch):
@@ -18435,6 +18494,10 @@ def test_bot_status_decision_portfolio_question_executes_all_three_reads(previou
 
     fake = FakeResponses(
         response("bot-read", calls=[tool_call("call-bot", "get_decision_history", {"asset": "BTC"})]),
+        response("portfolio-read", calls=[tool_call("cash", "get_portfolio_and_exposure", {
+            "asset": "BTC", "environment": "paper",
+        })]),
+        response("plan-read", calls=[tool_call("plan", "get_active_plan_and_strategy", {"asset": "BTC"})]),
         response("bot-answer", text="Ik heb de actuele botstatus, het besluit en de portefeuille gelezen."),
     )
     front = FinnResponsesFrontDoor(
@@ -18442,16 +18505,20 @@ def test_bot_status_decision_portfolio_question_executes_all_three_reads(previou
         run_id="bot-status-decision-portfolio", model_led_coach=True,
     )
     front.reads = FakeRead()
-    asyncio.run(front.run(
+    result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="BTC", previous_response=previous_response,
         workspace_hints={"page": "/bot", "symbol": "BTC"},
     ))
-    assert selected_calls
-    assert any(required_scopes <= set(call.read_tools)
-               for call in selected_calls), [
-        (call.name, call.read_tools) for call in selected_calls
+    assert [call.name for call in selected_calls] == [
+        "get_decision_history", "get_portfolio_and_exposure", "get_active_plan_and_strategy",
     ]
+    assert required_scopes <= {scope for call in selected_calls for scope in call.read_tools}
+    assert result.model_owned_read_admission is not None
+    assert fake.requests[0]["tool_choice"] == "auto"
+    # Empty fake rows prove dispatch only, not a meaningful personal answer.
+    assert result.response.text == "Ik heb de actuele botstatus, het besluit en de portefeuille gelezen."
+    assert result.response.answer_kind == "free_text"
 
 
 @pytest.mark.parametrize("message", [
