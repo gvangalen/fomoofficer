@@ -12,10 +12,12 @@ import pytest
 from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
-from backend.services.finn_v2_responses_loop import FinnResponsesResult
+from backend.services.finn_v2_responses_loop import FinnResponsesError, FinnResponsesResult
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog, FinnResponsesToolError
 from backend.services.finn_v2_run_service import _confirmed_strategy_read_reference
 from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
+from backend.services.finn_v2_verified_setup_reference import read_subject_scope_from_trace
+from backend.scripts.run_finn_v2_full_action_matrix import _confirmed_strategy_followup_source
 
 
 QUESTION = "Wat heb je zojuist veranderd en wat bleef gelijk? Controleer de opgeslagen strategie."
@@ -78,7 +80,7 @@ def test_native_main_receives_only_typed_confirmed_strategy_navigation():
         if isinstance(item.get("content"), str)
     )
     assert '"entity_type": "strategy"' in offered
-    assert "previous_confirmed_action" in offered
+    assert "get_previous_confirmed_strategy" in offered
     assert '"name": "Eigen Strategie"' in offered
     assert '"strategy_id"' not in offered
     assert '"setup_id"' not in offered
@@ -157,6 +159,21 @@ def test_confirmed_read_hint_does_not_enter_legacy_action_executor():
 
 def test_catalog_reference_is_strategy_read_only():
     catalog = FinnResponsesToolCatalog()
+    dedicated = next(item for item in catalog.definitions()
+                     if item["name"] == "get_previous_confirmed_strategy")
+    assert dedicated["parameters"] == {
+        "type": "object", "properties": {}, "required": [], "additionalProperties": False,
+    }
+    assert "previous_confirmed_action" not in next(
+        item for item in catalog.definitions()
+        if item["name"] == "get_active_plan_and_strategy"
+    )["parameters"]["properties"]["reference"]["enum"]
+    assert catalog.validate("get_previous_confirmed_strategy", {}).selection_scope == "single_subject"
+    for arguments in ({"user_reference": [{"kind": "saved_strategy_name", "span": "Eigen Strategie"}]},
+                      {"strategy_name": "Eigen Strategie"}, {"strategy_id": 42},
+                      {"reference": "previous_confirmed_action"}):
+        with pytest.raises(FinnResponsesToolError):
+            catalog.validate("get_previous_confirmed_strategy", arguments)
     call = catalog.validate("get_active_plan_and_strategy", {
         "reference": "previous_confirmed_action", "selection_scope": "single_subject",
     })
@@ -364,6 +381,12 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
         def __init__(self, _session):
             pass
 
+        async def resolve_canonical_target(self, *, user_id, entity_type, selector, message):
+            assert user_id == 7 and selector == {"require_explicit_name": True}
+            assert message == QUESTION
+            return SimpleNamespace(source="explicit_target_correction",
+                                   resolution_status="not_found", entity_id=None)
+
         async def resolve_strategy(self, *, user_id, selector, setup):
             assert user_id == 7 and selector == {"strategy_id": 42}
             return {"strategy": {"id": 42, "setup_id": 9, "symbol": "BTC",
@@ -389,7 +412,10 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
             self.calls.append(call)
             return {"status": "completed", "results": [{
                 "scope": "read_linked_strategy", "status": "completed",
-                "data": {"strategy_id": 42, "setup_id": 9, "base_amount": 155},
+                "availability": "available", "freshness": "fresh",
+                "source": "strategies", "as_of": "2026-12-26T12:00:00+00:00",
+                "data": {"strategy_id": 42, "setup_id": 9,
+                         "base_amount": 155, "currency": "EUR"},
             }]}
 
     class Responses:
@@ -403,21 +429,7 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
                     id="read-1", status="completed", output_text="",
                     output=[SimpleNamespace(
                         type="function_call", call_id="call-1",
-                        name="get_active_plan_and_strategy",
-                        arguments=json.dumps({"reference": "previous_confirmed_action",
-                                              "user_reference": [{"kind": "saved_strategy_name",
-                                                                  "span": "Eigen Strategie"}],
-                                              "selection_scope": "single_subject"}),
-                    )],
-                )
-            if len(self.requests) == 2:
-                return SimpleNamespace(
-                    id="read-2", status="completed", output_text="",
-                    output=[SimpleNamespace(
-                        type="function_call", call_id="call-2",
-                        name="get_active_plan_and_strategy",
-                        arguments=json.dumps({"reference": "previous_confirmed_action",
-                                              "selection_scope": "single_subject"}),
+                        name="get_previous_confirmed_strategy", arguments="{}",
                     )],
                 )
             return SimpleNamespace(id="answer-1", status="completed",
@@ -443,13 +455,92 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
     assert prepared.model_owned_read_admission is not None
     assert prepared.response.text == "Ik lees de huidige strategie."
     assert len(reads.calls) == 1
-    assert "confirmed_action_current_target_conflict" in json.dumps(responses.requests[1]["input"])
+    assert any(item["name"] == "get_previous_confirmed_strategy"
+               for item in responses.requests[0]["tools"])
+    assert prepared.response.tool_trace[0]["name"] == "get_previous_confirmed_strategy"
+    assert prepared.response.tool_trace[0]["result"]["executed_read_contract"] == "get_active_plan_and_strategy"
+    assert read_subject_scope_from_trace(prepared.response.tool_trace) == "single_candidate"
     assert reads.calls[0].inputs["strategy_id"] == 42
     assert reads.calls[0].inputs["setup_id"] == 9
     assert reads.calls[0].user_reference == ()
     assert "base_amount" not in reads.calls[0].inputs
-    assert "155" in json.dumps(responses.requests[2]["input"])
-    assert "120" not in json.dumps(responses.requests[2]["input"])
+    assert "155" in json.dumps(responses.requests[1]["input"])
+    assert "120" not in json.dumps(responses.requests[1]["input"])
+    assert _confirmed_strategy_followup_source(
+        {"run_id": "current-run", "tool_trace": prepared.response.tool_trace},
+        owner_id=7, run_id="current-run", strategy_id=42,
+        amount="155", currency="EUR",
+        execution_completed_at=NOW - timedelta(seconds=1),
+        followup_created_at=NOW,
+    )
+
+
+def test_dedicated_action_read_is_not_offered_without_trusted_pointer():
+    class Responses:
+        async def create(self, **kwargs):
+            assert "get_previous_confirmed_strategy" not in {
+                item["name"] for item in kwargs["tools"]}
+            return SimpleNamespace(
+                id="unoffered", status="completed", output_text="",
+                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                        name="get_previous_confirmed_strategy", arguments="{}")],
+            )
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    front.reads = AsyncMock()
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        asyncio.run(front.run(message=QUESTION, instructions="legacy",
+                              conversation_context={}, locale="nl"))
+    front.reads.assert_not_awaited()
+
+
+@pytest.mark.parametrize("explicit_targets,conflict", [
+    ((), False),
+    ((("strategy", "resolved", 42),), False),
+    ((("strategy", "resolved", 77),), True),
+    ((("strategy", "ambiguous", None),), True),
+    ((("setup", "resolved", 9),), True),
+    ((("bot", "resolved", 81),), True),
+    ((("strategy", "resolved", 42), ("setup", "resolved", 9)), True),
+])
+def test_current_owner_named_target_vetoes_old_action_identity(
+        monkeypatch, explicit_targets, conflict):
+    rows = {
+        kind: SimpleNamespace(source="explicit_name", resolution_status=status,
+                              entity_id=entity_id)
+        for kind, status, entity_id in explicit_targets
+    }
+    checked = []
+
+    class Resolver:
+        def __init__(self, _session):
+            pass
+
+        async def resolve_canonical_target(self, *, user_id, entity_type, selector, message):
+            checked.append(entity_type)
+            assert (user_id, selector, message) == (
+                7, {"require_explicit_name": True}, "Controleer de opgeslagen strategie.")
+            return rows.get(entity_type) or SimpleNamespace(
+                source="explicit_target_correction", resolution_status="not_found",
+                entity_id=None,
+            )
+
+    @asynccontextmanager
+    async def session_factory():
+        yield object()
+
+    monkeypatch.setattr("backend.services.finn_v2_responses_front_door.FinnV2EntityResolutionService", Resolver)
+    front = FinnResponsesFrontDoor(
+        client=object(), session_factory=session_factory, user_id=7,
+        run_id="current-run", conversation_id="conversation-1", model_led_coach=True,
+    )
+    assert asyncio.run(front._confirmed_action_has_current_owner_target_conflict(
+        _reference(), "Controleer de opgeslagen strategie.",
+    )) is conflict
+    assert checked
 
 
 @pytest.mark.parametrize("message,references,conflict", [

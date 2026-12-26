@@ -531,6 +531,12 @@ class FinnV2OperationStateService:
                 and (not contract.allowed_values_for(key) or canonical in contract.allowed_values_for(key))
             }
         model_inputs = dict(supplied_inputs or {})
+        structured_profile_slot = (
+            is_slot_turn and contract.operation_id == "save_trader_profile"
+            and requested_slot == "profile_fields"
+            and dict((conversation_context or {}).get("active_guided_operation") or {}).get(
+                "onboarding_profile_discovery") is not True
+        )
         if (
             contract.operation_id == "create_indicator_configuration"
             and model_tool_inputs
@@ -541,7 +547,7 @@ class FinnV2OperationStateService:
             # license for the model to pick one for a confirmable card.
             model_inputs.pop("indicator", None)
         for key, value in model_inputs.items():
-            if is_slot_turn:
+            if is_slot_turn and not (structured_profile_slot and key == "profile_fields"):
                 continue
             if contract.operation_id == "create_strategy" and key == "price_currency" and key not in explicit:
                 # A quote unit changes the meaning of every trade level. The

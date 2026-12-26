@@ -21,6 +21,7 @@ _READ_SCOPES: dict[str, tuple[str, ...]] = {
     "get_profile_portfolio_and_bots": ("profile", "portfolio"),
     "get_active_asset_context": ("active_asset", "watchlist"),
     "get_active_plan_and_strategy": ("active_setup", "linked_strategy"),
+    "get_previous_confirmed_strategy": ("active_setup", "linked_strategy"),
     "get_market_snapshot": ("market_snapshot", "macro_snapshot"),
     "get_indicator_snapshot": ("indicator_configuration",),
     "get_current_technical_snapshot": ("technical_snapshot",),
@@ -141,6 +142,8 @@ class FinnResponsesToolCatalog:
             "read_asset_scores", "read_market_snapshot",
             "read_linked_bot", "read_bot_status",
         )
+        self.read_tools["get_previous_confirmed_strategy"] = self.read_tools[
+            "get_active_plan_and_strategy"]
         # A price or configured-indicator read can be used to answer a question
         # about that indicator's score. Carry the same verified Score 2.0 row
         # that Analyse uses instead of leaving the model to infer absence.
@@ -292,12 +295,6 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_active_plan_and_strategy":
                 description += (
-                    " To re-read the strategy changed by the directly preceding confirmed "
-                    "action, use reference=previous_confirmed_action without copying its "
-                    "name into setup_name, strategy_name or a saved_*_name user_reference. "
-                    "Those selectors conflict even when names have the same spelling. "
-                    "The server verifies its current owner and parent; "
-                    "the action result does not prove a current amount. "
                     " Returns one selected saved setup, its linked strategy, the current "
                     "source-verified Score 2.0 components, a separately dated latest "
                     "market quote, and the linked bot's latest dated decision and safety "
@@ -515,8 +512,8 @@ class FinnResponsesToolCatalog:
                         "Use a saved_*_name for a user-asserted object name, predicate "
                         "for an ordinary verb phrase about an already selected object, "
                         "or null when neither is asserted. This never supplies an ID or fact. "
-                        "A saved_*_name cannot accompany reference=previous_confirmed_action; "
-                        "choose one entity selector."),
+                        "For a directly preceding confirmed action, use the separate "
+                        "get_previous_confirmed_strategy tool without a named selector."),
                 }
             if name in {"get_portfolio_and_exposure", "get_saved_bots", "get_profile_portfolio_and_bots"}:
                 properties["environment"] = {
@@ -528,13 +525,12 @@ class FinnResponsesToolCatalog:
                     "setup_name": {"type": ["string", "null"],
                                    "description": "Saved setup name explicitly selected by the user. FINN resolves ownership server-side."},
                     "reference": {"type": ["string", "null"],
-                                  "enum": (["current_request", "previous_response", "previous_confirmed_action", None]
+                                  "enum": (["current_request", "previous_response", None]
                                            if name == "get_active_plan_and_strategy" else
                                            ["current_request", "previous_response", None]),
                                   "description": (
-                                      "Use previous_response only for the preceding owner-scoped setup read; "
-                                      "previous_confirmed_action requests a fresh owner read of the directly "
-                                      "preceding confirmed strategy and cannot be combined with a named entity selector."
+                                      "Use previous_response only for the preceding owner-scoped setup read. "
+                                      "Use get_previous_confirmed_strategy for a directly preceding confirmed action."
                                       if name == "get_active_plan_and_strategy" else
                                       "Use previous_response only for the preceding owner-scoped setup read."
                                   )},
@@ -544,6 +540,16 @@ class FinnResponsesToolCatalog:
                     "strategy_name": {"type": ["string", "null"],
                                       "description": "Saved strategy name explicitly selected by the user, only when named in the latest request. FINN verifies its owner and setup link."},
                 })
+            if name == "get_previous_confirmed_strategy":
+                description = (
+                    "Re-read only the strategy changed by the directly preceding confirmed "
+                    "action in this owner conversation. Supply no name, ID, reference, or "
+                    "user_reference: this tool has no arguments. The server verifies the "
+                    "action lineage, current owner strategy and parent setup, then reads "
+                    "their current saved values. The action result is navigation only and "
+                    "does not prove a current amount or grant any action authority."
+                )
+                properties = {}
             if name == "get_saved_setup_inventory":
                 properties.update({
                     "quote_currency": {"type": ["string", "null"],
@@ -810,6 +816,11 @@ class FinnResponsesToolCatalog:
     def validate(self, name: str, arguments: dict[str, Any]) -> FinnResponsesToolCall:
         if not isinstance(arguments, dict):
             raise FinnResponsesToolError("tool_arguments_invalid")
+        if name == "get_previous_confirmed_strategy":
+            if arguments:
+                raise FinnResponsesToolError("confirmed_strategy_read_arguments_invalid")
+            return FinnResponsesToolCall(name, None, {}, self.read_tools[name], (), (),
+                                         selection_scope="single_subject")
         if name == "begin_existing_proposal":
             if (not self.allow_handoff or not self.individual_proposals or set(arguments) != {"operation_id"}
                     or type(arguments["operation_id"]) is not str

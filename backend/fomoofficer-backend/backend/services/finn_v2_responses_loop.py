@@ -643,9 +643,8 @@ class FinnResponsesLoop:
             current_input.append({"role": "user", "content": (
                 "Directly preceding confirmed action identity, for navigation only. "
                 "It does not prove any current saved value or authorize another action. "
-                "To inspect this strategy, select get_active_plan_and_strategy with "
-                "reference=previous_confirmed_action; the server will re-read its owner "
-                "and parent: "
+                "To inspect this strategy, select get_previous_confirmed_strategy "
+                "without names or IDs; the server will re-read its owner and parent: "
                 + json.dumps({"confirmed_action_subject": confirmed_action_read_context},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         current_input.append({"role": "user", "content": message})
@@ -736,6 +735,9 @@ class FinnResponsesLoop:
                 retry_operation_id=retry_operation_id,
                 include_handoff=native_read_turn and native_proposal_choice,
             )
+            if not (native_read_turn and confirmed_action_read_context):
+                definitions = [item for item in definitions
+                               if item["name"] != "get_previous_confirmed_strategy"]
             if not open_draft_available:
                 definitions = [
                     item for item in definitions

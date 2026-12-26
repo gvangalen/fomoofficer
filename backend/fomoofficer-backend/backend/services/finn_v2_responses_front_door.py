@@ -3771,6 +3771,38 @@ class FinnResponsesFrontDoor:
             force_read_repair=bool(kwargs.get("force_read_repair")), user_id=self.user_id,
         )
 
+    async def _confirmed_action_has_current_owner_target_conflict(
+        self, reference: Mapping[str, Any], message: str,
+    ) -> bool:
+        """Only a current, owner-resolved name can veto the prior actor.
+
+        The resolver receives neither model arguments nor contextual target
+        hints. Its existing explicit-name match is a conflict check, never a
+        new source of action or previous-result authority.
+        """
+        session_factory = getattr(self.reads, "session_factory", None)
+        if session_factory is None:
+            return True
+        try:
+            async with session_factory() as session:
+                resolver = FinnV2EntityResolutionService(session)
+                for entity_type in ("setup", "strategy", "bot"):
+                    target = await resolver.resolve_canonical_target(
+                        user_id=self.user_id, entity_type=entity_type,
+                        selector={"require_explicit_name": True}, message=message,
+                    )
+                    if target.source != "explicit_name":
+                        continue
+                    if (entity_type != "strategy"
+                            or target.resolution_status != "resolved"
+                            or target.entity_id != reference.get("strategy_id")):
+                        return True
+        except Exception as exc:
+            logger.warning("FINN confirmed strategy current target unavailable type=%s",
+                           type(exc).__name__)
+            return True
+        return False
+
     async def _fresh_confirmed_strategy_selector(
         self, reference: Mapping[str, Any] | None, *, inputs: Mapping[str, Any],
         named_assets: set[str], named_pairs: set[tuple[str, str]],
@@ -4255,6 +4287,14 @@ class FinnResponsesFrontDoor:
                 if not proposal_choice or call.operation_id not in catalog.handoff_operations():
                     return {"status": "unavailable", "reason": "native_read_capability_denied"}
                 return {"status": "handoff", "operation_id": call.operation_id}
+            confirmed_action_tool = call.name == "get_previous_confirmed_strategy"
+            if confirmed_action_tool:
+                # The model can select this source, never its target identity.
+                # Keep the original tool name in the loop trace while the
+                # existing plan reader receives one server-owned selector.
+                call = replace(call, name="get_active_plan_and_strategy",
+                               inputs={"reference": "previous_confirmed_action"},
+                               selection_scope="single_subject")
             if call.operation_id is not None:
                 return {"status": "unavailable", "reason": "native_read_capability_denied"}
             registered_evaluation = (
@@ -4286,6 +4326,14 @@ class FinnResponsesFrontDoor:
                 if (call.name != "get_active_plan_and_strategy"
                         or call.selection_scope != "single_subject"):
                     return {"status": "unavailable", "reason": "confirmed_action_read_scope_invalid", "results": []}
+                if confirmed_action_tool:
+                    if confirmed_strategy_reference is None:
+                        return {"status": "unavailable", "reason": "confirmed_action_source_unavailable",
+                                "results": []}
+                    if await self._confirmed_action_has_current_owner_target_conflict(
+                            confirmed_strategy_reference, message):
+                        return {"status": "unavailable",
+                                "reason": "confirmed_action_current_target_conflict", "results": []}
                 # The confirmed action and a named entity are independent
                 # selectors. Even equal names cannot prove that the two
                 # owner entities are the same. Ask Main to choose one source.
@@ -4398,6 +4446,8 @@ class FinnResponsesFrontDoor:
                     key: value for key, value in call.inputs.items()
                     if key in {"asset", "quote_currency", "environment", "setup_id", "bot_id", "report_date"}
                 }}
+                if confirmed_action_tool:
+                    answer["executed_read_contract"] = call.name
                 read_context.append(answer)
                 return answer
             return result
@@ -4443,7 +4493,7 @@ class FinnResponsesFrontDoor:
             confirmed_action_read_context=(
                 {"entity_type": "strategy",
                  "name": confirmed_strategy_reference["strategy_name"],
-                 "reference": "previous_confirmed_action"}
+                 "read_tool": "get_previous_confirmed_strategy"}
                 if confirmed_strategy_reference is not None else None),
             locale=locale, model_led_coach=True, read_only_turn=True,
             native_read_turn=True, native_proposal_choice=proposal_choice,
@@ -8406,6 +8456,11 @@ class FinnResponsesFrontDoor:
                 not pending_operation
                 and not resuming_clarification
                 and not normalized_inventory_read
+                # Main already chose this exact registry operation in the
+                # owner/run-checked handoff. A second context-free intent
+                # model must not veto its draft before the existing action
+                # contract validates inputs and requires confirmation.
+                and server_selected_operation_id is None
                 # A direct imperative to create this exact draft already
                 # establishes intent. A second model's relevance verdict can
                 # otherwise veto the proposal on "show it, don't save it".
