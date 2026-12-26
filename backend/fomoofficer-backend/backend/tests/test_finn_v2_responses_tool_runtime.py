@@ -20649,7 +20649,7 @@ def test_rejected_coaching_retains_only_the_named_setups_linked_strategy():
     {"reference": "previous_response"},
     {"setup_name": "Mijn BTC-setup"},
 ])
-def test_previous_setup_read_reference_is_owner_scoped_and_server_resolved(monkeypatch, read_arguments):
+def test_unstamped_previous_setup_reference_cannot_bind_owner_target(monkeypatch, read_arguments):
     import backend.services.finn_v2_responses_front_door as front_module
 
     fake = FakeResponses(
@@ -20658,11 +20658,6 @@ def test_previous_setup_read_reference_is_owner_scoped_and_server_resolved(monke
         }),)),
         response("r2", text="Omdat je gekozen setup op 4H werkt."),
     )
-    front = object.__new__(FinnResponsesFrontDoor)
-    front.client = SimpleNamespace(responses=fake)
-    front.user_id = 21
-    front.run_id = "run-21"
-    front.proposals = FinnResponsesProposalSelection()
     received = []
 
     class Session:
@@ -20681,6 +20676,11 @@ def test_previous_setup_read_reference_is_owner_scoped_and_server_resolved(monke
         async def __call__(self, call):
             received.append(call.inputs)
             return {"status": "completed", "results": []}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session_factory=Session,
+        user_id=21, run_id="run-21", model_led_coach=True,
+    )
 
     class Resolver:
         is_setup_collection_request = staticmethod(lambda _message: False)
@@ -20710,16 +20710,20 @@ def test_previous_setup_read_reference_is_owner_scoped_and_server_resolved(monke
             }]}}],
         },
     ))
-    assert observed.response.uses_previous_response is True
-    assert received == [{"setup_id": 326}]
+    assert observed.response.uses_previous_response is False
+    # The unstamped prior answer remains conversational text, never an owner
+    # certificate for setup 326. A fresh owner READ by name may be allowed;
+    # the synthetic empty result does not certify Main's final prose.
+    assert all(call.get("setup_id") != 326 for call in received)
+    assert observed.response.text == "Omdat je gekozen setup op 4H werkt."
     assert "previous_response_id" not in fake.requests[0]
     assert fake.requests[0]["store"] is False
-    assert fake.requests[0]["input"][0]["role"] == "assistant"
-    assert fake.requests[0]["input"][0]["content"].startswith("Je gekozen setup gebruikt 4H.")
-    assert '"scope": "read_active_setup"' in fake.requests[0]["input"][0]["content"]
+    assert fake.requests[0]["input"][0]["role"] == "user"
+    assert "Je gekozen setup gebruikt 4H." not in str(fake.requests[0]["input"])
+    assert '"scope": "read_active_setup"' not in str(fake.requests[0]["input"])
 
 
-def test_missing_previous_setup_identity_finishes_from_verified_answer_without_repeating_read():
+def test_missing_previous_setup_identity_keeps_unstamped_history_conversational_only():
     fake = FakeResponses(
         response("r1", calls=(tool_call("c1", "get_active_plan_and_strategy", {
             "reference": "previous_response", "asset": "BTC",
@@ -20744,11 +20748,11 @@ def test_missing_previous_setup_identity_finishes_from_verified_answer_without_r
         },
     ))
     assert result.response.text.startswith("You said you wanted a clear signal")
-    assert fake.requests[1]["tool_choice"] == "none"
+    assert all(call["status"] != "completed" for call in result.response.tool_trace)
     assert len(fake.requests) == 2
 
 
-def test_model_previous_reference_reuses_verified_list_selection_not_model_name(monkeypatch):
+def test_unstamped_previous_list_cannot_certify_its_id_over_model_read_choice(monkeypatch):
     import backend.services.finn_v2_responses_front_door as front_module
 
     fake = FakeResponses(
@@ -20815,14 +20819,18 @@ def test_model_previous_reference_reuses_verified_list_selection_not_model_name(
             }],
         },
     ))
-    assert received == [{"setup_id": 42}]
+    # This prior lacks owner/run/conversation attestation. Its ID 42 is not
+    # authority; Main may request a different name as a fresh owner READ.
+    # The fake returns no completed row, so Main's final Full Base claim is
+    # still QA-negative rather than source-verified.
+    assert received == [{"reference": "previous_response", "setup_name": "BTC Breakout Full"}]
 
 
 @pytest.mark.parametrize("message", [
     "Beoordeel het risico van dat plan.",
     "Beoordeel het risico van dat BTC-plan.",
 ])
-def test_evaluation_followup_uses_verified_selected_setup_id(monkeypatch, message):
+def test_unstamped_evaluation_followup_cannot_promote_previous_list_id(monkeypatch, message):
     import backend.services.finn_v2_responses_front_door as front_module
 
     fake = FakeResponses(
@@ -20876,23 +20884,23 @@ def test_evaluation_followup_uses_verified_selected_setup_id(monkeypatch, messag
     monkeypatch.setattr(front_module.FinnV2RuntimeContractRepository,
                         "record_responses_progress", AsyncMock())
     front.reads = Reads()
-    observed = asyncio.run(front.run(
-        message=message, instructions="coach",
-        verified_asset="BTC", conversation_context={}, previous_response={
-            "answer": "Nummer 2 is BTC Full Base.", "terminal_kind": "listed_setup_reference",
-            "terminal_status": "completed", "tool_trace": [{
-                "name": "get_saved_setup_inventory", "status": "completed",
-                "arguments": {"listed_ordinal": 2, "setup_ids": [42]},
-                "result": {"results": [{"scope": "read_saved_setup_inventory",
-                                       "status": "completed", "data": {"setups": [
-                                           {"setup_id": 42, "name": "BTC Full Base", "symbol": "BTC"},
-                                       ]}}]},
-            }],
-        },
-    ))
-    assert len(received) == 1, repr(observed.response.tool_trace)
-    assert received[0]["setup_id"] == 42
-    assert received[0].get("asset") in {None, "BTC"}
+    with pytest.raises(FinnResponsesError, match="native_read_admission_failed"):
+        asyncio.run(front.run(
+            message=message, instructions="coach",
+            verified_asset="BTC", conversation_context={}, previous_response={
+                "answer": "Nummer 2 is BTC Full Base.", "terminal_kind": "listed_setup_reference",
+                "terminal_status": "completed", "tool_trace": [{
+                    "name": "get_saved_setup_inventory", "status": "completed",
+                    "arguments": {"listed_ordinal": 2, "setup_ids": [42]},
+                    "result": {"results": [{"scope": "read_saved_setup_inventory",
+                                           "status": "completed", "data": {"setups": [
+                                               {"setup_id": 42, "name": "BTC Full Base", "symbol": "BTC"},
+                                           ]}}]},
+                }],
+            },
+        ))
+    assert received
+    assert all(call.get("setup_id") != 42 for call in received)
 
 
 def test_duplicate_setup_read_uses_canonical_owner_scoped_target(monkeypatch):
