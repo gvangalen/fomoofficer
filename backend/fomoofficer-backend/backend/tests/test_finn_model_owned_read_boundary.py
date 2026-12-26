@@ -904,13 +904,17 @@ def test_native_selected_asset_reaches_primary_read_but_not_supplemental_reads()
         catalog.validate("get_active_plan_and_strategy", {
             "asset": "SPY", "_native_read_selected_asset": "SPY"})
     call = catalog.validate("get_active_plan_and_strategy", {"asset": "SPY"})
-    call = replace(call, inputs={**call.inputs, "_native_read_selected_asset": "SPY"})
+    call = replace(call, inputs={**call.inputs, "_native_read_selected_asset": "SPY"},
+                   primary_read_tools=call.read_tools,
+                   read_tools=(*call.read_tools, "read_portfolio"),
+                   personal_context_reads=("read_portfolio",))
     reader = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="run-1")
     reads = Reads()
     reader.reads = reads
     asyncio.run(reader(call))
     assert any(name == "read_active_setup" and selector.get("_native_read_selected_asset") == "SPY"
                for name, selector in reads.selectors)
+    assert any(name == "read_portfolio" for name, _ in reads.selectors)
     assert all("_native_read_selected_asset" not in selector
                for name, selector in reads.selectors if name == "read_portfolio")
 
