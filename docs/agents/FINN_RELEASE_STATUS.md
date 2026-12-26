@@ -1,3 +1,13 @@
+# PR1817 TERMINAL — ordinary live3 ACCEPTED; release slot free
+
+Definitive main/backend/frontend remains `f46d426dde19776e3bad9893fedd2933146f28eb`, fulltree `d3c0383eb6aaef0f10e65126c70c2d4ff8a370f1` identical to tested candidate2c153741. PR-CI51984157794/main-CI51985852555 all five SUCCESS; default Auto Deploy51987375396 and latest same-SHA activation51987622083 SUCCESS. Post-QA [normal-TLS proof](../operations/cfo-source-time-contract-ab-20261226/post-qa-public-proof.json)18:21:57Z: bothHTTP200/exactSHA/backendokproduction/build18:10:22Z. Fresh remote main and applicable workflow metadata agree; no newer pending deployment.
+
+**Independent scoped verdict: ACCEPTED for exactly the ordinary live3.** [Sanitized report](../operations/cfo-source-time-contract-ab-20261226/independent-live3-qa.md), original SHA256 `8caae75be9f15f5c097159ff04ee5e65a689608a5602d0c9b45201ef8966e773`. All three questions passed all four measured steps. Actual final SDK input retains four original stored registration dates24December, while source time/zone/physical instant remain unknown. Report/check/decision clocks stay distinct. Original Main/exchange/terminal byte-equal3/3; DOM-rendered meaning equal3/3. Private capture3/3 complete, SDK4/2/2 and one clientreceipt per run; QA-only ciphertext export51988388279SUCCESS. No proposal/action/feedback; no production DB-effect audit or universal CFO/14+4 claim.
+
+QA private lease stopped; ordinary browser login retained. No QA remains active for this goal. Main/deploy and coordinated profile/plan/strategy freeze are explicitly released after this terminal evidence push; Root starts no new runtime change from this completed task. Peer WIP remains excluded and its separate findings are not certified. Evidence-only branch, no docs-only main deployment. Earlier NO_ADOPTION, rejected C2, c224 runtimeRED and prior live verdicts remain intact.
+
+---
+
 # Immutable f46d426d live — ordinary independent live3 ACTIVE
 
 Main/backend/frontend exactly `f46d426dde19776e3bad9893fedd2933146f28eb` (PR1817). PR-CI51984157794/main-CI51985852555 all five SUCCESS; first backend10,827/51 CI skips in709.79s/698.88s, no retry. Default Auto Deploy51987375396 SUCCESS; latest same-SHA diagnostic activation51987622083 SUCCESS (capturetrue/protected canaryfalse/existing QA recipient). [Normal-TLS public proof](../operations/cfo-source-time-contract-ab-20261226/live-public-proof.json) measured18:12:24Z: bothHTTP200/exactSHA/backendokproduction/build18:10:22Z. Fresh remote main and workflow metadata match, no newer pending deploy.
