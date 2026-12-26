@@ -181,9 +181,8 @@ DEPLOY_STATUS_FILE="${CANONICAL_DEPLOY_STATE_DIR}/${ENVIRONMENT}_last_deploy_sta
 DEPLOY_STATUS_WRITER_B64="$(base64 < ops/deploy/write_deploy_status.py | tr -d '\n')"
 
 if [ "$DEPLOY_COMPONENT_SET" = "backend_only" ]; then
-  CORE_PM2_APPS="${BACKEND_ONLY_PM2_APPS:-backend}"
-  AUX_PM2_APPS=""
-  EXPECTED_PM2_APPS="${BACKEND_ONLY_EXPECTED_PM2_APPS:-backend}"
+  echo "Broker identity deployment requires full writer quiescence; backend_only is disabled." >&2
+  exit 1
 fi
 
 echo "📦 1. Committing & pushing to GitHub for ${ENVIRONMENT}..."
@@ -401,6 +400,34 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
     # First layout cutover: keep chunks requested by tabs opened on the old export.
     cp -R frontend/trading-tool-frontend/out/_next/static/. \"\$PREVIOUS_FRONTEND_STATIC/\"
   fi
+  # Stop old Python writers before checkout as well as schema mutation. Lazy
+  # imports must never mix new modules with the legacy schema.
+  advance_deploy_step 'broker_identity_writer_quiesce'
+  source ./ops/deploy/private_pm2_state.sh
+  init_private_pm2_probes
+  IFS=',' read -ra broker_writer_apps <<< \"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\"
+  for app in \"\${broker_writer_apps[@]}\"; do
+    [ -n \"\$app\" ] || continue
+    pm2 stop \"\$app\" >/dev/null 2>&1 || true
+  done
+  private_pm2_inventory
+  BROKER_WRITER_APPS=\"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\" python3 - <<'PYBROKER'
+import json
+import os
+raw = open(os.environ['PM2_INVENTORY_FILE'], encoding='utf-8').read()
+lines = raw.splitlines()
+payload = next(('\n'.join(lines[i:]) for i, line in enumerate(lines)
+                if line.lstrip() == '[' or line.lstrip().startswith('[{')), None)
+if not payload:
+    raise SystemExit('broker_identity_pm2_inventory_unavailable')
+processes = json.loads(payload)
+writers = set(os.environ['BROKER_WRITER_APPS'].split(',')) - {''}
+if any(p.get('name') in writers and
+       ((p.get('pm2_env') or {}).get('status') not in ('stopped', 'errored') or p.get('pid', 0))
+       for p in processes):
+    raise SystemExit('broker_identity_old_writers_still_running')
+PYBROKER
+  cleanup_private_pm2_probes
   git cat-file -e '$TARGET_COMMIT_FULL^{commit}'
   git reset --hard '$TARGET_COMMIT_FULL'
   test \"\$(git rev-parse HEAD)\" = '$TARGET_COMMIT_FULL'
@@ -544,6 +571,12 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   run_migration backend/scripts/migrations/2026_12_10_live_manual_assessment_kind.py
   run_migration backend/scripts/migrations/2026_12_11_live_portfolio_value_snapshots.py
   run_migration backend/scripts/migrations/2026_12_25_broker_account_performance.py
+  run_migration backend/scripts/migrations/2026_12_26_broker_account_identity.py
+  broker_schema_state=\"\$(python3 -m backend.scripts.broker_account_migration_state | tail -n 1)\"
+  if [ \"\$broker_schema_state\" != current ]; then
+    echo \"Broker identity schema is not complete; old writers remain stopped.\" >&2
+    exit 1
+  fi
   echo \"🗃️ Building FINN review exit index concurrently (timeout \${MIGRATION_COMMAND_TIMEOUT_SECONDS}s)...\"
   timeout --foreground \"\${MIGRATION_COMMAND_TIMEOUT_SECONDS}s\" python3 -m backend.scripts.create_finn_trade_review_exit_index
   advance_deploy_step 'schema_health'

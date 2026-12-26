@@ -9,7 +9,7 @@ from sqlalchemy import text
 from backend.infrastructure.repositories.bot_repository import BotRepository
 from backend.schemas.finn_v2_evidence_schema import PortfolioData
 from backend.services.portfolio_overview_service import project_portfolio
-from backend.services.live_portfolio_allocation_service import read_allocations, read_live_account
+from backend.services.live_portfolio_allocation_service import read_allocations
 from backend.services.finn_v2_tool_adapters.display_source_moment import amsterdam_source_moment
 from backend.services.finn_v2_historical_paper_portfolio import historical_day_utc_bounds, historical_time_zone
 
@@ -97,12 +97,16 @@ class PortfolioToolAdapter:
         payload = await self.repository.get_portfolio_intelligence_context(user_id)
         requested_asset = str(asset or "").strip().upper() or None
         if environment == "live":
-            account = await read_live_account(self.session, user_id)
-            payload["live_account"] = account
-            payload["live_allocations"] = (
-                await read_allocations(self.session, user_id, account["exchange_name"])
-                if account else {}
-            )
+            from backend.services.multi_broker_portfolio_service import read_multi_broker_portfolio
+            context=await read_multi_broker_portfolio(self.session,user_id=user_id,include_context=True)
+            payload["broker_context"]=context
+            payload["account_allocations"]={}
+            for reading in context["accounts"]:
+                connection_id=reading["broker_connection_id"]
+                version=reading["broker_credential_version"]
+                payload["account_allocations"][connection_id]=await read_allocations(
+                    self.session,user_id,reading["broker_name"],
+                    connection_id=connection_id,credential_version=version)
         data = project_portfolio(payload, asset=asset, environment=environment)
         summary = {
             "title": "portfolio",

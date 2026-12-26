@@ -162,7 +162,19 @@ class Session:
     async def execute(self, statement, params):
         sql = str(statement)
         self.calls.append((sql, params))
+        assert params["user_id"] == 7
+        if "JOIN exchange_keys" in sql:
+            assert params["connection_id"] == 12 and params["credential_version"] == 2
+            row = {"user_id": 7, "broker_connection_id": 12, "credential_id": 45,
+                   "credential_version": 2, "broker_name": "bitvavo", "region": "eu",
+                   "account_scope": "spot", "status": "active", "is_active": True,
+                   "revoked_at": None, "api_key": "synthetic", "api_secret": "synthetic",
+                   "api_passphrase": None}
+            return SimpleNamespace(mappings=lambda: SimpleNamespace(all=lambda: [row]))
         if "SELECT id FROM bot_configs" in sql:
+            assert "broker_connection_id=:connection_id" in sql
+            assert "broker_credential_version=:credential_version" in sql
+            assert params["connection_id"] == 12 and params["credential_version"] == 2
             return [SimpleNamespace(id=bot_id) for bot_id in self.owned]
         return []
 
@@ -171,30 +183,34 @@ class Session:
 
 
 def test_allocation_rejects_overdraw_and_foreign_bot_before_writing():
-    account = {"exchange_name": "bitvavo", "cash_eur": 100}
+    account = {"exchange_name": "bitvavo", "cash_eur": 100,
+               "broker_connection_id": 12, "broker_credential_version": 2}
     session = Session({1})
     with pytest.raises(HTTPException) as exc:
         asyncio.run(service.replace_allocations(session, 7, account, [
             {"bot_id": 1, "amount_eur": "101"}]))
     assert exc.value.status_code == 409
-    assert not session.calls
+    assert not any("DELETE FROM" in sql or "INSERT INTO" in sql for sql, _ in session.calls)
 
     with pytest.raises(HTTPException) as exc:
         asyncio.run(service.replace_allocations(session, 7, account, [
             {"bot_id": 2, "amount_eur": "50"}]))
     assert exc.value.status_code == 404
-    assert not any("DELETE FROM" in sql for sql, _ in session.calls)
+    assert not any("DELETE FROM" in sql or "INSERT INTO" in sql or "UPDATE " in sql for sql, _ in session.calls)
     assert not session.committed
 
 
 def test_allocation_replaces_owner_rows_only_and_never_writes_orders():
-    account = {"exchange_name": "bitvavo", "cash_eur": 100}
+    account = {"exchange_name": "bitvavo", "cash_eur": 100,
+               "broker_connection_id": 12, "broker_credential_version": 2}
     session = Session({1, 2})
     saved = asyncio.run(service.replace_allocations(session, 7, account, [
         {"bot_id": 1, "amount_eur": "20.00"},
         {"bot_id": 2, "amount_eur": "30.00"},
     ]))
     assert saved == {1: 20, 2: 30}
+    deletion = next((sql, params) for sql, params in session.calls if "DELETE FROM" in sql)
+    assert "broker_connection_id=:connection_id" in deletion[0] and deletion[1]["connection_id"] == 12
     assert session.committed
     assert all(params.get("user_id") == 7 for _, params in session.calls)
     assert sum("INSERT INTO live_portfolio_cash_allocations" in sql for sql, _ in session.calls) == 2

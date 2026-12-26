@@ -1,3 +1,4 @@
+import {BrokerAccountPicker,type BrokerBinding} from "../components/brokers/BrokerAccountPicker";
 import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { useIsFocused } from '@react-navigation/native';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
@@ -37,6 +38,8 @@ type UnknownRecord = Record<string, unknown>;
 type AutomationFilter = 'all' | 'active' | 'paused';
 
 type AutomationBot = {
+  brokerConnectionId?:number|null;
+  brokerCredentialVersion?:number|null;
   updatedAt: string | null;
   budgetDailyLimit: number;
   budgetMinOrder: number;
@@ -571,6 +574,8 @@ function AutomationBotEditSheet({
   const [mode, setMode] = useState(bot.mode || 'auto');
   const [isActive, setIsActive] = useState(bot.isActive);
   const [isLive, setIsLive] = useState(bot.isLive);
+  const [brokerBinding,setBrokerBinding]=useState<BrokerBinding>({broker_connection_id:bot.brokerConnectionId??null,broker_credential_version:bot.brokerCredentialVersion??null});
+  const [brokerValid,setBrokerValid]=useState(false);
   const [budgetTotal, setBudgetTotal] = useState(formatBotMoneyInput(bot.budgetTotal));
   const [budgetDailyLimit, setBudgetDailyLimit] = useState(formatBotMoneyInput(bot.budgetDailyLimit));
   const [budgetMinOrder, setBudgetMinOrder] = useState(formatBotMoneyInput(bot.budgetMinOrder));
@@ -589,6 +594,7 @@ function AutomationBotEditSheet({
     setMode(bot.mode || 'auto');
     setIsActive(bot.isActive);
     setIsLive(bot.isLive);
+    setBrokerBinding({broker_connection_id:bot.brokerConnectionId??null,broker_credential_version:bot.brokerCredentialVersion??null});
     setBudgetTotal(formatBotMoneyInput(bot.budgetTotal));
     setBudgetDailyLimit(formatBotMoneyInput(bot.budgetDailyLimit));
     setBudgetMinOrder(formatBotMoneyInput(bot.budgetMinOrder));
@@ -602,13 +608,14 @@ function AutomationBotEditSheet({
   useEffect(() => {
     setRiskConfirmation(null);
   }, [name, mode, isActive, isLive, budgetTotal, budgetDailyLimit,
-    budgetMinOrder, budgetMaxOrder, riskProfile, maxExposure]);
+    budgetMinOrder, budgetMaxOrder, riskProfile, maxExposure,brokerBinding]);
 
   async function handleSave() {
     if (!configFresh || !bot.updatedAt) {
       setError('Botinstellingen konden niet worden ververst. Vernieuw de pagina en probeer het opnieuw.');
       return;
     }
+    if(isLive&&isActive&&!brokerValid){setError("Kies een beschikbare brokerrekening.");return;}
     const trimmedName = name.trim();
     const parsedBudget = parseBotMoneyInput(budgetTotal);
     const parsedDailyLimit = parseBotMoneyInput(budgetDailyLimit);
@@ -663,6 +670,8 @@ function AutomationBotEditSheet({
         mode,
         is_active: isActive,
         is_live: isLive,
+        broker_connection_id:isLive?brokerBinding.broker_connection_id:null,
+        broker_credential_version:isLive?brokerBinding.broker_credential_version:null,
         budget_total_eur: parsedBudget,
         budget_daily_limit_eur: parsedDailyLimit,
         budget_min_order_eur: parsedMinOrder,
@@ -785,10 +794,11 @@ function AutomationBotEditSheet({
               { key: 'live', label: 'Live' },
             ]}
             selected={isLive ? 'live' : 'paper'}
-            onChange={(value) => setIsLive(value === 'live')}
+            onChange={(value) => {setIsLive(value === 'live');if(value!=='live')setBrokerBinding({broker_connection_id:null,broker_credential_version:null});}}
           />
         </View>
 
+        {isLive?<BrokerAccountPicker binding={brokerBinding} onChange={setBrokerBinding} onValidityChange={setBrokerValid} locked={Boolean(bot.brokerConnectionId)}/>:null}
         <View>
           <Text style={[typography.metricLabel, { color: colors.textDim, marginBottom: theme.spacing.xs }]}>Totaal budget (EUR)</Text>
           <TextInput
@@ -1359,6 +1369,8 @@ function mapAutomationBots(configs: UnknownRecord[], portfolios: UnknownRecord[]
       updatedAt: readString(config, ['updated_at'], '') || null,
       isActive: readBool(config, ['is_active', 'active'], false),
       isLive: readBool(config, ['is_live', 'live'], false),
+      brokerConnectionId:(typeof config.broker_connection_id==='number'?config.broker_connection_id:null),
+      brokerCredentialVersion:(typeof config.broker_credential_version==='number'?config.broker_credential_version:null),
       maxAssetExposurePct: readNumber(budget, ['max_asset_exposure_pct'], readNumber(config, ['max_asset_exposure_pct'], 100)),
       mode: readString(config, ['mode', 'execution_mode'], ''),
       name: readString(config, ['name', 'bot_name'], 'Bot'),

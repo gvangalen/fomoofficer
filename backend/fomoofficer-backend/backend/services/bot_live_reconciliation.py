@@ -20,6 +20,9 @@ def _exact_eur_net_fill_totals(order: dict, exchange_name: str, base_symbol: str
                                side: str, filled_qty: Decimal,
                                gross_cost: Decimal) -> tuple[Decimal, Decimal, dict]:
     """Verify Bitvavo's complete identified fills before deriving net EUR/base totals."""
+    if str(exchange_name or "").lower()=="bybit":
+        from backend.services.bybit_eu_spot_adapter import verified_spot_fill_totals
+        return verified_spot_fill_totals(order,base_symbol,side,filled_qty,gross_cost)
     if str(exchange_name or "").lower() != "bitvavo":
         raise RuntimeError("Exact EUR fee provenance is unsupported for this exchange")
     info = order.get("info")
@@ -108,22 +111,33 @@ def is_expected_eur_pair(exchange_symbol: str, base_symbol: str) -> bool:
 
 
 def _fetch_exchange_order(conn, row: dict) -> dict:
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT api_key, api_secret, api_passphrase
-            FROM exchange_keys
-            WHERE user_id=%s AND exchange_name=%s AND is_active=TRUE
-            LIMIT 1
-        """, (row["user_id"], row["exchange_name"]))
-        credentials = cur.fetchone()
-    if not credentials:
-        raise RuntimeError("Exchange connection is no longer active")
+    from backend.services.broker_account_resolver import resolve_broker_credential_sync
+    credential=resolve_broker_credential_sync(conn,user_id=row["user_id"],
+        connection_id=row.get("broker_connection_id"),
+        credential_version=row.get("broker_credential_version"),
+        credential_id=row.get("broker_credential_id"))
+    credential.identity.require_order(row)
 
     async def fetch():
-        client = await ExchangeService.get_client(row["exchange_name"], *credentials)
-        return await ExchangeService.fetch_order(
-            client, row["exchange_order_id"], row["exchange_symbol"] or row["symbol"]
-        )
+        client=await credential.open_client()
+        try:
+            order=await client.fetch_order(row["exchange_order_id"],row["exchange_symbol"])
+            if credential.exchange_name == "bybit" and isinstance(order,dict):
+                if (not row.get("exchange_client_order_id") or
+                        str(order.get("clientOrderId"))!=str(row["exchange_client_order_id"])):
+                    raise RuntimeError("Bybit EU original client order identity unavailable")
+                # Fees must be verified per execution. Missing/truncated fills
+                # remain unresolved; never manufacture a fee or settle twice.
+                trades=await client.fetch_my_trades(row["exchange_symbol"],None,200,
+                    {"category":"spot","orderId":row["exchange_order_id"]})
+                if not isinstance(trades,list) or len(trades)>=200:
+                    raise RuntimeError("Bybit EU execution coverage unavailable")
+                if any(str(trade.get("order") or "")!=str(row["exchange_order_id"])
+                       or trade.get("symbol")!=row["exchange_symbol"] for trade in trades):
+                    raise RuntimeError("Bybit EU execution identity mismatch")
+                order={**order,"trades":trades}
+            return order
+        finally:await client.close()
 
     return asyncio.run(fetch())
 
@@ -137,9 +151,10 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
         with conn.cursor() as cur:
             cur.execute("""
                 SELECT o.id, o.user_id, o.bot_id, o.decision_id, o.symbol, o.side, o.exchange_name,
-                       o.exchange_order_id, o.exchange_symbol, COALESCE(o.estimated_qty, o.quantity) AS submitted_qty,
+                       o.exchange_order_id, o.exchange_symbol, o.estimated_qty AS submitted_qty,
                        o.estimated_price_eur, o.executed_qty, o.executed_price_eur,
-                       o.market_id
+                       o.market_id,o.broker_connection_id,o.broker_credential_version,
+                       o.broker_credential_id,o.broker_region,o.execution_environment,o.exchange_client_order_id
                 FROM bot_orders o
                 WHERE o.execution_environment='live' AND o.status='sent'
                   AND o.exchange_order_id IS NOT NULL
@@ -150,7 +165,8 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
             rows = [dict(zip(
                 ("id", "user_id", "bot_id", "decision_id", "symbol", "side", "exchange_name",
                  "exchange_order_id", "exchange_symbol", "submitted_qty", "estimated_price_eur",
-                 "executed_qty", "executed_price_eur", "market_id"), value
+                 "executed_qty", "executed_price_eur", "market_id","broker_connection_id",
+                 "broker_credential_version","broker_credential_id","broker_region","execution_environment","exchange_client_order_id"), value
             )) for value in cur.fetchall()]
         conn.commit()
 

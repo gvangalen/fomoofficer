@@ -17,6 +17,8 @@ def project_portfolio(
 ) -> PortfolioData:
     if environment not in (None, "paper", "live"):
         raise ValueError("Unknown portfolio environment")
+    if environment == "live" and "broker_context" in payload:
+        return _project_multi_broker(payload,asset=asset)
     symbol = str(asset or "").strip().upper() or None
     rows = [
         row for row in payload.get("bots", [])
@@ -101,6 +103,12 @@ def project_portfolio(
         row_realized = float(row.get("realized_pnl") or 0) if row_initialized and (not row_live or row_priced) else None
         row_unrealized = row_position - row_invested if row_position is not None and row_invested is not None else None
         bots.append(PortfolioBotData(
+            broker_connection_id=row.get("broker_connection_id"),
+            broker_credential_version=row.get("broker_credential_version"),
+            broker_binding_status=("bound" if account and row_live
+                and row.get("broker_connection_id")==account.get("connection_id")
+                and row.get("broker_credential_version")==account.get("broker_credential_version") else
+                "required" if row_live else None),
             bot_id=row.get("bot_id"), name=row.get("name"), symbol=row.get("symbol"),
             strategy_id=row.get("strategy_id"), strategy_name=row.get("strategy_name"),
             setup_id=row.get("setup_id"), setup_name=row.get("setup_name"), mode=row.get("mode"),
@@ -216,3 +224,67 @@ def project_portfolio(
                             if account and symbol is None else
                             ["broker_account_total", "trade_transaction_history", "tax_records", "tax_calculations"]),
     })
+
+
+def _finite_account_sum(accounts,name):
+    """Unknown or overflowing combined cash never reaches a public float."""
+    from decimal import Decimal,InvalidOperation
+    from math import isfinite
+    try:
+        if not accounts or any(account.get(name) is None for account in accounts):return None
+        total=sum((Decimal(str(account[name])) for account in accounts),Decimal(0))
+        value=float(total)
+        return value if total.is_finite() and isfinite(value) and value>=0 else None
+    except (TypeError,ValueError,InvalidOperation,OverflowError):return None
+
+
+def _project_multi_broker(payload: dict,*,asset=None) -> PortfolioData:
+    """The same account facts feed desktop, native and CFO READ DTOs."""
+    context=payload["broker_context"]
+    accounts=context["accounts"]
+    combined=context["combined"]
+    symbol=str(asset or "").strip().upper() or None
+    all_rows=[row for row in payload.get("bots",[]) if row.get("is_live")
+              and (symbol is None or str(row.get("symbol") or "").strip().upper()==symbol)]
+    result_bots=[];covered_bot_ids=set();projected_accounts=[]
+    allocations_by_account=payload.get("account_allocations") or {}
+    for reading in accounts:
+        connection_id=reading["broker_connection_id"]
+        version=reading["broker_credential_version"]
+        raw=context.get("_raw_accounts",{}).get(connection_id) if reading["status"]=="complete" else None
+        selected=[row for row in all_rows if row.get("broker_connection_id")==connection_id
+                  and row.get("broker_credential_version")==version]
+        subset={"bots":selected,"read_at":payload.get("read_at"),"live_account":raw,
+                "live_allocations":allocations_by_account.get(connection_id,{})}
+        data=project_portfolio(subset,asset=asset,environment="live")
+        projected_accounts.append({**reading,"unallocated_cash_eur":data.unallocated_cash_eur})
+        for item in data.bots:
+            item.broker_binding_status="bound" if connection_id in context.get("_raw_accounts",{}) else "required"
+        result_bots.extend(data.bots)
+        covered_bot_ids.update(bot.bot_id for bot in data.bots)
+    unbound=[row for row in all_rows if row.get("bot_id") not in covered_bot_ids]
+    if unbound:
+        result_bots.extend(project_portfolio({"bots":unbound,"read_at":payload.get("read_at")},
+                           asset=asset,environment="live").bots)
+    known=combined.get("status")=="complete" and asset is None
+    equity=combined.get("total_equity") if known else None
+    cash=combined.get("cash_balance") if known else None
+    position=combined.get("current_position_value") if known else None
+    slices={}
+    if known and equity is not None and equity>0:
+        slices["Cash"]=round(100*cash/equity,2)
+        for holding in combined["holdings"]:
+            slices[holding["asset"]]=round(100*holding["value_eur"]/equity,2)
+    return PortfolioData.parse_obj({"broker_accounts":projected_accounts,"bots":[bot.dict() for bot in result_bots],
+        "global":{"currency":"EUR","total_equity":equity,"cash_balance":cash,
+                  "current_position_value":position,"realized_pnl":None,"unrealized_pnl":None,
+                  "invested_value":None,"allocations_pct":slices,
+                  "total_budget_limit":sum(float(row.get("budget_total") or 0) for row in all_rows)},
+        "broker_holdings":combined["holdings"] if known else [],
+        "environment":"live","valuation_available":known,"valuation_status":"available" if known else "incomplete_accounts",
+        "read_at":payload.get("read_at"),"valuation_as_of":combined.get("as_of") if known else None,
+        "exchange_name":accounts[0]["broker_name"] if len(accounts)==1 else None,
+        **{name:_finite_account_sum(projected_accounts,name) if asset is None else None
+           for name in ("available_cash_eur","reserved_cash_eur","unallocated_cash_eur")},
+        "covered_scopes":["broker_accounts","bot_ledger","budget","exposure"],
+        "excluded_scopes":["broker_account_result","trade_transaction_history","tax_records","tax_calculations"]})

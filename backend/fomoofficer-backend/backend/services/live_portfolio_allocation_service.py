@@ -42,9 +42,21 @@ async def read_live_account(session, user_id: int) -> dict | None:
     keys = await ExchangeRepository(session).get_active_keys(user_id)
     if len(keys) != 1:
         return None
-    key = keys[0]
-    fingerprint = hashlib.sha256(f"{key.exchange_name}\0{key.api_key}".encode()).hexdigest()
-    cache_key = (user_id, key.id, fingerprint)
+    return await _read_key_account(keys[0], user_id)
+
+
+def account_epoch_fingerprint(key,identity=None):
+    fingerprint=hashlib.sha256(f"{key.exchange_name}\0{key.api_key}".encode()).hexdigest()
+    if identity is not None and not (identity.broker_name=="bitvavo" and identity.credential_version==1):
+        fingerprint=hashlib.sha256(f"{identity.connection_id}\0{identity.credential_version}\0{identity.region}\0{fingerprint}".encode()).hexdigest()
+    return fingerprint
+
+
+async def _read_key_account(key, user_id: int, *, client_factory=None, identity=None) -> dict | None:
+    """Shared valuation checks; explicit broker snapshots never choose another key."""
+    fingerprint=account_epoch_fingerprint(key,identity)
+    cache_key = (user_id, key.id, fingerprint,
+                 (identity.credential_id,identity.credential_version,identity.region) if identity else None)
     cached = _account_cache.get(cache_key)
     if cached and time.monotonic() - cached[0] < _ACCOUNT_CACHE_SECONDS:
         cached_account = cached[1]
@@ -59,9 +71,9 @@ async def read_live_account(session, user_id: int) -> dict | None:
 
     async def fetch() -> dict | None:
         deadline = time.monotonic() + 19
-        client = await ExchangeService.get_client(
-            key.exchange_name, key.api_key, key.api_secret, key.api_passphrase
-        )
+        client = (await client_factory() if client_factory is not None else
+                  await ExchangeService.get_client(
+                      key.exchange_name, key.api_key, key.api_secret, key.api_passphrase))
         try:
             balance = await asyncio.wait_for(client.fetch_balance(), timeout=10)
             fetched_at = datetime.now(timezone.utc)
@@ -69,7 +81,10 @@ async def read_live_account(session, user_id: int) -> dict | None:
                 return None
             balance_timestamp = balance.get("timestamp")
             if balance_timestamp is None and balance.get("datetime"):
-                balance_timestamp = datetime.fromisoformat(str(balance["datetime"]).replace("Z", "+00:00")).timestamp() * 1000
+                provider_moment=datetime.fromisoformat(str(balance["datetime"]).replace("Z", "+00:00"))
+                if provider_moment.tzinfo is None:
+                    return None
+                balance_timestamp=provider_moment.timestamp()*1000
             # Bitvavo's CCXT balance structure has timestamp=None. A direct
             # authenticated fetch is still an observed snapshot, but its time
             # basis must be disclosed rather than invented as provider time.
@@ -83,11 +98,15 @@ async def read_live_account(session, user_id: int) -> dict | None:
             # An omitted EUR field is not evidence of zero cash. A partially
             # returned broker balance must not become an available valuation.
             if "EUR" not in totals or "EUR" not in free:
-                return None
-            total_eur = totals["EUR"]
-            free_eur = free["EUR"]
-            if free_eur > total_eur + 0.005:
-                return None
+                if identity is None:
+                    return None
+                total_eur = totals.get("EUR")
+                free_eur = free.get("EUR")
+            else:
+                total_eur = totals["EUR"]
+                free_eur = free["EUR"]
+                if free_eur > total_eur + 0.005:
+                    return None
             positions = {symbol: qty for symbol, qty in totals.items() if symbol != "EUR" and qty > 0}
             if len(positions) > _MAX_ASSETS:
                 return None
@@ -147,23 +166,42 @@ async def read_live_account(session, user_id: int) -> dict | None:
         account = None
     if len(_account_cache) > 512:
         _account_cache.clear()
+    if account is not None and identity is not None:
+        account = {**account, **identity.public_binding()}
     _account_cache[cache_key] = (time.monotonic(), account)
     return account
 
 
-async def read_allocations(session, user_id: int, exchange_name: str) -> dict[int, float]:
+async def read_allocations(session, user_id: int, exchange_name: str, *, connection_id=None,credential_version=None) -> dict[int, float]:
+    if connection_id is None or credential_version is None:
+        return {}
     result = await session.execute(text("""
         SELECT a.bot_id, a.amount_eur
         FROM live_portfolio_cash_allocations a
         JOIN bot_configs b ON b.id=a.bot_id AND b.user_id=a.user_id AND b.is_live=TRUE
         WHERE a.user_id=:user_id AND a.exchange_name=:exchange_name
-    """), {"user_id": user_id, "exchange_name": exchange_name})
+          AND a.broker_connection_id=:connection_id AND a.broker_credential_version=:credential_version
+          AND b.broker_connection_id=a.broker_connection_id
+          AND b.broker_credential_version=a.broker_credential_version
+    """), {"user_id": user_id, "exchange_name": exchange_name,
+           "connection_id":connection_id,"credential_version":credential_version})
     return {int(row.bot_id): float(row.amount_eur) for row in result}
 
 
 async def replace_allocations(session, user_id: int, account: dict, requested: list[dict]) -> dict[int, float]:
     """Atomically replace the owner's display attribution for one account."""
+    from backend.services.broker_account_resolver import resolve_broker_credential
+    from backend.domain.broker_account_identity import BrokerIdentityError
     exchange_name = account["exchange_name"]
+    connection_id=account.get("broker_connection_id")
+    credential_version=account.get("broker_credential_version")
+    await session.execute(text("SELECT pg_advisory_xact_lock(:user_id,0)"),{"user_id":user_id})
+    try:
+        credential=await resolve_broker_credential(session,user_id=user_id,
+            connection_id=connection_id,credential_version=credential_version)
+        if credential.exchange_name!=exchange_name:raise BrokerIdentityError("broker_binding_changed")
+    except BrokerIdentityError:
+        raise HTTPException(409,"De geselecteerde brokerrekening is niet meer beschikbaar.") from None
     values: dict[int, Decimal] = {}
     for item in requested:
         bot_id = int(item["bot_id"])
@@ -178,18 +216,25 @@ async def replace_allocations(session, user_id: int, account: dict, requested: l
     if values:
         result = await session.execute(text("""
             SELECT id FROM bot_configs WHERE user_id=:user_id AND is_live=TRUE AND id=ANY(:bot_ids)
-        """), {"user_id": user_id, "bot_ids": list(values)})
+              AND broker_connection_id=:connection_id AND broker_credential_version=:credential_version
+        """), {"user_id": user_id, "bot_ids": list(values),"connection_id":connection_id,
+               "credential_version":credential_version})
         if {int(row.id) for row in result} != set(values):
             raise HTTPException(404, "Live-bot niet gevonden")
     await session.execute(text("""
-        DELETE FROM live_portfolio_cash_allocations WHERE user_id=:user_id
-    """), {"user_id": user_id})
+        DELETE FROM live_portfolio_cash_allocations
+        WHERE user_id=:user_id AND broker_connection_id=:connection_id
+    """), {"user_id": user_id,"connection_id":connection_id})
     for bot_id, amount in values.items():
         await session.execute(text("""
             INSERT INTO live_portfolio_cash_allocations
-              (user_id, bot_id, exchange_name, amount_eur)
-            VALUES (:user_id, :bot_id, :exchange_name, :amount_eur)
+              (user_id, bot_id, exchange_name, amount_eur,broker_connection_id,broker_credential_version)
+            VALUES (:user_id, :bot_id, :exchange_name, :amount_eur,:connection_id,:credential_version)
+            ON CONFLICT(user_id,bot_id) DO UPDATE SET amount_eur=EXCLUDED.amount_eur,
+                exchange_name=EXCLUDED.exchange_name,broker_connection_id=EXCLUDED.broker_connection_id,
+                broker_credential_version=EXCLUDED.broker_credential_version,updated_at=NOW()
         """), {"user_id": user_id, "bot_id": bot_id,
-               "exchange_name": exchange_name, "amount_eur": amount})
+               "exchange_name": exchange_name, "amount_eur": amount,
+               "connection_id":connection_id,"credential_version":credential_version})
     await session.commit()
     return {bot_id: float(value) for bot_id, value in values.items()}

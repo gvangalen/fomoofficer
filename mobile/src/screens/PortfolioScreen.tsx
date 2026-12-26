@@ -1,3 +1,5 @@
+import {BrokerAccountCard} from "../components/brokers/BrokerAccountCards";
+import brokerCopies from "../services/brokerAccountsCopy.json";
 import { BrokerAccountResult } from '../components/portfolio/BrokerAccountResult';
 import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
@@ -108,7 +110,7 @@ export function PortfolioScreen() {
         <Metric label={label('total')} value={money(valuationAvailable ? global?.total_equity : null)} colors={colors} wide={wideMetrics} />
         <Metric label={environment === 'live' ? label('brokerCash') : label('cash')} value={money(global?.cash_balance)} colors={colors} wide={wideMetrics} />
         <Metric label={label('positions')} value={money(global?.current_position_value)} colors={colors} wide={wideMetrics} />
-        {environment==='live'?<BrokerAccountResult focused={focused} style={metricContainerStyle(wideMetrics)} valueStyle={styles.metricValue}/>:<Metric label={label('result')} value={money(result)} colors={colors} wide={wideMetrics} />}
+        {environment==='live'?data?.broker_accounts?.length===1?<BrokerAccountResult focused={focused} connectionId={data.broker_accounts[0].broker_connection_id} credentialVersion={data.broker_accounts[0].broker_credential_version} style={metricContainerStyle(wideMetrics)} valueStyle={styles.metricValue}/>:<Metric label={(brokerCopies[language as keyof typeof brokerCopies]||brokerCopies.en).combined} value="—" colors={colors} wide={wideMetrics}/>:<Metric label={label('result')} value={money(result)} colors={colors} wide={wideMetrics} />}
       </View>
       {environment === 'live' && isKnown(data?.reserved_cash_eur) && data.reserved_cash_eur > 0 &&
         <Text style={[styles.small, { color: colors.textDim }]}>{label('reservedCash')}: {money(data.reserved_cash_eur)}</Text>}
@@ -122,7 +124,8 @@ export function PortfolioScreen() {
     </View></>} /></View>
     </View>
     <PaperCashTransfer key={ownerId ?? 'anonymous'} environment={environment} summaryEnvironment={data?.environment ?? null} summaryOwnerId={overview.data?.requestOwnerId ?? null} bots={bots} onSaved={() => { void overview.refresh(); void history.refresh(); void tradeResource.refresh(); }} />
-    {environment === 'live' && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    {environment==='live'&&ownerId&&data?.broker_accounts?.map(account=><BrokerAccountCard key={`${account.broker_connection_id}:${account.broker_credential_version}`} account={account} ownerId={ownerId} focused={focused} labels={{total:label('total'),cash:label('brokerCash'),positions:label('positions'),asset:label('asset'),quantity:label('quantity'),value:label('value')}}/>)}
+    {environment === 'live' && !data?.broker_accounts?.length && data?.exchange_name ? <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <Text style={[styles.sectionTitle,{color:colors.text}]}>Brokerrekening · {data.exchange_name}</Text>
       {data.broker_holdings?.length ? <View style={{marginTop:16}}>
         <View style={[styles.holdingRow,{borderBottomColor:colors.border}]}><Text style={[styles.holdingAsset,{color:colors.textDim}]}>{label('asset')}</Text><Text style={[styles.holdingQuantity,{color:colors.textDim}]}>{label('quantity')}</Text><Text style={[styles.holdingValue,{color:colors.textDim}]}>{label('value')}</Text></View>

@@ -1355,10 +1355,16 @@ class FinnCoachFeedService:
         """), {"user_id": user_id})
         if active.scalar_one_or_none() is not True:
             return []
-        keys = await ExchangeRepository(self.session).get_active_keys(user_id)
-        if len(keys) != 1 or str(keys[0].exchange_name).lower() != "bitvavo":
-            return []
-        key = keys[0]
+        from backend.infrastructure.repositories.broker_account_repository import BrokerAccountRepository
+        from backend.services.broker_account_resolver import resolve_broker_credential
+        from backend.domain.broker_account_identity import BrokerIdentityError
+        accounts=await BrokerAccountRepository(self.session).list_accounts(user_id)
+        matching=[a for a in accounts if a["broker_name"]=="bitvavo" and a["broker_region"]=="eu" and a["status"]=="active"]
+        if len(matching)!=1:return []
+        try:
+            key=await resolve_broker_credential(self.session,user_id=user_id,
+                connection_id=matching[0]["broker_connection_id"],credential_version=matching[0]["broker_credential_version"])
+        except BrokerIdentityError:return []
         now = datetime.now(timezone.utc)
         until_ms = int(now.timestamp() * 1000)
         # A bounded replay window catches deposits after a temporary worker or
@@ -1367,11 +1373,10 @@ class FinnCoachFeedService:
         client = None
         rows = []
         try:
-            client = await ExchangeService.get_client(
-                key.exchange_name, key.api_key, key.api_secret, key.api_passphrase)
+            client = await key.open_client()
             for page in range(1, 6):
                 response = await asyncio.wait_for(client.request(
-                    "account/history", "private", "GET",
+                    "account/history", ["private"], "GET",
                     {"fromDate": since_ms, "toDate": until_ms, "type": "deposit",
                      "page": page, "maxItems": 100}), timeout=8)
                 if (not isinstance(response, dict) or not isinstance(response.get("items"), list)
@@ -1413,13 +1418,14 @@ class FinnCoachFeedService:
             amount_text = format(amount.normalize(), "f")
             item = await self.publish(
                 user_id=user_id,
-                event_key=f"bitvavo-deposit:{provider_id}",
+                event_key=f"bitvavo-deposit:{key.identity.connection_id}:{provider_id}",
                 event_type="live_deposit_received", subject_type="portfolio",
                 subject_id="live", subject="Live-portefeuille", symbol=None,
                 priority=2, evidence={"environment": "live", "exchange_name": "bitvavo",
+                                      **key.identity.public_binding(),
                                       "currency": currency, "amount": amount_text},
                 source_observed_at=movement["occurred_at"],
-                revision=f"bitvavo-deposit:{provider_id}",
+                revision=f"bitvavo-deposit:{key.identity.connection_id}:{provider_id}",
             )
             if item:
                 created.append(item)
@@ -1528,7 +1534,14 @@ class FinnCoachFeedService:
             await self.resolve(user_id=user_id, event_key="live-broker-data:account")
             return created
 
-        account = await read_live_account(self.session, user_id)
+        from backend.services.multi_broker_portfolio_service import read_multi_broker_portfolio
+        context=await read_multi_broker_portfolio(self.session,user_id=user_id,include_context=True)
+        combined=context["combined"]
+        account=None
+        if combined["status"]=="complete":
+            account={"total_eur":combined["cash_balance"],
+                "cash_eur":sum(raw["cash_eur"] for raw in context["_raw_accounts"].values()),
+                "position_value_eur":combined["current_position_value"],"as_of":combined["as_of"]}
         now = datetime.now(timezone.utc)
         observed = _utc_source_moment(account.get("as_of")) if account else None
         try:
@@ -1639,7 +1652,9 @@ class FinnCoachFeedService:
                  "cash_eur": format(cash.quantize(Decimal("0.01")), "f"),
                  "equity_eur": format(equity.quantize(Decimal("0.01")), "f"),
                  "limit_pct": limit, "valuation_as_of": observed.isoformat(),
-                 "exchange_name": str(account["exchange_name"])}
+                 "broker_scope":"combined_live_spot_accounts",
+                 "broker_accounts":[{name:reading.get(name) for name in ("broker_connection_id","broker_credential_version","broker_name","broker_region")}
+                                    for reading in context["accounts"]]}
         item = await self.publish(
             user_id=user_id, event_key="portfolio-cash:live",
             event_type="live_portfolio_cash_low", subject_type="portfolio",

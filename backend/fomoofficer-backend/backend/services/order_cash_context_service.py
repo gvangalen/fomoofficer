@@ -61,8 +61,20 @@ def cash_consequence(portfolio, preview, preferences):
     environment = "live" if preview.get("is_live") else "paper"
     unavailable = {"status": "unavailable", "environment": environment}
     try:
-        if not portfolio.get("valuation_available") or portfolio.get("environment") != environment:
+        if portfolio.get("environment") != environment or (not portfolio.get("valuation_available") and not (environment=="live" and "broker_accounts" in portfolio)):
             return unavailable
+        if environment == "live" and "broker_accounts" in portfolio:
+            binding=preview.get("broker_binding") or {}
+            selected=[account for account in portfolio["broker_accounts"]
+                if account.get("broker_connection_id")==binding.get("broker_connection_id")
+                and account.get("broker_credential_version")==binding.get("broker_credential_version")
+                and account.get("broker_name")==binding.get("broker_name")
+                and account.get("broker_region")==binding.get("broker_region")]
+            if len(selected)!=1 or selected[0].get("status")!="complete":return unavailable
+            account=selected[0]
+            portfolio={**portfolio,"valuation_available":True,"valuation_as_of":account.get("as_of"),
+                "global":{"cash_balance":account.get("cash_eur"),"total_equity":account.get("equity_eur")},
+                "broker_holdings":account.get("holdings",[])}
         cash = _number(portfolio["global"]["cash_balance"])
         equity = _number(portfolio["global"]["total_equity"])
         if equity <= 0 or cash > equity + 0.01:

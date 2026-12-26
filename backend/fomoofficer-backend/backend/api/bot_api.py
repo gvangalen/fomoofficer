@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, Field, condecimal, conlist
+from pydantic import BaseModel, Field, StrictInt, condecimal, conlist
 from sqlalchemy import text
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -683,18 +683,23 @@ _portfolio_performance_limiter = SharedRateLimiter(requests_limit=6, window_seco
 @router.get("/portfolio/account-performance")
 async def get_account_performance(
     response: Response,
+    broker_connection_id: Optional[int] = None,
+    broker_credential_version: Optional[int] = None,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     from backend.services.broker_account_performance_service import read_performance
     response.headers["Cache-Control"] = "private, no-store"
-    return await read_performance(db, current_user["id"])
+    return await read_performance(db,current_user["id"],connection_id=broker_connection_id,
+                                  credential_version=broker_credential_version)
 
 
 @router.post("/portfolio/account-performance/sync")
 async def sync_account_performance(
     request: Request,
     response: Response,
+    broker_connection_id: Optional[int] = None,
+    broker_credential_version: Optional[int] = None,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -704,7 +709,8 @@ async def sync_account_performance(
     ip_addr = client_ip(request)
     if ip_addr not in LOCAL_PROXY_IPS:
         _portfolio_performance_limiter.check_rate_limit(f"ip:{ip_addr}", limit=30)
-    return await sync_performance(db, current_user["id"])
+    return await sync_performance(db,current_user["id"],connection_id=broker_connection_id,
+                                  credential_version=broker_credential_version)
 
 
 class LiveCashAllocation(BaseModel):
@@ -713,6 +719,8 @@ class LiveCashAllocation(BaseModel):
 
 
 class LiveCashAllocationsUpdate(BaseModel):
+    broker_connection_id: StrictInt = Field(gt=0)
+    broker_credential_version: StrictInt = Field(gt=0)
     allocations: conlist(LiveCashAllocation, max_length=100)
 
 
@@ -734,7 +742,13 @@ async def update_live_cash_allocations(
             f"ip:{ip_addr}", limit=6,
             detail="Te veel portfoliotoewijzingen vanaf dit adres.",
         )
-    account = await read_live_account(db, current_user["id"])
+    from backend.services.multi_broker_portfolio_service import read_broker_account
+    from backend.domain.broker_account_identity import BrokerIdentityError
+    try:
+        _,account=await read_broker_account(db,user_id=current_user["id"],
+            connection_id=payload.broker_connection_id,credential_version=payload.broker_credential_version)
+    except BrokerIdentityError:
+        raise HTTPException(409,"De geselecteerde brokerrekening is niet beschikbaar.") from None
     if account is None:
         raise HTTPException(409, "Live-brokerbalans is niet volledig verifieerbaar")
     saved = await replace_allocations(
