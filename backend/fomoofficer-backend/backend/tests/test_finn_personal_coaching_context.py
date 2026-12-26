@@ -1018,11 +1018,12 @@ def test_general_portfolio_question_reads_paper_and_live_separately(message):
 ])
 def test_explicit_single_portfolio_environment_stays_narrow(message, expected_environment):
     class FakeResponses:
-        def __init__(self):
+        def __init__(self, environment):
             self.responses = [
                 SimpleNamespace(id="portfolio", status="completed", output_text="", output=[
                     SimpleNamespace(type="function_call", call_id="c1",
-                                    name="get_portfolio_and_exposure", arguments="{}"),
+                                    name="get_portfolio_and_exposure",
+                                    arguments=json.dumps({"environment": environment})),
                 ]),
                 SimpleNamespace(id="answer", status="completed", output_text="Ik lees je portefeuille.", output=[]),
             ]
@@ -1030,22 +1031,31 @@ def test_explicit_single_portfolio_environment_stays_narrow(message, expected_en
         async def create(self, **_kwargs):
             return self.responses.pop(0)
 
-    calls = []
+    def run_with_main_environment(environment):
+        calls = []
+        async def captured(_self, call):
+            calls.append(call)
+            return {"status": "completed", "results": []}
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=FakeResponses(environment)), session=object(),
+            user_id=7, run_id="single-portfolio", model_led_coach=True,
+        )
+        front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True))
+        with patch.object(FinnResponsesReadExecutor, "__call__", captured):
+            result = asyncio.run(front.run(message=message, instructions="",
+                conversation_context={}, verified_asset=None))
+        assert len(calls) == 1
+        assert result.response.text == "Ik lees je portefeuille."
+        assert result.model_owned_read_admission is not None
+        return calls[0]
 
-    async def captured(_self, call):
-        calls.append(call)
-        return {"status": "completed", "results": []}
-
-    front = FinnResponsesFrontDoor(
-        client=SimpleNamespace(responses=FakeResponses()), session=object(), user_id=7,
-        run_id="single-portfolio", model_led_coach=True,
-    )
-    front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True))
-    with patch.object(FinnResponsesReadExecutor, "__call__", captured):
-        asyncio.run(front.run(message=message, instructions="", conversation_context={},
-                              verified_asset=None))
-    assert len(calls) == 1
-    assert calls[0].inputs.get("environment") == expected_environment
+    # Main must choose the requested environment; the owner READ contract
+    # carries that choice without replacing it with a page/default value.
+    assert run_with_main_environment(expected_environment).inputs.get("environment") == expected_environment
+    if message.startswith("Geen Paper"):
+        # A wrong Main choice remains a quality negative, not a verified Live
+        # answer merely because the owner READ and publication completed.
+        assert run_with_main_environment("paper").inputs.get("environment") == "paper"
 
 
 
