@@ -2,6 +2,23 @@
 
 These are transport and authority tests. A proposed field is a draft for the
 owner to review, never a verified account fact or an executed change.
+
+Coverage migration from the old per-field first-Main proposal protocol:
+
+* Old READ choice, false update polarity, mixed frame and prior READ cases map
+  to the READ, unoffered handoff, mixed-frame and prior-read tests below.
+* All 32 old invalid quote, currency, number, Unicode sign and overlap
+  parameter cases map to the operation-only first-call denial below. Model
+  values and field evidence cannot enter that first call at all.
+* Old name, timeframe, cadence and budget positive cases map to the actual
+  second legacy action round below. They remain drafts needing confirmation.
+* Old foreign/ambiguous target cases map to the fresh owner conversation and
+  server-resolved model-ID tests here plus the unchanged owner-resolution
+  negatives in test_finn_v2_entity_resolution.py and
+  test_finn_v2_responses_tool_runtime.py. A model ID cannot choose a target.
+* Old direct-action, pending, stale-race, report-date, historical portfolio,
+  Paper/Live and cached-identity tests remain in this file. Confirmation and
+  replay are covered by the unchanged action-contract and orchestrator tests.
 """
 
 import asyncio
@@ -222,6 +239,38 @@ def test_model_suggested_draft_is_not_a_verified_read_or_an_execution(monkeypatc
     assert FinnV2OperationRegistry().require_supported("update_bot").confirmation_required
 
 
+@pytest.mark.parametrize("domain,message,changed,tool", [
+    ("bot", "Hernoem mijn bot Rust naar Kalm.", {"name": "Kalm"},
+     "manage_paper_bot_proposal"),
+    ("bot", "Pas mijn bot Rust aan: cadence weekly.", {"cadence": "weekly"},
+     "manage_paper_bot_proposal"),
+    ("bot", "Pas mijn bot Rust aan: cadence wekelijks.", {"cadence": "weekly"},
+     "manage_paper_bot_proposal"),
+    ("setup", "Pas mijn setup Rust aan: timeframe naar 4H.", {"timeframe": "4H"},
+     "create_or_update_trade_plan_proposal"),
+    ("strategy", "Hernoem mijn strategie Rust naar Kalm.", {"name": "Kalm"},
+     "create_or_update_trade_plan_proposal"),
+])
+def test_existing_action_round_collects_update_fields_after_operation_only_choice(
+    monkeypatch, domain, message, changed, tool,
+):
+    operation = f"update_{domain}"
+    provider = _Provider(
+        _response("main-choice", calls=(_choice(operation),)),
+        _response("legacy-proposal", calls=(_function("prepare", tool, {
+            "operation_id": operation, "draft_intent": "new",
+            "inputs": {"changed_fields": changed},
+        }),)),
+        _response("legacy-answer", text="Dit voorstel vraagt om bevestiging."),
+    )
+    front = _front(monkeypatch, provider)
+    front.relevance_guard.requested_mutation_domain = AsyncMock(return_value=domain)
+    result = asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert result.proposal_analysis.request_plan.operation_id == operation
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"]["changed_fields"] == changed
+    assert result.model_owned_read_admission is None
+
+
 @pytest.mark.parametrize("other", [
     _function("read", "get_saved_bots", {"environment": "paper"}),
     _choice("update_setup", call_id="second-choice"),
@@ -255,6 +304,86 @@ def test_handoff_cannot_carry_authority_or_unoffered_operation(monkeypatch, bad)
             message="Pas mijn bot Rust aan.", conversation_context={}, locale="nl",
         ))
     assert front.reads.calls == []
+
+
+@pytest.mark.parametrize("message,literal,changes,field", [
+    ("Pas mijn bot Rust aan: budget naar $200.", "$200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Hernoem mijn bot Rust naar Kalm.", "Rust", {"name": "Kalm"}, "name"),
+    ("Pas mijn bot Rust aan: budget naar 200.", "200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar €2000.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Hernoem mijn bot Rust naar Kalmer.", "Kalm", {"name": "Kalm"}, "name"),
+    ("Pas mijn bot Rust aan: cadence onbekend.", "onbekend", {"cadence": "weekly"}, "cadence"),
+    ("Hernoem mijn bot Rust naar Kalm.", "Hernoem mijn bot Rust", {"name": "Kalm"}, "name"),
+    ("Hernoem mijn bot Rust naar Kalmer.", "Hernoem mijn bot Rust naar Kalmer.", {"name": "Kalm"}, "name"),
+    ("Hernoem mijn bot Rust naar Kalm en Kalm.", "Hernoem mijn bot Rust naar Kalm en Kalm.", {"name": "Kalm"}, "name"),
+    ("Pas mijn bot Rust aan: budget naar €2000.", "Pas mijn bot Rust aan: budget naar €2000.", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar €200.50.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar €200,50.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar -€200.", "-€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar -200 EUR.", "-200 EUR", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar +€200.", "+€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar +200 EUR.", "+200 EUR", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar −€200.", "−€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar －200 EUR.", "－200 EUR", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar -€200.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar -200 EUR.", "200 EUR", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar - €200.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar –€200.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar —€200.", "—€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar ‐€200.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar ‑€200.", "‑€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar ‒€200.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar ﹘€200.", "﹘€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar +200 EUR.", "200 EUR", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar −€200.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget naar $200.50.", "Pas mijn bot Rust aan: budget naar $200.50.", {"budget_total_eur": 200.5}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget van €100 naar €200.", "budget van €100 naar €200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Pas mijn bot Rust aan: budget $150 of €200.", "budget $150 of €200", {"budget_total_eur": 200}, "budget_total_eur"),
+])
+def test_old_value_variants_cannot_be_smuggled_into_operation_only_main_choice(
+    message, literal, changes, field,
+):
+    """The first Main call has no field, quote, target or money authority."""
+    from backend.services.finn_v2_responses_tool_catalog import (
+        FinnResponsesToolCatalog, FinnResponsesToolError,
+    )
+
+    catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
+    assert message and literal
+    with pytest.raises(FinnResponsesToolError, match="proposal_handoff_operation_invalid"):
+        catalog.validate("begin_existing_proposal", {
+            "operation_id": "update_bot",
+            "inputs": {"changed_fields": changes},
+            "field_evidence": [{"field": field, "span": literal}],
+        })
+
+
+@pytest.mark.parametrize("model_target", [
+    {"bot_id": 99}, {"setup_id": 99}, {"strategy_id": 99},
+])
+def test_legacy_second_round_strips_model_target_identity(model_target):
+    from backend.services.finn_v2_responses_tool_catalog import (
+        FinnResponsesToolCatalog,
+    )
+
+    call = FinnResponsesToolCatalog().validate("manage_paper_bot_proposal", {
+        "operation_id": "update_bot", "draft_intent": "new",
+        "inputs": {"changed_fields": {"name": "Kalm"}, **model_target},
+    })
+    assert not set(model_target).intersection(call.inputs)
+
+
+@pytest.mark.parametrize("field", ["user_id", "owner_user_id"])
+def test_legacy_second_round_rejects_model_owner_identity(field):
+    from backend.services.finn_v2_responses_tool_catalog import (
+        FinnResponsesToolCatalog, FinnResponsesToolError,
+    )
+
+    with pytest.raises(FinnResponsesToolError, match="server_owned_identity_in_model_arguments"):
+        FinnResponsesToolCatalog().validate("manage_paper_bot_proposal", {
+            "operation_id": "update_bot", "draft_intent": "new",
+            "inputs": {"changed_fields": {"name": "Kalm"}, field: 99},
+        })
 
 
 def test_prior_completed_read_may_precede_later_sole_operation_choice(monkeypatch):
@@ -352,3 +481,292 @@ def test_direct_actions_keep_existing_legacy_route(message):
     assert not FinnResponsesFrontDoor.native_read_server_capability(
         message=message, context={}, facts=facts, model_led_coach=True,
     )
+
+
+def test_selected_decision_history_keeps_report_day_and_bot_minute_separate(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 26, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    provider = _Provider(
+        _response("history", calls=(_function("h1", "get_decision_history", {
+            "asset": "AAPL", "selection_scope": "single_subject",
+        }),)),
+        _response("main", text="Dit is mijn antwoord uit de gelezen bronnen."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message=("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. Wat doe ik met "
+                 "mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten of kopen? Lees alleen."),
+        conversation_context={}, locale="nl",
+    ))
+    assert result.model_owned_read_admission is not None
+    inputs = front.reads.calls[0].inputs
+    assert inputs["report_date"] == "2026-12-15"
+    assert inputs["_decision_window_start_utc"] == "2026-12-14T22:45:00+00:00"
+    assert inputs["_decision_window_end_utc"] == inputs["_decision_window_start_utc"]
+
+
+def test_catalog_valid_main_report_date_survives_undated_report_clause(monkeypatch):
+    provider = _Provider(
+        _response("history", calls=(_function("h1", "get_decision_history", {
+            "asset": "AAPL", "report_date": "2026-11-19",
+            "selection_scope": "single_subject",
+        }),)),
+        _response("main", text="Ik onderscheid het rapport van de botcheck."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message="Op 2026-11-19 vond de botcheck plaats; vergelijk met het rapport van 05:21.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.model_owned_read_admission is not None
+    assert front.reads.calls[0].inputs["report_date"] == "2026-11-19"
+
+
+def test_catalog_valid_main_date_selects_an_older_report_without_parser_date(monkeypatch):
+    provider = _Provider(
+        _response("history", calls=(_function("h1", "get_decision_history", {
+            "asset": "AAPL", "report_date": "2026-11-19",
+            "selection_scope": "single_subject",
+        }),)),
+        _response("main", text="Ik onderscheid het gekozen oudere rapport van de botcheck."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message="Controleer het oudere AAPL-rapport met mijn laatste botcheck.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.model_owned_read_admission is not None
+    assert front.reads.calls[0].inputs["report_date"] == "2026-11-19"
+    assert "report_date_unresolved" not in front.reads.calls[0].inputs
+
+
+def test_main_report_date_conflicting_with_explicit_report_day_is_unavailable():
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+
+    call = FinnResponsesToolCatalog().validate("get_decision_history", {
+        "asset": "AAPL", "report_date": "2026-11-19",
+    })
+    bound = FinnResponsesFrontDoor._bind_explicit_report_evidence(
+        call, message="Controleer mijn rapport van 2026-12-15 voor AAPL.",
+        read_only=True,
+    )
+    assert "report_date" not in bound.inputs
+    assert bound.inputs["report_date_unresolved"] is True
+
+
+def test_selected_portfolio_read_binds_requested_historical_day(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_historical_paper_portfolio as paper_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 14, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(paper_module, "datetime", FixedDateTime)
+    provider = _Provider(
+        _response("portfolio", calls=(_function("p1", "get_portfolio_and_exposure", {
+            "environment": "paper", "selection_scope": "collection",
+        }),)),
+        _response("main", text="Ik kan de historische momentopname bespreken."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message=("Hoe stond mijn totale Paper-portefeuille er zondagavond 13 december voor, "
+                 "inclusief ETH-positie en cash, en wat is één passende volgende controle voor mijn plan?"),
+        workspace_hints={"page": "/portfolio", "time_zone": "Europe/Amsterdam"},
+        conversation_context={}, locale="nl",
+    ))
+    assert result.model_owned_read_admission is not None
+    assert front.reads.calls[0].inputs["historical_date"] == "2026-12-13"
+    assert front.reads.calls[0].inputs["historical_time_zone_name"] == "Europe/Amsterdam"
+
+
+@pytest.mark.parametrize("message", [
+    "Lees geen gegevens uit mijn Live-account; vergelijk mijn Paper-kas en positie.",
+    "Mijn Live-account moet buiten beschouwing blijven; lees mijn Paper-portefeuille.",
+    "Ik bedoel mijn Live-account niet; bespreek mijn Paper-positie.",
+])
+def test_existing_live_exclusion_keeps_main_selected_paper_read(monkeypatch, message):
+    provider = _Provider(
+        _response("portfolio", calls=(_function("r1", "get_portfolio_and_exposure", {
+            "environment": "paper", "selection_scope": "collection",
+        }),)),
+        _response("main", text="Ik bespreek alleen de Paper-bron."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert result.model_owned_read_admission is not None
+    assert front.reads.calls[0].inputs["environment"] == "paper"
+    assert front._requested_portfolio_environments(message) == {"paper"}
+
+
+@pytest.mark.parametrize("context,last_run", [
+    ({}, "newer-run"),
+    ({"open_proposal_id": "new-proposal"}, "run-1"),
+    ({"proposal_revision": {"proposal_id": "new-proposal"}}, "run-1"),
+    ({"active_guided_operation": {"operation_id": "update_bot"}}, "run-1"),
+    ({"operation_state": {"operation_id": "update_bot", "status": "collecting"}}, "run-1"),
+])
+def test_shared_proposal_handoff_rechecks_locked_current_state(context, last_run):
+    from backend.domain.finn_v2_runtime_contract import RuntimeContractConflictError
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+
+    class Conversations:
+        def __init__(self):
+            self.calls = []
+
+        async def get_by_id_for_user(self, **kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(last_run_id=last_run, context_json=context)
+
+    conversations = Conversations()
+    orchestrator = SimpleNamespace(conversations=conversations)
+    with pytest.raises(RuntimeContractConflictError, match="responses_proposal_conversation_state_changed"):
+        asyncio.run(FinnV2OrchestratorService._lock_responses_proposal_handoff(
+            orchestrator, conversation_id="conversation-1", user_id=7, run_id="run-1",
+        ))
+    assert conversations.calls == [{
+        "conversation_id": "conversation-1", "user_id": 7, "for_update": True,
+        "populate_existing": True,
+    }]
+
+
+def test_shared_proposal_handoff_accepts_only_current_owner_conversation():
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+
+    class Conversations:
+        async def get_by_id_for_user(self, **kwargs):
+            assert kwargs == {
+                "conversation_id": "conversation-1", "user_id": 7, "for_update": True,
+                "populate_existing": True,
+            }
+            return SimpleNamespace(last_run_id="run-1", context_json={
+                "operation_state": {"operation_id": "update_bot", "status": "completed"},
+            })
+
+    asyncio.run(FinnV2OrchestratorService._lock_responses_proposal_handoff(
+        SimpleNamespace(conversations=Conversations()),
+        conversation_id="conversation-1", user_id=7, run_id="run-1",
+    ))
+
+
+@pytest.mark.parametrize("context,last_run", [
+    ({"open_proposal_id": "new-proposal"}, "run-1"),
+    ({"active_guided_operation": {"operation_id": "update_bot"}}, "run-1"),
+    ({}, "newer-run"),
+])
+def test_state_changed_during_main_wait_cannot_persist_proposal_selection(
+    monkeypatch, context, last_run,
+):
+    from unittest.mock import AsyncMock
+    from backend.domain.finn_v2_runtime_contract import RuntimeContractConflictError
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+
+    front = _front(monkeypatch, _Provider(
+        _response("main-choice", calls=(_choice(),)),
+        _response("legacy-proposal", calls=(_legacy_update(),)),
+        _response("legacy-answer", text="Bevestiging nodig."),
+    ))
+    selected = asyncio.run(front.run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    )).proposal_analysis
+    assert selected is not None
+    run = SimpleNamespace(
+        status="planned", conversation_id="conversation-1",
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        client_context_json={}, workspace_hints_json={},
+    )
+    orchestrator = FinnV2OrchestratorService.__new__(FinnV2OrchestratorService)
+    orchestrator.runs = SimpleNamespace(get_by_id_for_user=AsyncMock(return_value=run))
+    orchestrator.flags = SimpleNamespace(
+        is_tool_registry_enabled=lambda: True, is_state_assembly_enabled=lambda: True,
+    )
+    orchestrator.conversations = SimpleNamespace(get_by_id_for_user=AsyncMock(
+        return_value=SimpleNamespace(context_json=context, last_run_id=last_run),
+    ))
+    orchestrator.runtime_contracts = SimpleNamespace(record_initial_intent=AsyncMock())
+    orchestrator.selector_started = None
+    orchestrator._append_trace = AsyncMock()
+    orchestrator._load_continuation_context = AsyncMock(return_value={})
+    orchestrator._record_phase_timestamp = AsyncMock()
+    orchestrator._commit_persistence_boundary = AsyncMock()
+
+    with pytest.raises(RuntimeContractConflictError, match="responses_proposal_conversation_state_changed"):
+        asyncio.run(orchestrator.execute_run(
+            user_id=7, run_id="run-1", trace_id="trace-1", analysis_override=selected,
+            shared_main_proposal_handoff=True,
+        ))
+    orchestrator.runtime_contracts.record_initial_intent.assert_not_awaited()
+    orchestrator.conversations.get_by_id_for_user.assert_awaited_once_with(
+        conversation_id="conversation-1", user_id=7, for_update=True,
+        populate_existing=True,
+    )
+
+
+def test_locked_shared_handoff_refreshes_cached_identity_after_second_session_update(
+    monkeypatch, tmp_path,
+):
+    """The ORM identity map must not hide a newer run or proposal state."""
+    from sqlalchemy import JSON, Integer, String, create_engine
+    from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+    import backend.infrastructure.repositories.finn_v2_conversation_repository as repo_module
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+    from backend.domain.finn_v2_runtime_contract import RuntimeContractConflictError
+
+    class Base(DeclarativeBase):
+        pass
+
+    class Conversation(Base):
+        __tablename__ = "finn_v2_conversations"
+        id: Mapped[str] = mapped_column(String, primary_key=True)
+        user_id: Mapped[int] = mapped_column(Integer, nullable=False)
+        last_run_id: Mapped[str] = mapped_column(String)
+        context_json: Mapped[dict] = mapped_column(JSON)
+
+    monkeypatch.setattr(repo_module, "FinnV2Conversation", Conversation)
+    engine = create_engine(f"sqlite:///{tmp_path / 'identity-map.db'}")
+    Base.metadata.create_all(engine)
+
+    class AsyncExecute:
+        def __init__(self, session):
+            self.session = session
+
+        async def execute(self, statement):
+            return self.session.execute(statement)
+
+    try:
+        with Session(engine, expire_on_commit=False, autoflush=False) as first, \
+                Session(engine, expire_on_commit=False) as second:
+            first.add(Conversation(id="conversation-1", user_id=7,
+                                   last_run_id="run-1", context_json={}))
+            first.commit()
+            repository = repo_module.FinnV2ConversationRepository(AsyncExecute(first))
+            cached = asyncio.run(repository.get_by_id_for_user("conversation-1", 7))
+            first.commit()  # Retain ORM identity while releasing the read transaction.
+            newer = second.get(Conversation, "conversation-1")
+            newer.last_run_id = "newer-run"
+            newer.context_json = {"open_proposal_id": "new-proposal"}
+            second.commit()
+            stale = asyncio.run(repository.get_by_id_for_user("conversation-1", 7, for_update=True))
+            assert stale is cached and stale.last_run_id == "run-1"
+            orchestrator = SimpleNamespace(conversations=repository)
+            with pytest.raises(RuntimeContractConflictError, match="responses_proposal_conversation_state_changed"):
+                asyncio.run(FinnV2OrchestratorService._lock_responses_proposal_handoff(
+                    orchestrator, conversation_id="conversation-1", user_id=7, run_id="run-1",
+                ))
+            assert cached.last_run_id == "newer-run"
+            assert cached.context_json == {"open_proposal_id": "new-proposal"}
+    finally:
+        engine.dispose()
