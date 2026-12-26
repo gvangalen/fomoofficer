@@ -1,3 +1,11 @@
+# Current merged release — mainCI pending, not live
+
+PR [#1818](https://github.com/gvangalen/fomoofficer/pull/1818) is merged as definitive main `4111ba28a47ed20306bc55e18e3b8435e54453b4`. Exact PR-CI [52002639948](https://github.com/gvangalen/fomoofficer/actions/runs/52002639948) passed all five jobs on55d4c929; first canonical backend10904 passed/51 skips,911.61s, controlled retry skipped. Fresh git fetch confirms final main fulltree `a722c86a77e810d4a1b84ec373aa199edede73ac` exactly matches the tested candidate. Main-CI [52004636231](https://github.com/gvangalen/fomoofficer/actions/runs/52004636231) is queued; default deployment, public4111 proof, explicit capture12 activation and independent live12 are still pending. No new live acceptance is claimed; last measured public baseline remainsf46.
+
+This isolated evidence branch is now based on definitive4111; its only differences are status and the inactive QA goal. Root holds main/deploy/QA freeze through final CI/deployment and independent ordinary live12. No protected workflow/holdout or production business writes. Original Main responses remain untouched; known content negatives stay retained.
+
+---
+
 # Current exact candidate CI — PR1818, not deployed
 
 PR [#1818](https://github.com/gvangalen/fomoofficer/pull/1818) is the only candidate, frozen `55d4c929c3a44b14873e5b2cd34860e03c7023ac`, on definitive main/livef46. Exact PR-CI [52002639948](https://github.com/gvangalen/fomoofficer/actions/runs/52002639948) is in progress: workflow, frontend, mobile and security jobs succeeded; first full backend attempt is still running. No main merge, new deployment or official live12 has occurred. Local gates on byte-equivalent b434 and all quality limitations are retained below.
