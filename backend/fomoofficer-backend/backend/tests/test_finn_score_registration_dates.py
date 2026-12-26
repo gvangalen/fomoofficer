@@ -43,6 +43,22 @@ def _saved_row():
     }}, "macro": {"monthly": {"score": 12, "source_observed_at": "2026-12-01T00:00:00"}}}}
 
 
+def _partial_assessment_and_row():
+    assessment = _assessment()
+    assessment["component_source_observed_at"] = {
+        "macro": {}, "market": {}, "technical": {"rsi": "2026-12-24T19:11:00"},
+    }
+    assessment["verified_indicator_names"] = {"macro": [], "market": [], "technical": ["rsi"]}
+    assessment["component_source_status"] = {
+        "macro_score": "missing_score", "market_score": "missing_score", "technical_score": "fresh",
+    }
+    assessment["reported_scores"]["technical_score"] = 40
+    saved = {"indicator_evidence": {"technical": {"rsi": {
+        "score": 40, "source_observed_at": "2026-12-24T19:11:00",
+    }}}}
+    return assessment, saved
+
+
 def _score_result(assessment=None, saved_row=None):
     adapter = ScoreToolAdapter(object())
     adapter.context = SimpleNamespace(
@@ -143,6 +159,26 @@ def test_date_only_and_aware_legacy_rows_remain_distinct_in_model_view():
     assert shown["source_registration_completeness"]["stored_component_dates_present"] == 1
 
 
+def test_real_partial_empty_categories_keep_registration_date_and_reprojection_fails_closed():
+    assessment, saved = _partial_assessment_and_row()
+    raw = {"results": [_score_result(assessment, saved)]}
+    original = deepcopy(raw)
+    projected = project_read_time_provenance(raw)
+    assert raw == original
+    row = projected["results"][0]
+    assert row["data"]["benchmark_score"] is None
+    assert row["data"]["reported_scores"]["technical_score"] == 40
+    assert row["data"]["component_source_observed_at"] == {
+        "macro": {}, "market": {}, "technical": {"rsi": "2026-12-24"},
+    }
+    assert row["data"]["indicator_evidence"]["technical"]["rsi"]["source_observed_at"] == "2026-12-24"
+    assert row["data"]["source_registration_completeness"]["returned_component_rows"] == 1
+    assert row["score_check_clock"]["zone_verified"] is True
+    with pytest.raises(ValueError, match="read_time_model_view_reprojection"):
+        project_read_time_provenance(projected)
+    assert projected["results"][0]["data"]["component_source_observed_at"]["technical"]["rsi"] == "2026-12-24"
+
+
 def test_mixed_and_partial_evidence_dates_are_row_local():
     assessment = _assessment()
     assessment["component_source_observed_at"]["macro"]["monthly"] = "2026-12-01T00:00:00+00:00"
@@ -190,7 +226,9 @@ def test_setup_market_matches_producer_uses_same_original_row_dates(monkeypatch)
 
 
 def test_actual_responses_function_call_output_contains_only_safe_source_dates():
-    row = _score_result()
+    row = _score_result(*_partial_assessment_and_row())
+    raw_source = {"status": "completed", "results": [row]}
+    raw_before = deepcopy(raw_source)
     class Responses:
         def __init__(self):
             self.requests = []
@@ -206,17 +244,61 @@ def test_actual_responses_function_call_output_contains_only_safe_source_dates()
 
     fake = Responses()
     async def execute(_call):
-        return {"status": "completed", "results": [row]}
+        # A handler may give the loop a compact model output as well as its
+        # unchanged private trace result. Both must originate from raw data.
+        return {**deepcopy(raw_source), "_model_output": deepcopy(raw_source)}
 
     loop = FinnResponsesLoop(client=SimpleNamespace(responses=fake), executor=execute)
-    asyncio.run(loop.run(message="Wat is de AAPL scorebron?", instructions="FINN",
-                         model_led_coach=True, read_only_turn=True, native_read_turn=True))
+    result = asyncio.run(loop.run(message="Wat is de AAPL scorebron?", instructions="FINN",
+                                  model_led_coach=True, read_only_turn=True, native_read_turn=True))
+    assert raw_source == raw_before
+    assert result.tool_trace[0]["result"]["results"][0]["data"]["component_source_observed_at"] == row["data"]["component_source_observed_at"]
     visible = [item for item in fake.requests[1]["input"] if item.get("type") == "function_call_output"]
     assert len(visible) == 1
     output = json.loads(visible[0]["output"])
     shown = output["results"][0]
-    assert shown["data"]["component_source_observed_at"]["market"]["price"] == "2026-12-24"
-    assert shown["data"]["indicator_evidence"]["market"]["price"]["source_observed_at"] == "2026-12-24"
+    assert shown["data"]["component_source_observed_at"]["technical"]["rsi"] == "2026-12-24"
+    assert shown["data"]["component_source_observed_at"]["macro"] == {}
+    assert shown["data"]["indicator_evidence"]["technical"]["rsi"]["source_observed_at"] == "2026-12-24"
+    assert shown["data"]["benchmark_score"] is None
     assert shown["score_check_clock"]["zone_verified"] is True
     assert "oldest_indicator_source_observed_at" not in visible[0]["output"]
-    assert "2026-12-24T21:17:00+00:00" not in visible[0]["output"]
+    assert "2026-12-24T19:11:00+00:00" not in visible[0]["output"]
+
+
+def test_data_only_read_serializes_partial_source_once_from_raw_trace():
+    from backend.services.finn_v2_data_only_read import DataOnlyReadCatalog
+
+    assessment, saved = _partial_assessment_and_row()
+    raw = {"status": "completed", "results": [_score_result(assessment, saved)]}
+    original = deepcopy(raw)
+
+    class Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            if len(self.requests) == 1:
+                call = SimpleNamespace(type="function_call", call_id="partial-score",
+                                       name="get_current_asset_scores",
+                                       arguments=json.dumps({"asset": "AAPL", "quote_currency": "USD"}))
+                return SimpleNamespace(id="first", status="completed", output_text="", output=[call])
+            return SimpleNamespace(id="second", status="completed", output_text="Technische score 40; benchmark onbekend.", output=[])
+
+    fake = Responses()
+    async def execute(_call):
+        return raw
+
+    loop = FinnResponsesLoop(client=SimpleNamespace(responses=fake), executor=execute,
+                             catalog=DataOnlyReadCatalog())
+    asyncio.run(loop.run_data_only_read(message="Wat weten de scorebronnen?"))
+    assert raw == original
+    visible = [item for item in fake.requests[1]["input"] if item.get("type") == "function_call_output"]
+    assert len(visible) == 1
+    output = json.loads(visible[0]["output"])
+    score = output["results"][0]
+    assert score["data"]["component_source_observed_at"]["technical"]["rsi"] == "2026-12-24"
+    assert score["data"]["benchmark_score"] is None
+    assert score["score_check_clock"]["zone_verified"] is True
+    assert "oldest_indicator_source_observed_at" not in visible[0]["output"]

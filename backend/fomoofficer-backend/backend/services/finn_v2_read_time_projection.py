@@ -242,6 +242,11 @@ def project_read_time_provenance(result: dict[str, Any], *,
             data["latest_source_clock"] = unknown_zone_clock(
                 None, basis="indicator_latest_observation_without_source_zone")
         if row.get("scope") in {"read_asset_scores", "read_setup_market_matches"}:
+            if data.get("component_source_observed_at_role") == "stored_registration_date_only":
+                # This pure function accepts owner-read source data, never its
+                # own model view. A second pass must fail, not erase the date
+                # or silently turn the checked instant into an unknown clock.
+                raise ValueError("read_time_model_view_reprojection")
             from backend.services.score_source_registration_dates import model_safe_score_registration_provenance
             registered = model_safe_score_registration_provenance(
                 data, data.pop("source_registration_date_provenance", None))

@@ -49,11 +49,14 @@ def score_source_registration_provenance(assessment: dict[str, Any],
     for category, indicators in (assessment.get("component_source_observed_at") or {}).items():
         if not isinstance(category, str) or not isinstance(indicators, dict):
             continue
+        # A partial assessment still returns its configured empty categories.
+        # The model-view validator must see the exact same category shape.
+        components.setdefault(category, {})
         for name, raw in indicators.items():
             if not isinstance(name, str):
                 continue
             recorded = stored_registration_date(raw)
-            components.setdefault(category, {})[name] = recorded
+            components[category][name] = recorded
             returned_rows += 1
             dated_rows += recorded is not None
             canonical = normalize_indicator_name(name)
@@ -123,6 +126,7 @@ def model_safe_score_registration_provenance(data: dict[str, Any],
             return None
         if set(indicators) != set(source_indicators):
             return None
+        clean_components[category] = {}
         for name, recorded in indicators.items():
             if not isinstance(name, str) or name not in source_indicators:
                 return None
@@ -130,7 +134,7 @@ def model_safe_score_registration_provenance(data: dict[str, Any],
                                          or len(recorded) != 10
                                          or stored_registration_date(recorded) != recorded):
                 return None
-            clean_components.setdefault(category, {})[name] = recorded
+            clean_components[category][name] = recorded
     for category, indicators in scored.items():
         evidence = original_evidence.get(category)
         if not isinstance(category, str) or not isinstance(indicators, dict) or not isinstance(evidence, dict):
