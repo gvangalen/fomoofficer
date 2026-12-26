@@ -9,9 +9,13 @@ Coverage migration from the old per-field first-Main proposal protocol:
   to the READ, unoffered handoff, mixed-frame and prior-read tests below.
 * All 32 old invalid quote, currency, number, Unicode sign and overlap
   parameter cases map to the operation-only first-call denial below. Model
-  values and field evidence cannot enter that first call at all.
+  values and field evidence cannot enter that first call. The old literal
+  validation belonged to an undeployed prototype: this mapping does not
+  assert equivalent validation in the later legacy draft round.
 * Old name, timeframe, cadence and budget positive cases map to the actual
-  second legacy action round below. They remain drafts needing confirmation.
+  second legacy action round below. They remain unverified drafts needing
+  owner review and confirmation, not evidence that the user supplied every
+  model-suggested field.
 * Old foreign/ambiguous target cases map to the fresh owner conversation and
   server-resolved model-ID tests here plus the unchanged owner-resolution
   negatives in test_finn_v2_entity_resolution.py and
@@ -237,6 +241,37 @@ def test_model_suggested_draft_is_not_a_verified_read_or_an_execution(monkeypatc
     assert state["collected_inputs"] == {"changed_fields": {"cadence": "weekly"}}
     assert state["missing_required_inputs"] == ["bot_id"]
     assert FinnV2OperationRegistry().require_supported("update_bot").confirmation_required
+
+
+def test_second_round_explicit_budget_overrides_smaller_model_draft(monkeypatch):
+    provider = _update_rounds(legacy=_legacy_update({"budget_total_eur": 200}))
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message="Pas mijn bot Rust aan: budget naar €2000.",
+        conversation_context={}, locale="nl",
+    ))
+    state = result.proposal_analysis.request_plan.operation_state
+    assert state["collected_inputs"]["changed_fields"] == {"budget_total_eur": 2000}
+    assert result.model_owned_read_admission is None
+    assert provider.requests[1]["tool_choice"] == {
+        "type": "function", "name": "manage_paper_bot_proposal",
+    }
+    offered = {tool["name"] for tool in provider.requests[1]["tools"]}
+    assert "confirm_proposal" not in offered
+    assert "execute_proposal" not in offered
+    assert "activate_bot" not in offered
+
+
+def test_second_round_cannot_draft_live_activation_through_update_bot(monkeypatch):
+    provider = _update_rounds(legacy=_legacy_update({
+        "is_active": True,
+        "risk_acknowledged": True,
+        "expected_updated_at": "2026-12-08T12:00:00Z",
+    }))
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message="Pas mijn bot Rust aan.", conversation_context={}, locale="nl",
+    ))
+    changes = result.proposal_analysis.request_plan.operation_state["collected_inputs"]["changed_fields"]
+    assert not {"is_active", "risk_acknowledged", "expected_updated_at"}.intersection(changes)
 
 
 @pytest.mark.parametrize("domain,message,changed,tool", [
