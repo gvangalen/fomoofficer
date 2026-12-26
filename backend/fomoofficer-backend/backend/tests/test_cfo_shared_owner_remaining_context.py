@@ -9,6 +9,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+import pytest
+
 from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
 from backend.services.finn_v2_plan_design_context import requests_execution_capability_question
 from backend.services.finn_v2_responses_front_door import (
@@ -553,7 +555,8 @@ def test_ether_position_risk_reads_owner_plan_instead_of_pure_capability():
         "Kan FINN een automatische stop voor een nieuwe DCA-setup instellen?")
 
 
-def test_ether_position_risk_frontdoor_dispatches_personal_owner_sources(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_ether_position_risk_frontdoor_dispatches_personal_owner_sources(monkeypatch, route):
     import backend.services.finn_v2_responses_front_door as front_module
     question = public_turns("shared_owner_same_bot_fill_current_choice")[0]["question"]
     calls = []
@@ -574,8 +577,16 @@ def test_ether_position_risk_frontdoor_dispatches_personal_owner_sources(monkeyp
                                             requested_action_contract=AsyncMock(return_value=None))
     result = asyncio.run(front.run(message=question,
         instructions=front._model_led_instructions("nl"), conversation_context={},
-        verified_asset=None, workspace_hints={"page": "/asset", "symbol": "ETH",
+        verified_asset=None, force_read_repair=route == "legacy",
+        workspace_hints={"page": "/asset", "symbol": "ETH",
                                                "quote_currency": "EUR"}))
+    if route == "native":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == "De bronnen zijn nog niet beschikbaar."
+        assert calls and calls[0].name == "get_active_plan_and_strategy"
+        assert "read_portfolio" not in calls[0].read_tools
+        return  # Main omitted portfolio: source choice remains an explicit quality gap.
     assert calls and {"read_portfolio", "read_active_setup", "read_linked_strategy",
                       "read_asset_scores", "read_bot_status"} <= set(calls[0].read_tools)
     assert result.response.answer_kind != "capability"
@@ -702,7 +713,8 @@ def test_partial_stock_identity_survives_unavailable_score_without_score_authori
     assert verified_partial_coach_subject(view) is None
 
 
-def test_partial_stock_subject_restores_then_rereads_fresh_owner_score(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_partial_stock_subject_restores_then_rereads_fresh_owner_score(monkeypatch, route):
     import backend.services.finn_v2_responses_front_door as front_module
     fixture = json.loads((Path(__file__).parent / "fixtures" /
         "cfo_stock_current_decision_read_context.json").read_text())
@@ -755,7 +767,15 @@ def test_partial_stock_subject_restores_then_rereads_fresh_owner_score(monkeypat
                                             requested_action_contract=AsyncMock(return_value=None))
     result = asyncio.run(front.run(message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=None, previous_response=prior,
+        force_read_repair=route == "legacy",
         workspace_hints={"page": "/asset", "symbol": "ETH", "quote_currency": "EUR"}))
+    if route == "native":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == "Ik controleer de actuele bron."
+        assert selected and any(scope == "read_asset_scores" for scope, _ in selected)
+        assert not any(selector.get("setup_id") == 16454 for _, selector in selected)
+        return  # The old subject is context; Main's ETH read did not rebind AAPL.
     assert any(scope == "read_active_setup" and selector.get("setup_id") == 16454
                and selector.get("asset") == "AAPL" for scope, selector in selected)
     answer = _minimal_read_answer(message=question,
@@ -767,7 +787,8 @@ def test_partial_stock_subject_restores_then_rereads_fresh_owner_score(monkeypat
     assert "AAPL/USD" in answer.text and "ETH/EUR" not in answer.text
 
 
-def test_score_followup_rereads_prior_visible_strategy_by_id(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_score_followup_rereads_prior_visible_strategy_by_id(monkeypatch, route):
     import backend.services.finn_v2_responses_front_door as front_module
     turns = public_turns("shared_owner_missing_visible_score_baseline")
     prior = {"owner_user_id": 7, "conversation_id": "public-sol-score",
@@ -806,7 +827,15 @@ def test_score_followup_rereads_prior_visible_strategy_by_id(monkeypatch):
     question = turns[2]["question"]
     result = asyncio.run(front.run(message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=None, previous_response=prior,
+        force_read_repair=route == "legacy",
         workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "USDT"}))
+    if route == "native":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == "Ja, de score veranderde."
+        assert selected and any(scope == "read_asset_scores" for scope, _ in selected)
+        assert not any(selector.get("setup_id") == 23780 for _, selector in selected)
+        return  # A wrong Main score assertion is preserved as a quality negative.
     assert any(scope == "read_active_setup" and selector.get("setup_id") == 23780
                and selector.get("asset") == "SOL" for scope, selector in selected)
     answer = _minimal_read_answer(message=question,

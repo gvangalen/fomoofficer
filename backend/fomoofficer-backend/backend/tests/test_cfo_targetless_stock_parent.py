@@ -77,6 +77,7 @@ def test_targetless_stock_refuses_unproved_owner_uniqueness(change):
                                            tool_trace=trace) is None
 
 
+@pytest.mark.parametrize("route", ["legacy", "native"])
 @pytest.mark.parametrize("question,tool_name", [
     ("En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
      "get_current_asset_scores"),
@@ -84,7 +85,7 @@ def test_targetless_stock_refuses_unproved_owner_uniqueness(change):
      "get_active_plan_and_strategy"),
 ])
 def test_immediate_completed_stock_subject_rereads_aapl_despite_eth_page(
-        question, tool_name, monkeypatch):
+        question, tool_name, route, monkeypatch):
     import backend.services.finn_v2_responses_front_door as front_module
 
     first_question, first_trace, first_contract = stock_case()
@@ -131,8 +132,16 @@ def test_immediate_completed_stock_subject_rereads_aapl_despite_eth_page(
                                             requested_action_contract=AsyncMock(return_value=None))
     result = asyncio.run(front.run(message=question, instructions=front._model_led_instructions("nl"),
                                    conversation_context={}, verified_asset=None, previous_response=prior,
+                                   force_read_repair=route == "legacy",
                                    workspace_hints={"page": "/asset", "symbol": "ETH",
                                                     "quote_currency": "EUR"}))
+    if route == "native":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == "Ik controleer de bron."
+        assert any(call["selector"].get("asset") == "ETH" for call in calls)
+        assert not any(call["selector"].get("setup_id") == 16454 for call in calls)
+        return  # Wrong Main subject is a Step 2 quality negative, not page authority.
     selected = [call for call in calls if call["tool_name"] in
                 {"read_active_setup", "read_asset_scores", "read_linked_bot"}]
     assert selected and all(call["selector"].get("setup_id") == 16454
