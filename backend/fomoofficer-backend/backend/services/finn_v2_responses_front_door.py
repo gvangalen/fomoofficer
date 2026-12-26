@@ -1039,6 +1039,19 @@ def _explicit_discussion_only(message: str) -> bool:
     )
 
 
+def _read_only_tool_mode(*, inferred_read_only: bool, pending_operation: str | None,
+                         explicit_discussion_only: bool, guided_draft_question: bool,
+                         unsupported_pair: bool, server_selected_operation: bool) -> bool:
+    """Keep a sealed guided slot available despite a soft READ classification."""
+    if server_selected_operation:
+        return False
+    if unsupported_pair:
+        return True
+    return bool(inferred_read_only and (
+        pending_operation is None or explicit_discussion_only or guided_draft_question
+    ))
+
+
 def _explicit_create_operation_request(message: str) -> str | None:
     """Recognize a fresh registry creation request across draft domains.
 
@@ -10850,7 +10863,14 @@ class FinnResponsesFrontDoor:
             )),
             rejection_feedback=rejection_feedback,
             model_led_coach=getattr(self, "model_led_coach", False),
-            read_only_turn=(is_read_only_turn or bool(unsupported_pair)) and not bool(server_selected_operation_id),
+            read_only_turn=_read_only_tool_mode(
+                inferred_read_only=is_read_only_turn,
+                pending_operation=pending_operation,
+                explicit_discussion_only=_explicit_discussion_only(message),
+                guided_draft_question=guided_draft_question,
+                unsupported_pair=bool(unsupported_pair),
+                server_selected_operation=bool(server_selected_operation_id),
+            ),
             open_draft_available=bool(conversation_context.get("proposal_revision") or open_guided_draft),
             catalog_boundary_only=bool(unsupported_pair),
         )

@@ -14,7 +14,7 @@ from backend.services.finn_v2_responses_tool_catalog import (
     FinnResponsesToolCatalog, FinnResponsesToolError,
 )
 from backend.services.finn_v2_responses_front_door import (
-    FinnResponsesFrontDoor, FinnResponsesFrontDoorResult,
+    FinnResponsesFrontDoor, FinnResponsesFrontDoorResult, _read_only_tool_mode,
 )
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
@@ -38,6 +38,113 @@ class _Provider:
     async def create(self, **kwargs):
         self.requests.append(kwargs)
         return self.responses.pop(0)
+
+
+def test_pending_guided_slot_outweighs_inferred_read_only_tool_filter():
+    # The owned action draft asks for profile_fields. Its declarative answer
+    # can be classified as READ, but that cannot remove the only guided tool.
+    assert _read_only_tool_mode(
+        inferred_read_only=True, pending_operation="save_trader_profile",
+        explicit_discussion_only=False, guided_draft_question=False,
+        unsupported_pair=False, server_selected_operation=False,
+    ) is False
+    provider = _Provider(SimpleNamespace(
+        id="answer-1", status="completed", output_text="Ik vraag om je profielkeuze.",
+        output=[SimpleNamespace(type="message", content=[
+            SimpleNamespace(type="output_text", text="Ik vraag om je profielkeuze."),
+        ])],
+    ))
+    asyncio.run(FinnResponsesLoop(
+        client=SimpleNamespace(responses=provider),
+        executor=AsyncMock(), catalog=FinnResponsesToolCatalog(),
+    ).run(message="Ik ben beginner en wil vermogen opbouwen met periodieke inleg.",
+          instructions="FINN", model_led_coach=True,
+          guided_operation_id="save_trader_profile",
+          read_only_turn=_read_only_tool_mode(
+              inferred_read_only=True, pending_operation="save_trader_profile",
+              explicit_discussion_only=False, guided_draft_question=False,
+              unsupported_pair=False, server_selected_operation=False,
+          )))
+    assert [item["name"] for item in provider.requests[0]["tools"]] == [
+        "save_trader_profile_proposal",
+    ]
+    assert provider.requests[0]["tool_choice"] == {
+        "type": "function", "name": "save_trader_profile_proposal",
+    }
+
+
+@pytest.mark.parametrize("overrides", [
+    {"pending_operation": None},
+    {"explicit_discussion_only": True},
+    {"guided_draft_question": True},
+    {"unsupported_pair": True},
+])
+def test_guided_slot_does_not_override_an_explicit_read_boundary(overrides):
+    arguments = dict(
+        inferred_read_only=True, pending_operation="save_trader_profile",
+        explicit_discussion_only=False, guided_draft_question=False,
+        unsupported_pair=False, server_selected_operation=False,
+    )
+    arguments.update(overrides)
+    assert _read_only_tool_mode(**arguments) is True
+
+
+def test_profile_slot_followup_keeps_the_registered_guided_tool(monkeypatch):
+    from backend.services import finn_v2_responses_front_door as front_module
+
+    class _Session:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return None
+
+        async def commit(self):
+            return None
+
+    class _Progress:
+        def __init__(self, _session):
+            pass
+
+        async def record_responses_progress(self, **_kwargs):
+            return None
+
+    message = "Ik ben beginner en wil vermogen opbouwen met periodieke inleg."
+    provider = _Provider(
+        _response("guided-1", _call("proposal", "save_trader_profile_proposal", {
+            "operation_id": "save_trader_profile", "draft_intent": "new",
+            "inputs": {"profile_fields": {"trader_context": message}},
+        })),
+        SimpleNamespace(id="guided-2", status="completed", output_text="Controleer dit voorstel.",
+                        output=[SimpleNamespace(type="message", content=[
+                            SimpleNamespace(type="output_text", text="Controleer dit voorstel."),
+                        ])]),
+    )
+    monkeypatch.setattr(front_module, "FinnV2RuntimeContractRepository", _Progress)
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=provider), session_factory=_Session,
+        user_id=7, run_id="run-2", conversation_id="conversation-1",
+        model_led_coach=True,
+    )
+    front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True))
+    guided = {
+        "status": "collecting", "operation_id": "save_trader_profile",
+        "contract_version": "2026-08-23.operation-contracts.v1",
+        "collected_inputs": {}, "missing_required_inputs": ["profile_fields"],
+        "next_missing_input": "profile_fields",
+    }
+    result = asyncio.run(front.run(
+        message=message, instructions="FINN", verified_asset=None,
+        conversation_context={"active_guided_operation": guided}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_id == "save_trader_profile"
+    assert provider.requests[0]["tool_choice"] == {
+        "type": "function", "name": "save_trader_profile_proposal",
+    }
+    assert [item["name"] for item in provider.requests[0]["tools"]] == [
+        "save_trader_profile_proposal",
+    ]
 
 
 def test_handoff_catalog_has_only_a_registered_operation():
