@@ -15427,8 +15427,6 @@ def test_linked_setup_delete_uses_confirmed_strategy_parent_not_strategy_id():
 def test_linked_delete_main_handoff_carries_only_operation_not_prior_target(
     operation, parent_type, parent_id, action_type, action_id, message, monkeypatch,
 ):
-    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
-    from backend.services.finn_v2_responses_loop import FinnResponsesResult
     from backend.services import finn_v2_responses_front_door as front_module
     from backend.infrastructure.repositories import finn_v2_conversation_repository as repo_module
 
@@ -15477,29 +15475,18 @@ def test_linked_delete_main_handoff_carries_only_operation_not_prior_target(
 
     monkeypatch.setattr(repo_module, "FinnV2ConversationRepository", Repo)
     monkeypatch.setattr(front_module, "FinnV2RuntimeContractRepository", Progress)
-    observed = {}
-
-    async def existing_route(**kwargs):
-        observed.update(kwargs)
-        return FinnResponsesFrontDoorResult(
-            FinnResponsesResult("Review the proposal", "proposal-response", ()),
-            SimpleNamespace(request_plan=SimpleNamespace(
-                operation_id=operation, selector_source="responses_tool_call",
-                operation_contract_version=front.proposals.registry.require_supported(operation).version,
-            )),
-        )
-
-    front._run = existing_route
     result = asyncio.run(front.run(
         message=message, instructions="coach", verified_asset="ETH",
         conversation_context=context,
     ))
     assert result.shared_main_proposal_handoff
     assert result.proposal_analysis.request_plan.operation_id == operation
-    assert observed["server_selected_operation_id"] == operation
-    assert observed["conversation_context"]["immediate_previous_action_result"] == action
-    assert observed["conversation_context"]["previous_action_result"] == stale
+    target_field = "strategy_id" if operation == "delete_strategy" else "setup_id"
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"][target_field] == int(parent_id)
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"][target_field] != 999
+    assert result.proposal_analysis.request_plan.selector_source == "responses_tool_call"
     assert fake.requests[0]["tool_choice"] == "auto"
+    assert len(fake.requests) == 1
     assert "target_id" not in fake.requests[0]
 
 
