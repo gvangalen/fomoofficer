@@ -123,14 +123,13 @@ def parent_executor(reads=None, *, changed_scope=None):
 
 
 def test_frontdoor_reads_position_parent_and_bot_decision_before_answering():
-    # The same normal source call retains its full contract. The real owner
-    # prelude runs before any default/newest setup can be resolved.
+    # Main leaves the setup unnamed; the real owner prelude can then bind the
+    # current position's parent before any newer sibling is selected.
     from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
     from dataclasses import replace
     executor,calls=parent_executor()
-    call=FinnResponsesToolCatalog().validate("get_active_plan_and_strategy",dict(asset="BTC",quote_currency="USDT"))
-    call=replace(call,inputs=dict(asset="BTC",quote_currency="USDT",setup_id=78),
-        read_tools=(*call.read_tools,"read_review_history"))
+    call=FinnResponsesToolCatalog().validate("get_active_plan_and_strategy",dict(asset="BTC",quote_currency="EUR"))
+    call=replace(call,read_tools=(*call.read_tools,"read_review_history"))
     result=asyncio.run(executor(call))
     assert [row["tool_name"] for row in calls[:3]]==["read_active_asset","read_saved_setup_inventory","read_portfolio"]
     assert sum(row["tool_name"]=="read_portfolio" for row in calls)==1
