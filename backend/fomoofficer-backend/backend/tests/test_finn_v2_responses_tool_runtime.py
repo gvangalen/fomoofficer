@@ -3530,16 +3530,17 @@ def test_asset_setup_comparison_hydrates_all_seven_owner_scoped_plans_in_one_rou
     assert "as_of" not in json.dumps(model_evidence)
 
 
+@pytest.mark.parametrize("model_filters", [False, True])
 @pytest.mark.parametrize("message, expected_asset", [
     ("Leg per ETH-setup de scoregrens uit. Hoeveel setups hebben geen grens?", "ETH"),
     ("Vergelijk alle mijn setups, inclusief ETH. Welke grenzen ontbreken?", None),
 ])
-def test_asset_scoped_inventory_uses_explicit_asset_when_model_omits_filter(
-    message, expected_asset,
+def test_inventory_filter_is_a_main_source_choice_not_a_hidden_rewrite(
+    message, expected_asset, model_filters,
 ):
     fake = FakeResponses(
         response("inventory", calls=[tool_call("inventory-call", "get_saved_setup_inventory", {
-            "asset": None, "timeframe": None, "answer_mode": "list",
+            "asset": expected_asset if model_filters else None, "timeframe": None, "answer_mode": "list",
             "setup_names": [], "strategy_name": None,
         })]),
         response("answer", text="Voor ETH zie ik drie plannen."),
@@ -3558,13 +3559,18 @@ def test_asset_scoped_inventory_uses_explicit_asset_when_model_omits_filter(
         }]}
 
     front.reads = read
-    asyncio.run(front.run(
+    result = asyncio.run(front.run(
         message=message,
         instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="ETH",
     ))
     assert calls[0].name == "get_saved_setup_inventory"
-    assert calls[0].inputs.get("asset") == expected_asset
+    assert calls[0].inputs.get("asset") == (expected_asset if model_filters else None)
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Voor ETH zie ik drie plannen."
+    # Empty inventory cannot establish the fake Main count of three. Both
+    # the omitted-filter choice and unsupported count remain QA negatives;
+    # software neither inserts an asset filter nor repairs the answer.
 
 
 def test_collection_turn_contract_never_selects_one_of_multiple_strategies():
@@ -4379,7 +4385,8 @@ def test_turn_contract_keeps_stop_distance_and_position_size_as_the_topic():
     assert turn_contract_gap(followup, "Bij een ruimere stop verklein je de positie om hetzelfde maximale verlies te houden.") is None
 
 
-def test_strategy_confirmation_followup_uses_the_previous_verified_read():
+@pytest.mark.parametrize("current_entry", ["76000", "78000"])
+def test_strategy_confirmation_followup_rereads_current_named_strategy(current_entry):
     question = (
         "Staat in die strategie ook een aparte instapbevestiging, of alleen "
         "een entryprijs? Wat zou ik vóór een trade nog moeten controleren?"
@@ -4409,29 +4416,38 @@ def test_strategy_confirmation_followup_uses_the_previous_verified_read():
         "afzonderlijke instapbevestiging. Controleer vóór een trade of je "
         "instapvoorwaarde duidelijk is en hoeveel verlies je maximaal accepteert."
     )
-    fake = FakeResponses(response("followup-response", text=draft))
+    fake = FakeResponses(
+        response("current-strategy", calls=[tool_call("strategy", "get_active_plan_and_strategy", {
+            "asset": "BTC", "strategy_name": "BTC Full Strategy",
+        })]),
+        response("followup-response", text=draft),
+    )
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=fake), session=object(), user_id=7,
         run_id="strategy-followup", model_led_coach=True,
     )
-    front.reads = AsyncMock(side_effect=AssertionError("verified previous read is sufficient"))
+    current_rows = [dict(row, data=dict(row["data"])) for row in previous_trace[0]["result"]["results"]]
+    current_rows[1]["data"]["entry"] = current_entry
+    front.reads = AsyncMock(return_value={"status": "completed", "results": current_rows})
+    front.reads.session_factory = None
     result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=None,
         previous_response=previous, previous_response_id=previous["response_id"],
+        prior_visible_turns=({"role": "assistant", "content": previous["answer"]},),
     ))
-    assert {"entry", "confirmation"} <= set(result.response.turn_contract["requested_fields"])
-    assert result.response.turn_contract["targets"][0]["strategy"]["entry"] == "76000"
-    assert turn_contract_gap(result.response.turn_contract, draft) is None
-    semantic = SimpleNamespace(verify_async=AsyncMock(side_effect=AssertionError(
-        "a source-bound factual continuation should not need a second model judge"
-    )))
-    verified = asyncio.run(FinnResponsesAnswerVerifier(semantic).verify(
-        message=question, result=result.response, previous_response=previous, locale="nl",
-    ))
-    assert verified.status == "completed"
-    assert verified.text == draft
-    assert verified.reason == "source_bound_read"
+    assert front.reads.await_count == 1
+    selected = front.reads.await_args.args[0]
+    assert selected.name == "get_active_plan_and_strategy"
+    assert selected.inputs["strategy_name"] == "BTC Full Strategy"
+    assert not any(key in selected.inputs for key in ("setup_id", "strategy_id", "bot_id"))
+    assert result.response.tool_trace[0]["result"]["results"][1]["data"]["entry"] == current_entry
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == draft
+    # The 78000 variant intentionally keeps Main's old 76000 claim visible
+    # as a factual-quality negative despite a correct fresh source read.
+    if current_entry == "78000":
+        assert "76.000" in result.response.text and "78.000" not in result.response.text
 
 
 def test_verified_static_stop_distance_percent_is_not_rejected_as_invented():
@@ -17294,22 +17310,33 @@ def test_mixed_bot_position_reads_exact_portfolio_bot_parents(
         yield SimpleNamespace(commit=AsyncMock())
 
     selected_calls = []
+    owner_bots = [
+        {"bot_id": 129, "symbol": "BTC", "is_live": False,
+         "setup_id": 12, "strategy_id": 13, "operational_status": "active"},
+        {"bot_id": 301, "symbol": "ETH", "is_live": False, "position_qty": 0},
+    ]
 
     class FakeRead:
         async def __call__(self, call):
             selected_calls.append(call)
             if call.name == "get_portfolio_and_exposure":
+                env = call.inputs.get("environment", "paper")
+                asset = call.inputs.get("asset")
+                rows = [row for row in owner_bots if env == "paper"
+                        and (not asset or row["symbol"] == asset)]
                 return {"status": "completed", "results": [{
-                    "scope": "read_portfolio", "status": "completed", "data": {"bots": [
-                        {"bot_id": 129, "symbol": "BTC", "is_live": False,
-                         "setup_id": 12, "strategy_id": 13, "operational_status": "active"},
-                        {"bot_id": 301, "symbol": "ETH", "is_live": False,
-                         "position_qty": 0},
-                    ]},
+                    "scope": "read_portfolio", "status": "completed",
+                    "data": {"environment": env, "bots": rows},
                 }]}
             assert call.name == "get_active_plan_and_strategy"
-            assert call.inputs == {"setup_id": 12, "strategy_id": 13, "bot_id": 129}
-            assert call.read_tools == ("read_active_setup", "read_linked_bot", "read_bot_status")
+            assert call.inputs["asset"] == "BTC"
+            assert call.inputs["quote_currency"] == "USDT"
+            assert not any(key in call.inputs for key in ("setup_id", "strategy_id", "bot_id"))
+            assert call.user_reference == ({"kind": "saved_bot_name", "span": "BTC-bot 129"},)
+            if call.inputs.get("environment") == "live":
+                # The named owner bot is Paper. A Live-only request cannot
+                # receive that row under a false Live label.
+                return {"status": "unavailable", "reason": "bot_environment_mismatch", "results": []}
             return {"status": "completed", "results": [
                 {"scope": "read_active_setup", "status": "completed", "asset": "BTC",
                  "data": {"setup_id": 12, "symbol": "BTC", "pair": "BTC/USDT",
@@ -17327,11 +17354,19 @@ def test_mixed_bot_position_reads_exact_portfolio_bot_parents(
         "backend.services.finn_v2_responses_front_door.FinnV2RuntimeContractRepository.record_responses_progress",
         AsyncMock(),
     )
+    follow_mode = expected_inputs.get("environment", model_environment)
     fake = FakeResponses(
-        response("mixed-read", calls=[tool_call(
-            "call-portfolio", "get_portfolio_and_exposure",
-            {"asset": "BTC", "environment": model_environment},
-        )]),
+        response("first-choice", calls=[tool_call("initial", "get_portfolio_and_exposure", {
+            "asset": "BTC", "environment": model_environment,
+        })]),
+        response("distinct-sources", calls=[
+            tool_call("btc-portfolio", "get_portfolio_and_exposure", {"asset": "BTC", "environment": follow_mode}),
+            tool_call("eth-position", "get_portfolio_and_exposure", {"asset": "ETH", "environment": follow_mode}),
+            tool_call("named-bot", "get_active_plan_and_strategy", {
+                "asset": "BTC", "quote_currency": "USDT", "selection_scope": "collection_member",
+                "user_reference": [{"kind": "saved_bot_name", "span": "BTC-bot 129"}],
+            }),
+        ]),
         response("mixed-answer", text="Ik controleer de gelezen bot en positie."),
     )
     front = FinnResponsesFrontDoor(
@@ -17344,12 +17379,31 @@ def test_mixed_bot_position_reads_exact_portfolio_bot_parents(
         conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/portfolio", "symbol": "BTC"},
     ))
-    assert [call.name for call in selected_calls] == [
-        "get_portfolio_and_exposure", "get_active_plan_and_strategy",
-    ]
-    assert selected_calls[0].inputs == expected_inputs
-    scopes = {item["scope"] for item in result.response.tool_trace[0]["result"]["results"]}
-    assert {"read_portfolio", "read_active_setup", "read_linked_bot", "read_bot_status"} <= scopes
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Ik controleer de gelezen bot en positie."
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert len(result.response.tool_trace) == 4
+    # Each source keeps Main's query and its actual environment. A rejected
+    # mode choice is not silently rebound, nor is a BTC-only read widened.
+    for trace in result.response.tool_trace:
+        for row in trace["result"].get("results", []):
+            data = row.get("data") or {}
+            if row["scope"] == "read_portfolio":
+                assert data["environment"] == trace["arguments"]["environment"]
+                assert all(bot["symbol"] == trace["arguments"]["asset"] for bot in data["bots"])
+                assert all(bot["is_live"] is False for bot in data["bots"])
+                if data["environment"] == "live":
+                    assert data["bots"] == []
+            if row["scope"] == "read_linked_bot":
+                assert (data["bot_id"], data["setup_id"], data["strategy_id"]) == (129, 12, 13)
+                assert data["pair"] == "BTC/USDT" and data["is_live"] is False
+            if row["scope"] == "read_active_setup":
+                assert data["pair"] == "BTC/USDT"
+                assert (data["min_benchmark_score"], data["max_benchmark_score"]) == (61, 75)
+    if expected_inputs.get("environment") == "paper" and model_environment == "live":
+        assert result.response.tool_trace[0]["result"]["reason"] == "native_read_environment_mismatch"
+    # The generic fake answer is intentionally not an accepted personal coach
+    # answer. Empty Live sources or rejected query choices remain limitations.
 
 
 @pytest.mark.parametrize("suffix,expected_inputs", [
