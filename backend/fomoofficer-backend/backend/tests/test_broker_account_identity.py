@@ -16,7 +16,7 @@ from backend.services.broker_account_resolver import (
 def row(**changes):
     return dict(user_id=11,broker_connection_id=21,credential_id=31,credential_version=1,
                 broker_name='bybit',region='eu',account_scope='spot',status='active',
-                is_active=True,api_key='synthetic-encrypted-key',
+                is_active=True,revoked_at=None,api_key='synthetic-encrypted-key',
                 api_secret='synthetic-encrypted-secret',api_passphrase=None,**changes)
 
 
@@ -65,7 +65,7 @@ def test_snapshot_never_exposes_credentials_through_repr_or_binding():
     assert 'synthetic-encrypted' not in repr(snapshot)
     assert 'api_key' not in snapshot.identity.public_binding()
     assert 'credential_id' not in snapshot.identity.public_binding()
-    for change in [dict(status='disabled'),dict(is_active=False),dict(api_key=''),
+    for change in [dict(status='disabled'),dict(is_active=False),dict(revoked_at='synthetic-revocation'),dict(api_key=''),
                    dict(region='global'),dict(account_scope='margin')]:
         data=row(); data.update(change)
         with pytest.raises(BrokerIdentityError):

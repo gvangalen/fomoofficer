@@ -74,6 +74,7 @@ def test_database_rejects_foreign_owner_bot_and_partial_binding(lab):
           'UPDATE bot_configs SET broker_connection_id=1 WHERE id=21',
           'UPDATE bot_configs SET broker_connection_id=1,broker_credential_version=1 WHERE id=22',
           "INSERT INTO bot_orders VALUES(1,11,'live','bitvavo',1,NULL,1,'eu')",
+          "INSERT INTO bot_orders VALUES(1,11,NULL,'bitvavo',1,1,1,'eu')",
           "INSERT INTO bot_orders VALUES(1,12,'live','bitvavo',1,1,1,'eu')",
           "INSERT INTO bot_orders VALUES(1,11,'live','bybit',1,1,1,'eu')",
         ]:
@@ -91,7 +92,13 @@ def test_credential_generation_is_immutable_and_unique(lab):
             cur.execute("INSERT INTO broker_accounts(user_id,broker_name,region,display_label,status) VALUES(11,'bitvavo','eu','Duplicate','active')")
         with pytest.raises(psycopg2.IntegrityError):
             cur.execute("INSERT INTO exchange_keys(user_id,exchange_name,api_key,api_secret,broker_connection_id,credential_version) VALUES(11,'bitvavo','k','s',1,1)")
+        with pytest.raises(psycopg2.IntegrityError):
+            cur.execute('UPDATE exchange_keys SET revoked_at=NOW() WHERE id=1')
         cur.execute('UPDATE exchange_keys SET is_active=FALSE,revoked_at=NOW() WHERE id=1')
+        with pytest.raises(psycopg2.Error,match='broker_credential_revocation_immutable'):
+            cur.execute('UPDATE exchange_keys SET is_active=TRUE,revoked_at=NULL WHERE id=1')
+        with pytest.raises(psycopg2.Error,match='broker_credential_revocation_immutable'):
+            cur.execute('UPDATE exchange_keys SET revoked_at=NULL WHERE id=1')
         cur.execute("INSERT INTO exchange_keys(user_id,exchange_name,api_key,api_secret,broker_connection_id,credential_version) VALUES(11,'bitvavo','k','s',1,2)")
         cur.execute('SELECT api_key FROM exchange_keys WHERE id=1')
         assert cur.fetchone()[0]=='synthetic-key-one'

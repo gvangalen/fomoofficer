@@ -88,6 +88,10 @@ DO $$ BEGIN
   ALTER TABLE exchange_keys ADD CONSTRAINT ck_exchange_keys_epoch
   CHECK (broker_connection_id IS NOT NULL AND credential_version IS NOT NULL AND credential_version>0);
  END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_exchange_keys_not_revoked_active') THEN
+  ALTER TABLE exchange_keys ADD CONSTRAINT ck_exchange_keys_not_revoked_active
+  CHECK (is_active IS NOT TRUE OR revoked_at IS NULL);
+ END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_bot_broker_epoch') THEN
   ALTER TABLE bot_configs ADD CONSTRAINT fk_bot_broker_epoch
   FOREIGN KEY(user_id,broker_connection_id,broker_credential_version)
@@ -112,7 +116,7 @@ DO $$ BEGIN
   ALTER TABLE bot_orders ADD CONSTRAINT ck_order_broker_binding CHECK (
    (broker_connection_id IS NULL AND broker_credential_version IS NULL
     AND broker_credential_id IS NULL AND broker_region IS NULL) OR
-   (execution_environment='live' AND broker_connection_id IS NOT NULL
+   (execution_environment IS NOT DISTINCT FROM 'live' AND broker_connection_id IS NOT NULL
     AND broker_credential_version IS NOT NULL AND broker_credential_version>0 AND broker_credential_id IS NOT NULL
     AND broker_region IS NOT NULL AND exchange_name IS NOT NULL));
  END IF;
@@ -149,6 +153,11 @@ FOR EACH ROW EXECUTE FUNCTION protect_broker_account_identity();
 
 CREATE OR REPLACE FUNCTION protect_broker_credential_generation() RETURNS trigger
 LANGUAGE plpgsql AS $$ BEGIN
+ IF (OLD.revoked_at IS NOT NULL AND
+       (NEW.revoked_at IS DISTINCT FROM OLD.revoked_at OR NEW.is_active IS TRUE))
+    OR (OLD.is_active IS FALSE AND NEW.is_active IS TRUE) THEN
+  RAISE EXCEPTION 'broker_credential_revocation_immutable';
+ END IF;
  IF ROW(NEW.id,NEW.user_id,NEW.exchange_name,NEW.broker_connection_id,
         NEW.credential_version,NEW.api_key,NEW.api_secret,NEW.api_passphrase)
     IS DISTINCT FROM

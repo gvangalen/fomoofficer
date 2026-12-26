@@ -55,7 +55,7 @@ def credential_snapshot(row) -> BrokerCredentialSnapshot:
         credential_id=row['credential_id'], credential_version=row['credential_version'],
         broker_name=row['broker_name'], region=row['region'], account_scope=row['account_scope'],
     )
-    if row['status'] != 'active' or row['is_active'] is not True:
+    if row['status'] != 'active' or row['is_active'] is not True or row['revoked_at'] is not None:
         raise BrokerIdentityError('broker_connection_unavailable')
     if (not isinstance(row['api_key'], str) or not row['api_key']
             or not isinstance(row['api_secret'], str) or not row['api_secret']):
@@ -74,13 +74,13 @@ async def resolve_broker_credential(
     result = await session.execute(text('''
         SELECT a.user_id,a.id AS broker_connection_id,a.broker_name,a.region,
                a.account_scope,a.status,k.id AS credential_id,k.credential_version,
-               k.is_active,k.api_key,k.api_secret,k.api_passphrase
+               k.is_active,k.revoked_at,k.api_key,k.api_secret,k.api_passphrase
         FROM broker_accounts a
         JOIN exchange_keys k ON k.user_id=a.user_id AND k.broker_connection_id=a.id
         WHERE a.user_id=:user_id AND a.id=:connection_id
           AND k.credential_version=:credential_version
           AND (CAST(:credential_id AS INTEGER) IS NULL OR k.id=:credential_id)
-          AND a.status='active' AND k.is_active IS TRUE
+          AND a.status='active' AND k.is_active IS TRUE AND k.revoked_at IS NULL
     '''), {'user_id':user_id,'connection_id':connection_id,
            'credential_version':credential_version,'credential_id':credential_id})
     rows = result.mappings().all()
