@@ -2730,6 +2730,10 @@ def test_multi_asset_score_read_uses_named_pair_not_workspace_pair():
 def test_plan_score_comparison_keeps_aapl_and_btc_eur_separate_from_btc_usdt(question):
     fake = FakeResponses(
         response("inventory", calls=[tool_call("plans", "get_saved_setup_inventory", {})]),
+        response("scores", calls=[
+            tool_call("aapl", "get_setup_market_matches", {"asset": "AAPL", "quote_currency": "USD"}),
+            tool_call("btc", "get_setup_market_matches", {"asset": "BTC", "quote_currency": "EUR"}),
+        ]),
         response("answer", text="AAPL heeft 57,3 en BTC/EUR 40. Beide liggen buiten 61–75."),
     )
     front = FinnResponsesFrontDoor(
@@ -2751,9 +2755,7 @@ def test_plan_score_comparison_keeps_aapl_and_btc_eur_separate_from_btc_usdt(que
                 ]},
             }]}
         if call.name == "get_setup_market_matches":
-            return {"status": "completed", "results": [{
-                "scope": "read_setup_market_matches", "status": "completed",
-                "data": {"matches": [
+            matches = [
                     {"setup_id": 1, "name": "Apple Plan", "symbol": "AAPL",
                      "benchmark_score": 57.3, "source_status": "available"},
                     {"setup_id": 2, "name": "BTC EUR Plan", "symbol": "BTC",
@@ -2762,7 +2764,13 @@ def test_plan_score_comparison_keeps_aapl_and_btc_eur_separate_from_btc_usdt(que
                     {"setup_id": 3, "name": "BTC USDT Plan", "symbol": "BTC",
                      "trading_pair": "BTC/USDT", "benchmark_score": None,
                      "source_status": "missing_scores"},
-                ]},
+            ]
+            selected = [row for row in matches if row["symbol"] == call.inputs["asset"]
+                        and row.get("trading_pair", "AAPL/USD") ==
+                        f'{call.inputs["asset"]}/{call.inputs["quote_currency"]}']
+            return {"status": "completed", "results": [{
+                "scope": "read_setup_market_matches", "status": "completed",
+                "data": {"matches": selected},
             }]}
         if call.name == "get_active_plan_and_strategy":
             return {"status": "completed", "results": []}
@@ -2775,13 +2783,19 @@ def test_plan_score_comparison_keeps_aapl_and_btc_eur_separate_from_btc_usdt(que
         conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "USDT"},
     ))
-    evidence = result.response.tool_trace[0]["result"]["results"]
+    evidence = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
     plans = next(row["data"]["setups"] for row in evidence if row["scope"] == "read_saved_setup_inventory")
-    scores = next(row["data"]["matches"] for row in evidence if row["scope"] == "read_setup_market_matches")
-    assert {row["setup_id"] for row in plans} == {1, 2}
+    scores = [match for row in evidence if row["scope"] == "read_setup_market_matches" for match in row["data"]["matches"]]
+    assert {row["setup_id"] for row in plans} == {1, 2, 3}
     assert {row["setup_id"]: row["benchmark_score"] for row in scores} == {1: 57.3, 2: 40}
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "AAPL heeft 57,3 en BTC/EUR 40. Beide liggen buiten 61–75."
+    # Main chose the two exact score queries; the unfiltered owner inventory
+    # still honestly contains the USDT sibling. The prose's 61–75 assertion
+    # is not certified by these fixtures, which contain no saved score band.
 
 
+@pytest.mark.parametrize("native", [False, True])
 @pytest.mark.parametrize(("message", "has_previous"), [
     ("Ik zie in mijn dagrapport geen geldige nieuwe trade. Wat zeggen mijn opgeslagen "
      "AAPL-plan en BTC/EUR-plan daar concreet over, en wat controleer ik per plan als eerste? "
@@ -2790,9 +2804,14 @@ def test_plan_score_comparison_keeps_aapl_and_btc_eur_separate_from_btc_usdt(que
      "Geef voor AAPL en BTC/EUR elk één concrete controle die past bij mijn opgeslagen "
      "trade-opzet. Ik wil geen wijziging of order.", True),
 ])
-def test_each_plan_followup_reopens_both_verified_4h_trade_setups(message, has_previous):
+def test_each_plan_followup_reopens_both_verified_4h_trade_setups(message, has_previous, native):
     fake = FakeResponses(
         response("inventory", calls=[tool_call("plans", "get_saved_setup_inventory", {})]),
+        *([response("chosen-sources", calls=[
+            tool_call("matches", "get_setup_market_matches", {}),
+            tool_call("aapl", "get_market_snapshot", {"asset": "AAPL", "quote_currency": "USD"}),
+            tool_call("btc", "get_market_snapshot", {"asset": "BTC", "quote_currency": "EUR"}),
+        ])] if native else []),
         response("answer", text=(
             "AAPL: controleer op 4H een verse koers en de ontbrekende technische score. "
             "BTC/EUR: toets de benchmark opnieuw aan de opgeslagen zone 61–75."
@@ -2832,7 +2851,8 @@ def test_each_plan_followup_reopens_both_verified_4h_trade_setups(message, has_p
                 ]},
             }]}
         if call.name == "get_market_snapshot":
-            assert call.read_tools == ("read_market_snapshot", "read_asset_scores")
+            assert call.read_tools == (("read_market_snapshot", "read_macro_snapshot", "read_asset_scores")
+                                       if native else ("read_market_snapshot", "read_asset_scores"))
             asset = call.inputs["asset"]
             score = ({"symbol": "BTC", "pair": "BTC/EUR", "market_id": 42,
                       "source_status": "available", "benchmark_score": 35,
@@ -2860,6 +2880,8 @@ def test_each_plan_followup_reopens_both_verified_4h_trade_setups(message, has_p
                           "quote_currency": call.inputs.get("quote_currency"),
                           "source_status": "unavailable"}},
                 {"scope": "read_asset_scores", "status": "completed", "data": score},
+                *([{"scope": "read_macro_snapshot", "status": "unavailable", "reason": "not_recorded"}]
+                  if native else []),
             ]}
         if call.name == "get_active_plan_and_strategy":
             return {"status": "completed", "results": []}
@@ -2874,8 +2896,37 @@ def test_each_plan_followup_reopens_both_verified_4h_trade_setups(message, has_p
         message=message, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="BTC",
         previous_response=previous if has_previous else None,
+        force_read_repair=not native,
         workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "USDT"},
     ))
+    if native:
+        assert [call.name for call in calls] == [
+            "get_saved_setup_inventory", "get_setup_market_matches",
+            "get_market_snapshot", "get_market_snapshot",
+        ]
+        assert {(call.inputs["asset"], call.inputs["quote_currency"])
+                for call in calls if call.name == "get_market_snapshot"} == {
+                    ("AAPL", "USD"), ("BTC", "EUR"),
+                }
+        rows = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
+        scores = [row["data"] for row in rows if row["scope"] == "read_asset_scores"]
+        assert scores[0]["benchmark_score"] is None
+        assert scores[1]["benchmark_score"] == 35
+        assert scores[1]["pair"] == "BTC/EUR"
+        assert scores[1]["reported_scores"] == {"market_score": 50, "macro_score": 20, "technical_score": 35}
+        inventory = next(row["data"]["setups"] for row in rows if row["scope"] == "read_saved_setup_inventory")
+        assert {row["setup_id"] for row in inventory} == {1, 2, 3}
+        assert all(row["timeframe"] == "4H" and row["setup_type"] == "trade"
+                   for row in inventory if row["setup_id"] in {1, 2})
+        assert result.model_owned_read_admission is not None
+        assert result.response.text == (
+            "AAPL: controleer op 4H een verse koers en de ontbrekende technische score. "
+            "BTC/EUR: toets de benchmark opnieuw aan de opgeslagen zone 61–75."
+        )
+        assert fake.requests[0]["tool_choice"] == "auto"
+        return
+    # Retain exact old renderer and tamper negatives on the still-reachable
+    # bounded legacy repair path. Native counterparts above share its sources.
     assert calls[0].name == "get_saved_setup_inventory"
     assert any(call.name == "get_setup_market_matches" for call in calls)
     assert {(call.inputs["asset"], call.inputs.get("quote_currency"))
@@ -2952,6 +3003,11 @@ def test_two_plan_coach_does_not_borrow_other_quote_score():
 def test_named_plan_comparison_also_reads_account_wide_paper_cash_when_asked():
     fake = FakeResponses(
         response("inventory", calls=[tool_call("plans", "get_saved_setup_inventory", {})]),
+        response("cash-and-members", calls=[
+            tool_call("cash", "get_portfolio_and_exposure", {"environment": "paper"}),
+            tool_call("aapl", "get_active_plan_and_strategy", {"asset": "AAPL", "setup_name": "AAPL Plan"}),
+            tool_call("btc", "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "EUR", "setup_name": "BTC/EUR-concept"}),
+        ]),
         response("answer", text="AAPL en BTC/EUR zijn aparte plannen; de gezamenlijke Paper-kas is €10.005,45."),
     )
     front = FinnResponsesFrontDoor(
@@ -2972,7 +3028,7 @@ def test_named_plan_comparison_also_reads_account_wide_paper_cash_when_asked():
                 ]},
             }]}
         if call.name == "get_active_plan_and_strategy":
-            setup_id = call.inputs["setup_id"]
+            setup_id = {"AAPL Plan": 1, "BTC/EUR-concept": 2}[call.inputs["setup_name"]]
             return {"status": "completed", "results": [
                 {"scope": "read_active_setup", "status": "completed",
                  "data": {"setup_id": setup_id}},
@@ -2992,13 +3048,17 @@ def test_named_plan_comparison_also_reads_account_wide_paper_cash_when_asked():
         instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="AAPL",
     ))
-    assert [call.name for call in calls[:2]] == [
+    assert [call.name for call in calls] == [
         "get_saved_setup_inventory", "get_portfolio_and_exposure",
+        "get_active_plan_and_strategy", "get_active_plan_and_strategy",
     ]
-    assert {call.inputs["setup_id"] for call in calls
-            if call.name == "get_active_plan_and_strategy"} == {1, 2}
-    assert result.response.turn_contract["paper_cash_total"] == 10005.45
-    assert {target["setup_id"] for target in result.response.turn_contract["targets"]} == {1, 2}
+    rows = [row for trace in result.response.tool_trace for row in trace["result"]["results"]]
+    assert {row["data"]["setup_id"] for row in rows if row["scope"] == "read_active_setup"} == {1, 2}
+    cash = next(row["data"]["global"]["cash_balance"] for row in rows if row["scope"] == "read_portfolio")
+    assert cash == 10005.45
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "AAPL en BTC/EUR zijn aparte plannen; de gezamenlijke Paper-kas is €10.005,45."
+    assert fake.requests[0]["tool_choice"] == "auto"
 
 
 @pytest.mark.parametrize("question", [
