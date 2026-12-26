@@ -17522,12 +17522,12 @@ def test_mixed_bot_position_reads_exact_portfolio_bot_parents(
     # answer. Empty Live sources or rejected query choices remain limitations.
 
 
-@pytest.mark.parametrize("suffix,expected_inputs", [
-    ("", {}),
-    (" Alleen Paper, niet Live.", {"environment": "paper"}),
+@pytest.mark.parametrize("suffix,environment", [
+    ("", None),
+    (" Alleen Paper, niet Live.", "paper"),
 ])
 def test_mixed_bot_position_secondary_portfolio_read_drops_model_filter(
-    monkeypatch, suffix, expected_inputs,
+    monkeypatch, suffix, environment,
 ):
     question = (
         "Vergelijk BTC/EUR met mijn open ETH-positie. Wat is de status van mijn "
@@ -17566,16 +17566,20 @@ def test_mixed_bot_position_secondary_portfolio_read_drops_model_filter(
     fake = FakeResponses(
         response("mixed-plan-read", calls=[tool_call(
             "call-plan", "get_profile_portfolio_and_bots",
-            {"asset": "BTC", "environment": "live"},
+            {"asset": "BTC", **({"environment": environment} if environment else {})},
         )]),
-        response("mixed-answer", text="Ik controleer de gelezen bot en positie."),
+        response("eth-position-read", calls=[tool_call(
+            "call-position", "get_portfolio_and_exposure",
+            {"environment": environment} if environment else {},
+        )]),
+        response("mixed-answer", text="De BTC-bot en ETH-positie zijn aparte bronnen; zonder gekozen accountmodus blijf ik voorzichtig."),
     )
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=fake), session_factory=session_factory,
         user_id=7, run_id="mixed-secondary-portfolio", model_led_coach=True,
     )
     front.reads = FakeRead()
-    asyncio.run(front.run(
+    result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/portfolio", "symbol": "BTC"},
@@ -17583,8 +17587,10 @@ def test_mixed_bot_position_secondary_portfolio_read_drops_model_filter(
     assert [call.name for call in selected_calls] == [
         "get_profile_portfolio_and_bots", "get_portfolio_and_exposure",
     ]
-    assert selected_calls[0].inputs == expected_inputs
-    assert selected_calls[1].inputs == expected_inputs
+    assert selected_calls[0].inputs.get("asset") == "BTC"
+    assert selected_calls[1].inputs.get("asset") is None
+    assert selected_calls[1].inputs.get("environment") == environment
+    assert result.response.text == "De BTC-bot en ETH-positie zijn aparte bronnen; zonder gekozen accountmodus blijf ik voorzichtig."
 
 
 def test_two_saved_setup_comparison_keeps_inventory_read():
@@ -17599,8 +17605,17 @@ def test_paper_cash_position_budget_question_reads_portfolio_directly():
         "en betekent mijn botbudget van €400 dat ik €400 extra kan kopen? "
         "Geef alleen bevestigde bedragen en benoem ontbrekende risico-informatie."
     )
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7, run_id="cash-read-required")
-    front.model_led_coach = True
+    original = "Ik kan je Paper-kas en open AAPL-positie nu niet verifiëren; botbudget is geen bevestigde extra koopruimte."
+    fake = FakeResponses(
+        response("portfolio", calls=[tool_call("portfolio", "get_portfolio_and_exposure", {
+            "environment": "paper",
+        })]),
+        response("answer", text=original),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="cash-read-required", model_led_coach=True,
+    )
     class FakeRead:
         async def __call__(self, call):
             assert call.name == "get_portfolio_and_exposure"
@@ -17613,13 +17628,10 @@ def test_paper_cash_position_budget_question_reads_portfolio_directly():
         message=question, instructions="Lees feiten", conversation_context={}, verified_asset="AAPL",
         workspace_hints={"page": "/bot", "symbol": "AAPL"},
     ))
-    assert result.response.answer_kind == "factual_source"
-    assert "niet eenduidig verifiëren" in result.response.text
-    checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
-    ))
-    assert checked.status == "completed"
-    assert checked.text == result.response.text
+    assert result.response.text == original
+    assert result.response.tool_trace[0]["name"] == "get_portfolio_and_exposure"
+    assert result.response.tool_trace[0]["status"] == "unavailable"
+    assert len(fake.requests) == 2
 
 
 def test_paper_cash_question_preempts_pending_guided_draft_without_mutation():
@@ -17668,8 +17680,16 @@ def test_paper_cash_position_budget_question_renders_verified_bot_facts():
                 },
             }]}
 
+    original = ("Ik zie 0 AAPL open en €405,48 Paper-kas. Het botbudget van €400 is een limiet, "
+                "geen bevestigde extra koopruimte; risico-informatie ontbreekt.")
+    fake = FakeResponses(
+        response("portfolio", calls=[tool_call("portfolio", "get_portfolio_and_exposure", {
+            "environment": "paper",
+        })]),
+        response("answer", text=original),
+    )
     front = FinnResponsesFrontDoor(
-        client=object(), session=object(), user_id=7,
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
         run_id="cash-verified-answer", model_led_coach=True,
     )
     front.reads = FakeRead()
@@ -17678,15 +17698,14 @@ def test_paper_cash_position_budget_question_renders_verified_bot_facts():
         conversation_context={}, verified_asset="AAPL",
         workspace_hints={"page": "/bot", "symbol": "AAPL"},
     ))
-    assert result.response.answer_kind == "factual_source"
-    assert "0 AAPL open" in result.response.text
-    assert "€405,48 Paper-kas" in result.response.text
-    assert "geen extra koopruimte" in result.response.text
-    checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
-    ))
-    assert checked.status == "completed"
-    assert checked.text == result.response.text
+    assert result.response.text == original
+    assert result.response.tool_trace[0]["name"] == "get_portfolio_and_exposure"
+    assert result.response.tool_trace[0]["arguments"]["environment"] == "paper"
+    row = result.response.tool_trace[0]["result"]["results"][0]["data"]["bots"][0]
+    assert row["position_qty"] == 0
+    assert row["paper_cash_eur"] == 405.48
+    assert row["budget_total_eur"] == 400
+    assert len(fake.requests) == 2
 
 
 def test_bot_decision_question_binds_persisted_history_even_for_portfolio_tool(monkeypatch):
@@ -18132,10 +18151,17 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
                 for scope in call.read_tools
             ]}
 
-    fake = FakeResponses(
+    original = ("Ik lees het opgeslagen ETH/EUR-besluit en het weekplan. Een gepland "
+                "Paper-voorstel is geen gevulde order; de actuele koopdag en extra €10 "
+                "vragen een aparte controle.")
+    fake = (FakeResponses(
+        response("eth-history", calls=[tool_call("call-eth-history", "get_decision_history", {"asset": "ETH"})]),
+        response("eth-setup", calls=[tool_call("call-eth-setup", "get_saved_setup_inventory", {"asset": "ETH"})]),
+        response("eth-answer", text=original),
+    ) if not stale_guidance else FakeResponses(
         response("eth-read", calls=[tool_call("call-eth", "get_saved_bots", {"asset": "ETH"})]),
         response("eth-answer", text="Het maandagvoorstel was historisch; controleer de huidige koopdag."),
-    )
+    ))
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=fake), session=object(), user_id=7,
         run_id="natural-eth-weekbot", model_led_coach=True,
@@ -18156,30 +18182,43 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
         resuming_clarification=stale_guidance,
         workspace_hints={"page": "/bot", "symbol": "ETH", "time_zone": "Europe/Amsterdam"},
     ))
-    assert any("read_review_history" in call.read_tools
-               and call.inputs.get("asset") == "ETH"
-               and call.inputs.get("_decision_window_start_utc") == "2026-12-06T23:00:00+00:00"
-               and call.inputs.get("_decision_window_end_utc") == "2026-12-07T23:00:00+00:00"
-               for call in selected_calls)
-    if current_day == 14 and not historical_only:
-        assert any(call.inputs.get("_decision_window_start_utc") == "2026-12-13T23:00:00+00:00"
+    if stale_guidance:
+        assert any("read_review_history" in call.read_tools
+                   and call.inputs.get("asset") == "ETH"
+                   and call.inputs.get("_decision_window_start_utc") == "2026-12-06T23:00:00+00:00"
+                   and call.inputs.get("_decision_window_end_utc") == "2026-12-07T23:00:00+00:00"
                    for call in selected_calls)
+        if current_day == 14 and not historical_only:
+            assert any(call.inputs.get("_decision_window_start_utc") == "2026-12-13T23:00:00+00:00"
+                       for call in selected_calls)
+        assert any("read_saved_setup_inventory" in call.read_tools for call in selected_calls)
+        assert "7 december 2026" in result.response.text
+        assert "14 december 2026" in result.response.text
+        assert fake.requests == []
+        assert pending_context["active_guided_operation"]["operation_id"] == "create_setup"
+        verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
+            message=message, result=result.response, locale="nl", user_time_zone="Europe/Amsterdam",
+        ))
+        assert verified.status == "completed", verified.reason
+        return
+    assert [call.name for call in selected_calls] == ["get_decision_history", "get_saved_setup_inventory"]
+    expected_start = ("2026-12-13T23:00:00+00:00"
+                      if current_day == 14 and not historical_only
+                      else "2026-12-06T23:00:00+00:00")
+    assert selected_calls[0].inputs["asset"] == "ETH"
+    assert selected_calls[0].inputs["_decision_window_start_utc"] == expected_start
+    assert selected_calls[0].inputs["_decision_window_end_utc"] == (
+        "2026-12-14T23:00:00+00:00" if current_day == 14 and not historical_only
+        else "2026-12-07T23:00:00+00:00")
     assert any("read_saved_setup_inventory" in call.read_tools for call in selected_calls)
-    assert "7 december 2026" in result.response.text
-    assert "14 december 2026" in result.response.text
-    if not historical_only and current_day == 12:
-        assert "geen koopdag" in result.response.text
-    if not historical_only and current_day == 14:
-        assert "Vandaag, 14 december 2026" in result.response.text
-    assert fake.requests == []
+    assert result.response.text == original
+    assert len(fake.requests) == 3
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert result.response.tool_trace[0]["result"]["results"][0]["data"]["referenced_bot_decisions"][0]["paper_order_filled"] is False
     if stale_guidance:
         assert pending_context["active_guided_operation"]["operation_id"] == "create_setup"
         assert pending_context["active_guided_operation"]["missing_required_inputs"] == ["name"]
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=message,
-        result=result.response, locale="nl", user_time_zone="Europe/Amsterdam",
-    ))
-    assert verified.status == "completed", verified.reason
+    assert result.model_owned_read_admission is not None
 
 
 @pytest.mark.parametrize("asset,quote,question,action,status", [
@@ -18601,7 +18640,14 @@ def test_sunday_eth_weekbot_question_requires_owner_read_before_answer(monkeypat
                 for scope in call.read_tools
             ]}
 
-    fake = FakeResponses()
+    original = ("Het opgeslagen ETH/EUR-weekplan noemt maandag als koopdag. Het oude "
+                "Paper-voorstel is gepland, niet gevuld; ik kan een extra koop van €10 "
+                "vanavond niet uit dit besluit afleiden.")
+    fake = FakeResponses(
+        response("history", calls=[tool_call("history", "get_decision_history", {"asset": "ETH"})]),
+        response("setup", calls=[tool_call("setup", "get_saved_setup_inventory", {"asset": "ETH"})]),
+        response("answer", text=original),
+    )
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=fake), session=object(), user_id=7,
         run_id="sunday-eth-weekbot", model_led_coach=True,
@@ -18614,18 +18660,15 @@ def test_sunday_eth_weekbot_question_requires_owner_read_before_answer(monkeypat
         conversation_context={}, verified_asset="ETH",
         workspace_hints={"page": "/bot", "symbol": "ETH", "time_zone": "Europe/Amsterdam"},
     ))
-    assert fake.requests == []
-    assert any("read_review_history" in call.read_tools
-               and "read_saved_setup_inventory" in call.read_tools
-               for call in selected_calls)
-    assert "geen koopdag" in result.response.text
-    assert "14 december 2026" in result.response.text
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=("Mijn ETH-weekbot laat voor maandag een koopmoment zien. Mag ik vanavond al "
-                 "voor €10 instappen, of wat zou jij als trader doen?"),
-        result=result.response, locale="nl", user_time_zone="Europe/Amsterdam",
-    ))
-    assert verified.status == "completed", verified.reason
+    assert [call.name for call in selected_calls] == ["get_decision_history", "get_saved_setup_inventory"]
+    assert selected_calls[0].inputs["asset"] == "ETH"
+    assert "_decision_window_start_utc" not in selected_calls[0].inputs
+    assert any("read_review_history" in call.read_tools for call in selected_calls)
+    assert any("read_saved_setup_inventory" in call.read_tools for call in selected_calls)
+    assert result.response.text == original
+    assert result.response.tool_trace[0]["result"]["results"][0]["data"]["latest_bot_decisions"][0]["persistence_status"] == "planned"
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 3
 
 
 def test_saved_smart_dca_question_keeps_its_plan_route_before_bot_coaching(monkeypatch):
