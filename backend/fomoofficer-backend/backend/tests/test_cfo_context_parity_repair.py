@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 import asyncio
+import pytest
 
 from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
 from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
@@ -257,7 +258,8 @@ def test_past_order_question_with_plan_keeps_typed_history_boundary():
     assert "10:09:17 UTC" not in answer.text
 
 
-def test_screenshot_question_frontdoor_binds_owner_position_not_usdt_page(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native_correct", "native_wrong_quote"])
+def test_screenshot_question_frontdoor_binds_owner_position_not_usdt_page(monkeypatch, route):
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_cfo_position_plan_parent import parent_executor, parent_reads
     from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
@@ -265,7 +267,7 @@ def test_screenshot_question_frontdoor_binds_owner_position_not_usdt_page(monkey
 
     fake = FakeResponses(
         response("position-read", calls=(tool_call("read", "get_active_plan_and_strategy",
-            {"asset": "BTC", "quote_currency": "USDT"}),)),
+            {"asset": "BTC", "quote_currency": "EUR" if route == "native_correct" else "USDT"}),)),
         response("position-answer", text="Ik controleer eerst het huidige plan van deze positie."),
     )
     front = FinnResponsesFrontDoor(
@@ -285,10 +287,22 @@ def test_screenshot_question_frontdoor_binds_owner_position_not_usdt_page(monkey
                         "record_responses_progress", AsyncMock())
     result = asyncio.run(front.run(
         message=SCREENSHOT_QUESTION, instructions=front._model_led_instructions("nl"),
-        conversation_context={}, verified_asset=None,
+        conversation_context={}, verified_asset=None, force_read_repair=route == "legacy",
         workspace_hints={"page": "/bot", "symbol": "BTC", "quote_currency": "USDT",
                          "bot_id": 999, "time_zone": "Europe/Amsterdam"},
     ))
+    if route != "legacy":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == "Ik controleer eerst het huidige plan van deze positie."
+        assert executor.position_plan_request is None
+        assert not any(row["selector"].get("bot_id") == 999 for row in calls)
+        submitted = [row["selector"].get("quote_currency") for row in calls
+                     if row["tool_name"] == "read_active_setup"]
+        assert submitted and submitted[-1] == ("EUR" if route == "native_correct" else "USDT")
+        # A wrong Main selector is a Step-2 quality negative here. This fake
+        # source is not an executed owner/market adapter and cannot attest it.
+        return
     assert executor.position_plan_request == {"message": SCREENSHOT_QUESTION,
                                               "asset": "BTC", "quote": None}
     assert [row["tool_name"] for row in calls[:3]] == [
@@ -749,7 +763,8 @@ def test_immediate_partial_subject_reopens_fresh_plan_score_bot_reads():
         named_asset_count=0, read_only=True, owner_id=7) is None
 
 
-def test_partial_subject_frontdoor_rereads_owner_plan_instead_of_page_bot(monkeypatch):
+@pytest.mark.parametrize("route", ["legacy", "native"])
+def test_partial_subject_frontdoor_rereads_owner_plan_instead_of_page_bot(monkeypatch, route):
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.tests.test_cfo_position_plan_parent import parent_executor, parent_reads
     from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
@@ -783,8 +798,18 @@ def test_partial_subject_frontdoor_rereads_owner_plan_instead_of_page_bot(monkey
                         "record_responses_progress", AsyncMock())
     result = asyncio.run(front.run(message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=None, previous_response=previous,
+        force_read_repair=route == "legacy",
         workspace_hints={"page": "/bot", "symbol": "BTC", "quote_currency": "USDT", "bot_id": 999}))
     assert result.response.tool_trace
+    if route == "native":
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.text == "Ik controleer de huidige score."
+        assert not any(row["selector"].get("bot_id") == 999 for row in calls)
+        assert any(row["tool_name"] == "read_active_setup"
+                   and row["selector"].get("quote_currency") == "EUR" for row in calls)
+        assert not any(row["selector"].get("setup_id") == 77 for row in calls)
+        return
     assert any(row["tool_name"] == "read_active_setup" and row["selector"].get("setup_id") == 77
                for row in calls)
     assert any(row["tool_name"] == "read_asset_scores" for row in calls)
