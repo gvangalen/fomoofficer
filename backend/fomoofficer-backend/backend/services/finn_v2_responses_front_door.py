@@ -2201,9 +2201,12 @@ class FinnResponsesFrontDoor:
             setup = await resolver.setups.get_setup_by_id(
                 int(strategy["setup_id"]), self.user_id,
             )
-            if not setup or (mentioned_assets and str(setup.get("symbol") or "").upper() not in mentioned_assets):
+            page_pair = self._owner_page_bot_pair(bot, strategy, setup) if setup else None
+            if page_pair is None:
                 return None
-            if requested_pair and str(setup.get("pair") or "").upper() != "/".join(requested_pair):
+            if mentioned_assets and page_pair[0] not in mentioned_assets:
+                return None
+            if requested_pair and page_pair != requested_pair:
                 return None
             mentioned_days = {
                 day for day, words in _WEEKDAY_REFERENCES.items()
@@ -2253,6 +2256,44 @@ class FinnResponsesFrontDoor:
             ):
                 return None
         return {"bot_id": bot_id}
+
+    @staticmethod
+    def _owner_page_bot_pair(bot: Mapping[str, object], strategy: Mapping[str, object],
+                             setup: Mapping[str, object]) -> tuple[str, str] | None:
+        """Require one owner-joined market identity before using a page bot as a hint."""
+        strategy_id = strategy.get("id", strategy.get("strategy_id"))
+        setup_id = setup.get("id", setup.get("setup_id"))
+        if (type(strategy_id) is not int or type(setup_id) is not int
+                or bot.get("strategy_id") != strategy_id
+                or strategy.get("setup_id") != setup_id
+                or bot.get("setup_id") != setup_id):
+            return None
+        markets = (
+            bot.get("market_id"), bot.get("strategy_market_id"), bot.get("setup_market_id"),
+            strategy.get("market_id"), strategy.get("setup_market_id"), setup.get("market_id"),
+        )
+        # A marketless legacy row cannot attest the page's exact quote pair.
+        if any(type(market_id) is not int or market_id <= 0 for market_id in markets):
+            return None
+        if len(set(markets)) != 1:
+            return None
+        symbol = str(setup.get("symbol") or "").upper()
+        quote = str(setup.get("quote_currency") or "").upper()
+        if not symbol or not quote:
+            return None
+        for value in (bot.get("market_asset_symbol"), strategy.get("setup_symbol")):
+            if not isinstance(value, str) or value.upper() != symbol:
+                return None
+        for value in (bot.get("symbol"), bot.get("setup_symbol"), strategy.get("symbol")):
+            if value is not None and (not isinstance(value, str) or value.upper() != symbol):
+                return None
+        for value in (bot.get("quote_currency"), strategy.get("market_quote_currency")):
+            if not isinstance(value, str) or value.upper() != quote:
+                return None
+        pair = setup.get("pair")
+        if pair is not None and str(pair).upper() != f"{symbol}/{quote}":
+            return None
+        return symbol, quote
 
     @staticmethod
     def _page_bot_reference_is_unqualified(message: str) -> bool:

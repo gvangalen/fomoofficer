@@ -612,19 +612,20 @@ def test_native_read_binds_missing_paper_environment_for_selected_read_tool(tool
 
 
 def test_page_bot_reference_does_not_override_explicit_same_asset_other_quote(monkeypatch):
+    bot, strategy, setup = _producer_page_market_rows(33, 22, 11)
+
     class Resolver:
         def __init__(self, _session):
             self.bots = SimpleNamespace(
-                get_bot_config=AsyncMock(return_value={"id": 33, "strategy_id": 22}),
+                get_bot_config=AsyncMock(return_value=bot),
                 get_bot_configs=AsyncMock(return_value=[]),
             )
             self.strategies = SimpleNamespace(
-                get_raw_strategy_with_setup=AsyncMock(return_value={"id": 22, "setup_id": 11}),
+                get_raw_strategy_with_setup=AsyncMock(return_value=strategy),
                 query_strategies=AsyncMock(return_value=[]),
             )
             self.setups = SimpleNamespace(
-                get_setup_by_id=AsyncMock(return_value={
-                    "id": 11, "symbol": "BTC", "pair": "BTC/USDT"}),
+                get_setup_by_id=AsyncMock(return_value=setup),
                 get_user_setups=AsyncMock(return_value=[]),
             )
 
@@ -654,6 +655,42 @@ def test_page_bot_reference_does_not_override_explicit_same_asset_other_quote(mo
     )) == {"bot_id": 33}
 
 
+def _producer_page_market_rows(bot_id: int, strategy_id: int, setup_id: int):
+    """Fields selected by the real owner-joined bot, strategy and setup repos."""
+    market_id = 52
+    return (
+        {"id": bot_id, "strategy_id": strategy_id, "setup_id": setup_id,
+         "market_id": market_id, "strategy_market_id": market_id,
+         "setup_market_id": market_id, "market_asset_symbol": "BTC",
+         "symbol": "BTC", "setup_symbol": "BTC", "quote_currency": "USDT", "is_live": False},
+        {"id": strategy_id, "setup_id": setup_id, "market_id": market_id,
+         "setup_market_id": market_id, "setup_symbol": "BTC",
+         "market_quote_currency": "USDT"},
+        {"id": setup_id, "symbol": "BTC", "market_id": market_id,
+         "quote_currency": "USDT"},
+    )
+
+
+@pytest.mark.parametrize("row,key,value", [
+    ("bot", "market_id", 53),
+    ("bot", "strategy_market_id", 53),
+    ("strategy", "setup_market_id", 53),
+    ("bot", "market_asset_symbol", "ETH"),
+    ("bot", "quote_currency", "EUR"),
+    ("strategy", "market_quote_currency", "EUR"),
+    ("strategy", "setup_symbol", "ETH"),
+    ("bot", "setup_id", 31),
+    ("setup", "market_id", None),
+    ("setup", "quote_currency", None),
+])
+def test_page_bot_default_requires_coherent_owner_joined_market_graph(row, key, value):
+    bot, strategy, setup = _producer_page_market_rows(10, 20, 30)
+    graph = {"bot": bot, "strategy": strategy, "setup": setup}
+    assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) == ("BTC", "USDT")
+    graph[row][key] = value
+    assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) is None
+
+
 @pytest.mark.parametrize("arguments,message,expected", [
     ({"asset": "AAPL", "selection_scope": "collection_member"},
      "Wat betekent dit?", {"asset": "AAPL"}),
@@ -670,18 +707,20 @@ def test_page_bot_reference_does_not_override_explicit_same_asset_other_quote(mo
      {"asset": "BTC", "environment": "paper", "bot_id": 10}),
 ])
 def test_native_page_subject_only_defaults_compatible_model_selector(monkeypatch, arguments, message, expected):
+    bot, strategy, setup = _producer_page_market_rows(10, 20, 30)
+
     class Resolver:
         def __init__(self, _session):
             self.bots = SimpleNamespace(
-                get_bot_config=AsyncMock(return_value={"id": 10, "strategy_id": 20, "is_live": False}),
+                get_bot_config=AsyncMock(return_value=bot),
                 get_bot_configs=AsyncMock(return_value=[]),
             )
             self.strategies = SimpleNamespace(
-                get_raw_strategy_with_setup=AsyncMock(return_value={"id": 20, "setup_id": 30}),
+                get_raw_strategy_with_setup=AsyncMock(return_value=strategy),
                 query_strategies=AsyncMock(return_value=[]),
             )
             self.setups = SimpleNamespace(
-                get_setup_by_id=AsyncMock(return_value={"id": 30, "symbol": "BTC", "pair": "BTC/USDT"}),
+                get_setup_by_id=AsyncMock(return_value=setup),
                 get_user_setups=AsyncMock(return_value=[]),
             )
 
