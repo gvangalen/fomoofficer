@@ -1,3 +1,13 @@
+# TERMINAL LIVE12 — BLOCKED, source4111 remains live, slot free
+
+Definitive main/backend/frontend `4111ba28a47ed20306bc55e18e3b8435e54453b4` (PR1818) remain live. Independent ordinary live12 is TERMINAL **BLOCKED**, with visible coaching **NOT_ACCEPTED**:12/12 questions once,12DOMreceipts,4encrypted exports,4leases stopped/login retained;11/12 complete SDK/server chains,10/12 turns pass all four stages. D1 first fails at stage2 (full pair encoded as one asset, misleading empty read); C3 lacks SDK/server capture/model invocation verification and publishes a generic action warning instead of the read-only answer. No extra questions/retries or business actions. [Independent report](../operations/cfo-strategy-read-subject-20261226/live12-independent-qa.md), SHA2565e7c65fe299a50176d58811b6b67b68d7701f6b1b0cb2796da077bc99b943483. [Case handoff and bounded conclusions](../operations/cfo-strategy-read-subject-20261226/live12-terminal-handoff.md).
+
+PR-CI52002639948/mainCI52004636231 all5SUCCESS; defaultAutoDeploy52006068510 and last manual capture12 activation52006439925SUCCESS. Post-QA normal-TLS proof21:09:34Z bothHTTP200/exact4111/backendok/production/build20:47:38Z; remote main matches and no newer applicable deployment is pending. Local backend10907/48 and action18/18 plus greeting-capture12/12 remain separate technical evidence, not live coaching acceptance. Earlier profile-content4/6 and incomplete-profile diagnostic stay retained. Original measured Main answers were published unchanged; C3's original Main status cannot be established from its incomplete capture.
+
+**No active official QA remains. Main/deploy and profile/plan/strategy coordination slots are released after terminal QA.** No new Build/deploy/QA cycle is inferred from this verdict. The historical active goal below is completed; only a new explicit user goal can activate follow-up. Every own lease stopped; ordinary login preserved; no QA key/private export access by Build. These updates are evidence-only, no mainpush or docs-only runtime deployment. Peer WIP remains excluded from4111 and may be integrated only under its own future validated release.
+
+---
+
 # LIVE4111 — immutable ordinary QA12 scope ACTIVE
 
 Main/backend/frontend are exactly `4111ba28a47ed20306bc55e18e3b8435e54453b4` (PR1818), fulltree a722c86a equals the tested candidate. PR-CI52002639948/mainCI52004636231 all5SUCCESS; default AutoDeploy52006068510 and last manual bounded-capture activation52006439925 SUCCESS. Fresh normal-TLS proof20:49:11Z: bothHTTP200, backendok/production, exact4111, build20:47:38Z; remote main matches and no newer applicable deploy is pending. [Measured identity/hashes](../operations/cfo-strategy-read-subject-20261226/release-identity-4111.md).

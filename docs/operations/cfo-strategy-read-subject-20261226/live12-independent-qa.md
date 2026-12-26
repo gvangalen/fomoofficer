@@ -1,0 +1,32 @@
+# Independent ordinary live12 QA — 2026-12-26
+
+## Scope and verdict
+
+**BLOCKED; visible coaching also NOT_ACCEPTED.** The immutable deployed application was `4111ba28a47ed20306bc55e18e3b8435e54453b4`. The fixed 12 questions were submitted exactly once in four new conversations, three per conversation, through the same ordinary signed-in test user. All 12 reached a visible terminal answer and a real DOM diagnostic receipt. Four distinct ciphertext exports succeeded and all four diagnostic leases were stopped; the ordinary login remained active. There were no proposal, confirmation, order, profile, plan, strategy, settings, or feedback actions by QA.
+
+The private exports bind to the exact source SHA and pinned QA recipient. SHA-256 of export ZIPs, in A–D order: `31fc2462d2dbc647992ddd6a1b05913c43dd0e7375e87a3da49b74974759d9df`, `d6639dbc7ebc6632155af9b5b9441475c6f2831d3d41c4aa49a2b5f5556e5d13`, `b0943348839647dc9fcd1d80f5693d0d400f31f3af0fd6f27530a5a0606d4ffd`, `77498c5a26016a75622143efc8f1bdb68f06182626d4f96c4ccecf923d4f6d59`. Inner ciphertext checksums and envelope bindings passed. Capture statuses: A 3/3 complete, B 3/3 complete, C 2/3 complete, D 3/3 complete. Total 11/12 complete, 105 encrypted events, 24 SDK request/response pairs, 15 observed read/evaluate tool calls, 12 client receipts. The 12 client-receipt text hashes match the actual DOM text hashes exactly. For each of the 11 measured final Main responses, original SDK `output_text` equals terminal `response_json.content`; the exchange answer matches where populated (B3 has no exchange answer because Main used no tool). Visible markdown rendering changes formatting only. No proposal or action tool call was observed in the 11 measured runs.
+
+Stages: 1 observable question/context understanding; 2 chosen source and contract; 3 original final Main answer; 4 useful published result and no unconfirmed execution. `P` pass, `F` fail, `U` unknown. Passing source availability is case specific; hidden model reasoning is never inferred.
+
+| Turn | 1 | 2 | 3 | 4 | Evidence and first deviation |
+| --- | --- | --- | --- | --- | --- |
+| A1 | P | P | P | P | Owner decision and linked plan/strategy were read. HOLD/old quote was described as a withheld Paper action, not a fill. Plan band 61–75 versus score 40; report date and older price-source date were kept distinct, with unconfirmed price-source zone. |
+| A2 | P | P | P | P | Plan assessment included saved swing 4H/1D balanced profile and linked AAPL plan. Assessment reported insufficient current evidence; Main did not present old quote as current. |
+| A3 | P | P | P | P | Linked strategy source gave current base €400 EUR; original Main and DOM answered that amount. |
+| B1 | P | P | P | P | Owner setup inventory returned the selected AAPL plan and its linked strategy; the answer named that relationship. |
+| B2 | P | P | P | P | Fresh plan and strategy children had the same real parent: score band 61–75 and strategy base €400 EUR. |
+| B3 | P | P | P | P | A conditional inheritance question. Main made no claim that a second AAPL plan was found; it correctly avoided silently transferring another plan's score threshold. No new tool call was necessary for that conditional answer; earlier B2 had the linked plan/strategy. |
+| C1 | P | P | P | P | Saved profile supplied swing 4H/1D and balanced risk. |
+| C2 | P | P | P | P | Paper portfolio read supplied available cash, no AAPL position, and a distinct bot budget. Main kept these categories separate. |
+| C3 | U | U | U | F | **Critical measurement barrier:** `capture_summary.status=incomplete`, `reason=model_invocation_unverified`, zero SDK request/response and no `server_result`. The DOM instead published a generic no-order warning that did not answer the explicitly read-only buy-or-wait question. Main comprehension, source choice and original Main answer cannot be attributed from this capture. First established chain break is the missing model/server measurement; the published user result independently fails. Do not infer a provider mistake or exact pre-SDK guard from this evidence. |
+| D1 | P | F | F | P | **First proven content deviation at stage 2:** Main requested `get_saved_bots`, `get_portfolio_and_exposure` and `get_saved_setup_inventory` with `asset="BTC/EUR"` instead of separated asset `BTC` and quote `EUR`. The owner reads returned zero Paper bots and inventory `evidence_scope_mismatch`; the answer said it could not establish the selected BTC/EUR Paper bot/plan. The own bot was visible in the selected page context, and D3's later `asset="BTC",quote_currency="EUR"` Paper read returned two bots. This is a wrong source parameter and resulting non-useful answer, not evidence that the bot is absent. Publication faithfully rendered the original answer. |
+| D2 | P | P | P | P | Despite the BTC page context, explicit ETH/EUR was selected. Owner ETH/EUR inventory and Paper bot reads returned separate ETH plans and bot states; answer did not use BTC as ETH evidence. |
+| D3 | P | P | P | P | Explicit return to BTC/EUR produced separate Paper and Live portfolio reads with asset BTC/quote EUR. Paper bot/position and absent Live valuation/bots were described separately, with bounded uncertainty about account-wide absence. |
+
+**Result:** 10/12 turns pass all four stages, one measured turn (D1) has a source-choice/content failure, and one turn (C3) lacks the critical raw SDK/server chain and has a failed visible result. Therefore the required 12/12 complete-capture and 12/12 four-stage thresholds are not met. The overall live12 goal is `BLOCKED`, with an independent observed coaching `NOT_ACCEPTED` red. No selected retry, repaired answer, protected QA claim, or general CFO acceptance is implied. Earlier local paired-profile 4/6 content red and other retained findings remain separate.
+
+## Case handoff
+
+1. Investigate C3 on the immutable source: why an explicitly read-only `Koop of wacht ... Geef geen order` yielded a generic action warning and `model_invocation_unverified`, with no SDK/server record. This report does not assign the error to Main, a server guard, or the capture hook without additional evidence.
+2. Investigate D1's model-selected asset component `BTC/EUR` versus the validated split selector used by D3; preserve the owner and pair boundaries and do not silently certify the empty lookup as an absent bot.
+3. Keep the four encrypted exports and QA-only decrypted evidence private. No further production question or retry was performed after the fixed matrix.
