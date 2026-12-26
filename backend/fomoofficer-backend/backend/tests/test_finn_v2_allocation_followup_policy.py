@@ -1,7 +1,10 @@
 """Keep allocation follow-ups anchored to the trader's focus and current question."""
 
 import asyncio
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
+
+import pytest
 
 from backend.services.finn_v2_responses_front_door import (
     FinnResponsesFrontDoor, _coaching_plan_for_question, _personal_allocation_coaching,
@@ -12,6 +15,7 @@ from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestP
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
 from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCall
+from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
 
 
 def test_model_led_allocation_followup_avoids_stale_balance_recap_and_goal_drift():
@@ -57,7 +61,8 @@ def test_short_example_followup_requires_current_profile_read(monkeypatch):
         message="ja laat maar een voorbeeld zien.", instructions="",
         conversation_context={}, verified_asset="BTC", previous_response=prior,
     ))
-    assert loop_run.await_args.kwargs["required_read_tool_name"] == "get_profile_portfolio_and_bots"
+    assert loop_run.await_args.kwargs["native_read_turn"] is True
+    assert loop_run.await_args.kwargs.get("required_read_tool_name") is None
 
 
 def test_live_qa_profile_allocation_question_is_not_reduced_to_readback():
@@ -102,7 +107,8 @@ def test_saved_smart_dca_curve_question_reads_plan_not_allocation_or_bot_evaluat
         verified_asset="BTC", workspace_hints={"page": "/setup", "symbol": "BTC",
                                                "quote_currency": "USDT"},
     ))
-    assert loop_run.await_args.kwargs["required_read_tool_name"] == "get_active_plan_and_strategy"
+    assert loop_run.await_args.kwargs["native_read_turn"] is True
+    assert loop_run.await_args.kwargs.get("required_read_tool_name") is None
     assert loop_run.await_args.kwargs["read_only_turn"] is True
 
 
@@ -141,7 +147,8 @@ def test_live_qa_bot_profile_portfolio_comparison_reads_both_sources(monkeypatch
         message=question, instructions="", conversation_context={},
         verified_asset="BTC", previous_response=None,
     ))
-    assert loop_run.await_args.kwargs["required_read_tool_name"] == "get_profile_portfolio_and_bots"
+    assert loop_run.await_args.kwargs["native_read_turn"] is True
+    assert loop_run.await_args.kwargs.get("required_read_tool_name") is None
 
 
 def test_bot_setup_lineage_question_reads_selected_portfolio_bot(monkeypatch):
@@ -164,27 +171,60 @@ def test_bot_setup_lineage_question_reads_selected_portfolio_bot(monkeypatch):
         message=question, instructions="", conversation_context={},
         verified_asset="BTC", previous_response=None,
     ))
-    assert loop_run.await_args.kwargs["required_read_tool_name"] == "get_portfolio_and_exposure"
-    assert result.response.turn_contract["coach_evidence_plan"]["read_tools"] == ("read_portfolio",)
+    assert loop_run.await_args.kwargs["native_read_turn"] is True
+    assert loop_run.await_args.kwargs.get("required_read_tool_name") is None
+    assert result.response.text == "Ik controleer de botkoppeling."
 
     mixed = "Welke setup gebruikt mijn BTC Paper-bot en wat is zijn status? Lees alleen."
     mixed_result = asyncio.run(front.run(
         message=mixed, instructions="", conversation_context={},
         verified_asset="BTC", previous_response=None,
     ))
-    assert loop_run.await_args.kwargs["required_read_tool_name"] == "get_portfolio_and_exposure"
-    assert mixed_result.response.turn_contract["coach_evidence_plan"]["read_tools"] == (
-        "read_portfolio",
-    )
+    assert loop_run.await_args.kwargs["native_read_turn"] is True
+    assert loop_run.await_args.kwargs.get("required_read_tool_name") is None
+    assert mixed_result.response.text == "Ik controleer de botkoppeling."
     mixed_botstatus = mixed.replace("zijn status", "zijn botstatus")
     botstatus_result = asyncio.run(front.run(
         message=mixed_botstatus, instructions="", conversation_context={},
         verified_asset="BTC", previous_response=None,
     ))
-    assert loop_run.await_args.kwargs["required_read_tool_name"] == "get_portfolio_and_exposure"
-    assert botstatus_result.response.turn_contract["coach_evidence_plan"]["read_tools"] == (
-        "read_portfolio",
+    assert loop_run.await_args.kwargs["native_read_turn"] is True
+    assert loop_run.await_args.kwargs.get("required_read_tool_name") is None
+    assert botstatus_result.response.text == "Ik controleer de botkoppeling."
+
+
+@pytest.mark.parametrize("question,tool,arguments,source_scope", [
+    ("ja laat maar een voorbeeld zien.", "get_profile_portfolio_and_bots", {}, "read_profile"),
+    ("Beoordeel mijn opgeslagen Smart DCA-plan voor BTC/USDT. Lees alleen.",
+     "get_active_plan_and_strategy", {"asset": "BTC", "quote_currency": "USDT"}, "read_active_setup"),
+    ("Past mijn BTC Paper-bot bij mijn profiel en portefeuille? Lees alleen.",
+     "get_profile_portfolio_and_bots", {}, "read_portfolio"),
+    ("Welke setup gebruikt mijn BTC Paper-bot? Lees alleen.",
+     "get_portfolio_and_exposure", {"environment": "paper"}, "read_portfolio"),
+])
+def test_native_main_can_select_registered_source_without_forced_tool(
+        question, tool, arguments, source_scope):
+    """Protocol counterpart: a valid Main choice reads one owner source, not a content verdict."""
+    source = {"scope": source_scope, "status": "completed", "data": {"owner_user_id": 7}}
+    fake = FakeResponses(
+        response("read", calls=(tool_call("read", tool, arguments),)),
+        response("answer", text="Ik heb een eigenaarbron gelezen."),
     )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="allocation-native-source", model_led_coach=True,
+    )
+    front.reads = AsyncMock(return_value={"status": "completed", "results": [source]})
+    front.reads.session_factory = None
+    result = asyncio.run(front.run(message=question, instructions="",
+                                   conversation_context={}, verified_asset=None))
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert front.reads.await_count == 1
+    assert front.reads.await_args.args[0].name == tool
+    assert result.response.tool_trace[0]["result"]["results"] == [source]
+    assert result.response.text == "Ik heb een eigenaarbron gelezen."
+    assert result.model_owned_read_admission is not None
+    assert result.proposal_analysis is None
 
 
 def test_plan_review_reads_account_wide_portfolio_beside_selected_asset():
