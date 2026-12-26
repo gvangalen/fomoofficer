@@ -1,4 +1,10 @@
-# Source-time comparison executed — blinded QA grading pending
+# Source-time comparison 1 terminal — NO_ADOPTION; bounded context follow-up pending
+
+Independent blind grading was fixed before unblinding. A passed2/6 with four extra tool calls; B passed5/6 with one false report-date-as-measurement claim; C passed6/6. All variants had zero accurate relevant source-registration-date contexts, so none met the predeclared adoption threshold. The result is **NO_ADOPTION / INCONCLUSIVE**, not a product-release gate. [Result and immutable hashes](../operations/cfo-source-time-contract-ab-20261226/comparison-1-result.md).
+
+QA identified a material scope limitation: the preserved own synthetic request has no saved scoreband and a generic HOLD, whereas the declassified original live-case outline has a61–75 band and stale-price HOLD. One separately predeclared synthetic context-matching comparison is now being prepared to address that remaining question; no provider request or product code change has occurred for it. Same adoption criteria, no selected retry, no wording search, and stop without product change if inconclusive. Baseline main/live remainsfcbb; earlier raw-source versus SDK attribution correction and all failures remain retained.
+
+# Retained comparison execution — blinded grading pending at that time
 
 Baseline remains definitive main/live `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`. Corrected independent inspection of the original last live SDK request proves that indicator calendar values were absent before Main received the source. The prior Stage3 blame is withdrawn; first proven information loss is Stage2, data presentation. Unknown-zone protection is still required: raw adapter UTC aliases do not attest original source instants. See [QA correction](../operations/cfo-source-time-contract-ab-20261226/qa-attribution-correction.md).
 
