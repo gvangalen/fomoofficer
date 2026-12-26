@@ -3080,14 +3080,14 @@ class FinnV2OperationStateService:
         # A broad natural-language fallback must never turn an object name
         # (for example "deze strategie terug") into a synthetic JSON key that
         # reaches proposal validation and crashes the lifecycle.
-        from backend.schemas.bot_schema import BotConfigUpdateSchema
+        from backend.schemas.bot_schema import BotConfigUpdateSchema, BOT_BROKER_BINDING_FIELDS
         from backend.services.setup_service import SetupService
         from backend.services.strategy_service import StrategyService
 
         allowed_fields = {
             "update_setup": SetupService.UPDATE_ALLOWED_FIELDS,
             "update_strategy": StrategyService.UPDATE_ALLOWED_FIELDS,
-            "update_bot": frozenset(BotConfigUpdateSchema.__fields__) | {"budget"},
+            "update_bot": (frozenset(BotConfigUpdateSchema.__fields__) - BOT_BROKER_BINDING_FIELDS) | {"budget"},
         }.get(contract.operation_id)
         if allowed_fields is not None and field not in allowed_fields:
             return {}

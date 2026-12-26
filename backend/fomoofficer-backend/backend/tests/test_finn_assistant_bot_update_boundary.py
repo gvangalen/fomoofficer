@@ -45,6 +45,8 @@ def _hydrate(fields, *, live=False, active=False):
 @pytest.mark.parametrize("field,value", [
     ("risk_acknowledged", True), ("expected_updated_at", NOW),
     ("is_live", True), ("is_live", False),
+    ("broker_connection_id", 22), ("broker_credential_version", 2),
+    ("broker_connection_id", None), ("broker_credential_version", None),
 ])
 def test_model_control_fields_never_enter_assistant_bot_proposal(field, value):
     with pytest.raises(ValueError, match="invalid_bot_change_fields"):
@@ -87,13 +89,19 @@ def test_adapter_uses_only_snapshot_revision_and_server_assistant_capability():
                     "fields": {"budget_total_eur": 200.0, "risk_acknowledged": True,
                                "expected_updated_at": NOW}}
     for field, value in (("risk_acknowledged", True), ("expected_updated_at", NOW),
-                         ("is_live", True), ("is_live", False)):
+                         ("is_live", True), ("is_live", False),
+                         ("broker_connection_id", 22), ("broker_credential_version", 2),
+                         ("broker_connection_id", None), ("broker_credential_version", None)):
         payload["change"]["changed_fields"] = {"name": "Kalm", field: value}
         with pytest.raises(ValueError, match="bot_update_control_field_not_allowed"):
             asyncio.run(adapter._update_bot(7, payload))
 
 
 @pytest.mark.parametrize("existing,changes,code", [
+    ({"is_live": True, "is_active": False}, {"broker_connection_id": 22}, "ASSISTANT_BOT_BROKER_IMMUTABLE"),
+    ({"is_live": True, "is_active": False}, {"broker_credential_version": 2}, "ASSISTANT_BOT_BROKER_IMMUTABLE"),
+    ({"is_live": True, "is_active": False}, {"broker_connection_id": None}, "ASSISTANT_BOT_BROKER_IMMUTABLE"),
+    ({"is_live": True, "is_active": False}, {"broker_credential_version": None}, "ASSISTANT_BOT_BROKER_IMMUTABLE"),
     ({"is_live": True, "is_active": False}, {"is_active": True}, "ASSISTANT_LIVE_BOT_PRESSURE_DENIED"),
     ({"is_live": True, "is_active": False}, {"mode": "auto"}, "ASSISTANT_LIVE_BOT_PRESSURE_DENIED"),
     ({"is_live": False, "is_active": False}, {"budget_total_eur": 200}, "BOT_CONFIG_CHANGED"),

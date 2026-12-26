@@ -4,6 +4,9 @@ from datetime import date, datetime
 from uuid import UUID
 
 
+# Explicit owner-controlled connection selection; never a generic assistant update.
+BOT_BROKER_BINDING_FIELDS = frozenset({"broker_connection_id", "broker_credential_version"})
+
 def _canonical_bot_cadence(value):
     if value is None:
         return None

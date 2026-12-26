@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.schemas.bot_schema import (
     BotConfigCreateSchema,
     BotConfigUpdateSchema,
+    BOT_BROKER_BINDING_FIELDS,
     BotManualOrderSchema,
     TradePlanUpsertSchema
 )
@@ -1184,6 +1185,11 @@ class BotService:
 
         # The repository ignores NULL values via COALESCE. Validate against the
         # same effective configuration that the UPDATE will persist.
+        if assistant_proposal and BOT_BROKER_BINDING_FIELDS.intersection(payload.model_fields_set):
+            raise HTTPException(409, {
+                "code": "ASSISTANT_BOT_BROKER_IMMUTABLE",
+                "message": "De brokerrekening kan alleen via de expliciete botinstellingen worden gekozen.",
+            })
         updates = payload.dict(exclude_unset=True, exclude_none=True)
         if assistant_proposal and "is_live" in updates:
             raise HTTPException(409, {
