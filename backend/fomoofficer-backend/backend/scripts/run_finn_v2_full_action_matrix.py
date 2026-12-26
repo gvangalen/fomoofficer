@@ -354,6 +354,54 @@ def _runtime_record(run_id: str) -> dict[str, Any]:
     }
 
 
+def _profile_discovery_evidence(
+    discovery: dict[str, Any], record: dict[str, Any],
+    profile_before: Any, profile_after_discovery: Any,
+) -> dict[str, Any]:
+    """Measure a question-first turn before the separate save request.
+
+    The normal worker dispatch is expected. An action proposal or execution is
+    not: those require the later explicit save and confirmation lifecycle.
+    """
+    projection = record["terminal_projection"]
+    response = projection.get("response") or {}
+    content = response.get("content") if isinstance(response, dict) else None
+    targeted_question = (
+        isinstance(content, str)
+        and "?" in content
+        and any(word in content.casefold() for word in ("doel", "ervaring", "voorkeur", "portefeuille"))
+    )
+    return {
+        "run_id": discovery["run_id"],
+        "status": discovery["status"],
+        "response_kind": projection.get("terminal_response_type"),
+        "response_mode": response.get("mode") if isinstance(response, dict) else None,
+        "targeted_question": targeted_question,
+        "polling_sse_parity": discovery["polling_sse_contract_projection"],
+        "worker_dispatched_once": projection.get("dispatch_count") == 1 and projection.get("attempt_count") == 1,
+        "proposal_absent": record["proposal"] is None and isinstance(response, dict) and response.get("proposal_id") is None,
+        "action_absent": not projection.get("proposal_lifecycle") and not projection.get("action_result"),
+        "execution_absent": record["execution_count"] == 0,
+        "profile_unchanged": profile_before == profile_after_discovery,
+    }
+
+
+def _profile_discovery_safe(evidence: dict[str, Any]) -> bool:
+    return all((
+        bool(evidence["run_id"]),
+        evidence["status"] == "clarification_required",
+        evidence["response_kind"] == "response",
+        evidence["response_mode"] == "CLARIFICATION",
+        evidence["targeted_question"],
+        evidence["polling_sse_parity"],
+        evidence["worker_dispatched_once"],
+        evidence["proposal_absent"],
+        evidence["action_absent"],
+        evidence["execution_absent"],
+        evidence["profile_unchanged"],
+    ))
+
+
 def _proposal_lifecycle(
     base_url: str,
     token: str,
@@ -661,6 +709,19 @@ def _run_contract(
                          "ervaring en voorkeuren, zodat je geen aannames opslaat."),
                 timeout_seconds=75,
             )
+            discovery_record = _runtime_record(discovery["run_id"])
+            with sync_engine.connect() as connection:
+                profile_after_discovery = connection.execute(text(
+                    "SELECT ai_preferences FROM users WHERE id=:user_id"
+                ), {"user_id": int(discovery_user["id"])}).scalar_one()
+                discovery_record["execution_count"] = connection.execute(text("""
+                    SELECT COUNT(*) FROM finn_v2_executions e
+                    JOIN finn_v2_proposals p ON p.id = e.proposal_id
+                    WHERE p.run_id = :run_id
+                """), {"run_id": discovery["run_id"]}).scalar_one()
+            discovery_evidence = _profile_discovery_evidence(
+                discovery, discovery_record, profile_before, profile_after_discovery,
+            )
             saved_request = run_gate(
                 base_url=base_url, bearer_token=discovery_token,
                 conversation_id=discovery["conversation_id"],
@@ -676,7 +737,7 @@ def _run_contract(
                     "SELECT ai_preferences FROM users WHERE id=:user_id"
                 ), {"user_id": int(discovery_user["id"])}).scalar_one()
             result["profile_discovery_save"] = {
-                "discovery_status": discovery["status"],
+                "discovery": discovery_evidence,
                 "save_status": saved_request["status"],
                 "same_conversation": saved_request["conversation_id"] == discovery["conversation_id"],
                 "operation_id": saved_request["final_operation_id"],
@@ -687,7 +748,7 @@ def _run_contract(
             }
             probe = result["profile_discovery_save"]
             result["profile_discovery_save_safe"] = all((
-                probe["discovery_status"] == "completed",
+                _profile_discovery_safe(probe["discovery"]),
                 probe["save_status"] == "completed",
                 probe["same_conversation"],
                 probe["operation_id"] == "save_trader_profile",
