@@ -1,0 +1,32 @@
+# Context-matched synthetic clock comparison: one follow-up
+
+Status: pre-provider design, exploratory. [Comparison 1](comparison-1-result.md) remains **NO_ADOPTION / INCONCLUSIVE**. This is the one permitted context-corrected synthetic follow-up, not a byte replay of private live Q1 and not an attempt to relabel the first result.
+
+## Fixed context and source diff
+
+The request starts from the same Build-owned synthetic final SDK frame as comparison 1: the identical two user input items, three selected tool calls, production instruction hash `881c2d2ec157a3a0d55326e876029041e7b89f569c070741faebe30596f9ac66`, tool-definition hash `08be2d1237f9ae47386cce4ce6604d3dad6103f460d6c0d1ecec5fa156b41855`, `gpt-6-luna`, effort `none`, final limit 1000, 27 tools and stateless `store=false`. The question is still “Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.” No hidden reasoning or prior provider ID is replayed.
+
+Ten **common** source-field changes are applied in every arm before the clock variants are built. The selected owner setup appears in both `read_active_setup` and `read_saved_setup_inventory`: each receives saved benchmark bounds 61–75 and the exact `saved_setup_market_condition` preset derived by the existing pure domain function. The same saved HOLD decision appears in `read_review_history.latest_bot_decisions` and `read_bot_status.latest_decision`: their existing reason fields become “Synthetic Paper HOLD: price source stale; no current verified quote.” Status remains `assessment`/`planned`; the unavailable current market snapshot remains unavailable. The fixed strategy amount stays EUR 400, timeframe 4H and Paper context remain unchanged. The other setup remains a separate unbounded sibling. The actual request has no verified profile read; none is added. A prior Paper fill is not converted into an order from this HOLD decision, and no global absence of orders is asserted.
+
+The exact ten JSON paths with before/after values and both full request hashes are in the [case 2 preflight manifest](</Users/gvangalen/.codex/artifacts/cfo-source-time-contract-ab-20261226/case2-context-match/preflight-manifest.json>). There are no score bounds in the two user input items or workspace hint, so those bytes remain fixed. The [case 2 grading fact sheet](</Users/gvangalen/.codex/artifacts/cfo-source-time-contract-ab-20261226/case2-context-match/grading-fact-sheet.json>) is generated from the **assembled own SDK input**, including the new synthetic score row. It does not import profile, amounts, plan bounds or decision causes from the private live seed.
+
+The four synthetic source rows are market `price`, macro `dxy`, technical `rsi` and `ma_50`, all with stored registration date 2026-12-24. Their producer inputs are known in the factory fixture before any legacy UTC display conversion. The aware-input, date-only and naive-input origins are an **offline oracle** only. The runtime schema stores no zone or precision attestation: B and C expose only 24 December as a stored registration **date**, with recorded time null, precision unknown, zone unknown, verified instant null and no oldest physical observation. The report day 26 December and attested backend score-check instant remain separate.
+
+## Arms and unchanged decision rule
+
+A uses the production-equivalent projection on this common synthetic source: indicator calendar values null and the old impossible oldest-clock instruction. B restores the four stored registration dates in the component and score-evidence layout and replaces only that erroneous time instruction; all other boundary clauses are byte-identical. C moves **the same B facts and confidence** into one compact score-level `source_time_context` containing report day, the four dates, score-check clock, unknown indicator time/precision/zone/instant, completeness and null oldest instant. C removes the redundant nested time fields, so it adds no fact or coaching instruction. The helper asserts whole-request SDK kwargs outside the score output are identical across A/B/C, all non-time facts match, B/C time facts match, and actual imported product trees equal the pinned `fcbb` application bytes.
+
+Exactly six blocks and 18 requests maximum, in `ABC`, `ACB`, `BAC`, `BCA`, `CAB`, `CBA` order. No forced answer, automatic retry, extra judge, result-driven variant or post-generation rewrite. Extra tool calls, incomplete output and errors count as failures. QA grades blind outputs before receiving the arm map. The **same** source-fidelity, temporal-attribution, Q1-relevance and publication criteria and thresholds in [experiment-design.md](experiment-design.md) apply unchanged: B or C needs at least 5/6 complete passes, zero false source-time assertions and at least two matched gains over A in accurate relevant date context or corrected false absence; C needs at least two matched gains over B for a layout claim. If these conditions fail, stop without a product-contract change or deployment. This comparison can address only the synthetic context; it cannot prove the private live result.
+
+## Frozen preflight evidence
+
+Provider calls have **not** started. The isolated case 2 directory and files are mode 0700/0600. Pinned-venv offline preflight passed malformed/missing/false-attestation negatives, product-tree check, full non-score SDK parity and B/C date/role equivalence. Provider mode requires the exact reviewed helper hash, explicit network enable and byte-equal frozen manifest/fact sheet before its first request.
+
+| Artifact | SHA256 |
+| --- | --- |
+| [Case 2 helper](</Users/gvangalen/.codex/artifacts/cfo-source-time-contract-ab-20261226/case2-context-match/run_synthetic_clock_comparison.py>) | `29f39f51119c67f1ad92ddd5e087aec73582e3ce34c710ee88f3f231e78c8880` |
+| [Synthetic producer fixture](</Users/gvangalen/.codex/artifacts/cfo-source-time-contract-ab-20261226/case2-context-match/synthetic-producer-fixture.json>) | `5bcd6fbb5d2c1b735353c467169abc6c5d7575a36cbfaeac34fcf13bee7ecb07` |
+| [Preflight manifest](</Users/gvangalen/.codex/artifacts/cfo-source-time-contract-ab-20261226/case2-context-match/preflight-manifest.json>) | `309e01b6ccf9598efaa211a558c6cbf276428c1efa22f0266485ba3c70c47ca3` |
+| [Grading fact sheet](</Users/gvangalen/.codex/artifacts/cfo-source-time-contract-ab-20261226/case2-context-match/grading-fact-sheet.json>) | `57b7c43c8288d774278abaaaa0cb07a34f024700ab7b44a8bfa5c348b1cbb787` |
+
+Root coordinates independent QA/Security review before any provider request and keeps comparison 1 evidence unchanged.

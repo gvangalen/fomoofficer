@@ -93,6 +93,7 @@ class AssetScoresData(BaseModel):
     component_source_status: Dict[str, str] = Field(default_factory=dict)
     component_status_explanation: Dict[str, str] = Field(default_factory=dict)
     component_source_observed_at: Dict[str, Dict[str, Optional[str]]] = Field(default_factory=dict)
+    source_registration_date_provenance: Dict[str, Any] = Field(default_factory=dict)
     oldest_indicator_source_observed_at: Optional[str] = None
     component_indicator_source_status: Dict[str, Dict[str, str]] = Field(default_factory=dict)
     indicator_evidence: Dict[str, Dict[str, Dict[str, Any]]] = Field(default_factory=dict)
@@ -111,6 +112,7 @@ class SetupMarketMatchesData(BaseModel):
     component_source_status: Dict[str, str] = Field(default_factory=dict)
     component_status_explanation: Dict[str, str] = Field(default_factory=dict)
     component_source_observed_at: Dict[str, Dict[str, Optional[str]]] = Field(default_factory=dict)
+    source_registration_date_provenance: Dict[str, Any] = Field(default_factory=dict)
     component_indicator_source_status: Dict[str, Dict[str, str]] = Field(default_factory=dict)
     oldest_indicator_source_observed_at: Optional[str] = None
     indicator_evidence: Dict[str, Dict[str, Dict[str, Any]]] = Field(default_factory=dict)

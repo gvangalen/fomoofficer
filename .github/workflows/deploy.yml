@@ -22,6 +22,14 @@ on:
         required: true
         default: false
         type: boolean
+      live_diagnostic_owner_window_max_runs:
+        description: Total ordinary QA runs per owner in this activation; three per consented conversation
+        required: true
+        type: choice
+        default: "3"
+        options:
+          - "3"
+          - "12"
       live_diagnostic_qa_public_key:
         description: QA recipient public raw32 key in Base64, never a private key
         required: false
@@ -169,6 +177,7 @@ jobs:
           READ_COACH_QA_CANARY_REQUEST: ${{ github.event_name == 'workflow_dispatch' && inputs.activate_read_coach_qa_canary && '1' || '0' }}
           LIVE_DIAGNOSTIC_REQUEST: ${{ github.event_name == 'workflow_dispatch' && inputs.activate_live_diagnostic_capture && '1' || '0' }}
           LIVE_DIAGNOSTIC_QA_PUBLIC_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.live_diagnostic_qa_public_key || '' }}
+          LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS: ${{ github.event_name == 'workflow_dispatch' && inputs.live_diagnostic_owner_window_max_runs || '3' }}
         run: |
           set -euo pipefail
           for attempt in 1 2; do

@@ -292,6 +292,12 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_active_plan_and_strategy":
                 description += (
+                    " To re-read the strategy changed by the directly preceding confirmed "
+                    "action, use reference=previous_confirmed_action without copying its "
+                    "name into setup_name, strategy_name or a saved_*_name user_reference. "
+                    "Those selectors conflict even when names have the same spelling. "
+                    "The server verifies its current owner and parent; "
+                    "the action result does not prove a current amount. "
                     " Returns one selected saved setup, its linked strategy, the current "
                     "source-verified Score 2.0 components, a separately dated latest "
                     "market quote, and the linked bot's latest dated decision and safety "
@@ -373,11 +379,12 @@ class FinnResponsesToolCatalog:
                     "printing internal status codes; component_status_explanation gives "
                     "the plain meaning. component_indicator_source_status "
                     "shows freshness for each configured indicator; component_source_observed_at "
-                    "contains each configured indicator's actual source moment when available. "
-                    "oldest_indicator_source_observed_at names the oldest observed configured indicator source. "
-                    "When describing a score as current, give this source moment as well; "
-                    "a fresh market quote does not make every indicator observation new. "
-                    "The read result's checked_at is when source freshness was verified; "
+                    "contains only stored registration dates when original owner-row provenance is available. "
+                    "Its physical observation clock, precision and zone are unknown; "
+                    "source_registration_completeness counts returned rows, not all configured sources. "
+                    "There is no attested oldest physical indicator instant. "
+                    "A fresh market quote does not make every indicator observation new. "
+                    "The score_check_clock is the separately attested retrieval/check instant; "
                     "as_of is the daily report date, not the check time. "
                     "A missing score is not zero. "
                     "benchmark_score is null unless all three components are fresh. "
@@ -434,7 +441,11 @@ class FinnResponsesToolCatalog:
                     "saved score ranges. Neither establishes an entry trigger, strategy readiness "
                     "or permission to trade. reported_scores include only components whose "
                     "sources are currently verified, matching Analyse. Use "
-                    "component_source_status and as_of to explain that distinction. The saved "
+                    "component_source_status and as_of to explain that distinction. "
+                    "component_source_observed_at contains only stored registration dates "
+                    "when original owner-row provenance is available; observation time, "
+                    "precision, zone and oldest instant remain unknown. The score-check "
+                    "instant and report date are separate. The saved "
                     "score boundaries are in each match's conditions even when no match can be scored. "
                     "If source_status is not available, explain the data gap."
                 )
@@ -503,7 +514,9 @@ class FinnResponsesToolCatalog:
                         "Intent hint only: copy exact words from the current user question. "
                         "Use a saved_*_name for a user-asserted object name, predicate "
                         "for an ordinary verb phrase about an already selected object, "
-                        "or null when neither is asserted. This never supplies an ID or fact."),
+                        "or null when neither is asserted. This never supplies an ID or fact. "
+                        "A saved_*_name cannot accompany reference=previous_confirmed_action; "
+                        "choose one entity selector."),
                 }
             if name in {"get_portfolio_and_exposure", "get_saved_bots", "get_profile_portfolio_and_bots"}:
                 properties["environment"] = {
@@ -515,8 +528,16 @@ class FinnResponsesToolCatalog:
                     "setup_name": {"type": ["string", "null"],
                                    "description": "Saved setup name explicitly selected by the user. FINN resolves ownership server-side."},
                     "reference": {"type": ["string", "null"],
-                                  "enum": ["current_request", "previous_response", None],
-                                  "description": "Use previous_response only to revisit the owner-scoped setup read in the preceding verified answer."},
+                                  "enum": (["current_request", "previous_response", "previous_confirmed_action", None]
+                                           if name == "get_active_plan_and_strategy" else
+                                           ["current_request", "previous_response", None]),
+                                  "description": (
+                                      "Use previous_response only for the preceding owner-scoped setup read; "
+                                      "previous_confirmed_action requests a fresh owner read of the directly "
+                                      "preceding confirmed strategy and cannot be combined with a named entity selector."
+                                      if name == "get_active_plan_and_strategy" else
+                                      "Use previous_response only for the preceding owner-scoped setup read."
+                                  )},
                 })
             if name == "get_active_plan_and_strategy":
                 properties.update({
@@ -897,7 +918,10 @@ class FinnResponsesToolCatalog:
                 supplied["report_date"] = self.canonical_report_date(arguments["report_date"])
             if len(supplied.get("hypothetical_change", "")) > 500:
                 raise FinnResponsesToolError("read_arguments_invalid")
-            if "reference" in supplied and supplied["reference"] not in {"current_request", "previous_response"}:
+            if "reference" in supplied and supplied["reference"] not in (
+                    {"current_request", "previous_response", "previous_confirmed_action"}
+                    if name == "get_active_plan_and_strategy" else
+                    {"current_request", "previous_response"}):
                 raise FinnResponsesToolError("read_reference_invalid")
             if "environment" in supplied and supplied["environment"] not in {"paper", "live"}:
                 raise FinnResponsesToolError("read_environment_invalid")

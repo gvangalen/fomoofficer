@@ -3,7 +3,7 @@
 The user explicitly authorized final checks, merge and deployment of the
 multi-broker changes after the current CFO QA has finished. The CFO peer has
 released its terminal main/deploy and profile/plan/strategy slot on definitive
-main `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`. No evidence-branch or unrelated
+main `4111ba28a47ed20306bc55e18e3b8435e54453b4`. No evidence-branch or unrelated
 login/WIP source is part of this release.
 
 ## Release scope

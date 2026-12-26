@@ -658,6 +658,7 @@ class FinnV2ToolExecutionService:
                     raise LookupError("setup_not_resolved")
                 assessment = {**assessment, "matches": selected_matches}
             from backend.services.setup_market_match_service import verified_indicator_evidence
+            from backend.services.score_source_registration_dates import score_source_registration_provenance
             from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
             from backend.services.finn_v2_source_moment_claims import score_temporality
             verified = verified_indicator_evidence(
@@ -673,7 +674,9 @@ class FinnV2ToolExecutionService:
             payload = SetupMarketMatchesData(
                 **{**assessment, "market_id": scope["market_id"],
                    "oldest_indicator_source_observed_at": oldest,
-                   "indicator_evidence": snapshot_sources},
+                   "indicator_evidence": snapshot_sources,
+                   "source_registration_date_provenance": score_source_registration_provenance(
+                       assessment, verified)},
                 quote_currency=scope["quote_currency"],
                 pair=(f"{assessment['symbol']}/{scope['quote_currency']}"
                       if scope["market_id"] is not None else None))
@@ -1175,15 +1178,28 @@ class FinnV2ToolExecutionService:
                 "_verified_coach_read_pair", "asset", "_native_read_selected_asset", "quote_currency")):
             return
         from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+        from backend.services.asset_catalog_service import resolve_catalog_symbol
         saved = setup_pair(setup)
+        selected_assets = [str(selector[key]).upper() for key in (
+            "asset", "_native_read_selected_asset") if selector.get(key)]
+        selected_assets = [(resolve_catalog_symbol(asset) or asset) if "/" not in asset else asset
+                           for asset in selected_assets]
+        if saved is None:
+            # A marketless saved setup can still be read by its exact asset.
+            # Its missing quote does not establish a pair or a tradable market.
+            symbol = str(setup.get("symbol") or "").upper()
+            if (setup.get("market_id") is None
+                    and all(setup.get(field) is None for field in (
+                        "quote_currency", "trading_pair", "pair"))
+                    and re.fullmatch(r"[A-Z0-9][A-Z0-9._-]*", symbol)
+                    and selected_assets and all(asset == symbol for asset in selected_assets)
+                    and not selector.get("quote_currency")
+                    and not selector.get("_verified_coach_read_pair")):
+                return
+            raise LookupError("setup_pair_conflict")
         if not saved or saved.count("/") != 1:
             raise LookupError("setup_pair_conflict")
         symbol, quote = saved.upper().split("/")
-        selected_assets = [str(selector[key]).upper() for key in (
-            "asset", "_native_read_selected_asset") if selector.get(key)]
-        from backend.services.asset_catalog_service import resolve_catalog_symbol
-        selected_assets = [(resolve_catalog_symbol(asset) or asset) if "/" not in asset else asset
-                           for asset in selected_assets]
         if (selector.get("_verified_coach_read_pair")
                 and saved.upper() != str(selector["_verified_coach_read_pair"]).upper()
                 or any(asset not in {symbol, saved.upper()} for asset in selected_assets)

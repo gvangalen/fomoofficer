@@ -180,6 +180,7 @@ const FINN_RUNTIME_DEFAULT_ENV = {
   FINN_LIVE_DIAGNOSTIC_QA_PUBLIC_KEY: "",
   FINN_LIVE_DIAGNOSTIC_UNTIL_UTC: "",
   FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS: "",
+  FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS: "3",
   // The protected QA identity is consumed only by the remote deploy shell.
   // Clear a stale PM2 value without forwarding that protected identity.
   FINN_QA_USER_ID: "",
@@ -236,6 +237,7 @@ function createEcosystem(environmentName) {
     "FINN_READ_COACH_CANARY_ENABLED", "FINN_READ_COACH_CANARY_OWNER_IDS",
     "FINN_LIVE_DIAGNOSTIC_ENABLED", "FINN_LIVE_DIAGNOSTIC_QA_PUBLIC_KEY",
     "FINN_LIVE_DIAGNOSTIC_UNTIL_UTC", "FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS",
+    "FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS",
   ]);
   const backendRuntimeEnv = environmentName === "production"
     ? { ...SHARED_RUNTIME_ENV, ...canaryEnv,
