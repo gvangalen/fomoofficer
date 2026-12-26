@@ -1,5 +1,6 @@
 """Bounded Bybit EU spot READ/preflight helpers. No transfers or wallet writes."""
 from uuid import UUID
+from decimal import Decimal,InvalidOperation
 
 
 def require_spot_trade_permission(response):
@@ -42,3 +43,25 @@ async def lookup_by_client_order_id(client,pair,client_order_id):
     return {'clientOrderId':order['orderLinkId'],'market':pair.replace('/','-'),
             'side':str(order.get('side','')).lower(),'orderType':str(order.get('orderType','')).lower(),
             'orderId':order.get('orderId'),'amount':order.get('qty'),'price':order.get('price')}
+
+
+def require_spot_balance_coverage(balance):
+    """A spot-only valuation cannot silently include loans or derivatives."""
+    try:
+        info=balance['info']
+        if type(info.get('retCode')) is not int or info['retCode']!=0:raise ValueError('unverified balance')
+        accounts=info['result']['list']
+        if not isinstance(accounts,list) or len(accounts)!=1 or accounts[0].get('accountType')!='UNIFIED':
+            raise ValueError('unverified balance scope')
+        account=accounts[0]
+        for name in ('totalPerpUPL','totalInitialMargin'):
+            value=Decimal(account[name])
+            if not value.is_finite() or value!=0:raise ValueError('non-spot balance')
+        coins=account['coin']
+        if not isinstance(coins,list) or len(coins)>200:raise ValueError('unverified balance coverage')
+        for coin in coins:
+            for name in ('borrowAmount','spotBorrow'):
+                value=Decimal(coin[name])
+                if not value.is_finite() or value!=0:raise ValueError('borrowed balance')
+    except (KeyError,TypeError,ValueError,InvalidOperation):
+        raise ValueError('bybit_eu_spot_balance_unverified') from None

@@ -39,6 +39,8 @@ def test_actual_locked_eu_sdk_sends_only_spot_identity_to_eu_host(monkeypatch):
         client=sdk.bybiteu({'apiKey':'local-synthetic-key','secret':'local-synthetic-secret','enableRateLimit':False})
         client.set_markets([market()])
         async def fetch(url,method='GET',headers=None,body=None):
+            from backend.services.bybit_eu_transport import require_eu_request
+            require_eu_request(url,method,body)
             assert url.startswith('https://api.bybit.eu/')
             requests.append((url,method,json.loads(body) if body else None))
             if '/v5/user/query-api' in url:
@@ -81,3 +83,14 @@ def test_unknown_or_wrong_order_lookup_never_means_missing_or_resubmit(response)
             return response
     with pytest.raises(ValueError):
         asyncio.run(lookup_by_client_order_id(Client(),'BTC/EUR',CLIENT_ID))
+
+
+@pytest.mark.parametrize('bad',[{'borrowAmount':'1'},{'spotBorrow':'0.01'}, {'borrowAmount':None}, {'spotBorrow':'NaN'}])
+def test_spot_balance_never_counts_unproved_borrowed_wallet_assets(bad):
+    from backend.services.bybit_eu_spot_adapter import require_spot_balance_coverage
+    coin={'borrowAmount':'0','spotBorrow':'0'}
+    balance={'info':{'retCode':0,'result':{'list':[{'accountType':'UNIFIED','totalPerpUPL':'0',
+        'totalInitialMargin':'0','coin':[coin]}]}}}
+    require_spot_balance_coverage(balance)
+    coin.update(bad)
+    with pytest.raises(ValueError):require_spot_balance_coverage(balance)

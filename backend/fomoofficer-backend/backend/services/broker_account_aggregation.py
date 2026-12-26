@@ -1,6 +1,7 @@
 """Pure, complete-coverage account aggregation. Bot ledgers are not account equity."""
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from math import isfinite
 
 from backend.domain.broker_account_identity import BrokerAccountIdentity, BrokerIdentityError
 from backend.services.live_portfolio_history_service import verified_point
@@ -20,24 +21,43 @@ def account_reading(identity: BrokerAccountIdentity, account: dict | None, *, no
     result={**identity.public_binding(), 'environment':'live', 'currency':'EUR',
             'status':'incomplete','cash_eur':None,'position_value_eur':None,
             'equity_eur':None,'holdings':[], 'as_of':None}
-    point=verified_point(account)
-    if point is None or point['connection_id'] != identity.connection_id:
-        return result
-    now=now or datetime.now(timezone.utc)
-    if now.tzinfo is None:
-        raise ValueError('aware_clock_required')
-    observed_age=(now-point['captured_at']).total_seconds()
-    if observed_age < -60 or observed_age > 300:
+    if not isinstance(account,dict) or account.get('connection_id') != identity.connection_id:
         return result
     if account.get('broker_credential_version') != identity.credential_version:
         return result
     if account.get('broker_name') != identity.broker_name or account.get('broker_region') != identity.region:
         return result
-    result.update(status='complete',cash_eur=point['cash_total_eur'],
-        position_value_eur=point['position_value_eur'],equity_eur=point['equity_eur'],
-        as_of=point['source_as_of'],holdings=[{'asset':asset,'quantity':quantity,
-            'value_eur':quantity*account['prices_eur'][asset]}
-            for asset,quantity in sorted(account['positions'].items())])
+    now=now or datetime.now(timezone.utc)
+    observed=account.get('observed_at');source=account.get('as_of')
+    if now.tzinfo is None:raise ValueError('aware_clock_required')
+    if any(not isinstance(value,datetime) or value.tzinfo is None for value in (observed,source)):
+        return result
+    if not -60 <= (now-observed).total_seconds() <= 300 or not -60 <= (observed-source).total_seconds() <= 300:
+        return result
+    try:
+        cash=None if account.get('total_eur') is None else _decimal(account['total_eur'])
+        free=None if account.get('cash_eur') is None else _decimal(account['cash_eur'])
+        if cash is not None and (cash<0 or not isfinite(float(cash))):return result
+        if free is not None and (free<0 or cash is None or free>cash+Decimal('0.005')):return result
+        positions=account['positions'];prices=account['prices_eur']
+        if not isinstance(positions,dict) or not isinstance(prices,dict) or len(positions)>40:return result
+        holdings=[]
+        for asset,quantity in sorted(positions.items()):
+            quantity=_decimal(quantity)
+            if not isinstance(asset,str) or not asset or quantity<=0 or not isfinite(float(quantity)):return result
+            price=None if asset not in prices else _decimal(prices[asset])
+            if price is not None and price<=0:return result
+            value=None if price is None else float(quantity*price)
+            if value is not None and not isfinite(value):return result
+            holdings.append({'asset':asset,'quantity':float(quantity),'value_eur':value})
+    except (KeyError,ValueError,TypeError,InvalidOperation,OverflowError):
+        return result
+    # A missing quote does not erase a verified token quantity or known cash.
+    result.update(cash_eur=float(cash) if cash is not None else None,holdings=holdings,as_of=source)
+    point=verified_point(account)
+    if point is None or not all(isfinite(point[name]) for name in ('cash_total_eur','position_value_eur','equity_eur')):
+        return result
+    result.update(status='complete',position_value_eur=point['position_value_eur'],equity_eur=point['equity_eur'])
     return result
 
 
@@ -90,11 +110,14 @@ def aggregate_accounts(*, user_id: int, identities: list[BrokerAccountIdentity],
                 previous['quantity']+=quantity;previous['value_eur']+=value
         holding_value=sum((item['value_eur'] for item in holdings.values()),Decimal(0))
         if abs(holding_value-positions)>Decimal('0.01'):return result
-    except (KeyError,TypeError,ValueError,InvalidOperation):
+        converted=(float(cash),float(positions),float(equity))
+        converted_holdings=[{'asset':v['asset'],'quantity':float(v['quantity']),'value_eur':float(v['value_eur'])}
+                            for _,v in sorted(holdings.items())]
+        if not all(isfinite(value) for value in converted):return result
+        if any(not isfinite(item['quantity']) or not isfinite(item['value_eur']) for item in converted_holdings):return result
+    except (KeyError,TypeError,ValueError,InvalidOperation,OverflowError):
         return result
-    result.update(status='complete',total_equity=float(equity),cash_balance=float(cash),
-        current_position_value=float(positions),as_of=min(times),holdings=[
-            {'asset':v['asset'],'quantity':float(v['quantity']),'value_eur':float(v['value_eur'])}
-            for _,v in sorted(holdings.items())])
+    result.update(status='complete',total_equity=converted[2],cash_balance=converted[0],
+        current_position_value=converted[1],as_of=min(times),holdings=converted_holdings)
     # Account-wide result is never synthesized from bot P&L or unmatched periods.
     return result

@@ -74,6 +74,9 @@ ALTER TABLE live_manual_order_preflights ADD COLUMN IF NOT EXISTS broker_credent
 ALTER TABLE live_manual_order_preflights ADD COLUMN IF NOT EXISTS broker_credential_id INTEGER;
 ALTER TABLE live_manual_order_preflights ADD COLUMN IF NOT EXISTS broker_region TEXT;
 
+ALTER TABLE live_portfolio_cash_allocations ADD COLUMN IF NOT EXISTS broker_connection_id BIGINT;
+ALTER TABLE live_portfolio_cash_allocations ADD COLUMN IF NOT EXISTS broker_credential_version INTEGER;
+
 DO $$ BEGIN
  IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_exchange_keys_broker_owner' AND conrelid='exchange_keys'::regclass) THEN
   ALTER TABLE exchange_keys ADD CONSTRAINT fk_exchange_keys_broker_owner
@@ -101,6 +104,12 @@ DO $$ BEGIN
   ALTER TABLE bot_configs ADD CONSTRAINT ck_bot_broker_environment CHECK (
     (broker_connection_id IS NULL AND broker_credential_version IS NULL) OR
     (is_live IS TRUE AND broker_connection_id IS NOT NULL AND broker_credential_version IS NOT NULL AND broker_credential_version>0));
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_live_bot_active_binding'
+    AND conrelid='bot_configs'::regclass) THEN
+  ALTER TABLE bot_configs ADD CONSTRAINT ck_live_bot_active_binding CHECK (
+   NOT (is_live IS TRUE AND is_active IS TRUE) OR
+   (broker_connection_id IS NOT NULL AND broker_credential_version IS NOT NULL AND broker_credential_version>0));
  END IF;
  IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_order_broker_epoch' AND conrelid='bot_orders'::regclass) THEN
   ALTER TABLE bot_orders ADD CONSTRAINT fk_order_broker_epoch
@@ -137,6 +146,33 @@ DO $$ BEGIN
    (broker_connection_id IS NOT NULL AND broker_credential_version IS NOT NULL AND broker_credential_version>0
     AND broker_credential_id IS NOT NULL AND broker_region IS NOT NULL));
  END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='fk_allocation_broker_epoch'
+    AND conrelid='live_portfolio_cash_allocations'::regclass) THEN
+  ALTER TABLE live_portfolio_cash_allocations ADD CONSTRAINT fk_allocation_broker_epoch
+  FOREIGN KEY(user_id,broker_connection_id,broker_credential_version)
+  REFERENCES exchange_keys(user_id,broker_connection_id,credential_version);
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='ck_allocation_broker_binding'
+    AND conrelid='live_portfolio_cash_allocations'::regclass) THEN
+  ALTER TABLE live_portfolio_cash_allocations ADD CONSTRAINT ck_allocation_broker_binding CHECK (
+   (broker_connection_id IS NULL AND broker_credential_version IS NULL) OR
+   (broker_connection_id IS NOT NULL AND broker_credential_version IS NOT NULL AND broker_credential_version>0));
+ END IF;
+END $$;
+
+-- Preserve the existing Bitvavo cache row while allowing independent account
+-- epochs to coexist. No per-user upsert can overwrite another broker's result.
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM pg_constraint
+           WHERE conrelid='broker_account_performance_cache'::regclass AND contype='p'
+             AND pg_get_constraintdef(oid)<>'PRIMARY KEY (user_id, connection_id, connection_fingerprint)') THEN
+  ALTER TABLE broker_account_performance_cache DROP CONSTRAINT broker_account_performance_cache_pkey;
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM pg_constraint
+               WHERE conrelid='broker_account_performance_cache'::regclass AND contype='p') THEN
+  ALTER TABLE broker_account_performance_cache
+   ADD PRIMARY KEY(user_id,connection_id,connection_fingerprint);
+ END IF;
 END $$;
 
 CREATE OR REPLACE FUNCTION protect_broker_account_identity() RETURNS trigger
@@ -170,4 +206,49 @@ END $$;
 DROP TRIGGER IF EXISTS broker_credential_generation_immutable ON exchange_keys;
 CREATE TRIGGER broker_credential_generation_immutable BEFORE UPDATE ON exchange_keys
 FOR EACH ROW EXECUTE FUNCTION protect_broker_credential_generation();
+
+CREATE OR REPLACE FUNCTION protect_live_order_broker_binding() RETURNS trigger
+LANGUAGE plpgsql AS $$ BEGIN
+ IF OLD.broker_connection_id IS NOT NULL AND
+    ROW(NEW.id,NEW.user_id,NEW.bot_id,NEW.decision_id,NEW.execution_environment,
+        NEW.broker_connection_id,NEW.broker_credential_version,NEW.broker_credential_id,
+        NEW.broker_region,NEW.exchange_name,NEW.exchange_symbol,NEW.exchange_client_order_id,
+        NEW.market_id,NEW.symbol,NEW.side,NEW.estimated_qty,NEW.estimated_price_eur)
+    IS DISTINCT FROM
+    ROW(OLD.id,OLD.user_id,OLD.bot_id,OLD.decision_id,OLD.execution_environment,
+        OLD.broker_connection_id,OLD.broker_credential_version,OLD.broker_credential_id,
+        OLD.broker_region,OLD.exchange_name,OLD.exchange_symbol,OLD.exchange_client_order_id,
+        OLD.market_id,OLD.symbol,OLD.side,OLD.estimated_qty,OLD.estimated_price_eur) THEN
+  RAISE EXCEPTION 'live_order_broker_binding_immutable';
+ END IF;
+ IF OLD.exchange_order_id IS NOT NULL AND NEW.exchange_order_id IS DISTINCT FROM OLD.exchange_order_id THEN
+  RAISE EXCEPTION 'live_order_exchange_identity_immutable';
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS live_order_broker_binding_immutable ON bot_orders;
+CREATE TRIGGER live_order_broker_binding_immutable BEFORE UPDATE ON bot_orders
+FOR EACH ROW EXECUTE FUNCTION protect_live_order_broker_binding();
+
+CREATE OR REPLACE FUNCTION protect_live_preflight_broker_binding() RETURNS trigger
+LANGUAGE plpgsql AS $$ BEGIN
+ IF OLD.broker_connection_id IS NOT NULL AND
+    ROW(NEW.id,NEW.user_id,NEW.bot_id,NEW.decision_id,NEW.idempotency_key,NEW.intent,
+        NEW.context_hash,NEW.exchange_key_hash,NEW.expires_at,NEW.broker_connection_id,
+        NEW.broker_credential_version,NEW.broker_credential_id,NEW.broker_region)
+    IS DISTINCT FROM
+    ROW(OLD.id,OLD.user_id,OLD.bot_id,OLD.decision_id,OLD.idempotency_key,OLD.intent,
+        OLD.context_hash,OLD.exchange_key_hash,OLD.expires_at,OLD.broker_connection_id,
+        OLD.broker_credential_version,OLD.broker_credential_id,OLD.broker_region) THEN
+  RAISE EXCEPTION 'live_preflight_broker_binding_immutable';
+ END IF;
+ IF OLD.consumed_at IS NOT NULL AND
+    ROW(NEW.consumed_at,NEW.consumed_order_id) IS DISTINCT FROM ROW(OLD.consumed_at,OLD.consumed_order_id) THEN
+  RAISE EXCEPTION 'live_preflight_consumption_immutable';
+ END IF;
+ RETURN NEW;
+END $$;
+DROP TRIGGER IF EXISTS live_preflight_broker_binding_immutable ON live_manual_order_preflights;
+CREATE TRIGGER live_preflight_broker_binding_immutable BEFORE UPDATE ON live_manual_order_preflights
+FOR EACH ROW EXECUTE FUNCTION protect_live_preflight_broker_binding();
 """

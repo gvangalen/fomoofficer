@@ -65,3 +65,11 @@ def test_single_bitvavo_valuation_is_preserved_and_zero_is_not_missing():
     ids,_=inputs();reading=account_reading(ids[0],account(ids[0],0,0),now=NOW)
     result=aggregate_accounts(user_id=11,identities=ids[:1],readings=[reading])
     assert result['status']=='complete' and result['total_equity']==0
+
+
+def test_finite_individual_accounts_cannot_overflow_combined_json_numbers():
+    ids,readings=inputs()
+    for reading in readings:
+        reading.update(cash_eur=1e308,position_value_eur=0,equity_eur=1e308,holdings=[])
+    result=aggregate_accounts(user_id=11,identities=ids,readings=readings)
+    assert result['status']=='incomplete' and result['total_equity'] is None

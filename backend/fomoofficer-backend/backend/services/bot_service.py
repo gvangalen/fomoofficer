@@ -1046,7 +1046,10 @@ class BotService:
             if is_active and str(raw_payload.get("mode") or "manual") != "manual":
                 raise HTTPException(409,{"code":"LIVE_AUTOMATION_ACCOUNT_CONTRACT_PENDING",
                     "message":"Live-uitvoering gebruikt de bevestigde exacte ordervoorcontrole. Automatische uitvoering is nog niet beschikbaar."})
-            await self._bound_live_exchange_key(user_id, {**raw_payload, "user_id": user_id})
+            if is_active or connection_id is not None or credential_version is not None:
+                await self._bound_live_exchange_key(user_id, {**raw_payload, "user_id": user_id})
+            # A paused draft may wait for an explicit broker choice. It can
+            # neither activate nor enter preflight without a complete binding.
         elif connection_id is not None or credential_version is not None:
             raise HTTPException(409, {"code":"PAPER_BROKER_BINDING_FORBIDDEN",
                                      "message":"Paper gebruikt geen echte brokerrekening."})
@@ -1668,6 +1671,9 @@ class BotService:
                 "message":"Een openstaande Live-order heeft nog geen bewezen brokerrekening."})
         pending_buys=[order for order in pending_buys
                      if order.get("broker_connection_id")==bot.get("broker_connection_id")]
+        # The owner-wide daily ceiling above remains global. Exposure below
+        # uses only this account's equity and pending orders.
+        pending_notional=sum(float(order.get("notional_eur") or 0) for order in pending_buys)
         if payload.side == "buy":
             portfolio = await self._live_exchange_portfolio_context(user_id, bot)
             total_equity = portfolio["total_equity"]

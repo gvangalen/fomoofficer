@@ -62,6 +62,15 @@ class BrokerCredentialSnapshot:
                        or url.replace('{hostname}', client.hostname) != 'https://api.bybit.eu'
                        for url in api_urls.values()):
                     raise BrokerIdentityError('broker_adapter_mismatch')
+                from backend.services.bybit_eu_transport import bind_eu_transport
+                bind_eu_transport(client)
+                original_balance=client.fetch_balance
+                async def spot_balance(*args,**kwargs):
+                    result=await original_balance(*args,**kwargs)
+                    from backend.services.bybit_eu_spot_adapter import require_spot_balance_coverage
+                    require_spot_balance_coverage(result)
+                    return result
+                client.fetch_balance=spot_balance
             return client
         except Exception:
             await client.close()

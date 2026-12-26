@@ -135,6 +135,9 @@ class ExchangeService:
             config['options'] = {'operatorId': 1} # Mandatory integer ID for Bitvavo
 
         client = exchange_class(config)
+        client.verbose = False
+        client.logger = logging.getLogger(f"fomoofficer.broker_transport.{exchange_name.lower()}")
+        client.logger.disabled = True
         return client
 
     @staticmethod

@@ -1041,7 +1041,8 @@ class BotRepository:
         )
         query = text("""
             SELECT
-              b.id, b.name, b.is_active, b.is_live, b.mode, b.market_id,
+              b.id,b.broker_connection_id,b.broker_credential_version,
+              b.name, b.is_active, b.is_live, b.mode, b.market_id,
               tm.quote_currency, COALESCE(b.risk_profile,'balanced') as risk_profile,
               COALESCE(b.budget_total_eur,0) as budget_total_eur, COALESCE(b.budget_daily_limit_eur,0) as budget_daily_limit_eur,
               COALESCE(b.budget_min_order_eur,0) as budget_min_order_eur, COALESCE(b.budget_max_order_eur,0) as budget_max_order_eur,
@@ -1546,7 +1547,7 @@ class BotRepository:
         """
         query = text("""
             SELECT 
-                c.id AS bot_id, 
+                c.id AS bot_id,c.broker_connection_id,c.broker_credential_version,
                 c.name, 
                 COALESCE(p.symbol, NULLIF(UPPER(c.symbol), ''), st.symbol, 'BTC') AS symbol,
                 p.bot_id IS NOT NULL AS portfolio_initialized,
@@ -1661,6 +1662,8 @@ class BotRepository:
             
             bot_states.append({
                 "bot_id": bot_id,
+                "broker_connection_id": mapping["broker_connection_id"],
+                "broker_credential_version": mapping["broker_credential_version"],
                 "portfolio_initialized": bool(mapping["portfolio_initialized"]),
                 "unverified_ledger": bool(mapping["unverified_ledger"]),
                 "price_available": price_available,

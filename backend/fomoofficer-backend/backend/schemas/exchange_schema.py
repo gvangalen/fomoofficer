@@ -8,6 +8,11 @@ class ExchangeKeySchema(BaseModel):
     api_passphrase: Optional[str] = None
 
 class ExchangeBalanceResponse(BaseModel):
+    broker_connection_id: Optional[int] = None
+    broker_credential_version: Optional[int] = None
+    broker_region: Optional[str] = None
+    display_label: Optional[str] = None
+    status: Optional[str] = None
     exchange: str
     total: Dict[str, float]
     free: Dict[str, float]
@@ -15,6 +20,11 @@ class ExchangeBalanceResponse(BaseModel):
     total_eur: Optional[float] = None
 
 class ExchangeStatusResponse(BaseModel):
+    broker_connection_id: Optional[int] = None
+    broker_credential_version: Optional[int] = None
+    broker_region: Optional[str] = None
+    display_label: Optional[str] = None
+    status: Optional[str] = None
     exchange: str
     is_connected: bool
     message: Optional[str] = None

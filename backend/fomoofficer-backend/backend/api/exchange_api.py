@@ -1,18 +1,25 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List
 
 from backend.infrastructure.database import get_db
 from backend.utils.auth_utils import get_current_user
+from backend.utils.rate_limit import SharedRateLimiter, client_ip
 from backend.schemas.exchange_schema import ExchangeKeySchema, ExchangeBalanceResponse, ExchangeStatusResponse, BrokerConnectionCreate
-from backend.infrastructure.repositories.exchange_repository import ExchangeRepository
-from backend.services.exchange_service import ExchangeService
-from backend.utils.encryption_utils import EncryptionUtils
 
 router = APIRouter(prefix="/exchange", tags=["Exchange"])
 logger = logging.getLogger(__name__)
+_connection_write_limiter=SharedRateLimiter(6,60,"broker-connection-write")
+
+
+def _limit_connection_write(request,user_id):
+    _connection_write_limiter.check_rate_limit(f"owner:{user_id}")
+    address=client_ip(request)
+    if address not in {"127.0.0.1","::1","localhost"}:
+        _connection_write_limiter.check_rate_limit(f"ip:{address}",limit=20)
+
 
 
 async def _has_unresolved_live_orders(db: AsyncSession, user_id: int, exchange_name: str) -> bool:
@@ -30,11 +37,13 @@ async def get_exchange_status(
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    keys = await ExchangeRepository(db).get_active_keys(current_user["id"])
-    return [
-        {"exchange": key.exchange_name, "is_connected": True, "message": None}
-        for key in keys
-    ]
+    from backend.infrastructure.repositories.broker_account_repository import BrokerAccountRepository
+    accounts=await BrokerAccountRepository(db).list_accounts(current_user["id"])
+    return [{"exchange":a["broker_name"],"is_connected":a["status"]=="active" and a["broker_credential_version"] is not None,
+             "message":None if a["status"]=="active" else "Rekening controleren",
+             "broker_connection_id":a["broker_connection_id"],"broker_credential_version":a["broker_credential_version"],
+             "broker_region":a["broker_region"],"display_label":a["display_label"],"status":a["status"]}
+            for a in accounts if a["status"]!="disabled"]
 
 @router.post("/keys")
 async def save_exchange_keys(
@@ -42,86 +51,31 @@ async def save_exchange_keys(
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    try:
-        user_id = current_user["id"]
-        repo = ExchangeRepository(db)
-        await db.execute(text("SELECT pg_advisory_xact_lock(:user_id, 0)"), {"user_id": user_id})
-        active_keys = await repo.get_active_keys(user_id)
-        if any(key.exchange_name != payload.exchange_name for key in active_keys):
-            raise HTTPException(409, "Ontkoppel de huidige exchange voordat je een andere koppelt.")
-        if await _has_unresolved_live_orders(db, user_id, payload.exchange_name):
-            raise HTTPException(409, "Deze exchange heeft nog een onbevestigde live botorder. Wacht op bevestiging voordat je de sleutels wijzigt.")
-        
-        # Test connection first before saving
-        client = await ExchangeService.get_client(
-            payload.exchange_name,
-            EncryptionUtils.encrypt(payload.api_key),
-            EncryptionUtils.encrypt(payload.api_secret),
-            EncryptionUtils.encrypt(payload.api_passphrase) if payload.api_passphrase else None
-        )
-        
-        try:
-            await client.fetch_balance()
-        except Exception:
-            logger.warning("Exchange connection test failed for %s", payload.exchange_name)
-            raise HTTPException(status_code=400, detail="Exchange-verbinding mislukt.")
-        finally:
-            await client.close()
-
-        # Save encrypted keys
-        await repo.save_exchange_key(
-            user_id,
-            payload.exchange_name,
-            EncryptionUtils.encrypt(payload.api_key),
-            EncryptionUtils.encrypt(payload.api_secret),
-            EncryptionUtils.encrypt(payload.api_passphrase) if payload.api_passphrase else None
-        )
-        
-        return {"status": "success", "message": f"✅ {payload.exchange_name} gekoppeld"}
-    except HTTPException as he:
-        raise he
-    except Exception:
-        logger.error("Exchange key save failed")
-        raise HTTPException(status_code=500, detail="Fout bij opslaan exchange keys")
+    # Old clients may not replace an account's credentials by broker name.
+    # The account-ID flow preserves old generations and requires explicit choice.
+    raise HTTPException(409,{"code":"BROKER_CONNECTION_ID_REQUIRED",
+        "message":"Gebruik de nieuwe brokerkoppeling met een expliciete rekeningkeuze."})
 
 @router.get("/balances", response_model=List[ExchangeBalanceResponse])
 async def get_exchange_balances(
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    try:
-        user_id = current_user["id"]
-        repo = ExchangeRepository(db)
-        keys = await repo.get_active_keys(user_id)
-        
-        results = []
-        for k in keys:
-            client = await ExchangeService.get_client(
-                k.exchange_name, k.api_key, k.api_secret, k.api_passphrase
-            )
-            balance = await ExchangeService.fetch_balance(client)
-            
-            totals = balance.get('total', {}) or {}
-            # EUR cash alone is not an account valuation when the same account
-            # also holds assets. Never turn USDT into EUR at an assumed 1:1.
-            has_non_eur_holdings = any(
-                str(currency).upper() != 'EUR' and float(amount or 0) != 0
-                for currency, amount in totals.items()
-            )
-            total_eur = None if has_non_eur_holdings else float(totals.get('EUR') or 0)
-            
-            results.append({
-                "exchange": k.exchange_name,
-                "total": totals,
-                "free": balance.get('free', {}),
-                "used": balance.get('used', {}),
-                "total_eur": total_eur
-            })
-            
-        return results
-    except Exception:
-        logger.error("Exchange balance listing failed")
-        raise HTTPException(status_code=500, detail="Fout bij ophalen exchange balans")
+    from backend.services.multi_broker_portfolio_service import read_multi_broker_portfolio
+    context=await read_multi_broker_portfolio(db,user_id=current_user["id"],include_context=True)
+    results=[]
+    for reading in context["accounts"]:
+        raw=context.get("_raw_accounts",{}).get(reading["broker_connection_id"]) or {}
+        totals=dict(raw.get("positions") or {})
+        if raw.get("total_eur") is not None:totals["EUR"]=raw["total_eur"]
+        free={"EUR":raw["cash_eur"]} if raw.get("cash_eur") is not None else {}
+        used=({"EUR":raw["total_eur"]-raw["cash_eur"]}
+              if raw.get("total_eur") is not None and raw.get("cash_eur") is not None else {})
+        results.append({"exchange":reading["broker_name"],"total":totals,"free":free,"used":used,
+            "total_eur":reading["equity_eur"],"broker_connection_id":reading["broker_connection_id"],
+            "broker_credential_version":reading["broker_credential_version"],"broker_region":reading["broker_region"],
+            "status":reading["status"],"display_label":reading["display_label"]})
+    return results
 
 @router.delete("/keys/{exchange_name}")
 async def delete_exchange_keys(
@@ -129,19 +83,19 @@ async def delete_exchange_keys(
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    try:
-        user_id = current_user["id"]
-        await db.execute(text("SELECT pg_advisory_xact_lock(:user_id, 0)"), {"user_id": user_id})
-        if await _has_unresolved_live_orders(db, user_id, exchange_name):
-            raise HTTPException(409, "Deze exchange heeft nog een onbevestigde live botorder. Ontkoppelen is nu geblokkeerd.")
-        repo = ExchangeRepository(db)
-        await repo.delete_exchange_key(user_id, exchange_name)
-        return {"status": "success", "message": f"🗑️ {exchange_name} ontkoppeld"}
-    except HTTPException:
-        raise
-    except Exception:
-        logger.error("Exchange key deletion failed")
-        raise HTTPException(status_code=500, detail="Fout bij verwijderen exchange keys")
+    # The legacy URL remains safe only when its broker identifies exactly
+    # one current owner account. It never picks the first matching key.
+    from backend.infrastructure.repositories.broker_account_repository import BrokerAccountRepository
+    from backend.services.broker_connection_service import disconnect_broker
+    user_id=current_user["id"]
+    await db.execute(text("SELECT pg_advisory_xact_lock(:user_id,0)"),{"user_id":user_id})
+    if await _has_unresolved_live_orders(db,user_id,exchange_name):
+        raise HTTPException(409,"Deze broker heeft nog een open of onzekere Live-order.")
+    accounts=await BrokerAccountRepository(db).list_accounts(user_id)
+    matching=[a for a in accounts if a["broker_name"]==exchange_name and a["status"]!="disabled"]
+    if len(matching)!=1:
+        raise HTTPException(409,"Kies de brokerrekening expliciet om deze te ontkoppelen.")
+    return await disconnect_broker(db,user_id=user_id,connection_id=matching[0]["broker_connection_id"])
 
 
 # Account-aware entry points. The connection service retains its second-account
@@ -160,10 +114,12 @@ async def list_broker_connections(
 @router.post('/connections')
 async def create_broker_connection(
     payload: BrokerConnectionCreate,
+    request: Request,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     from backend.services.broker_connection_service import connect_broker
+    _limit_connection_write(request,current_user['id'])
     return await connect_broker(db,user_id=current_user['id'],broker_name=payload.broker_name,
         region=payload.region,display_label=payload.display_label,
         api_key=payload.api_key.get_secret_value(),api_secret=payload.api_secret.get_secret_value(),
@@ -173,11 +129,13 @@ async def create_broker_connection(
 @router.delete('/connections/{connection_id}')
 async def disconnect_broker_connection(
     connection_id: int,
+    request: Request,
     current_user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     from backend.services.broker_connection_service import disconnect_broker
     from backend.domain.broker_account_identity import BrokerIdentityError
+    _limit_connection_write(request,current_user['id'])
     try:
         return await disconnect_broker(db,user_id=current_user['id'],connection_id=connection_id)
     except BrokerIdentityError:
@@ -198,3 +156,20 @@ async def broker_connections_portfolio(
     except BrokerIdentityError:
         raise HTTPException(409,{'code':'BROKER_MEMBERSHIP_CHANGED',
             'message':'De brokerkoppelingen zijn gewijzigd; ververs het overzicht.'}) from None
+
+
+@router.get('/connections/{connection_id}/history')
+async def broker_connection_history(
+    connection_id: int,credential_version: int,bucket: str='1h',limit: int=500,
+    response: Response=None,current_user: dict=Depends(get_current_user),db: AsyncSession=Depends(get_db),
+):
+    from backend.services.live_portfolio_history_service import read_broker_history
+    from backend.domain.broker_account_identity import BrokerIdentityError
+    if response is not None:response.headers['Cache-Control']='private, no-store'
+    try:
+        return await read_broker_history(db,user_id=current_user['id'],connection_id=connection_id,
+            credential_version=credential_version,bucket=bucket,limit=limit)
+    except BrokerIdentityError:
+        raise HTTPException(404,'Brokerrekening niet beschikbaar.') from None
+    except ValueError:
+        raise HTTPException(422,'Ongeldige historieperiode.') from None

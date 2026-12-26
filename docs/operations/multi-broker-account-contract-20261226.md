@@ -120,3 +120,21 @@ review final exact source. No main merge, publication or real order in this task
 - Own disposable PostgreSQL: loopback 55439 only. Docker's custom subnet pool was
   exhausted; a dedicated container on the existing default bridge provides the
   isolated lab. Other agents' databases, Redis and APIs were not modified.
+
+## Data/transport checkpoint after 64eb (local only)
+
+129 targeted identity, real PostgreSQL, API, EU transport, projection, history,
+performance and risk-context tests pass. The independent 64eb QA rejection is
+retained: selected-account pending exposure and aggregate float overflow now
+have fixes and regression cases, awaiting independent successor review.
+
+Performance cache identity is per owner/account/fingerprint. A real PostgreSQL
+coexistence fixture preserves a previously verified Bitvavo result when a second
+EU account is added or unavailable. Bybit performance remains unknown without
+its own verified cashflow coverage; no account result is reassigned.
+
+EU transport checks final HTTPS destination, rejects redirects/proxies and
+restricts signed operations to bounded spot reads and persisted spot limit
+orders. These are mocked pinned-SDK tests, not EU provider/sandbox validation.
+The full feature is unfinished: two-account creation remains gated, UI/worker
+acceptance and the initial legacy regression failures remain open. No release.
