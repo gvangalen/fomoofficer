@@ -1,3 +1,13 @@
+# Current candidate preparation — typed strategy READ and bounded QA12
+
+One coherent candidate is being prepared on `codex/cfo-strategy-read-subject-20261226`, based only on definitive main/live `f46d426dde19776e3bad9893fedd2933146f28eb`. Tested application/evidence pin `b434333568462a855468cce5cf44e8c81f420507`; the candidate adds only sanitized evidence/status. [Local measured gates](../operations/cfo-strategy-read-subject-20261226/local-validation.md): full backend **10,907 passed / 48 existing skips**, actual complete action18 **18/18**, independently verified fresh strategy/parent READ, and separate API/worker/provider capture12 **12/12** (four leases×three). QA and Security/Architecture source scopes are clear; Ops/workflow syntax checks pass. Frontend/mobile bytes remain identical to main. All own API/worker services are stopped.
+
+This is a technical source/measurement repair, not general CFO coaching acceptance. Paired-profile original-answer quality remains **4/6 NOT_ACCEPTED**, and the separate incomplete-profile continuation diagnostic remains unresolved. [All earlier failed checkpoints](../operations/cfo-strategy-read-subject-20261226/retained-local-checkpoints.md) are retained. The [fixed ordinary live12](../operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md) has not run. No protected/sealed14+4 or production business writes are included. Original Main publication remains unchanged.
+
+No new PR/merge/deployment or official live QA yet. Require exact candidateCI, last mainCI/AutoDeploy, public backend/frontend/main identity, then explicit bounded12 activation with the existing QA recipient and independent QA's complete four-stage live verdict. Root holds the coordinated release/QA slot; peer WIP stays excluded. No docs-only mainpush/deploy during QA.
+
+---
+
 # Current strategy READ / explicit QA12 batch — local gates blocked
 
 Baseline main/live remains `f46d426dde19776e3bad9893fedd2933146f28eb`. Active [goal](../operations/cfo-strategy-read-subject-20261226/goal.md) includes the explicitly authorized twelve-question measurement contract. No PR, deployment or new official live QA exists for this batch. [Retained local checkpoints](../operations/cfo-strategy-read-subject-20261226/retained-local-checkpoints.md): source473 full backend22 failures and actual action18 only12/18; source8e's full suite intentionally interrupted after independent downstream source blocker. These are not green gates. One coherent successor is being repaired locally; peer WIP remains excluded and release slot coordinated.
