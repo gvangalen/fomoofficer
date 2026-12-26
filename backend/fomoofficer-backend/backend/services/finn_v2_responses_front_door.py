@@ -3728,8 +3728,14 @@ class FinnResponsesFrontDoor:
         """Use a prior identity in metadata only after a matching fresh owner read."""
         if not subject or scope != "single_candidate":
             return None
+        selected_calls = [call for call in trace if isinstance(call, dict)
+                          and (call.get("arguments") or {}).get("selection_scope") == "single_subject"]
+        if len(selected_calls) != 1:
+            # Multiple selected reads can concern different actors; the prior
+            # cannot silently win by being one matching row among them.
+            return None
         matches = []
-        for call in trace:
+        for call in selected_calls:
             if (not isinstance(call, dict) or call.get("name") != "get_active_plan_and_strategy"
                     or call.get("status") != "completed"
                     or (call.get("arguments") or {}).get("reference") != "previous_response"):

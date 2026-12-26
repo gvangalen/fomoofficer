@@ -1211,6 +1211,13 @@ def test_native_turn_contract_prior_identity_requires_selected_matching_fresh_re
         "scope": "read_active_setup", "status": "completed",
         "data": {**subject, "pair": "AAPL/EUR"}}]}},), "single_candidate") is None
     assert check(subject, (call, call), "single_candidate") is None
+    current_other = {**call, "arguments": {"reference": "current_request",
+        "selection_scope": "single_subject"}, "result": {**call["result"],
+        "effective_read_selector": {"setup_id": 18}, "results": [{
+            "scope": "read_active_setup", "status": "completed",
+            "data": {"setup_id": 18, "symbol": "BTC", "pair": "BTC/EUR",
+                     "quote_currency": "EUR"}}]}}
+    assert check(subject, (call, current_other), "single_candidate") is None
 
 
 def test_terminal_publishes_admitted_text_without_suffix_or_fact_pass_claim():
