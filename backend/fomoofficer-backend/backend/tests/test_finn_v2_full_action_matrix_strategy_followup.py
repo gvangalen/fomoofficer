@@ -1,6 +1,7 @@
 """Evidence gates for the confirmed strategy's owner-bound follow-up."""
 
 from copy import deepcopy
+from datetime import datetime
 
 import pytest
 
@@ -15,7 +16,8 @@ EXPECTED = {
     "strategy_id": 52,
     "amount": "120",
     "currency": "EUR",
-    "updated_at": "2026-12-26T14:42:00+00:00",
+    "execution_completed_at": datetime.fromisoformat("2026-12-26T14:42:00+00:00"),
+    "followup_created_at": datetime.fromisoformat("2026-12-26T14:42:00.500000+00:00"),
 }
 
 
@@ -60,6 +62,43 @@ def test_direct_typed_linked_strategy_read_is_valid():
     item["scope"] = "read_linked_strategy"
     item["data"] = item["data"]["setups"][0]["linked_strategies"][0]
     assert _confirmed_strategy_followup_source(exchange, **EXPECTED)
+
+
+def test_complete_linked_strategy_collection_is_valid():
+    exchange = inventory_exchange()
+    item = exchange["tool_trace"][0]["result"]["results"][0]
+    strategy = item["data"]["setups"][0]["linked_strategies"][0]
+    item["scope"] = "read_linked_strategies"
+    item["data"] = {"setup_id": 42, "strategies": [strategy],
+                    "strategy_count": 1, "complete": True}
+    assert _confirmed_strategy_followup_source(exchange, **EXPECTED)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("complete", False),
+    ("strategy_count", 2),
+])
+def test_linked_collection_requires_complete_count(field, value):
+    exchange = inventory_exchange()
+    item = exchange["tool_trace"][0]["result"]["results"][0]
+    strategy = item["data"]["setups"][0]["linked_strategies"][0]
+    item["scope"] = "read_linked_strategies"
+    item["data"] = {"setup_id": 42, "strategies": [strategy],
+                    "strategy_count": 1, "complete": True}
+    item["data"][field] = value
+    assert not _confirmed_strategy_followup_source(exchange, **EXPECTED)
+
+
+@pytest.mark.parametrize("change", [
+    {"execution_completed_at": None},
+    {"execution_completed_at": datetime.fromisoformat("2026-12-26T14:42:00")},
+    {"followup_created_at": None},
+    {"followup_created_at": datetime.fromisoformat("2026-12-26T14:42:00")},
+    {"followup_created_at": datetime.fromisoformat("2026-12-26T14:41:59+00:00")},
+])
+def test_missing_naive_or_earlier_server_clocks_fail_closed(change):
+    assert not _confirmed_strategy_followup_source(
+        inventory_exchange(), **{**EXPECTED, **change})
 
 
 @pytest.mark.parametrize("field,value", [

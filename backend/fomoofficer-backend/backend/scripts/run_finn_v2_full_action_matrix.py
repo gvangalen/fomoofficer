@@ -358,7 +358,8 @@ def _runtime_record(run_id: str) -> dict[str, Any]:
 
 def _confirmed_strategy_followup_source(
     exchange: dict[str, Any], *, owner_id: int, run_id: str,
-    strategy_id: int, amount: str, currency: str, updated_at: str,
+    strategy_id: int, amount: str, currency: str,
+    execution_completed_at: datetime | None, followup_created_at: datetime | None,
 ) -> bool:
     """Require the executed strategy fact in a fresh owner/run-bound READ.
 
@@ -370,10 +371,16 @@ def _confirmed_strategy_followup_source(
         return False
     try:
         expected_amount = Decimal(str(amount))
-        update_time = datetime.fromisoformat(updated_at)
     except (InvalidOperation, TypeError, ValueError):
         return False
-    if update_time.tzinfo is None:
+    if (not isinstance(execution_completed_at, datetime)
+            or execution_completed_at.tzinfo is None
+            or execution_completed_at.utcoffset() is None):
+        return False
+    if (not isinstance(followup_created_at, datetime)
+            or followup_created_at.tzinfo is None
+            or followup_created_at.utcoffset() is None
+            or followup_created_at <= execution_completed_at):
         return False
 
     def matches(strategy: Any) -> bool:
@@ -401,6 +408,17 @@ def _confirmed_strategy_followup_source(
                 continue
             if item.get("scope") == "read_linked_strategy" and matches(item.get("data")):
                 return True
+            if item.get("scope") == "read_linked_strategies":
+                data = item.get("data")
+                if not isinstance(data, dict) or data.get("complete") is not True:
+                    continue
+                strategies = data.get("strategies")
+                if not isinstance(strategies, list) or data.get("strategy_count") != len(strategies):
+                    continue
+                selected = [s for s in strategies if isinstance(s, dict)
+                            and s.get("strategy_id") == strategy_id]
+                if len(selected) == 1 and matches(selected[0]):
+                    return True
             if item.get("scope") != "read_saved_setup_inventory":
                 continue
             data = item.get("data")
@@ -418,7 +436,8 @@ def _confirmed_strategy_followup_source(
                 read_time = datetime.fromisoformat(coverage["read_at"])
             except (KeyError, TypeError, ValueError):
                 continue
-            if read_time.tzinfo is None or read_time < update_time:
+            if (read_time.tzinfo is None or read_time.utcoffset() is None
+                    or read_time < execution_completed_at):
                 continue
             setups = data.get("setups")
             if not isinstance(setups, list):
@@ -866,8 +885,26 @@ def _run_contract(
             )
             continued_record = _runtime_record(continued["run_id"])
             exchange = dict(continued_record["runtime_state"].get("responses_exchange") or {})
-            executed_record = _runtime_record(observed["run_id"])
-            updated_at = (executed_record["runtime_state"].get("action_result") or {}).get("updated_at")
+            with sync_engine.connect() as connection:
+                execution_completed_at = connection.execute(text("""
+                    SELECT e.completed_at
+                    FROM finn_v2_executions e
+                    JOIN finn_v2_proposals p ON p.id = e.proposal_id
+                    WHERE e.user_id = :owner_id AND e.run_id = :run_id
+                      AND e.operation_type = 'update_strategy'
+                      AND e.status = 'succeeded' AND e.completed_at IS NOT NULL
+                      AND p.user_id = :owner_id AND p.run_id = :run_id
+                      AND p.operation_type = 'update_strategy'
+                      AND p.target_type = 'strategy' AND p.target_id = :strategy_id
+                """), {
+                    "owner_id": user_id,
+                    "run_id": observed["run_id"],
+                    "strategy_id": str(result["supplied_inputs"]["strategy_id"]),
+                }).scalar_one_or_none()
+                followup_created_at = connection.execute(text("""
+                    SELECT created_at FROM finn_v2_runs
+                    WHERE id = :run_id AND user_id = :owner_id AND status = 'completed'
+                """), {"run_id": continued["run_id"], "owner_id": user_id}).scalar_one_or_none()
             changed_fields = (result.get("supplied_inputs") or {}).get("changed_fields") or {}
             result["confirmed_strategy_followup"] = {
                 "run_id": continued["run_id"],
@@ -877,7 +914,8 @@ def _run_contract(
                     exchange, owner_id=user_id, run_id=continued["run_id"],
                     strategy_id=result["supplied_inputs"]["strategy_id"],
                     amount=changed_fields.get("base_amount"), currency="EUR",
-                    updated_at=updated_at,
+                    execution_completed_at=execution_completed_at,
+                    followup_created_at=followup_created_at,
                 ),
                 "mentions_saved_amount": "120" in str(exchange.get("answer") or ""),
             }
