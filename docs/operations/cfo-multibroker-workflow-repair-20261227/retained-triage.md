@@ -1,0 +1,17 @@
+# Independent bounded a196 runtime triage
+
+Findings first: **P2 functional failures; no release clearance**. This report does not score the still-running whole18 matrix. No selected retries or new provider turns were made.
+
+## Profile discovery and continuation
+
+Discovery run1225cb80… persisted unavailable with fixed error `proposal_handoff_action_route_unverified`. Public output is the generic interruption response, no targeted question/proposal/confirmation. This exact error is raised by FinnResponsesFrontDoor._resume_shared_proposal_handoff after it re-enters the action route but receives no proposal_analysis matching the server-selected operation/source/version. This is a product route contract rejection, not the earlier HTTP-origin harness error. There is insufficient safe visible evidence to say which reentered model choice led to no matching analysis; no raw SDK/hidden reasoning was inspected.
+
+Separate profile continuation runf0e45894… completed clarification_required. Visible tool arguments contain the correct structured beginner/wealth-building/DCA fields, yet result is needs_input with supplied_inputs{}. Persisted pending guided state is save_trader_profile/profile_fields; it does NOT contain onboarding_profile_discovery. In OperationStateService.resolve, an existing requested slot is parsed by _requested_slot_value; its model_inputs loop unconditionally skips candidates for is_slot_turn (lines546–548). The specialized current free-text override at333–348 only applies with the onboarding flag, absent here. Consequently the model's valid candidate extraction is not promoted, and the same slot remains missing. Do not attribute this to model failure or an active onboarding-only policy. No save occurs in these discovery/continuation turns. The separate complete-fields mutation/confirmation/replay succeeds.
+
+## Confirmed strategy follow-up
+
+Run11fe0118… completed conservatively without evidence. It uses the correct get_active_plan_and_strategy with previous_confirmed_action, but simultaneously adds saved_strategy_name in user_reference copied from the preceding action. The explicit current message does not name that object. The source contract/catalog forbids combining a confirmed-action pointer with a named selector. The server correctly returns confirmed_action_current_target_conflict before any owner read, with empty results; the final answer admits it cannot verify changed/current values and asks for another selection. There is no old setup-name lookup in this run and no observed wrong-owner disclosure or false amount. This is a genuine failed READ workflow/model tool-contract selection, not the prior exact cause or a certificate false negative. Do not relax the guard or relabel the turn PASS.
+
+The shared source boundaries are proposal handoff → matching action analysis; pending profile slot → candidate promotion; typed confirmed-action READ → exclusive selector. Deeper repairs require their own authorized coherent scope and complete rerun, not question/word-specific patches.
+
+Inspection was restricted to the explicitly authorized loopback synthetic finn_parity database, default_transaction_read_only=on. Only visible input/output, fixed runtime status/error, guided field flags and tool names/arguments/results were selected; no raw provider material, hidden reasoning, credentials, private capture, production or sealed data. No product/test edits, API/model calls, Redis mutations, database writes or retries. Existing successful source tests remain source evidence, not runtime acceptance.

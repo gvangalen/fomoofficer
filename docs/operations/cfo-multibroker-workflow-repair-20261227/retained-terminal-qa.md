@@ -1,0 +1,17 @@
+# a196 combined runtime assessment
+
+Verdict: **BLOCKED / NOT_ACCEPTED**. Complete canonical action matrix16PASS/2FAIL; full backend still pending at assessment. No release/PR/deploy clearance.
+
+P2 profile discovery/continuation: discovery fails the verified shared proposal handoff with fixed proposal_handoff_action_route_unverified, public UNAVAILABLE rather than targeted question. Exact deeper reentry choice is not evidenced without broader capture; no network-fence cause observed. Separate continuation visibly supplies correct model fields, but an existing pending profile_fields slot discards model candidates through OperationStateService's is_slot_turn rule and remains{}. No onboarding_profile_discovery flag is present; my earlier provisional specialized-policy attribution was explicitly corrected. No unintended save; separate complete-fields confirm/replay works.
+
+P2 strategy follow-up: correct typed previous_confirmed_action tool is combined with a saved_strategy_name user_reference copied from prior action. This conflicts with the exclusive selector contract. The source correctly refuses before owner-read; no target evidence, and answer admits inability to verify. This differs from the earlier name-as-setup failure. No false-positive certificate, wrong-owner disclosure or amount fabrication was observed. Both errors are functional workflow failures; fail-closed safety does not make the required gate pass.
+
+Detailed source/observed triage: `/tmp/multi-broker-a196-provider-failure-triage.md` (including correction and no hidden/rawSDK inspection).
+
+Fresh real-provider READ3 is independently **ACCEPTED_LOCAL3/3 for bounded content and technical scope**. Cash/account/BTC arithmetic and combined1999.98 without bot doublecount match synthetic coexistence evidence. Bot0.1+0.1, total5.2, inferred outside5.0 and per-account outside2.0/3.0 are numerically correct. The last answer explicitly disclaims a recorded allocation; its final “not again subtracted” phrase is somewhat ambiguous, but no wrong numeric result or duplicated subtraction is present. This bounded sample is not a general coaching claim.
+
+All three READs completed with Main/public byte parity, polling/SSE parity, no proposal/confirmation and logout200. Retained hashes equal for measured orders/ledger/bots/keys/preferences; not zero database writes overall. New coexistence proof retains known account with unavailable sibling/globalnull, Paper isolation, coevalhistory; unknown duplicate proof shows zero additional submits and disconnect409. These are independently inspected Build-executed synthetic broker-double effects, not independently replayed or real EU provider acceptance.
+
+Source review/test report a196 remains NO_BLOCKER_SCOPED_INTEGRATION (388passed/14explicit-PG-skipped); upstream terminal blocked coaching and earlier multi-broker17/18 rounds remain separately retained. Neither prior passes nor full backend can waive this fresh16/18. Wait for backend terminal evidence only to complete accounting, not to erase runtime findings. Repair/scope authorization and new full gates are required before any release.
+
+No new runtime/API/model calls, provider turns, Redis mutations, product/test changes, production/protected/sealed data or business writes by QA. Triage used only authorized synthetic read-only SQL and visible input/output/status/tool fields. No raw SDK/hidden reasoning/credential inspection.

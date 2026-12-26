@@ -1,3 +1,11 @@
+# Active combined repair — profile and strategy workflows, local investigation
+
+The user explicitly authorizes [this new coherent repair/release goal](../operations/cfo-multibroker-workflow-repair-20261227/goal.md). Branch codex/cfo-multibroker-workflow-repair-20261227 starts from exact preserved peer tip02b50698 (tested applicationa196) on definitive main4111. Old primary checkout changes and peer private runtime/config/data are excluded. Peer confirmed its work terminal and no competing source/runtime/QA/release; Root reserves the main/deploy slot for this combined task.
+
+Prior complete action18 remains16/18 NOT_ACCEPTED: profile handoff/ordinary pending candidate promotion and mixed-selector strategy READ. Root has not changed product source or run a new provider/PR/deploy/production test. Diagnose/reproduce both before implementation; preserve explicit confirmation and original Main publication. Independent QA/Security/Architecture and complete fresh combined gates are required. Prior ordinary LIVE12 BLOCKED and unrelated D1/C3 remain separate; no general CFO acceptance is claimed.
+
+---
+
 # Multi-broker combined4111 — terminal local BLOCKED, no release
 
 Active authorized [release goal](../operations/multi-broker-release-20261227/goal.md). Definitive4111 was integrated into tested a196; [measured combined validation](../operations/multi-broker-release-20261227/combined-4111-validation.md) and [sanitized gates](../operations/multi-broker-release-20261227/combined-4111-gates.json). Backend11075pass/81skip, own additional80targeted pass covers33PGopt-ins,13client gates pass. Independent multi-broker providerREAD3 ACCEPTED_SCOPED3/3; complete action18 NOT_ACCEPTED16/18 (profile handoff/continuation and mixed-selector strategy READ). No selected retry, relaxed assertion or source exception. Upstream LIVE12 BLOCKED remains separate.
