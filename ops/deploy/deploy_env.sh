@@ -429,7 +429,7 @@ try:
     writers = set(os.environ['BROKER_WRITER_APPS'].split(',')) - {''}
     for process in processes:
         name = process.get('name')
-        if name not in writers or not (name.startswith('backend') or name.startswith('celery-worker-')):
+        if name not in writers:
             continue
         metadata = process.get('pm2_env')
         environment = metadata.get('env') if isinstance(metadata, dict) else None

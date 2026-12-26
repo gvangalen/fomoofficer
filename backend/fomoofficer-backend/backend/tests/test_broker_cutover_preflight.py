@@ -72,14 +72,15 @@ def test_effective_pm2_pilot_cannot_survive_no_order_release(tmp_path,value):
 
 
 @pytest.mark.parametrize('nested,outer,allowed', [('', 'absent', True), ('1:9', 'absent', False), (' ', 'absent', False), (None, 'absent', False), ('missing', 'absent', False), ('', '1:9', False), ('', None, False), ('', '', True)])
-def test_old_effective_pm2_grants_are_verified_before_stop(tmp_path,nested,outer,allowed):
+@pytest.mark.parametrize('name', ['backend', 'custom-api', 'worker-alias'])
+def test_old_effective_pm2_grants_are_verified_before_stop(tmp_path,nested,outer,allowed,name):
  s=(ROOT/'ops/deploy/deploy_env.sh').read_text();code=s.split("<<'PYBROKER_PILOT'\n",1)[1].split('\nPYBROKER_PILOT',1)[0]
  metadata={'env':{}}
  if nested!='missing':metadata['env']['FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT']=nested
  if outer!='absent':metadata['FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT']=outer
- inventory=tmp_path/'private.json';inventory.write_text(json.dumps([{'name':'backend','pm2_env':metadata}]))
+ inventory=tmp_path/'private.json';inventory.write_text(json.dumps([{'name':name,'pm2_env':metadata}]))
  import sys
- r=subprocess.run([sys.executable,'-c',code],env={**os.environ,'PM2_INVENTORY_FILE':str(inventory),'BROKER_WRITER_APPS':'backend,celery-worker-default'},capture_output=True,text=True)
+ r=subprocess.run([sys.executable,'-c',code],env={**os.environ,'PM2_INVENTORY_FILE':str(inventory),'BROKER_WRITER_APPS':'backend,custom-api,worker-alias,celery-worker-default'},capture_output=True,text=True)
  assert (r.returncode==0) is allowed
  assert '1:9' not in r.stdout+r.stderr
  assert s.index("<<'PYBROKER_PILOT'")<s.index('pm2 stop',s.index("advance_deploy_step 'broker_identity_writer_quiesce'"))<s.index("git reset --hard '$TARGET_COMMIT_FULL'")
