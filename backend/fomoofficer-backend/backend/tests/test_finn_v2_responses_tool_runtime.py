@@ -13367,6 +13367,7 @@ def test_read_repair_verifies_source_moment_against_prior_read_in_same_run():
     result = asyncio.run(front.run(
         message="Wat is het actuele BTC/EUR-koersbronmoment?",
         instructions="Gebruik gelezen feiten", conversation_context={}, verified_asset="BTC",
+        force_read_repair=True,
         previous_response_id="rejected-answer", prior_tool_trace=(prior_read,),
         rejection_feedback={
             "status": "answer_rejected", "reason": "source_moment_conflicts_with_source",
@@ -13418,6 +13419,7 @@ def test_read_repair_keeps_saved_bot_clock_distinct_from_newer_decision():
     message = "Corrigeer het rapportmoment voor BTC-bot 129; laat bot 130 buiten beschouwing."
     result = asyncio.run(front.run(
         message=message, instructions="Gebruik gelezen feiten", conversation_context={},
+        force_read_repair=True,
         verified_asset="BTC", previous_response_id="rejected-answer", prior_tool_trace=(report,),
         rejection_feedback={
             "status": "answer_rejected", "reason": "source_moment_conflicts_with_source",
@@ -13431,6 +13433,43 @@ def test_read_repair_keeps_saved_bot_clock_distinct_from_newer_decision():
     assert "2026-11-16T05:15:18+01:00" in repair_prompt
     assert "2026-11-16T15:30:17+01:00" in repair_prompt
     assert _minimal_read_answer(message=message, prepared=result).status == "completed"
+
+
+@pytest.mark.parametrize("message,answer", [
+    ("Wat is het actuele BTC/EUR-koersbronmoment?",
+     "Een actueel BTC/EUR-bronmoment kan ik zonder nieuwe marktlezing niet bevestigen."),
+    ("Corrigeer het rapportmoment voor BTC-bot 129; laat bot 130 buiten beschouwing.",
+     "De klok van het opgeslagen rapport en die van een nieuwer botbesluit zijn zonder nieuwe bronlezing onbekend."),
+])
+def test_native_clock_read_does_not_promote_rejected_prior_trace(message, answer):
+    prior_read = {"name": "get_decision_history", "status": "completed", "result": {
+        "results": [{"scope": "read_latest_report", "status": "completed", "data": {
+            "generated_at": "2026-11-16T04:21:39+00:00",
+        }}],
+    }}
+    fake = FakeResponses(response("native-clock-answer", text=answer))
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=21,
+        run_id="native-clock-read", model_led_coach=True,
+    )
+    async def unexpected_read(_call):
+        raise AssertionError("Main did not select a fresh READ")
+
+    front.reads = unexpected_read
+    result = asyncio.run(front.run(
+        message=message, instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
+        previous_response_id="rejected-answer", prior_tool_trace=(prior_read,),
+        rejection_feedback={
+            "status": "answer_rejected", "reason": "source_moment_conflicts_with_source",
+        },
+    ))
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert fake.requests[0].get("previous_response_id") is None
+    assert result.response.text == answer
+    assert result.response.tool_trace == ()
+    assert result.model_owned_read_admission is not None
+    assert result.model_owned_read_admission.source_count == 0
 
 
 def test_resumed_choice_keeps_evaluation_available_after_identity_read():
