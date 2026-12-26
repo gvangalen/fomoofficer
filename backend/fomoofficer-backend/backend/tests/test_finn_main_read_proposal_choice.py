@@ -561,6 +561,38 @@ def test_catalog_valid_main_report_date_survives_undated_report_clause(monkeypat
     assert front.reads.calls[0].inputs["report_date"] == "2026-11-19"
 
 
+def test_catalog_valid_main_date_selects_an_older_report_without_parser_date(monkeypatch):
+    provider = _Provider(
+        _response("history", calls=(_function("h1", "get_decision_history", {
+            "asset": "AAPL", "report_date": "2026-11-19",
+            "selection_scope": "single_subject",
+        }),)),
+        _response("main", text="Ik onderscheid het gekozen oudere rapport van de botcheck."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message="Controleer het oudere AAPL-rapport met mijn laatste botcheck.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.model_owned_read_admission is not None
+    assert front.reads.calls[0].inputs["report_date"] == "2026-11-19"
+    assert "report_date_unresolved" not in front.reads.calls[0].inputs
+
+
+def test_main_report_date_conflicting_with_explicit_report_day_is_unavailable():
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+
+    call = FinnResponsesToolCatalog().validate("get_decision_history", {
+        "asset": "AAPL", "report_date": "2026-11-19",
+    })
+    bound = FinnResponsesFrontDoor._bind_explicit_report_evidence(
+        call, message="Controleer mijn rapport van 2026-12-15 voor AAPL.",
+        read_only=True,
+    )
+    assert "report_date" not in bound.inputs
+    assert bound.inputs["report_date_unresolved"] is True
+
+
 def test_selected_portfolio_read_binds_requested_historical_day(monkeypatch):
     from datetime import datetime
     from zoneinfo import ZoneInfo

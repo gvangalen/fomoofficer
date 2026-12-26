@@ -3049,6 +3049,7 @@ class FinnResponsesFrontDoor:
                 requested_date = None
         elif re.search(r"\b(?:gisteren|yesterday)\b", report_clause, re.I):
             requested_date = today - timedelta(days=1)
+        current_request_report_date = requested_date
         unresolved_old_report = (
             requested_date is None
             and bool(re.search(r"\b(?:oud|oude|ouder|oudere|vorig|vorige|older|previous)\b",
@@ -3101,16 +3102,18 @@ class FinnResponsesFrontDoor:
                     prior_report_type = None
                     pass
         model_report_date = call.inputs.get("report_date")
-        if model_report_date and requested_date and model_report_date != requested_date.isoformat():
+        if (model_report_date and current_request_report_date
+                and model_report_date != current_request_report_date.isoformat()):
             # A selected report date and an explicit report-clause date
             # conflict. Do not silently substitute either report as evidence.
             requested_date = None
             unresolved_old_report = True
-        elif model_report_date and requested_date is None and not unresolved_old_report:
+        elif model_report_date and current_request_report_date is None:
             # Main's catalog-validated query date is a source selector, not
             # proof that the user's other dated event refers to this report.
             try:
                 requested_date = date.fromisoformat(model_report_date)
+                unresolved_old_report = False
             except ValueError:
                 unresolved_old_report = True
         return replace(
