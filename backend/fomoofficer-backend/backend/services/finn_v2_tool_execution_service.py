@@ -1150,12 +1150,22 @@ class FinnV2ToolExecutionService:
 
     @staticmethod
     def _verify_setup_pair(setup: Dict[str, Any], selector: Dict[str, Any]) -> None:
-        requested = selector.get("_verified_coach_read_pair")
-        if not requested:
+        if not any(selector.get(key) for key in (
+                "_verified_coach_read_pair", "asset", "quote_currency")):
             return
         from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
         saved = setup_pair(setup)
-        if (not saved or saved.upper() != requested
+        if not saved or saved.count("/") != 1:
+            raise LookupError("setup_pair_conflict")
+        symbol, quote = saved.upper().split("/")
+        selected_asset = str(selector.get("asset") or "").upper()
+        if selected_asset and "/" not in selected_asset:
+            from backend.services.asset_catalog_service import resolve_catalog_symbol
+            selected_asset = resolve_catalog_symbol(selected_asset) or selected_asset
+        if (selector.get("_verified_coach_read_pair")
+                and saved.upper() != str(selector["_verified_coach_read_pair"]).upper()
+                or selected_asset and selected_asset not in {symbol, saved.upper()}
+                or selector.get("quote_currency") and quote != str(selector["quote_currency"]).upper()
                 or any(str(setup.get(field)).upper() != saved.upper()
                        for field in ("trading_pair", "pair") if setup.get(field) is not None)):
             raise LookupError("setup_pair_conflict")

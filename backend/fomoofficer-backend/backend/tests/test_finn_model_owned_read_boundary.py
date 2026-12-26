@@ -820,12 +820,39 @@ def test_executor_exact_setup_pair_accepts_real_marketless_stock_and_rejects_wro
              "quote_currency": None}
     FinnV2ToolExecutionService._verify_setup_pair(
         setup, {"_verified_coach_read_pair": "AAPL/USD"})
+    FinnV2ToolExecutionService._verify_setup_pair(
+        setup, {"asset": "AAPL", "quote_currency": "USD"})
     with pytest.raises(LookupError, match="setup_pair_conflict"):
         FinnV2ToolExecutionService._verify_setup_pair(
             setup, {"_verified_coach_read_pair": "AAPL/EUR"})
     FinnV2ToolExecutionService._verify_setup_pair(
         {"symbol": "BTC", "market_id": 9, "quote_currency": "USDT"},
         {"_verified_coach_read_pair": "BTC/USDT"})
+
+
+@pytest.mark.parametrize("setup,selector", [
+    ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
+     {"asset": "SPY", "quote_currency": "USDT"}),
+    ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
+     {"setup_id": 17, "asset": "AAPL", "quote_currency": "USD"}),
+    ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
+     {"quote_currency": "USDT"}),
+    ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
+     {"asset": "AAPL"}),
+    ({"id": 30, "symbol": "BTC", "market_id": 9, "quote_currency": "EUR"},
+     {"asset": "BTC", "quote_currency": "USDT"}),
+    ({"id": 30, "symbol": "BTC", "market_id": 9, "quote_currency": "EUR"},
+     {"asset": "BTC/USDT"}),
+])
+def test_executor_rejects_model_selected_plan_instrument_mismatch(setup, selector):
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        FinnV2ToolExecutionService._verify_setup_pair(setup, selector)
+    FinnV2ToolExecutionService._verify_setup_pair(
+        {"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
+        {"asset": "SPY", "quote_currency": "USD"})
+    FinnV2ToolExecutionService._verify_setup_pair(
+        {"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
+        {"quote_currency": "USD"})
 
 
 @pytest.mark.parametrize("setup", [
