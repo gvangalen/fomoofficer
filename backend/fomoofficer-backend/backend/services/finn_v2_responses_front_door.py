@@ -3775,24 +3775,17 @@ class FinnResponsesFrontDoor:
         """
         if call.operation_id not in {"update_setup", "update_strategy", "update_bot"}:
             return None, "proposal_action_not_in_shared_scope"
-        facts = FinnV2RequestPreprocessorService().preprocess(message=message)
         if (_explicit_discussion_only(message) or _proposal_explicitly_excluded(message)
-                or facts.discourse_act != "operation_request"
-                or facts.action_polarity != "update"):
+                or explicit_no_write_directive(message)):
             return None, "proposal_user_change_unverified"
-        candidate = FinnV2OperationClassificationService._explicit_mutation_operation(
-            message=message, facts=facts, workspace_hints=None, client_context=None,
-        )
-        if candidate != call.operation_id:
-            return None, "proposal_operation_mismatch"
         contract = self.proposals.registry.require_supported(call.operation_id)
-        typed = FinnV2OperationStateService().explicit_inputs(
-            contract=contract, message=message, explicit_asset=None,
-        ).get("changed_fields")
-        if not isinstance(typed, dict) or not typed:
-            return None, "proposal_user_change_unverified"
         model_changes = call.inputs.get("changed_fields")
-        if model_changes not in (None, typed):
+        if not isinstance(model_changes, dict) or not model_changes:
+            return None, "proposal_user_change_unverified"
+        typed = self._native_user_changed_fields(
+            message=message, changes=model_changes, evidence=call.field_evidence,
+        )
+        if typed is None:
             return None, "proposal_model_change_unverified"
         domain = contract.domain
         session_factory = getattr(self.reads, "session_factory", None)
@@ -3814,10 +3807,11 @@ class FinnResponsesFrontDoor:
         if (target is None or target.resolution_status != "resolved"
                 or target.owner_id != self.user_id or target.source != "explicit_name"
                 or type(target.entity_id) is not int
-                or any(other.source == "explicit_name" and other.resolution_status == "resolved"
+                or any(other.source in {"explicit_name", "explicit_target_correction", "explicit_selector"}
+                       and other.resolution_status != "not_found"
                        for kind, other in targets.items() if kind != domain)):
             return None, "proposal_owner_target_unverified"
-        safe_call = replace(call, inputs={"changed_fields": dict(typed)})
+        safe_call = replace(call, inputs={"changed_fields": dict(typed)}, field_evidence=())
         try:
             analysis = self.proposals.from_call(
                 call=safe_call, message=message, conversation_context=context,
@@ -3832,6 +3826,61 @@ class FinnResponsesFrontDoor:
                 or collected.get("changed_fields") != typed):
             return None, "proposal_state_identity_mismatch"
         return analysis, None
+
+    @staticmethod
+    def _native_user_changed_fields(
+        *, message: str, changes: dict[str, Any],
+        evidence: tuple[dict[str, int | str], ...],
+    ) -> dict[str, Any] | None:
+        """Prove each proposed scalar came from this turn, not from Main or history."""
+        if (len(message) > 4000 or not 1 <= len(changes) <= 8
+                or len(evidence) != len(changes)
+                or {item["field"] for item in evidence} != set(changes)):
+            return None
+        proven: dict[str, Any] = {}
+        for item in evidence:
+            field = item["field"]
+            start, end = item["start"], item["end"]
+            if not (0 <= start < end <= len(message) and end - start <= 100):
+                return None
+            literal = message[start:end]
+            if ((start and (message[start - 1].isalnum() or message[start - 1] == "_"))
+                    or (end < len(message) and (message[end].isalnum() or message[end] == "_"))):
+                return None
+            if (end + 1 < len(message) and message[end] in {".", ","}
+                    and message[end + 1].isdigit()):
+                return None
+            value = changes[field]
+            if field == "name":
+                if (not isinstance(value, str) or not 1 <= len(value) <= 80
+                        or literal != value or any(ord(char) < 32 for char in literal)):
+                    return None
+                proven[field] = literal
+            elif field == "timeframe":
+                canonical = FinnV2SetupInputCatalog.canonical_timeframe(literal)
+                if canonical is None or canonical != value:
+                    return None
+                proven[field] = canonical
+            elif field in {"budget_total_eur", "base_amount"}:
+                # The unit is part of the user's exact span. A bare number,
+                # another currency, or a substring of a larger amount cannot
+                # become a EUR update through a model-supplied field name.
+                number = re.fullmatch(
+                    r"\s*(?:€\s*)?([0-9]+(?:[.,][0-9]{1,2})?)\s*(?:€|EUR|euro)?\s*",
+                    literal, flags=re.IGNORECASE,
+                )
+                if (number is None or not re.search(r"€|\bEUR\b|\beuro\b", literal, re.IGNORECASE)
+                        or type(value) not in {int, float}):
+                    return None
+                try:
+                    if Decimal(number.group(1).replace(",", ".")) != Decimal(str(value)):
+                        return None
+                except InvalidOperation:
+                    return None
+                proven[field] = value
+            else:
+                return None
+        return proven
 
     async def _run_native_read(self, **kwargs: Any) -> FinnResponsesFrontDoorResult:
         """Let Main choose an owner READ or one registry-backed proposal.

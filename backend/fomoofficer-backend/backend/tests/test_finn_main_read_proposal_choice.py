@@ -35,6 +35,7 @@ class _Resolver:
     owner_ids = []
     bot_source = "explicit_name"
     owner_override = None
+    conflicting_domain_status = "not_found"
 
     def __init__(self, _session):
         pass
@@ -46,6 +47,11 @@ class _Resolver:
                 entity_type="bot", entity_id=17, display_name="Rust",
                 owner_id=self.owner_override or user_id, source=self.bot_source,
                 resolution_status="resolved",
+            )
+        if entity_type == "strategy" and self.conflicting_domain_status != "not_found":
+            return CanonicalEntityTarget(
+                entity_type="strategy", owner_id=user_id, source="explicit_name",
+                resolution_status=self.conflicting_domain_status,
             )
         return CanonicalEntityTarget(
             entity_type=entity_type, owner_id=user_id,
@@ -90,6 +96,7 @@ def _front(monkeypatch, provider):
     _Resolver.owner_ids = []
     _Resolver.bot_source = "explicit_name"
     _Resolver.owner_override = None
+    _Resolver.conflicting_domain_status = "not_found"
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=provider), session=object(),
         user_id=7, run_id="run-1", model_led_coach=True,
@@ -98,11 +105,15 @@ def _front(monkeypatch, provider):
     return front
 
 
-def _proposal(changes=None):
+def _proposal(changes=None, *, message="Pas mijn bot Rust aan: budget naar €200.",
+              literal="€200", field="budget_total_eur", evidence=True):
+    start = message.find(literal)
     return _function("p1", "propose_update_bot", {
         "operation_id": "update_bot", "inputs": {
             "changed_fields": changes if changes is not None else {"budget_total_eur": 200},
         },
+        **({"field_evidence": [{"field": field, "start": start, "end": start + len(literal)}]}
+           if evidence else {}),
     })
 
 
@@ -276,6 +287,93 @@ def test_foreign_owner_target_cannot_enter_proposal_analysis(monkeypatch):
     assert result.response.tool_trace[0]["result"]["reason"] == "proposal_owner_target_unverified"
 
 
+@pytest.mark.parametrize("other_status", ["ambiguous", "invalid_type", "resolved"])
+def test_explicit_other_domain_target_blocks_shared_proposal(monkeypatch, other_status):
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(),)),
+        _response("main", text="Er is geen voorstel vastgelegd."),
+    )
+    front = _front(monkeypatch, provider)
+    _Resolver.conflicting_domain_status = other_status
+    result = asyncio.run(front.run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    assert result.response.tool_trace[0]["result"]["reason"] == "proposal_owner_target_unverified"
+
+
+def test_shared_proposal_uses_user_fields_and_target_not_old_operation_guess(monkeypatch):
+    from backend.services.finn_v2_operation_classification_service import FinnV2OperationClassificationService
+
+    original = FinnV2OperationClassificationService._explicit_mutation_operation
+
+    def old_guess_is_wrong(**_kwargs):
+        return original(**_kwargs) if _kwargs.get("direct_only") else "update_setup"
+
+    monkeypatch.setattr(FinnV2OperationClassificationService, "_explicit_mutation_operation", old_guess_is_wrong)
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(),)),
+        _response("main", text="Het voorstel vereist bevestiging."),
+    )
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_id == "update_bot"
+
+
+def test_natural_rename_uses_exact_current_user_value_not_old_polarity(monkeypatch):
+    message = "Hernoem mijn bot Rust naar Kalm."
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(
+            {"name": "Kalm"}, message=message, literal="Kalm", field="name",
+        ),)),
+        _response("main", text="Dit voorstel vraagt om bevestiging."),
+    )
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message=message, conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"] == {
+        "bot_id": 17, "changed_fields": {"name": "Kalm"},
+    }
+
+
+@pytest.mark.parametrize("message,literal,changes,field", [
+    ("Pas mijn bot Rust aan: budget naar $200.", "$200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Hernoem mijn bot Rust naar Kalm.", "Rust", {"name": "Kalm"}, "name"),
+    ("Pas mijn bot Rust aan: budget naar 200.", "200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Hernoem mijn bot Rust naar Kalm.", "Kalm", {"name": "Kalm", "budget_total_eur": 200}, "name"),
+    ("Pas mijn bot Rust aan: budget naar €2000.", "€200", {"budget_total_eur": 200}, "budget_total_eur"),
+    ("Hernoem mijn bot Rust naar Kalmer.", "Kalm", {"name": "Kalm"}, "name"),
+])
+def test_unsupported_or_mismatched_user_value_evidence_is_inert(
+    monkeypatch, message, literal, changes, field,
+):
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(
+            changes, message=message, literal=literal, field=field,
+        ),)),
+        _response("main", text="Er is geen voorstel vastgelegd."),
+    )
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message=message, conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    assert result.response.tool_trace[0]["status"] == "unavailable"
+
+
+def test_missing_user_value_evidence_never_executes_proposal(monkeypatch):
+    provider = _Provider(_response("proposal", calls=(_proposal(evidence=False),)))
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        asyncio.run(_front(monkeypatch, provider).run(
+            message="Pas mijn bot Rust aan: budget naar €200.",
+            conversation_context={}, locale="nl",
+        ))
+
+
 @pytest.mark.parametrize("message", [
     "Verwijder mijn bot Rust.",
     "Deactiveer mijn bot Rust.",
@@ -368,3 +466,102 @@ def test_selected_portfolio_read_binds_requested_historical_day(monkeypatch):
     assert result.model_owned_read_admission is not None
     assert front.reads.calls[0].inputs["historical_date"] == "2026-12-13"
     assert front.reads.calls[0].inputs["historical_time_zone_name"] == "Europe/Amsterdam"
+
+
+@pytest.mark.parametrize("context,last_run", [
+    ({}, "newer-run"),
+    ({"open_proposal_id": "new-proposal"}, "run-1"),
+    ({"proposal_revision": {"proposal_id": "new-proposal"}}, "run-1"),
+    ({"active_guided_operation": {"operation_id": "update_bot"}}, "run-1"),
+    ({"operation_state": {"operation_id": "update_bot", "status": "collecting"}}, "run-1"),
+])
+def test_shared_proposal_handoff_rechecks_locked_current_state(context, last_run):
+    from backend.domain.finn_v2_runtime_contract import RuntimeContractConflictError
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+
+    class Conversations:
+        def __init__(self):
+            self.calls = []
+
+        async def get_by_id_for_user(self, **kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(last_run_id=last_run, context_json=context)
+
+    conversations = Conversations()
+    orchestrator = SimpleNamespace(conversations=conversations)
+    with pytest.raises(RuntimeContractConflictError, match="responses_proposal_conversation_state_changed"):
+        asyncio.run(FinnV2OrchestratorService._lock_responses_proposal_handoff(
+            orchestrator, conversation_id="conversation-1", user_id=7, run_id="run-1",
+        ))
+    assert conversations.calls == [{
+        "conversation_id": "conversation-1", "user_id": 7, "for_update": True,
+    }]
+
+
+def test_shared_proposal_handoff_accepts_only_current_owner_conversation():
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+
+    class Conversations:
+        async def get_by_id_for_user(self, **kwargs):
+            assert kwargs == {
+                "conversation_id": "conversation-1", "user_id": 7, "for_update": True,
+            }
+            return SimpleNamespace(last_run_id="run-1", context_json={
+                "operation_state": {"operation_id": "update_bot", "status": "completed"},
+            })
+
+    asyncio.run(FinnV2OrchestratorService._lock_responses_proposal_handoff(
+        SimpleNamespace(conversations=Conversations()),
+        conversation_id="conversation-1", user_id=7, run_id="run-1",
+    ))
+
+
+@pytest.mark.parametrize("context,last_run", [
+    ({"open_proposal_id": "new-proposal"}, "run-1"),
+    ({"active_guided_operation": {"operation_id": "update_bot"}}, "run-1"),
+    ({}, "newer-run"),
+])
+def test_state_changed_during_main_wait_cannot_persist_proposal_selection(
+    monkeypatch, context, last_run,
+):
+    from unittest.mock import AsyncMock
+    from backend.domain.finn_v2_runtime_contract import RuntimeContractConflictError
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+
+    front = _front(monkeypatch, _Provider(
+        _response("proposal", calls=(_proposal(),)),
+        _response("main", text="Bevestiging nodig."),
+    ))
+    selected = asyncio.run(front.run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    )).proposal_analysis
+    assert selected is not None
+    run = SimpleNamespace(
+        status="planned", conversation_id="conversation-1",
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        client_context_json={}, workspace_hints_json={},
+    )
+    orchestrator = FinnV2OrchestratorService.__new__(FinnV2OrchestratorService)
+    orchestrator.runs = SimpleNamespace(get_by_id_for_user=AsyncMock(return_value=run))
+    orchestrator.flags = SimpleNamespace(
+        is_tool_registry_enabled=lambda: True, is_state_assembly_enabled=lambda: True,
+    )
+    orchestrator.conversations = SimpleNamespace(get_by_id_for_user=AsyncMock(
+        return_value=SimpleNamespace(context_json=context, last_run_id=last_run),
+    ))
+    orchestrator.runtime_contracts = SimpleNamespace(record_initial_intent=AsyncMock())
+    orchestrator.selector_started = None
+    orchestrator._append_trace = AsyncMock()
+    orchestrator._load_continuation_context = AsyncMock(return_value={})
+    orchestrator._record_phase_timestamp = AsyncMock()
+    orchestrator._commit_persistence_boundary = AsyncMock()
+
+    with pytest.raises(RuntimeContractConflictError, match="responses_proposal_conversation_state_changed"):
+        asyncio.run(orchestrator.execute_run(
+            user_id=7, run_id="run-1", trace_id="trace-1", analysis_override=selected,
+        ))
+    orchestrator.runtime_contracts.record_initial_intent.assert_not_awaited()
+    orchestrator.conversations.get_by_id_for_user.assert_awaited_once_with(
+        conversation_id="conversation-1", user_id=7, for_update=True,
+    )

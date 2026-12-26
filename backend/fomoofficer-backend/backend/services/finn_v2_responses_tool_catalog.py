@@ -90,6 +90,7 @@ class FinnResponsesToolCall:
     primary_read_tools: tuple[str, ...] = ()
     user_reference: tuple[dict[str, str], ...] = ()
     selection_scope: str | None = None
+    field_evidence: tuple[dict[str, int | str], ...] = ()
 
 
 class FinnResponsesToolCatalog:
@@ -632,6 +633,18 @@ class FinnResponsesToolCatalog:
                         "additionalProperties": False,
                     },
                 }
+                if self.individual_proposals and contract.operation_id in {
+                    "update_setup", "update_strategy", "update_bot",
+                }:
+                    properties["field_evidence"] = {
+                        "type": "array", "minItems": 1, "maxItems": 8,
+                        "description": "One exact current-user-message character span for each changed field. This is provenance, not a value or target ID.",
+                        "items": {"type": "object", "properties": {
+                            "field": {"type": "string"},
+                            "start": {"type": "integer", "minimum": 0},
+                            "end": {"type": "integer", "minimum": 1},
+                        }, "required": ["field", "start", "end"], "additionalProperties": False},
+                    }
                 if contract.operation_id == "save_trader_profile":
                     from backend.domain.finn_trader_profile_action_contract import PROFILE_FIELD_OPTIONS
 
@@ -657,6 +670,8 @@ class FinnResponsesToolCatalog:
                         "additionalProperties": False,
                     }
                 required = ["operation_id", "inputs", "draft_intent"]
+                if "field_evidence" in properties:
+                    required.append("field_evidence")
                 if contract.operation_id == "create_bot":
                     properties["target_reference"] = {
                         "type": "string",
@@ -859,7 +874,7 @@ class FinnResponsesToolCatalog:
             raise FinnResponsesToolError("tool_unknown")
         if set(arguments) == {"payload"} and isinstance(arguments["payload"], dict):
             arguments = arguments["payload"]
-        if set(arguments).difference({"operation_id", "inputs", "draft_intent", "target_reference"}):
+        if set(arguments).difference({"operation_id", "inputs", "draft_intent", "target_reference", "field_evidence"}):
             raise FinnResponsesToolError("proposal_arguments_invalid")
         draft_intent = arguments.get("draft_intent")
         if draft_intent is not None and draft_intent not in {"new", "revise"}:
@@ -877,6 +892,18 @@ class FinnResponsesToolCatalog:
                 details={"recommended_tool_name": recommended_tool} if recommended_tool else {},
             )
         contract = self.registry.require_supported(operation_id)
+        field_evidence = arguments.get("field_evidence")
+        if self.individual_proposals and operation_id in {"update_setup", "update_strategy", "update_bot"}:
+            if (not isinstance(field_evidence, list) or not 1 <= len(field_evidence) <= 8
+                    or any(not isinstance(item, dict) or set(item) != {"field", "start", "end"}
+                           or not isinstance(item["field"], str) or not 1 <= len(item["field"]) <= 64
+                           or type(item["start"]) is not int or type(item["end"]) is not int
+                           or item["start"] < 0 or item["end"] <= item["start"]
+                           for item in field_evidence)
+                    or len({item["field"] for item in field_evidence}) != len(field_evidence)):
+                raise FinnResponsesToolError("proposal_field_evidence_invalid")
+        elif field_evidence is not None:
+            raise FinnResponsesToolError("proposal_field_evidence_not_allowed")
         target_reference = arguments.get("target_reference")
         if target_reference is not None and (
             operation_id != "create_bot"
@@ -945,4 +972,5 @@ class FinnResponsesToolCatalog:
         return FinnResponsesToolCall(
             name, operation_id, dict(supplied), (), required, missing, draft_intent,
             target_reference=target_reference,
+            field_evidence=tuple(dict(item) for item in (field_evidence or ())),
         )
