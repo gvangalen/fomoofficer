@@ -405,7 +405,7 @@ function PortfolioPageInner() {
         {bots.length > 0 && <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[650px] text-left text-sm">
             <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800">
-              <tr>{(environment === "live" ? [copy.bot, copy.positions, copy.result] : [copy.bot, copy.value, copy.cash, copy.positions, copy.result]).map((label) => <th key={label} scope="col" className="px-3 py-3 font-medium">{label}</th>)}<th scope="col"><span className="sr-only">{copy.details}</span></th></tr>
+              <tr>{(environment === "live" ? [copy.bot, copy.positions, copy.result] : [copy.bot, copy.value, copy.cash, copy.positions, copy.result]).map((label) => <th key={label} scope="col" className="px-3 py-3 font-medium">{label}</th>)}<th scope="col" className="relative"><span className="sr-only">{copy.details}</span></th></tr>
             </thead>
             <tbody>{bots.map((bot) => <tr key={bot.bot_id} className="border-b border-slate-100 dark:border-slate-800">
               <th scope="row" className="px-3 py-4 font-semibold">{bot.name}<span className="block text-xs font-normal text-slate-500">{bot.symbol} · {environment === "paper" ? copy.paper : copy.live}</span>
