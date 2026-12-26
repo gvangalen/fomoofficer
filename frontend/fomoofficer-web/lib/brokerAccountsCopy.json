@@ -11,7 +11,9 @@
     "history": "Waardeontwikkeling",
     "emptyHistory": "Nog geen passende historie",
     "locked": "Vaste rekening",
-    "refresh": "Verversen"
+    "refresh": "Verversen",
+    "disconnect": "Ontkoppelen",
+    "disconnecting": "Ontkoppelen…"
   },
   "en": {
     "account": "Broker account",
@@ -25,7 +27,9 @@
     "history": "Account value",
     "emptyHistory": "No matching history yet",
     "locked": "Fixed account",
-    "refresh": "Refresh"
+    "refresh": "Refresh",
+    "disconnect": "Disconnect",
+    "disconnecting": "Disconnecting…"
   },
   "de": {
     "account": "Brokerkonto",
@@ -39,6 +43,8 @@
     "history": "Wertentwicklung",
     "emptyHistory": "Noch kein passender Verlauf",
     "locked": "Festes Konto",
-    "refresh": "Aktualisieren"
+    "refresh": "Aktualisieren",
+    "disconnect": "Trennen",
+    "disconnecting": "Wird getrennt…"
   }
 }

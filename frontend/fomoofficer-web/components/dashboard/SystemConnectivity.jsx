@@ -8,6 +8,7 @@ import Drawer from "@/components/ui/Drawer";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { formatCurrency } from "@/lib/i18n";
 import { useAuth } from "@/components/auth/AuthProvider";
+import brokerAccountCopies from "@/lib/brokerAccountsCopy.json";
 import { fetchAuth } from "@/lib/api/auth";
 
 function exchangeErrorMessage(error, fallback) {
@@ -36,6 +37,7 @@ export default function SystemConnectivity({ variant = "default", onConnectionCh
   const [disconnecting, setDisconnecting] = useState("");
   const exchangeFormRef = useRef(null);
   const copy = t?.dashboard?.systemConnectivity || {};
+  const accountCopy = brokerAccountCopies[locale?.slice(0, 2)] || brokerAccountCopies.en;
 
   const fetchExchanges = async () => {
     const owner = ownerId, request = ++requestId.current;
@@ -127,8 +129,8 @@ export default function SystemConnectivity({ variant = "default", onConnectionCh
         <p className="text-xs font-bold text-slate-600 dark:text-slate-300">{copy.connectedExchanges}</p>
         {visibleConnections.map((connection) => <div key={connection.broker_connection_id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <span className="text-sm font-bold text-slate-900 dark:text-white">{connection.display_label || connection.exchange} · {connection.broker_region}</span>
-          <button type="button" disabled={Boolean(disconnecting)} onClick={() => disconnectExchange(connection)} className="text-xs font-bold text-red-700 disabled:opacity-50 dark:text-red-300">
-            {disconnecting === connection.broker_connection_id ? copy.disconnecting : copy.disconnectButton}
+          <button type="button" aria-label={`${accountCopy.disconnect} · ${connection.display_label || connection.exchange}`} disabled={Boolean(disconnecting)} onClick={() => disconnectExchange(connection)} className="text-xs font-bold text-red-700 disabled:opacity-50 dark:text-red-300">
+            {disconnecting === connection.broker_connection_id ? accountCopy.disconnecting : accountCopy.disconnect}
           </button>
         </div>)}
       </div>}

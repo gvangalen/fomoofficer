@@ -826,6 +826,8 @@ class BotService:
                 "quote_currency": r.get("quote_currency"),
                 "provider_symbol": r.get("provider_symbol"),
                 "tradingview_symbol": r.get("tradingview_symbol"),
+                "broker_connection_id": r.get("broker_connection_id"),
+                "broker_credential_version": r.get("broker_credential_version"),
                 "paper_last_assessment": paper_assessments.get(int(r["id"])),
                 "base_currency": r.get("base_currency") or "EUR",
                 "paper_initial_cash_eur": float(r.get("paper_initial_cash_eur") or 0),

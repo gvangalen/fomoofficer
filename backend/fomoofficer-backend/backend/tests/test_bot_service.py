@@ -3154,12 +3154,14 @@ def test_dca_schedule_status_uses_saved_weekday_without_creating_a_decision():
     assert _dca_schedule_status({"setup_type": "trade"}, date(2026, 10, 20), confirmed_fixed) is None
 
 
-def test_bot_list_keeps_saved_setup_schedule_separate_from_strategy_timeframe():
+@pytest.mark.parametrize("binding", [(None, None), (301, 2)])
+def test_bot_list_keeps_saved_setup_schedule_separate_from_strategy_timeframe(binding):
     class Repo:
         async def get_bot_configs(self, user_id):
             assert user_id == 7
             return [{
                 "id": 9, "name": "ETH Paper", "is_active": True, "is_live": False,
+                "broker_connection_id": binding[0], "broker_credential_version": binding[1],
                 "mode": "manual", "cadence": "daily", "risk_profile": "balanced",
                 "strategy_id": 42, "strategy_name": "ETH Strategy", "setup_type": "dca",
                 "dca_amount_semantics": None, "execution_mode": "fixed",
@@ -3183,6 +3185,7 @@ def test_bot_list_keeps_saved_setup_schedule_separate_from_strategy_timeframe():
     service.repository = Repo()
     bot = asyncio.run(service.get_bot_configs(7))[0]
 
+    assert (bot["broker_connection_id"], bot["broker_credential_version"]) == binding
     assert bot["is_live"] is False
     assert (bot["market_id"], bot["strategy_market_id"], bot["setup_market_id"]) == (17, 17, 17)
     assert bot["market_active"] is True
