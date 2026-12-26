@@ -4065,6 +4065,7 @@ def test_strategy_field_followup_reads_linked_strategy_instead_of_setup_names(me
         response("strategy-answer", text=draft),
     )
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(), user_id=7, run_id="strategy-followup")
+    front.model_led_coach = True
     front.relevance_guard = SimpleNamespace(
         saved_plan_query_kind=AsyncMock(return_value={"kind": "inventory", "source_asset": "", "target_asset": ""}),
         previous_answer_suffices=AsyncMock(return_value=False),
@@ -4096,19 +4097,16 @@ def test_strategy_field_followup_reads_linked_strategy_instead_of_setup_names(me
     assert calls[0].name == "get_active_plan_and_strategy"
     # The mock has no session_factory, so owner-scoped target resolution is
     # exercised by the existing resolver tests rather than this route test.
-    assert calls[0].inputs == {}
+    assert calls[0].inputs == {"asset": "BTC", "setup_name": "BTC Full Base",
+                                "_native_read_selected_asset": "BTC"}
     assert result.response.answer_kind != "saved_setup_collection"
     assert result.response.text == draft
-    semantic = SimpleNamespace(verify_async=AsyncMock(return_value=SimpleNamespace(
-        available=True, passes=True, reason_codes=[],
-    )))
-    verified = asyncio.run(FinnResponsesAnswerVerifier(semantic).verify(
-        message=message,
-        result=result.response, locale="nl",
-    ))
-    assert verified.status == "completed"
-    assert "BTC Full Base Strategy" in verified.text
-    assert "76.000" in verified.text
+    # Native admission certifies the owner READ boundary, not the prose.
+    # The publication path does not invoke the legacy semantic verifier.
+    assert result.model_owned_read_admission is not None
+    assert "BTC Full Base Strategy" in result.response.text
+    assert "76.000" in result.response.text
+    front.relevance_guard.is_relevant.assert_not_awaited()
 
 
 def test_typed_strategy_read_does_not_need_second_model_judgment():
@@ -16615,7 +16613,8 @@ def test_front_door_requires_plan_read_for_multisource_evaluation(monkeypatch):
 
     async def capture_loop(_self, **kwargs):
         captured.update(kwargs)
-        return FinnResponsesResult("Ik lees je plan en de beschikbare gegevens.", "answer", ())
+        captured["available_reads"] = set(_self.catalog.read_tools)
+        return FinnResponsesResult("Ik lees je plan en de beschikbare gegevens.", "answer", (), model_led_coach=True)
 
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
@@ -16626,7 +16625,8 @@ def test_front_door_requires_plan_read_for_multisource_evaluation(monkeypatch):
 
     assert captured["model_led_coach"] is True
     assert captured["read_only_turn"] is True
-    assert captured["required_read_tool_name"] == "get_active_plan_and_strategy"
+    assert captured.get("required_read_tool_name") is None
+    assert "get_active_plan_and_strategy" in captured["available_reads"]
 
 
 def test_front_door_reads_named_last_known_quote_before_answering(monkeypatch):
@@ -16660,7 +16660,8 @@ def test_front_door_reads_saved_pair_indicator_weights_before_answering(monkeypa
 
     async def capture_loop(_self, **kwargs):
         captured.update(kwargs)
-        return FinnResponsesResult("Ik lees de opgeslagen wegingen.", "answer", ())
+        captured["available_reads"] = set(_self.catalog.read_tools)
+        return FinnResponsesResult("Ik lees de opgeslagen wegingen.", "answer", (), model_led_coach=True)
 
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
@@ -16671,7 +16672,8 @@ def test_front_door_reads_saved_pair_indicator_weights_before_answering(monkeypa
 
     assert captured["model_led_coach"] is True
     assert captured["read_only_turn"] is True
-    assert captured["required_read_tool_name"] == "get_indicator_snapshot"
+    assert captured.get("required_read_tool_name") is None
+    assert "get_indicator_snapshot" in captured["available_reads"]
 
 
 def test_model_led_saved_indicator_read_keeps_requested_pairs_separate():
