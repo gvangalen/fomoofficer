@@ -294,7 +294,9 @@ class FinnResponsesToolCatalog:
                 description += (
                     " To re-read the strategy changed by the directly preceding confirmed "
                     "action, use reference=previous_confirmed_action without copying its "
-                    "name into setup_name. The server verifies its current owner and parent; "
+                    "name into setup_name, strategy_name or a saved_*_name user_reference. "
+                    "Those selectors conflict even when names have the same spelling. "
+                    "The server verifies its current owner and parent; "
                     "the action result does not prove a current amount. "
                     " Returns one selected saved setup, its linked strategy, the current "
                     "source-verified Score 2.0 components, a separately dated latest "
@@ -512,7 +514,9 @@ class FinnResponsesToolCatalog:
                         "Intent hint only: copy exact words from the current user question. "
                         "Use a saved_*_name for a user-asserted object name, predicate "
                         "for an ordinary verb phrase about an already selected object, "
-                        "or null when neither is asserted. This never supplies an ID or fact."),
+                        "or null when neither is asserted. This never supplies an ID or fact. "
+                        "A saved_*_name cannot accompany reference=previous_confirmed_action; "
+                        "choose one entity selector."),
                 }
             if name in {"get_portfolio_and_exposure", "get_saved_bots", "get_profile_portfolio_and_bots"}:
                 properties["environment"] = {
@@ -530,7 +534,7 @@ class FinnResponsesToolCatalog:
                                   "description": (
                                       "Use previous_response only for the preceding owner-scoped setup read; "
                                       "previous_confirmed_action requests a fresh owner read of the directly "
-                                      "preceding confirmed strategy."
+                                      "preceding confirmed strategy and cannot be combined with a named entity selector."
                                       if name == "get_active_plan_and_strategy" else
                                       "Use previous_response only for the preceding owner-scoped setup read."
                                   )},

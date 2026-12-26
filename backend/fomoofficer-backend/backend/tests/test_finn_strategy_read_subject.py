@@ -410,6 +410,16 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
                                               "selection_scope": "single_subject"}),
                     )],
                 )
+            if len(self.requests) == 2:
+                return SimpleNamespace(
+                    id="read-2", status="completed", output_text="",
+                    output=[SimpleNamespace(
+                        type="function_call", call_id="call-2",
+                        name="get_active_plan_and_strategy",
+                        arguments=json.dumps({"reference": "previous_confirmed_action",
+                                              "selection_scope": "single_subject"}),
+                    )],
+                )
             return SimpleNamespace(id="answer-1", status="completed",
                                    output_text="Ik lees de huidige strategie.", output=[])
 
@@ -433,12 +443,13 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
     assert prepared.model_owned_read_admission is not None
     assert prepared.response.text == "Ik lees de huidige strategie."
     assert len(reads.calls) == 1
+    assert "confirmed_action_current_target_conflict" in json.dumps(responses.requests[1]["input"])
     assert reads.calls[0].inputs["strategy_id"] == 42
     assert reads.calls[0].inputs["setup_id"] == 9
     assert reads.calls[0].user_reference == ()
     assert "base_amount" not in reads.calls[0].inputs
-    assert "155" in json.dumps(responses.requests[1]["input"])
-    assert "120" not in json.dumps(responses.requests[1]["input"])
+    assert "155" in json.dumps(responses.requests[2]["input"])
+    assert "120" not in json.dumps(responses.requests[2]["input"])
 
 
 @pytest.mark.parametrize("message,references,conflict", [
@@ -454,11 +465,11 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
      [{"kind": "saved_strategy_name", "span": "Eigen Strategie"},
       {"kind": "saved_strategy_name", "span": "Andere Strategie"}], True),
     ("Controleer de opgeslagen strategie.",
-     [{"kind": "saved_strategy_name", "span": "Eigen Strategie"}], False),
+     [{"kind": "saved_strategy_name", "span": "Eigen Strategie"}], True),
     ("Controleer mijn Andere Strategieën.",
-     [{"kind": "saved_strategy_name", "span": "Andere Strategie"}], False),
+     [{"kind": "saved_strategy_name", "span": "Andere Strategie"}], True),
     ("Controleer mijn XAndere Strategie.",
-     [{"kind": "saved_strategy_name", "span": "Andere Strategie"}], False),
+     [{"kind": "saved_strategy_name", "span": "Andere Strategie"}], True),
     ("Controleer mijn Andere Strategie.",
      [{"kind": "predicate", "span": "Andere Strategie"}], False),
 ])
@@ -540,7 +551,7 @@ def test_current_entity_reference_competes_with_confirmed_action_before_owner_re
         assert [row[0] for row in owner_reads] == ["strategy", "setup"]
         assert len(reads.calls) == 1
         assert reads.calls[0].inputs["strategy_id"] == 42
-        assert reads.calls[0].user_reference == ()
+        assert reads.calls[0].user_reference == tuple(references)
 
 
 def test_current_strategy_name_read_keeps_its_own_selector():
@@ -605,6 +616,16 @@ def test_current_strategy_name_read_keeps_its_own_selector():
                                       "selection_scope": "collection"},
      QUESTION,
      "confirmed_action_read_scope_invalid"),
+    ("get_active_plan_and_strategy", {"reference": "previous_confirmed_action",
+                                      "setup_name": "Eigen Strategie",
+                                      "selection_scope": "single_subject"},
+     "Controleer mijn Eigen Strategie.",
+     "confirmed_action_current_target_conflict"),
+    ("get_active_plan_and_strategy", {"reference": "previous_confirmed_action",
+                                      "strategy_name": "Eigen Strategie",
+                                      "selection_scope": "single_subject"},
+     "Controleer mijn Eigen Strategie.",
+     "confirmed_action_current_target_conflict"),
 ])
 def test_wrong_tool_or_collection_gets_typed_error_before_read(tool, arguments, message, reason):
     class Responses:

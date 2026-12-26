@@ -4286,17 +4286,14 @@ class FinnResponsesFrontDoor:
                 if (call.name != "get_active_plan_and_strategy"
                         or call.selection_scope != "single_subject"):
                     return {"status": "unavailable", "reason": "confirmed_action_read_scope_invalid", "results": []}
-                # A current-message entity name competes with the prior
-                # action's identity. Its model-supplied kind cannot certify
-                # that both selectors name the same owner entity, even when
-                # their spelling matches. Ask Main to choose one source.
-                if any(
-                    reference.get("kind") in {
-                        "saved_setup_name", "saved_strategy_name", "saved_bot_name"}
-                    and re.search(r"(?<!\w)" + re.escape(reference["span"])
-                                  + r"(?!\w)", message)
-                    for reference in call.user_reference
-                ):
+                # The confirmed action and a named entity are independent
+                # selectors. Even equal names cannot prove that the two
+                # owner entities are the same. Ask Main to choose one source.
+                if (inputs.get("setup_name") is not None
+                        or inputs.get("strategy_name") is not None
+                        or any(reference.get("kind") in {
+                            "saved_setup_name", "saved_strategy_name", "saved_bot_name"}
+                            for reference in call.user_reference)):
                     return {"status": "unavailable",
                             "reason": "confirmed_action_current_target_conflict", "results": []}
                 selected_action = await self._fresh_confirmed_strategy_selector(
@@ -4307,10 +4304,6 @@ class FinnResponsesFrontDoor:
                 if selected_action is None:
                     return {"status": "unavailable", "reason": "confirmed_action_source_unavailable", "results": []}
                 inputs = {**inputs, **selected_action}
-                # The action reference is already server-bound. A model hint
-                # copied from prior dialogue is not a literal assertion by
-                # the current user, so it cannot accompany this source read.
-                call = replace(call, user_reference=())
             if "read_active_setup" in call.read_tools and inputs.get("reference") != "previous_confirmed_action":
                 selected, unavailable = _selected_plan_read_binding(
                     facts=kwargs.get("feed_evidence"), inputs=inputs,
