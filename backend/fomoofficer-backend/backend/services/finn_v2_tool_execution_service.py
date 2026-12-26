@@ -1151,20 +1151,21 @@ class FinnV2ToolExecutionService:
     @staticmethod
     def _verify_setup_pair(setup: Dict[str, Any], selector: Dict[str, Any]) -> None:
         if not any(selector.get(key) for key in (
-                "_verified_coach_read_pair", "asset", "quote_currency")):
+                "_verified_coach_read_pair", "asset", "_native_read_selected_asset", "quote_currency")):
             return
         from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
         saved = setup_pair(setup)
         if not saved or saved.count("/") != 1:
             raise LookupError("setup_pair_conflict")
         symbol, quote = saved.upper().split("/")
-        selected_asset = str(selector.get("asset") or "").upper()
-        if selected_asset and "/" not in selected_asset:
-            from backend.services.asset_catalog_service import resolve_catalog_symbol
-            selected_asset = resolve_catalog_symbol(selected_asset) or selected_asset
+        selected_assets = [str(selector[key]).upper() for key in (
+            "asset", "_native_read_selected_asset") if selector.get(key)]
+        from backend.services.asset_catalog_service import resolve_catalog_symbol
+        selected_assets = [(resolve_catalog_symbol(asset) or asset) if "/" not in asset else asset
+                           for asset in selected_assets]
         if (selector.get("_verified_coach_read_pair")
                 and saved.upper() != str(selector["_verified_coach_read_pair"]).upper()
-                or selected_asset and selected_asset not in {symbol, saved.upper()}
+                or any(asset not in {symbol, saved.upper()} for asset in selected_assets)
                 or selector.get("quote_currency") and quote != str(selector["quote_currency"]).upper()
                 or any(str(setup.get(field)).upper() != saved.upper()
                        for field in ("trading_pair", "pair") if setup.get(field) is not None)):

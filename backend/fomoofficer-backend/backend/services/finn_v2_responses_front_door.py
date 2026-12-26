@@ -3834,6 +3834,7 @@ class FinnResponsesFrontDoor:
                 return {"status": "unavailable", "reason": bound.reason, "results": []}
             call = bound.call
             inputs = dict(call.inputs)
+            requested_read_asset = inputs.get("asset")
             single_subject = call.selection_scope not in {"collection", "collection_member"}
             if (historical_subject is not None and single_subject
                     and call.name == "get_active_plan_and_strategy"
@@ -3874,6 +3875,12 @@ class FinnResponsesFrontDoor:
                 if page_subject is not None and historical_subject is None:
                     for key, value in page_subject.items():
                         inputs.setdefault(key, value)
+            if isinstance(requested_read_asset, str) and requested_read_asset:
+                # This value came from the validated Main call or the current
+                # user's literal source binding, before page/prior defaults.
+                # The read executor may later drop `asset` beside an opaque
+                # setup ID, so retain its query constraint separately.
+                inputs["_native_read_selected_asset"] = requested_read_asset
             call = replace(call, inputs=inputs)
             # Bind a date only on the report source Main already chose. Do
             # not add/drop read scopes based on words in the question.

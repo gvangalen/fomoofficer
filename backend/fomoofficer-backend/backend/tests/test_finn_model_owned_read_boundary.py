@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -855,6 +856,74 @@ def test_executor_rejects_model_selected_plan_instrument_mismatch(setup, selecto
         {"quote_currency": "USD"})
 
 
+def test_native_selected_asset_survives_workspace_normalization_without_promoting_page_asset():
+    run = SimpleNamespace(workspace_hints_json={}, client_context_json={})
+    saved = {"id": 17, "symbol": "AAPL", "market_id": None, "quote_currency": None}
+    selected = FinnV2ToolExecutionService._with_workspace_setup_reference(
+        selector={"setup_id": 17, "asset": "SPY", "quote_currency": "USD",
+                  "_native_read_selected_asset": "SPY"},
+        tool_name="read_active_setup", run=run,
+    )
+    assert selected.get("asset") is None
+    assert selected["_native_read_selected_asset"] == "SPY"
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        FinnV2ToolExecutionService._verify_setup_pair(saved, selected)
+
+    # A browser workspace asset beside a verified owner setup ID is only a
+    # page hint. It carries no Main or current-user query constraint.
+    page_only = FinnV2ToolExecutionService._with_workspace_setup_reference(
+        selector={"setup_id": 17, "asset": "SPY", "quote_currency": "USD"},
+        tool_name="read_active_setup", run=run,
+    )
+    assert page_only.get("asset") is None
+    FinnV2ToolExecutionService._verify_setup_pair(saved, page_only)
+
+    # The asset alone must remain binding after the explicit ID strips asset.
+    asset_only = FinnV2ToolExecutionService._with_workspace_setup_reference(
+        selector={"setup_id": 17, "asset": "SPY",
+                  "_native_read_selected_asset": "SPY"},
+        tool_name="read_active_setup", run=run,
+    )
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        FinnV2ToolExecutionService._verify_setup_pair(saved, asset_only)
+
+
+def test_native_selected_asset_reaches_primary_read_but_not_supplemental_reads():
+    class Reads:
+        def __init__(self):
+            self.selectors = []
+
+        async def execute_tool(self, **kwargs):
+            self.selectors.append((kwargs["tool_name"], dict(kwargs["selector"])))
+            return SimpleNamespace(success=False, availability="unavailable",
+                                   freshness_status="unknown", source="fixture",
+                                   asset=None, result=None, error_codes=[], as_of=None)
+
+    catalog = FinnResponsesToolCatalog()
+    with pytest.raises(Exception, match="read_arguments_invalid"):
+        catalog.validate("get_active_plan_and_strategy", {
+            "asset": "SPY", "_native_read_selected_asset": "SPY"})
+    call = catalog.validate("get_active_plan_and_strategy", {"asset": "SPY"})
+    call = replace(call, inputs={**call.inputs, "_native_read_selected_asset": "SPY"})
+    reader = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="run-1")
+    reads = Reads()
+    reader.reads = reads
+    asyncio.run(reader(call))
+    assert any(name == "read_active_setup" and selector.get("_native_read_selected_asset") == "SPY"
+               for name, selector in reads.selectors)
+    assert all("_native_read_selected_asset" not in selector
+               for name, selector in reads.selectors if name == "read_portfolio")
+
+
+def test_saved_stock_quote_is_read_as_stored_not_coerced_to_catalog_quote():
+    saved = {"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": "USDT"}
+    FinnV2ToolExecutionService._verify_setup_pair(
+        saved, {"asset": "SPY", "quote_currency": "USDT"})
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        FinnV2ToolExecutionService._verify_setup_pair(
+            saved, {"asset": "SPY", "quote_currency": "USD"})
+
+
 @pytest.mark.parametrize("setup", [
     {"symbol": "BTC", "market_id": 9, "quote_currency": "USDT", "pair": "BTC/EUR"},
     {"symbol": "BTC", "market_id": 9, "quote_currency": None, "pair": "BTC/USDT"},
@@ -939,7 +1008,13 @@ def test_native_page_subject_only_defaults_compatible_model_selector(monkeypatch
         conversation_context={}, verified_asset=None,
         workspace_hints={"page": "/bot", "bot_id": 10}, locale="nl"))
     assert prepared.model_owned_read_admission is not None
-    assert reads.calls and reads.calls[0].inputs == expected
+    assert reads.calls
+    selected = reads.calls[0].inputs
+    assert {key: value for key, value in selected.items()
+            if key != "_native_read_selected_asset"} == expected
+    assert selected.get("_native_read_selected_asset") == arguments.get("asset")
+    assert "_native_read_selected_asset" not in prepared.response.tool_trace[0]["result"]["effective_read_selector"]
+    assert "_native_read_selected_asset" not in prepared.response.tool_trace[0]["arguments"]
 
 
 def test_portfolio_aggregate_scope_labels_the_executed_asset_filter():
