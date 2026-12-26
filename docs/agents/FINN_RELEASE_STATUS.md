@@ -1,3 +1,11 @@
+# Strategy READ plus explicitly authorized bounded QA12 — local source review
+
+Baseline remains main/livef46d426dde19776e3bad9893fedd2933146f28eb. Active [goal](../operations/cfo-strategy-read-subject-20261226/goal.md) now includes the user's explicit separate twelve-question measurement contract. Strategy Build component9bc1668bc (product84ddf921f) passes targeted220 plus82 runtime tests; Root bounded-capture component passes focused90, combined targeted124. [Measurement design and source-slice Lua evidence](../operations/cfo-strategy-read-subject-20261226/measurement-contract.md):134 assertions/44 named boundaries on ownRedisDB13, no API/provider/production/auth claim.
+
+Independent source reviews and final real runtime gates remain pending. No PR/candidate/deploy/new official QA yet. Peer confirmed its release/QA inactive and slot available; Root reserves the eventual combined release and broader QA, excluding all peer multi-brokerWIP. [Twelve exact live questions](../operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md) were frozen before product/provider work and remain unmodified. No protected/sealed14+4, orders or production profile/plan/strategy/settings/feedback writes. Original Main responses remain untouched.
+
+---
+
 # Active investigation — strategy-to-setup READ subject repair
 
 The new explicit user goal is [strategy READ reference repair and broader coaching QA](../operations/cfo-strategy-read-subject-20261226/goal.md). Branch `codex/cfo-strategy-read-subject-20261226` starts from freshly verified remote mainf46d426d. No product modification, provider replay, PR, merge/deploy or new official QA yet. Existing negative strategy-followup witness is retained; root cause mechanism and broader ordinary/non-sealed QA matrix are being independently investigated before changes. Peer slot/source coordination is pending.

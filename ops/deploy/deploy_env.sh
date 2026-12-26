@@ -8,6 +8,7 @@ COMMIT_MSG="${3:-Deploy ${ENVIRONMENT}}"
 READ_COACH_QA_CANARY_REQUEST="${READ_COACH_QA_CANARY_REQUEST:-0}"
 LIVE_DIAGNOSTIC_REQUEST="${LIVE_DIAGNOSTIC_REQUEST:-0}"
 LIVE_DIAGNOSTIC_QA_PUBLIC_KEY="${LIVE_DIAGNOSTIC_QA_PUBLIC_KEY:-}"
+LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS="${LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS-3}"
 
 if [ -z "$ENVIRONMENT" ] || [ -z "$BRANCH" ]; then
   echo "Usage: $0 <environment> <branch> [commit message]" >&2
@@ -23,6 +24,14 @@ if [[ "$READ_COACH_QA_CANARY_REQUEST" == 1 && "$ENVIRONMENT" != production ]]; t
 fi
 if [[ "$LIVE_DIAGNOSTIC_REQUEST" != 0 && "$LIVE_DIAGNOSTIC_REQUEST" != 1 ]]; then
   echo "Invalid live diagnostic deployment request." >&2
+  exit 1
+fi
+if [[ "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 3 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 12 ]]; then
+  echo "Invalid diagnostic owner-window cap." >&2
+  exit 1
+fi
+if [[ "$LIVE_DIAGNOSTIC_REQUEST" == 0 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 3 ]]; then
+  echo "An extended diagnostic cap requires explicit activation." >&2
   exit 1
 fi
 if [[ "$LIVE_DIAGNOSTIC_REQUEST" == 1 ]]; then
@@ -245,6 +254,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   export READ_COACH_QA_CANARY_REQUEST=$READ_COACH_QA_CANARY_REQUEST
   export LIVE_DIAGNOSTIC_REQUEST=$LIVE_DIAGNOSTIC_REQUEST
   export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
+  export LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS='$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS'
   export REMOTE_DIR=$REMOTE_DIR
   export TRADAMIND_WORKER_TOPOLOGY=$TRADAMIND_WORKER_TOPOLOGY
   export API_WORKERS=$API_WORKERS
@@ -411,6 +421,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   # Resolve protected exclusions before the canary binder consumes its owner.
   export LIVE_DIAGNOSTIC_REQUEST=$LIVE_DIAGNOSTIC_REQUEST
   export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
+  export LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS='$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS'
   source ./ops/deploy/bind_live_diagnostic.sh
   source ./ops/deploy/bind_read_coach_qa_canary.sh \"\$READ_COACH_QA_CANARY_REQUEST\"
   write_release_metadata() {

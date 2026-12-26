@@ -633,9 +633,10 @@ def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch)
     data = {
         store._index_key(lease): json.dumps({"owner_id": owner, "session_id": sid,
             "lease_id": lease, "source_sha": sha, "recipient_fingerprint": fp}).encode(),
-        session_key(owner, sid): json.dumps({"owner_id": owner, "session_id": sid,
+        store._lease_state_key(lease): json.dumps({"owner_id": owner, "session_id": sid,
             "lease_id": lease, "source_sha": sha, "recipient_fingerprint": fp,
-            "conversation_id": conversation, "run_ids": [run_id]}).encode(),
+            "conversation_id": conversation, "run_ids": [run_id],
+            "owner_window_max_runs": 3, "stopped": True}).encode(),
         store._run_key(run_id): json.dumps({"owner_id": owner, "session_id": sid,
             "lease_id": lease, "run_id": run_id, "conversation_id": conversation,
             "source_sha": sha, "recipient_fingerprint": fp,
@@ -651,6 +652,7 @@ def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch)
             return [record] if key == store._events_key(run_id) else []
 
     monkeypatch.setattr(store, "_redis", lambda: Redis())
+    monkeypatch.setattr(store, "enabled", lambda: True)
     monkeypatch.setattr(store, "source_sha", lambda: sha)
     monkeypatch.setattr(store, "recipient_fingerprint", lambda: fp)
 

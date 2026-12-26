@@ -19,16 +19,22 @@ KEYS = (
     "FINN_LIVE_DIAGNOSTIC_QA_PUBLIC_KEY",
     "FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
     "FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS",
+    "FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS",
 )
 ACTIVATION_SECONDS = 3600
 
 
 def build_settings(env: dict[str, str], now: datetime | None = None) -> dict[str, str]:
-    result = dict(zip(KEYS, ("0", "", "", "")))
+    result = dict(zip(KEYS, ("0", "", "", "", "3")))
+    cap = env.get("LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS", "3")
+    if cap not in {"3", "12"}:
+        raise ValueError("diagnostic_owner_window_cap_invalid")
     request = env.get("LIVE_DIAGNOSTIC_REQUEST", "0")
     if request not in {"0", "1"}:
         raise ValueError("diagnostic_request_invalid")
     if request == "0":
+        if cap != "3":
+            raise ValueError("diagnostic_owner_window_cap_requires_activation")
         return result
     if env.get("APP_ENV") != "production":
         raise ValueError("diagnostic_environment_invalid")
@@ -58,7 +64,7 @@ def build_settings(env: dict[str, str], now: datetime | None = None) -> dict[str
     until = (instant.astimezone(timezone.utc) + timedelta(seconds=ACTIVATION_SECONDS))
     return dict(zip(KEYS, (
         "1", public, until.isoformat(timespec="seconds").replace("+00:00", "Z"),
-        ",".join(excluded),
+        ",".join(excluded), cap,
     )))
 
 

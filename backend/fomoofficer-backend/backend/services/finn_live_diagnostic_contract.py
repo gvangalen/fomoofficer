@@ -15,7 +15,12 @@ from datetime import datetime, timezone
 from typing import Any, Iterator
 
 
-MAX_RUNS = 3
+MAX_RUNS = 3  # Fixed per-lease and export cap, never the owner-window budget.
+
+def owner_window_max_runs() -> int | None:
+    raw = os.getenv("FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS", "3")
+    return int(raw) if raw in {"3", "12"} else None
+
 LEASE_SECONDS = 20 * 60
 MAX_ACTIVATION_WINDOW_SECONDS = 2 * 60 * 60
 _LOCAL_PART = re.compile(r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*\Z")
@@ -37,7 +42,8 @@ class DiagnosticBinding:
 
 
 def enabled() -> bool:
-    return os.getenv("FINN_LIVE_DIAGNOSTIC_ENABLED") == "1" and activation_seconds() > 0
+    return (os.getenv("FINN_LIVE_DIAGNOSTIC_ENABLED") == "1"
+            and owner_window_max_runs() is not None and activation_seconds() > 0)
 
 
 def activation_seconds() -> int:
