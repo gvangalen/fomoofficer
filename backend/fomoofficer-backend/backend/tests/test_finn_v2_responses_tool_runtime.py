@@ -18871,23 +18871,34 @@ def test_chart_opinion_pair_prefers_explicit_market_and_rejects_other_workspace_
 
 
 def test_bot_risk_evaluation_requires_owner_scoped_evaluator(monkeypatch):
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7, run_id="bot-risk-required")
-    front.model_led_coach = True
-    captured = {}
-
-    async def capture_loop(_self, **kwargs):
-        captured.update(kwargs)
-        return FinnResponsesResult("Ik beoordeel je botregels.", "answer", ())
-
-    monkeypatch.setattr(
-        "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
+    original = "Ik kan je botrisico pas beoordelen na de eigenaargebonden broncontrole."
+    fake = FakeResponses(
+        response("eval", calls=[tool_call("eval", "evaluate_bot", {"asset": "BTC"})]),
+        response("answer", text=original),
     )
-    asyncio.run(front.run(
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="bot-risk-required", model_led_coach=True,
+    )
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        contract = FinnResponsesToolCatalog().evaluation_contracts["evaluate_bot"]
+        return {"status": "partial", "results": [], "evaluation_operation_id": "evaluate_bot",
+                "missing_required_scopes": list(contract.required_scopes),
+                "assessment_status": "insufficient_evidence"}
+
+    front.reads = read
+    result = asyncio.run(front.run(
         message="Wat zijn de risico's van mijn bot?", instructions="Lees feiten",
         conversation_context={}, verified_asset="BTC",
     ))
-    assert captured["required_read_tool_name"] == "evaluate_bot"
-    assert captured["read_only_turn"] is True
+    assert len(calls) == 1 and calls[0].name == "evaluate_bot"
+    assert calls[0].operation_id is None
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 2
 
 
 @pytest.mark.parametrize("asset", ["BTC", "ETH"])
@@ -18897,23 +18908,37 @@ def test_read_only_plan_score_and_bot_question_requires_evaluation_read(monkeypa
         f"Beoordeel mijn {asset}/EUR-plan. Vergelijk {asset}/EUR en {asset}/USDT, "
         f"{score_phrase} en de laatste botbeslissing zonder iets te wijzigen."
     )
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7, run_id="coach-bundle")
-    front.model_led_coach = True
-    captured = {}
-
-    async def capture_loop(_self, **kwargs):
-        captured.update(kwargs)
-        return FinnResponsesResult("Ik controleer je plan en actuele bronnen.", "answer", ())
-
-    monkeypatch.setattr(
-        "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
+    original = "Ik controleer je plan en actuele bronnen afzonderlijk."
+    fake = FakeResponses(
+        response("eval", calls=[tool_call("eval", "evaluate_plan", {})]),
+        response("answer", text=original),
     )
-    asyncio.run(front.run(
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="coach-bundle", model_led_coach=True,
+    )
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        contract = FinnResponsesToolCatalog().evaluation_contracts["evaluate_plan"]
+        return {"status": "partial", "results": [], "evaluation_operation_id": "evaluate_plan",
+                "missing_required_scopes": list(contract.required_scopes),
+                "assessment_status": "insufficient_evidence"}
+
+    front.reads = read
+    result = asyncio.run(front.run(
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=asset,
     ))
-    assert captured["required_read_tool_name"] == "evaluate_plan"
-    assert captured["read_only_turn"] is True
+    assert len(calls) == 1 and calls[0].name == "evaluate_plan"
+    assert calls[0].operation_id is None
+    assert calls[0].inputs["asset"] == asset
+    assert calls[0].inputs.get("quote_currency") is None
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 2
+    # Empty evaluation rows prove a catalog-valid source choice, not a scored plan answer.
 
 
 def test_explicit_report_comparison_binds_owner_report_read(monkeypatch):
