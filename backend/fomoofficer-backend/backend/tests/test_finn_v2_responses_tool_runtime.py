@@ -15212,12 +15212,101 @@ def test_confirmed_strategy_rename_followup_reads_exact_owner_scoped_strategy(mo
     }
     asyncio.run(front.run(
         message="Wat heb je zojuist veranderd en wat bleef gelijk?",
-        instructions="coach", verified_asset="ETH",
+        instructions="coach", verified_asset="ETH", force_read_repair=True,
         conversation_context={"previous_action_result": action},
         previous_response={"answer": "Je wijziging is bevestigd.", "tool_trace": [],
                            "terminal_status": "completed"},
     ))
     assert received == [{"setup_id": 42, "strategy_id": "52"}]
+
+
+def test_native_explicit_strategy_name_reads_main_selected_owner_graph_without_ids():
+    action = {
+        "owner_user_id": 21, "result_status": "succeeded",
+        "operation_id": "update_strategy", "entity_type": "strategy",
+        "entity_id": "52", "canonical_name": "ETH Nieuwe Strategie",
+        "parent_entity_type": "setup", "parent_entity_id": "42",
+    }
+    original = "De hernoemde ETH/EUR-strategie blijft aan jouw opgeslagen plan gekoppeld; de basisinleg is €120."
+    fake = FakeResponses(
+        response("owner-read", calls=[tool_call("owner-read", "get_active_plan_and_strategy", {
+            "strategy_name": "ETH Nieuwe Strategie",
+        })]),
+        response("answer", text=original),
+    )
+    seen = []
+
+    async def read(call):
+        seen.append(call)
+        return {"status": "completed", "results": [
+            {"scope": "read_active_setup", "status": "completed", "data": {
+                "setup_id": 42, "symbol": "ETH", "pair": "ETH/EUR",
+            }},
+            {"scope": "read_linked_strategy", "status": "completed", "data": {
+                "strategy_id": 52, "setup_id": 42, "name": "ETH Nieuwe Strategie",
+                "base_amount": 120, "currency": "EUR",
+            }},
+        ]}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=21,
+        run_id="native-confirmed-strategy", model_led_coach=True,
+    )
+    front.reads = read
+    result = asyncio.run(front.run(
+        message="Wat bleef gelijk aan ETH Nieuwe Strategie? Lees alleen.",
+        instructions=front._model_led_instructions("nl"), verified_asset="ETH",
+        conversation_context={"previous_action_result": action},
+        previous_response={"answer": "Je wijziging is bevestigd.", "tool_trace": [],
+                           "terminal_status": "completed"},
+    ))
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert len(seen) == 1
+    assert seen[0].inputs["strategy_name"] == "ETH Nieuwe Strategie"
+    assert "setup_id" not in seen[0].inputs
+    assert "strategy_id" not in seen[0].inputs
+    rows = result.response.tool_trace[0]["result"]["results"]
+    assert rows[0]["data"]["pair"] == "ETH/EUR"
+    assert rows[1]["data"]["setup_id"] == 42
+    assert rows[1]["data"]["base_amount"] == 120
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert result.proposal_analysis is None
+
+
+def test_native_unbound_prior_strategy_name_does_not_supply_owner_ids():
+    original = "Welke opgeslagen ETH-strategie bedoel je? De eerdere tekst bevestigt geen eigenaargebonden ID."
+    fake = FakeResponses(
+        response("unbound-read", calls=[tool_call("unbound-read", "get_active_plan_and_strategy", {
+            "reference": "previous_response",
+        })]),
+        response("answer", text=original),
+    )
+    seen = []
+
+    async def read(call):
+        seen.append(call)
+        return {"status": "unavailable", "reason": "owner_reference_unverified", "results": []}
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=21,
+        run_id="native-unbound-strategy", model_led_coach=True,
+    )
+    front.reads = read
+    result = asyncio.run(front.run(
+        message="Wat bleef gelijk aan die strategie? Lees alleen.",
+        instructions=front._model_led_instructions("nl"), verified_asset="ETH",
+        conversation_context={},
+        previous_response={"answer": "Unverified old name, strategy 52, setup 42.",
+                           "tool_trace": [], "terminal_status": "completed"},
+    ))
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert len(seen) == 1
+    assert seen[0].inputs == {"reference": "previous_response"}
+    assert result.response.tool_trace[0]["status"] == "unavailable"
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert result.proposal_analysis is None
 
 
 def test_explicit_update_of_confirmed_strategy_keeps_action_contract():
@@ -16773,9 +16862,15 @@ def test_model_led_saved_indicator_read_keeps_requested_pairs_separate():
 
 def test_open_bot_context_binds_its_strategy_only_for_unnamed_owner_plan(monkeypatch):
     setup = {"id": 11, "name": "QA BTC Friday Setup", "symbol": "BTC",
+             "pair": "BTC/EUR", "quote_currency": "EUR", "market_id": 101,
              "dca_frequency": "weekly", "dca_day": 5}
-    strategy = {"id": 22, "name": "QA Friday Strategy", "setup_id": 11}
-    bot = {"id": 33, "name": "QA Friday Paper Bot", "strategy_id": 22}
+    strategy = {"id": 22, "name": "QA Friday Strategy", "setup_id": 11,
+                "setup_symbol": "BTC", "market_id": 101, "setup_market_id": 101,
+                "market_quote_currency": "EUR"}
+    bot = {"id": 33, "name": "QA Friday Paper Bot", "strategy_id": 22,
+           "setup_id": 11, "market_id": 101, "strategy_market_id": 101,
+           "setup_market_id": 101, "market_asset_symbol": "BTC",
+           "quote_currency": "EUR", "is_live": False}
     other_setup = {"id": 12, "name": "QA Other BTC Setup", "symbol": "BTC"}
 
     class FakeResolver:
@@ -16822,6 +16917,11 @@ def test_open_bot_context_binds_its_strategy_only_for_unnamed_owner_plan(monkeyp
     assert read("Hoe past dit ETH-plan bij mijn portfolio?", assets={"ETH"}) is None
     assert read("Hoe past mijn vrijdagplan?", context={"page": "/asset", "bot_id": 33}) is None
     assert read("Hoe past mijn vrijdagplan?", context={"page": "/bot", "bot_id": 99}) is None
+    bot["strategy_market_id"] = 102
+    assert read("Hoe past mijn vrijdagplan bij de scores en mijn portfolio?") is None
+    bot["strategy_market_id"] = 101
+    setup["quote_currency"] = "USDT"
+    assert read("Hoe past mijn vrijdagplan bij de scores en mijn portfolio?") is None
 
 
 def test_open_bot_reference_scopes_portfolio_evidence_without_changing_global_totals():
