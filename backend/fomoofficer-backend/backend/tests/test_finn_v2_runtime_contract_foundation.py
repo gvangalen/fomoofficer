@@ -210,7 +210,8 @@ def test_model_nominated_memory_requires_same_owner_run_message_and_verified_rea
     assert offer.await_count == int(expected_offer)
 
 
-def test_read_only_bot_turn_keeps_the_owner_verified_setup_for_next_score_question():
+@pytest.mark.parametrize("fresh_owner_graph", [False, True])
+def test_read_only_bot_turn_keeps_only_fresh_owner_graph_subject(fresh_owner_graph):
     run = SimpleNamespace(
         id="bot-turn", conversation_id="conversation-1", trace_id="trace-1",
         user_id=7, status="planned", message="Koopt de Paper-bot automatisch op vrijdag?",
@@ -220,10 +221,32 @@ def test_read_only_bot_turn_keeps_the_owner_verified_setup_for_next_score_questi
     service.runs = SimpleNamespace(
         get_by_id_for_user=AsyncMock(return_value=run), update_status=AsyncMock(),
     )
+    trace = [{"name": "get_active_plan_and_strategy", "status": "completed",
+              "arguments": {"selection_scope": "single_subject"}, "result": {
+                  "verified_current_bot_plan": {"owner_user_id": 7, "bot_id": 33},
+                  "results": [
+                      {"scope": "read_active_setup", "status": "completed", "data": {
+                          "setup_id": 11, "name": "QA Vrijdag", "symbol": "BTC",
+                          "pair": "BTC/EUR", "quote_currency": "EUR", "market_id": 9,
+                      }},
+                      {"scope": "read_linked_strategy", "status": "completed", "data": {
+                          "strategy_id": 22, "setup_id": 11, "symbol": "BTC",
+                          "pair": "BTC/EUR", "quote_currency": "EUR", "market_id": 9,
+                      }},
+                      {"scope": "read_linked_bot", "status": "completed", "data": {
+                          "bot_id": 33, "strategy_id": 22, "setup_id": 11, "is_live": False,
+                          "symbol": "BTC", "pair": "BTC/EUR", "quote_currency": "EUR",
+                          "market_id": 9,
+                      }},
+                  ],
+              }}]
     service.runtime_contracts = SimpleNamespace(
         record_previous_response_reference=AsyncMock(),
         get_for_run=AsyncMock(return_value=SimpleNamespace(state_json={
-            "responses_exchange": {"answer_kind": "free_text", "tool_trace": [], "turn_contract": {}},
+            "responses_exchange": {"answer_kind": "free_text",
+                "tool_trace": trace if fresh_owner_graph else [],
+                "read_subject_scope": "single_candidate" if fresh_owner_graph else "unchanged",
+                "turn_contract": {}},
         })),
         record_verified_setup_subject=AsyncMock(),
         materialize_terminal=AsyncMock(return_value=SimpleNamespace(terminal_projection_json={})),
@@ -241,9 +264,20 @@ def test_read_only_bot_turn_keeps_the_owner_verified_setup_for_next_score_questi
         previous_response={"run_id": "plan-turn", "verified_setup_subject": subject},
         locale="nl",
     ))
-    service.runtime_contracts.record_verified_setup_subject.assert_awaited_once_with(
-        run_id=run.id, user_id=7, subject=subject,
-    )
+    recorded = service.runtime_contracts.record_verified_setup_subject.await_args.kwargs
+    assert recorded["run_id"] == run.id and recorded["user_id"] == 7
+    if fresh_owner_graph:
+        assert recorded["subject"] == {
+            "owner_id": 7, "conversation_id": "conversation-1", "source_run_id": run.id,
+            "subject_origin": "owner_graph_current", "selection_scope": "single",
+            "resolution_origin": "fresh_owner_graph", "subject_kind": "paper_bot",
+            "setup_id": 11, "strategy_id": 22, "bot_id": 33, "name": "QA Vrijdag",
+            "symbol": "BTC", "pair": "BTC/EUR", "quote_currency": "EUR",
+            "market_id": 9, "is_live": False,
+        }
+    else:
+        # The old unstamped prior claim remains a negative witness.
+        assert recorded["subject"] is None
 
 
 def test_owner_account_projection_has_server_provenance_without_provider_answer_id():

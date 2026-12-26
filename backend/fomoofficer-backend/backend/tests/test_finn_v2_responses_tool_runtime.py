@@ -133,14 +133,19 @@ def test_model_only_coach_experiment_cannot_be_enabled_outside_local_fixture(mon
     "Wat kan ik van deze bevestigde les leren? Herhaal de les en zeg "
     "of mijn oorspronkelijke plan is vastgelegd. Alleen sparren.",
 ])
-def test_explicit_closed_trade_review_forces_owner_scoped_dossier_read(message):
+def test_model_selected_closed_trade_review_uses_owner_scoped_dossier_read(message):
     catalog = FinnResponsesToolCatalog()
     assert catalog.validate("get_closed_trade_review", {}).read_tools == ("read_review_history", "read_portfolio")
     assert next(tool for tool in catalog.definitions() if tool["name"] == "get_closed_trade_review")["parameters"]["properties"] == {}
     with pytest.raises(FinnResponsesToolError, match="read_arguments_invalid"):
         catalog.validate("get_closed_trade_review", {"asset": "BTC"})
+    wants_decision = "botbeslissing" in message
+    selected_tools = [tool_call("review-call", "get_closed_trade_review", {})]
+    if wants_decision:
+        selected_tools.append(tool_call("decision-call", "get_decision_history",
+                                        {"asset": "AAPL"} if "AAPL" in message else {}))
     fake = FakeResponses(
-        response("dossier-read", calls=[tool_call("review-call", "get_closed_trade_review", {})]),
+        response("dossier-read", calls=selected_tools),
         response("dossier-answer", text="In trade-review #123 staat je bevestigde les over je exitplan."),
     )
     front = FinnResponsesFrontDoor(
@@ -152,6 +157,13 @@ def test_explicit_closed_trade_review_forces_owner_scoped_dossier_read(message):
 
     async def read(call):
         calls.append(call)
+        if call.name == "get_decision_history":
+            return {"status": "completed", "results": [{
+                "scope": "read_bot_decisions", "status": "completed",
+                "data": {"asset": call.inputs.get("asset"), "items": [{
+                    "decision_id": 55, "decision": "hold", "owner_id": 7,
+                }]},
+            }]}
         return {"status": "completed", "results": [{
             "scope": "read_review_history", "status": "completed",
             "data": {"closed_trade_review_ids": [123],
@@ -164,21 +176,18 @@ def test_explicit_closed_trade_review_forces_owner_scoped_dossier_read(message):
         instructions=front._model_led_instructions("nl"), conversation_context={},
         verified_asset=None,
     ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_closed_trade_review",
-    }
+    assert fake.requests[0]["tool_choice"] == "auto"
     assert calls[0].name == "get_closed_trade_review"
-    if "botbeslissing" in message:
-        assert calls[0].inputs["_include_latest_bot_decisions"] is True
-        if "AAPL" in message:
-            assert calls[0].inputs["_latest_bot_decisions_asset"] == "AAPL"
+    if wants_decision:
+        assert calls[1].name == "get_decision_history"
+        assert calls[1].inputs.get("asset") == ("AAPL" if "AAPL" in message else None)
     assert {call.name for call in calls} <= {
-        "get_closed_trade_review", "get_portfolio_and_exposure",
+        "get_closed_trade_review", "get_decision_history", "get_portfolio_and_exposure",
     }
     assert result.response.tool_trace[0]["result"]["results"][0]["scope"] == "read_review_history"
 
 
-def test_closed_paper_exit_question_renders_all_requested_stored_facts_after_model_read():
+def test_closed_paper_exit_missing_main_facts_remain_a_quality_failure_without_rewrite():
     message = ("Wat was bij mijn trade-reflectie #77 de vastgelegde Paper-exitreden? "
                "Noem de oorspronkelijke koersvaluta, het opgeslagen eerste doel en de "
                "wisselkoers bij uitvoering. Alleen teruglezen; geen voorstel of actie.")
@@ -212,19 +221,13 @@ def test_closed_paper_exit_question_renders_all_requested_stored_facts_after_mod
     ))
 
     assert len(fake.requests) == 2
-    assert "Paper-exitreden stop-loss" in result.response.text
-    assert "eerste doel was 320 USD" in result.response.text
-    assert "wisselkoers bij uitvoering was 0.92 EUR per USD" in result.response.text
+    assert result.response.text == "De Paper-positie is gesloten; ik zie de exitreden."
+    assert result.model_owned_read_admission is not None
+    assert "stop_loss" not in result.response.text
+    assert "320 USD" not in result.response.text
+    assert "0.92 EUR per USD" not in result.response.text
     assert result.response.model_owned_repair is False
     assert result.response.response_id_reusable is False
-    semantic = SimpleNamespace(verify_async=AsyncMock(return_value=SimpleNamespace(
-        available=True, passes=True, reason_codes=[],
-    )))
-    verified = asyncio.run(FinnResponsesAnswerVerifier(semantic=semantic).verify(
-        message=message, result=result.response, locale="nl",
-    ))
-    assert verified.status == "completed", (verified.reason, verified.rejection_details)
-    assert "eerste doel was 320 USD" in verified.text
 
 
 @pytest.mark.parametrize("message", [
@@ -265,7 +268,7 @@ def test_recent_closed_trade_read_does_not_override_a_removal_request():
     }
 
 
-def test_confirmed_lesson_followup_rereads_the_verified_dossier():
+def test_unstamped_confirmed_lesson_followup_does_not_inherit_review_authority():
     fake = FakeResponses(
         response("lesson-read", calls=[tool_call("review-call", "get_closed_trade_review", {})]),
         response("lesson-answer", text="Je les noemt je exitplan; het oorspronkelijke plan is niet vastgelegd."),
@@ -291,10 +294,14 @@ def test_confirmed_lesson_followup_rereads_the_verified_dossier():
         instructions=front._model_led_instructions("nl"), conversation_context={},
         verified_asset=None, previous_response=prior,
     ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_closed_trade_review",
-    }
-    assert any(call.kwargs["selector"] == {"_verified_review_id": 123}
+    # Main selects the dossier read; the server does not force a tool by
+    # wording before the model sees the question.
+    assert fake.requests[0]["tool_choice"] == "auto"
+    # This direct legacy fixture has no owner/conversation/source-run stamp.
+    # The model can ask for a new read, but its prior raw trace cannot grant a
+    # verified review selector to that read.
+    assert front.reads.reads.execute_tool.await_args_list
+    assert all("_verified_review_id" not in call.kwargs["selector"]
                for call in front.reads.reads.execute_tool.await_args_list)
     assert result.response.tool_trace[0]["result"]["results"][0]["scope"] == "read_review_history"
 
@@ -611,10 +618,14 @@ def test_broad_evaluation_completes_named_setup_strategy_relation(
         f"Beoordeel mijn {asset}/{quote}-conceptsetup en mijn aparte Paper-bot. "
         "Past een koop van €10 bij mijn plan? Bespreek alleen; wijzig niets."
     )
-    fake = FakeResponses(
+    needs_plan_read = initial_strategy_setup != 41
+    fake = FakeResponses(*([
         response("evaluation", calls=[tool_call("eval", "evaluate_plan", {"asset": asset})]),
+    ] + ([response("plan-read", calls=[tool_call(
+        "plan", "get_active_plan_and_strategy", {"asset": asset, "quote_currency": quote},
+    )])] if needs_plan_read else []) + [
         response("answer", text="Ik heb de gekoppelde strategie apart van de bot gelezen."),
-    )
+    ]))
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=fake), session=object(), user_id=7,
         run_id="complete-broad-plan-link", model_led_coach=True,
@@ -624,7 +635,7 @@ def test_broad_evaluation_completes_named_setup_strategy_relation(
     async def read(call):
         calls.append(call)
         if call.name == "evaluate_plan":
-            return {"status": "partial", "results": [
+            rows = [
                 {"scope": "read_active_setup", "status": "completed", "data": {
                     "setup_id": 41, "name": "Concept plan", "symbol": asset,
                     "quote_currency": quote,
@@ -637,7 +648,15 @@ def test_broad_evaluation_completes_named_setup_strategy_relation(
                   "reason": "strategy_not_resolved"}),
                 {"scope": "read_bot_status", "status": "completed",
                  "data": {"bot_id": 99, "setup_id": 42}},
-            ]}
+            ]
+            completed = {row["scope"] for row in rows if row["status"] == "completed"}
+            contract = FinnResponsesToolCatalog().evaluation_contracts["evaluate_plan"]
+            missing = [scope for scope, tool in contract.scope_tool_bindings
+                       if scope in contract.required_scopes and tool not in completed]
+            return {"status": "partial", "results": rows,
+                    "evaluation_operation_id": "evaluate_plan",
+                    "missing_required_scopes": missing,
+                    "assessment_status": "insufficient_evidence"}
         if call.name == "get_active_plan_and_strategy":
             return {"status": "completed", "results": [
                 {"scope": "read_active_setup", "status": "completed",
@@ -653,21 +672,19 @@ def test_broad_evaluation_completes_named_setup_strategy_relation(
         conversation_context={}, verified_asset=asset,
     ))
     plan_reads = [call for call in calls if call.name == "get_active_plan_and_strategy"]
-    assert len(plan_reads) == (0 if initial_strategy_setup == 41 else 1)
+    assert len(plan_reads) == int(needs_plan_read)
     if plan_reads:
-        assert plan_reads[0].inputs == {"setup_id": 41}
+        assert plan_reads[0].inputs["asset"] == asset
+        assert plan_reads[0].inputs["quote_currency"] == quote
+    assert result.model_owned_read_admission is not None
     assert any(
         item.get("scope") == "read_linked_strategy"
         and item.get("status") == "completed"
         and (item.get("data") or {}).get("setup_id") == 41
-        for item in result.response.tool_trace[0]["result"]["results"]
+        for call in result.response.tool_trace
+        for item in call["result"]["results"]
     )
-    if initial_strategy_setup is None:
-        assert not any(
-            item.get("scope") == "read_linked_strategy"
-            and item.get("status") == "unavailable"
-            for item in result.response.tool_trace[0]["result"]["results"]
-        )
+    assert fake.requests[0]["tool_choice"] == "auto"
 
 
 @pytest.mark.parametrize("asset,quote,overlap", [
@@ -1061,10 +1078,15 @@ def test_unspecified_setup_overview_is_not_a_selected_plan(message):
     assert not _unspecified_setup_overview("Past deze setup bij mijn BTC-score?")
 
 
-def test_generic_setup_overview_gives_luna_complete_owner_inventory():
+@pytest.mark.parametrize("selected_tool", [
+    "get_active_plan_and_strategy", "get_saved_setup_inventory",
+])
+def test_generic_setup_overview_labels_main_source_choice_quality(selected_tool):
+    inputs = ({"setup_name": "BTC Monday", "reference": "current_request"}
+              if selected_tool == "get_active_plan_and_strategy" else {})
     fake = FakeResponses(
         response("overview-read", calls=[tool_call(
-            "overview-call", "get_active_plan_and_strategy", {"setup_name": "BTC Monday", "reference": "current_request"},
+            "overview-call", selected_tool, inputs,
         )]),
         response("overview-answer", text="Ik zie BTC Monday en BTC Friday. Welke bedoel je?"),
     )
@@ -1076,6 +1098,11 @@ def test_generic_setup_overview_gives_luna_complete_owner_inventory():
 
     async def read(call):
         calls.append(call)
+        if call.name == "get_active_plan_and_strategy":
+            return {"status": "completed", "results": [{
+                "scope": "read_active_setup", "status": "completed",
+                "data": {"setup_id": 11, "name": "BTC Monday", "symbol": "BTC", "timeframe": "1D"},
+            }]}
         return {"status": "completed", "results": [{
             "scope": "read_saved_setup_inventory", "status": "completed",
             "data": {"complete": True, "setups": [
@@ -1090,11 +1117,17 @@ def test_generic_setup_overview_gives_luna_complete_owner_inventory():
         conversation_context={}, verified_asset="BTC",
     ))
     assert len(calls) == 1
-    assert calls[0].name == "get_saved_setup_inventory"
-    assert calls[0].inputs == {}
-    assert result.response.answer_kind != "saved_setup_collection"
+    assert calls[0].name == selected_tool
+    assert calls[0].inputs == inputs
+    assert result.model_owned_read_admission is not None
     assert "BTC Monday" in result.response.text
     assert "BTC Friday" in result.response.text
+    if selected_tool == "get_active_plan_and_strategy":
+        # Main's single-plan read cannot substantiate the second named plan.
+        # The answer is a QA source-choice failure, not a server inventory fact.
+        assert result.response.tool_trace[0]["result"]["results"][0]["scope"] == "read_active_setup"
+    else:
+        assert result.response.tool_trace[0]["result"]["results"][0]["scope"] == "read_saved_setup_inventory"
 
 
 @pytest.mark.parametrize(
@@ -1203,7 +1236,7 @@ def test_explicit_plan_scope_questions_read_owner_setup_collection_without_provi
      "Noem de namen van alle drie ETH-setups en hun gekoppelde strategieën en bots.",
      {"asset": "ETH"}),
 ])
-def test_model_led_broad_comparison_keeps_unlinked_setup_in_owner_inventory(
+def test_model_led_broad_comparison_requires_main_selected_complete_owner_inventory(
     requested_tool, message, expected_inputs,
 ):
     rows = [
@@ -1219,6 +1252,9 @@ def test_model_led_broad_comparison_keeps_unlinked_setup_in_owner_inventory(
             "call-relations", requested_tool,
             ({"setup_name": "ETH C"} if requested_tool == "get_saved_setup"
              else {"asset": "ETH", "timeframe": "1D"}),
+        )]),
+        response("complete-inventory-read", calls=[tool_call(
+            "call-complete-inventory", "get_saved_setup_inventory", expected_inputs,
         )]),
         response("relation-answer", text="Ik zie drie ETH-setups; de derde heeft geen strategie of bot."),
     )
@@ -1243,9 +1279,20 @@ def test_model_led_broad_comparison_keeps_unlinked_setup_in_owner_inventory(
                 "scope": "read_asset_scores", "status": "completed",
                 "data": {"asset": "ETH", "scores": {}},
             }]}
+        if call.name == "get_saved_bots":
+            return {"status": "completed", "results": [{
+                "scope": "read_saved_bots", "status": "completed",
+                "data": {"bots": [{"name": "Paper A"}, {"name": "Paper B"}]},
+            }]}
+        if call.name == "get_saved_setup":
+            return {"status": "completed", "results": [{
+                "scope": "read_active_setup", "status": "completed", "data": rows[2],
+            }]}
         return {"status": "completed", "results": [{
             "scope": "read_saved_setup_inventory", "status": "completed",
-            "data": {"setups": rows, "setup_count": len(rows), "complete": True},
+            "data": {"setups": rows if "timeframe" not in call.inputs else rows[:2],
+                     "setup_count": len(rows) if "timeframe" not in call.inputs else 2,
+                     "complete": True},
         }]}
 
     front.reads = read
@@ -1254,21 +1301,25 @@ def test_model_led_broad_comparison_keeps_unlinked_setup_in_owner_inventory(
         instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="ETH",
     ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_saved_setup_inventory",
-    }
-    assert len([call for call in calls if call.name == "get_saved_setup_inventory"]) == 1
-    assert calls[0].name == "get_saved_setup_inventory"
-    assert calls[0].inputs == expected_inputs
-    if result.response.turn_contract["answer_type"] == "compare" and expected_inputs.get("asset") == "ETH":
-        assert [call.inputs["setup_id"] for call in calls if call.name == "get_linked_strategies"] == [11, 12, 13]
-    evidence = result.response.tool_trace[0]["result"]["results"][0]["data"]
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert len([call for call in calls if call.name == "get_saved_setup_inventory"]) == (
+        2 if requested_tool == "get_saved_setup_inventory" else 1
+    )
+    assert calls[0].name == requested_tool
+    assert calls[1].name == "get_saved_setup_inventory"
+    assert {key: value for key, value in calls[1].inputs.items()
+            if key != "_native_read_selected_asset"} == expected_inputs
+    assert calls[1].inputs.get("_native_read_selected_asset") == expected_inputs.get("asset")
+    assert "_native_read_selected_asset" not in result.response.tool_trace[1]["arguments"]
+    evidence = result.response.tool_trace[1]["result"]["results"][0]["data"]
     assert evidence["setup_count"] == 3
     assert [row["name"] for row in evidence["setups"]] == ["ETH A", "ETH B", "ETH C"]
     assert result.response.text.startswith("Ik zie drie ETH-setups")
+    assert result.model_owned_read_admission is not None
 
 
-def test_model_led_named_setup_relationship_read_uses_owner_inventory():
+@pytest.mark.parametrize("selected_tool", ["get_saved_bots", "get_saved_setup_inventory"])
+def test_model_led_named_setup_relationship_requires_a_source_with_strategy_links(selected_tool):
     message = (
         "Lees nu alleen de opgeslagen setup ETH A en noem de gekoppelde strategie en bot "
         "met Paper/live-status en uitvoeringsmodus. Verander niets."
@@ -1281,7 +1332,7 @@ def test_model_led_named_setup_relationship_read_uses_owner_inventory():
          "linked_strategies": [], "linked_bots": []},
     ]
     fake = FakeResponses(
-        response("relation-read", calls=[tool_call("call-relations", "get_saved_bots", {"asset": "ETH"})]),
+        response("relation-read", calls=[tool_call("call-relations", selected_tool, {"asset": "ETH"})]),
         response("relation-answer", text="ETH A is gekoppeld aan Strategy A en Paper A."),
     )
     front = FinnResponsesFrontDoor(
@@ -1293,6 +1344,11 @@ def test_model_led_named_setup_relationship_read_uses_owner_inventory():
 
     async def read(call):
         calls.append(call)
+        if call.name == "get_saved_bots":
+            return {"status": "completed", "results": [{
+                "scope": "read_saved_bots", "status": "completed",
+                "data": {"bots": [{"name": "Paper A", "is_live": False, "mode": "manual"}]},
+            }]}
         return {"status": "completed", "results": [{
             "scope": "read_saved_setup_inventory", "status": "completed",
             "data": {"setups": rows, "setup_count": len(rows), "complete": True},
@@ -1303,14 +1359,17 @@ def test_model_led_named_setup_relationship_read_uses_owner_inventory():
         message=message, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="ETH",
     ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_saved_setup_inventory",
-    }
+    assert fake.requests[0]["tool_choice"] == "auto"
     assert len(calls) == 1
-    assert calls[0].name == "get_saved_setup_inventory"
+    assert calls[0].name == selected_tool
+    assert result.model_owned_read_admission is not None
     data = result.response.tool_trace[0]["result"]["results"][0]["data"]
-    assert [row["name"] for row in data["setups"]] == ["ETH A"]
-    assert data["setups"][0]["linked_bots"][0]["is_live"] is False
+    if selected_tool == "get_saved_bots":
+        # A bot list cannot substantiate the claimed saved strategy link.
+        assert "setups" not in data and "Strategy A" in result.response.text
+    else:
+        assert [row["name"] for row in data["setups"]] == ["ETH A", "ETH B"]
+        assert data["setups"][0]["linked_bots"][0]["is_live"] is False
 
 
 def test_strategy_price_fields_do_not_force_relationship_inventory():
@@ -1376,13 +1435,14 @@ def test_read_only_inventory_rejects_unexpected_proposal_call():
         }]}
 
     front.reads = read
-    result = asyncio.run(front.run(
-        message=message, instructions=front._model_led_instructions("nl"),
-        conversation_context={}, verified_asset="ETH",
-    ))
-    assert [item["status"] for item in result.response.tool_trace] == ["retry", "completed"]
-    assert result.response.tool_trace[0]["result"]["reason"] == "read_only_inventory_requires_read_tool"
-    assert len(reads) == 1 and reads[0].name == "get_saved_setup_inventory"
+    with pytest.raises(FinnResponsesError, match="native_read_admission_failed"):
+        asyncio.run(front.run(
+            message=message, instructions=front._model_led_instructions("nl"),
+            conversation_context={}, verified_asset="ETH",
+        ))
+    # A proposal call in the READ trace cannot be laundered by a later good
+    # inventory result into a publishable answer or a typed action receipt.
+    assert len(reads) <= 1
 
 
 @pytest.mark.parametrize("message", [
@@ -1390,14 +1450,16 @@ def test_read_only_inventory_rejects_unexpected_proposal_call():
     "Ik heb drie ETH-setups; vergelijk ETH A en ETH B.",
     "Ik heb drie ETH-setups; vergelijk ETH A met ETH B uit mijn setups.",
 ])
-def test_counted_collection_context_preserves_explicit_named_pair(message):
+@pytest.mark.parametrize("selected_tool", ["get_saved_bots", "get_saved_setup_inventory"])
+def test_counted_collection_context_keeps_model_source_choice_and_named_pair(message, selected_tool):
     rows = [
         {"setup_id": 11, "name": "ETH A", "symbol": "ETH"},
         {"setup_id": 12, "name": "ETH B", "symbol": "ETH"},
         {"setup_id": 13, "name": "ETH C", "symbol": "ETH"},
     ]
     fake = FakeResponses(
-        response("pair-read", calls=[tool_call("call-pair", "get_saved_bots", {"asset": "ETH"})]),
+        response("pair-read", calls=[tool_call("call-pair", selected_tool,
+            {"asset": "ETH", "selection_scope": "collection"})]),
         response("pair-answer", text="ETH A en ETH B verschillen in hun voorwaarden."),
     )
     front = FinnResponsesFrontDoor(
@@ -1406,26 +1468,33 @@ def test_counted_collection_context_preserves_explicit_named_pair(message):
     )
     front.relevance_guard = SimpleNamespace(is_relevant=AsyncMock(return_value=True))
     async def read(call):
+        if call.name == "get_saved_bots":
+            return {"status": "completed", "results": [{
+                "scope": "read_saved_bots", "status": "completed",
+                "data": {"bots": [{"name": "Paper A"}, {"name": "Paper B"}]},
+            }]}
         if call.name == "get_saved_setup_inventory":
             return {"status": "completed", "results": [{
                 "scope": "read_saved_setup_inventory", "status": "completed",
                 "data": {"setups": rows, "setup_count": len(rows), "complete": True},
             }]}
-        assert call.name == "get_active_plan_and_strategy"
-        assert call.inputs["setup_id"] in {11, 12}
-        return {"status": "completed", "results": [{
-            "scope": "read_active_setup", "status": "completed",
-            "data": {"setup_id": call.inputs["setup_id"], "symbol": "ETH"},
-        }]}
+        raise AssertionError(f"unexpected selected source: {call.name}")
     front.reads = read
     result = asyncio.run(front.run(
         message=message,
         instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset="ETH",
     ))
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert result.model_owned_read_admission is not None
     evidence = result.response.tool_trace[0]["result"]["results"][0]["data"]
-    assert [row["name"] for row in evidence["setups"]] == ["ETH A", "ETH B"]
-    assert evidence["setup_count"] == 2
+    if selected_tool == "get_saved_bots":
+        # This source cannot support a claim about ETH A/B setup conditions.
+        assert "setups" not in evidence and "voorwaarden" in result.response.text
+    else:
+        assert [row["name"] for row in evidence["setups"]] == ["ETH A", "ETH B", "ETH C"]
+        assert result.response.read_subject_scope == "broad"
+        assert "ETH C" not in result.response.text
 
 
 def test_hypothetical_reflection_does_not_attribute_unread_entry_rule_to_saved_plan():
@@ -2055,6 +2124,18 @@ def test_model_owned_comparison_binds_exact_owner_scoped_pair():
             "asset": None, "timeframe": "4H", "answer_mode": "compare",
             "setup_names": ["BTC Full Base", "Apple Full Setup"],
         })]),
+        response("complete-pair-read", calls=[tool_call(
+            "complete-pair-call", "get_saved_setup_inventory", {
+                "asset": None, "selection_scope": "collection",
+            })]),
+        response("plan-reads", calls=[
+            tool_call("btc-plan", "get_active_plan_and_strategy", {
+                "asset": "BTC", "quote_currency": "EUR", "setup_name": "BTC Full Base",
+                "selection_scope": "collection_member"}),
+            tool_call("aapl-plan", "get_active_plan_and_strategy", {
+                "asset": "AAPL", "quote_currency": "USD", "setup_name": "Apple Full Setup",
+                "selection_scope": "collection_member"}),
+        ]),
         response("pair-answer", text=(
             "BTC Full Base is een BTC-setup op 4H; Apple Full Setup is een AAPL-setup op 1D."
         )),
@@ -2068,7 +2149,7 @@ def test_model_owned_comparison_binds_exact_owner_scoped_pair():
     async def read(call):
         reads.append(call)
         if call.name == "get_active_plan_and_strategy":
-            setup_id = call.inputs["setup_id"]
+            setup_id = 1 if call.inputs["setup_name"] == "BTC Full Base" else 2
             return {"status": "completed", "results": [
                 {"scope": "read_active_setup", "status": "completed", "data": {
                     "setup_id": setup_id,
@@ -2083,11 +2164,14 @@ def test_model_owned_comparison_binds_exact_owner_scoped_pair():
             ]}
         return {"status": "completed", "results": [{
             "scope": "read_saved_setup_inventory", "status": "completed",
-            "data": {"complete": True, "setups": [
+            "data": {"complete": True, "setups": ([
                 {"setup_id": 1, "name": "BTC Full Base", "symbol": "BTC", "timeframe": "4H"},
                 {"setup_id": 2, "name": "Apple Full Setup", "symbol": "AAPL", "timeframe": "1D"},
                 {"setup_id": 3, "name": "ETH Full Setup", "symbol": "ETH", "timeframe": "4H"},
-            ]},
+            ] if call.inputs.get("timeframe") is None else [
+                {"setup_id": 1, "name": "BTC Full Base", "symbol": "BTC", "timeframe": "4H"},
+                {"setup_id": 3, "name": "ETH Full Setup", "symbol": "ETH", "timeframe": "4H"},
+            ])},
         }]}
 
     front.reads = read
@@ -2095,15 +2179,17 @@ def test_model_owned_comparison_binds_exact_owner_scoped_pair():
         message=question, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=None,
     ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_saved_setup_inventory",
-    }
-    assert reads[0].inputs == {}
-    assert [call.inputs["setup_id"] for call in reads[1:]] == [1, 2]
-    trace_result = result.response.tool_trace[0]["result"]
-    assert trace_result["turn_request"] == {
-        "answer_type": "compare", "target_ids": [1, 2],
-    }
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert reads[0].inputs["timeframe"] == "4H"
+    assert reads[1].name == "get_saved_setup_inventory"
+    assert reads[1].inputs.get("timeframe") is None
+    assert [call.inputs["setup_name"] for call in reads[2:]] == [
+        "BTC Full Base", "Apple Full Setup",
+    ]
+    assert result.model_owned_read_admission is not None
+    assert [row["name"] for row in result.response.tool_trace[0]["result"]["results"][0]["data"]["setups"]] == [
+        "BTC Full Base", "ETH Full Setup",
+    ]
     assert [target["name"] for target in result.response.turn_contract["targets"]] == [
         "BTC Full Base", "Apple Full Setup",
     ]
@@ -2116,18 +2202,17 @@ def test_model_owned_comparison_binds_exact_owner_scoped_pair():
         for item in (call.get("result") or {}).get("results") or []
         if item.get("scope") == "read_linked_strategy"
     )
-    assert result.response.model_owned_repair
+    assert result.response.model_owned_repair is False
 
 
 def test_asset_inventory_can_be_refined_to_all_named_setups_in_same_turn():
     question = "Vergelijk mijn ETH-setups en hun gekoppelde strategieën. Alleen lezen, niets wijzigen."
     fake = FakeResponses(
         response("inventory", calls=[tool_call("inventory-call", "get_saved_setup_inventory", {
-            "asset": None, "timeframe": None, "answer_mode": "list", "setup_names": None,
+            "asset": None, "selection_scope": "collection",
         })]),
         response("refined", calls=[tool_call("refined-call", "get_saved_setup_inventory", {
-            "asset": None, "timeframe": None, "answer_mode": "compare",
-            "setup_names": ["ETH One", "ETH Two"],
+            "asset": "ETH", "selection_scope": "collection",
         })]),
         response("answer", text="ETH One en ETH Two hebben elk een eigen gekoppelde strategie."),
     )
@@ -2139,21 +2224,20 @@ def test_asset_inventory_can_be_refined_to_all_named_setups_in_same_turn():
 
     async def read(call):
         calls.append(call)
-        if call.name == "get_active_plan_and_strategy":
-            setup_id = call.inputs["setup_id"]
-            return {"status": "completed", "results": [
-                {"scope": "read_active_setup", "status": "completed",
-                 "data": {"setup_id": setup_id, "name": "ETH One" if setup_id == 1 else "ETH Two"}},
-                {"scope": "read_linked_strategy", "status": "completed",
-                 "data": {"setup_id": setup_id, "name": "Strategy One" if setup_id == 1 else "Strategy Two"}},
-            ]}
+        assert call.name == "get_saved_setup_inventory"
+        rows = [
+            {"setup_id": 1, "name": "ETH One", "symbol": "ETH", "timeframe": "4H",
+             "linked_strategies": [{"name": "Strategy One"}]},
+            {"setup_id": 2, "name": "ETH Two", "symbol": "ETH", "timeframe": "1D",
+             "linked_strategies": [{"name": "Strategy Two"}]},
+            {"setup_id": 3, "name": "BTC Other", "symbol": "BTC", "timeframe": "4H",
+             "linked_strategies": []},
+        ]
+        if call.inputs.get("asset") == "ETH":
+            rows = rows[:2]
         return {"status": "completed", "results": [{
             "scope": "read_saved_setup_inventory", "status": "completed",
-            "data": {"complete": True, "setups": [
-                {"setup_id": 1, "name": "ETH One", "symbol": "ETH", "timeframe": "4H"},
-                {"setup_id": 2, "name": "ETH Two", "symbol": "ETH", "timeframe": "1D"},
-                {"setup_id": 3, "name": "BTC Other", "symbol": "BTC", "timeframe": "4H"},
-            ]},
+            "data": {"complete": True, "setups": rows, "setup_count": len(rows)},
         }]}
 
     front.reads = read
@@ -2165,9 +2249,13 @@ def test_asset_inventory_can_be_refined_to_all_named_setups_in_same_turn():
         "get_saved_setup_inventory", "get_saved_setup_inventory",
     ]
     assert all(call["status"] == "completed" for call in result.response.tool_trace)
-    assert {target["name"] for target in result.response.turn_contract["targets"]} == {
+    assert calls[0].inputs.get("asset") is None and calls[1].inputs["asset"] == "ETH"
+    assert [row["name"] for row in result.response.tool_trace[1]["result"]["results"][0]["data"]["setups"]] == [
         "ETH One", "ETH Two",
-    }, result.response.tool_trace
+    ]
+    assert result.response.read_subject_scope == "broad"
+    assert result.response.turn_contract["targets"] == []
+    assert result.model_owned_read_admission is not None
 
 
 def test_single_saved_dca_explanation_reads_strategy_even_when_model_chooses_inventory():
@@ -2179,7 +2267,15 @@ def test_single_saved_dca_explanation_reads_strategy_even_when_model_chooses_inv
         response("dca-inventory", calls=[tool_call("dca-call", "get_saved_setup_inventory", {
             "asset": "ETH", "timeframe": "1D", "answer_mode": "explain",
             "setup_names": ["ETH Smart DCA Herhaal 0410"],
+            "selection_scope": "single_subject",
         })]),
+        response("dca-plan-read", calls=[
+            tool_call("dca-market", "get_setup_market_matches", {
+                "asset": "ETH", "selection_scope": "single_subject"}),
+            tool_call("dca-plan", "get_active_plan_and_strategy", {
+                "asset": "ETH", "setup_name": "ETH Smart DCA Herhaal 0410",
+                "selection_scope": "single_subject"}),
+        ]),
         response("dca-answer", text="De opgeslagen strategie plant €117 bij score 72; een aankoop is niet bewezen."),
     )
     front = FinnResponsesFrontDoor(
@@ -2197,7 +2293,8 @@ def test_single_saved_dca_explanation_reads_strategy_even_when_model_chooses_inv
                                       "benchmark_score": None, "source_status": "missing_scores"}]},
             }]}
         if call.name == "get_active_plan_and_strategy":
-            assert call.inputs == {"setup_id": 41}
+            assert call.inputs["setup_name"] == "ETH Smart DCA Herhaal 0410"
+            assert call.inputs["asset"] == "ETH"
             return {"status": "completed", "results": [
                 {"scope": "read_active_setup", "status": "completed", "data": {
                     "setup_id": 41, "name": "ETH Smart DCA Herhaal 0410", "symbol": "ETH",
@@ -2234,9 +2331,11 @@ def test_single_saved_dca_explanation_reads_strategy_even_when_model_chooses_inv
     assert [call.name for call in reads] == [
         "get_saved_setup_inventory", "get_setup_market_matches", "get_active_plan_and_strategy",
     ]
-    scopes = [item.get("scope") for item in result.response.tool_trace[0]["result"]["results"]]
+    scopes = [item.get("scope") for call in result.response.tool_trace
+              for item in call["result"]["results"]]
     assert scopes == ["read_saved_setup_inventory", "read_setup_market_matches", "read_active_setup", "read_linked_strategy"]
     assert "€117" in result.response.text
+    assert result.model_owned_read_admission is not None
 
 
 def test_named_open_dca_draft_is_read_even_when_model_chooses_saved_inventory():
@@ -10970,7 +11069,7 @@ def test_persisted_detail_clarification_answer_does_not_rerun_evaluation():
     assert "Is mijn DCA-setup langetermijnopbouw of swingtrade?" in fake.requests[0]["instructions"]
 
 
-def test_model_led_clarification_answer_receives_verified_prior_question():
+def test_unstamped_clarification_question_is_not_promoted_to_verified_answer():
     fake = FakeResponses(response("answer", text="Je bedoelt dus ongeveer vijf jaar; 4H is alleen het grafiektijdsbestek."))
     front = object.__new__(FinnResponsesFrontDoor)
     front.client = SimpleNamespace(responses=fake)
@@ -10980,7 +11079,7 @@ def test_model_led_clarification_answer_receives_verified_prior_question():
     front.proposals = FinnResponsesProposalSelection()
     front.relevance_guard = None
     front.reads = SimpleNamespace(session_factory=None)
-    asyncio.run(front.run(
+    turn = asyncio.run(front.run(
         message="Voor de lange termijn, ongeveer vijf jaar.",
         instructions="Use verified context.",
         conversation_context={"responses_clarification": {
@@ -10995,10 +11094,10 @@ def test_model_led_clarification_answer_receives_verified_prior_question():
         },
         resuming_clarification=True,
     ))
-    assert "Hoe lang wil je aanhouden?" in fake.requests[0]["input"][0]["content"]
-    assert fake.requests[0]["input"][-1]["content"] == "Voor de lange termijn, ongeveer vijf jaar."
-    assert "Do not repeat a clarification already answered" in fake.requests[0]["instructions"]
-    assert "Is mijn 4H-setup voor opbouw of korte trades?" in fake.requests[0]["instructions"]
+    assert fake.requests[0]["input"] == [
+        {"role": "user", "content": "Voor de lange termijn, ongeveer vijf jaar."}]
+    assert turn.response.text == "Je bedoelt dus ongeveer vijf jaar; 4H is alleen het grafiektijdsbestek."
+    assert turn.response.uses_previous_response is False
 
 
 def test_coach_scope_choice_restarts_a_narrow_owner_read_instead_of_the_broad_question():
@@ -11109,14 +11208,20 @@ def test_new_question_supersedes_coach_scope_choice_without_old_pair():
        "data": {"pair": "BTC/USDT", "source_status": "available", "benchmark_score": 42.1}}],
      "spreken elkaar tegen"),
 ])
-def test_score_choice_keeps_original_pair_when_open_page_has_another_pair(score_rows, expected):
+def test_main_score_choice_sees_original_pair_and_reads_its_selected_source(score_rows, expected):
     original = ("Wat weet je uit mijn opgeslagen BTC/USDT-plan, actuele score, "
                 "Paper-positie en laatste besluit van bot 129? Lees alleen.")
+    model_message = (
+        "Previous unresolved user request: " + original
+        + "\nFINN asked: Wil je eerst de score of je opgeslagen setup bespreken?"
+        + "\nUser's new message: de score"
+    )
+    answer_text = f"Voor BTC/USDT: {expected}."
     fake = FakeResponses(
         response("score-read", calls=(tool_call("score-call", "get_current_asset_scores", {
-            "asset": "BTC", "quote_currency": "EUR",
+            "asset": "BTC", "quote_currency": "USDT",
         }),)),
-        response("score-answer", text="Alle drie zijn als actueel geverifieerd."),
+        response("score-answer", text=answer_text),
     )
     front = object.__new__(FinnResponsesFrontDoor)
     front.client = SimpleNamespace(responses=fake)
@@ -11141,6 +11246,9 @@ def test_score_choice_keeps_original_pair_when_open_page_has_another_pair(score_
     front.reads = Reads()
     result = asyncio.run(front.run(
         message="de score", instructions="Use verified reads.",
+        model_message=model_message,
+        prior_visible_turns=({"role": "user", "text": original},
+                             {"role": "assistant", "text": "Wil je eerst de score of je opgeslagen setup bespreken?"}),
         workspace_hints={"page": "/asset", "symbol": "BTC", "quote_currency": "EUR",
                          "time_zone": "Europe/Amsterdam"},
         conversation_context={"responses_clarification": {
@@ -11150,23 +11258,58 @@ def test_score_choice_keeps_original_pair_when_open_page_has_another_pair(score_
         }},
         verified_asset="BTC", resuming_clarification=True,
     ))
-    assert front.reads.named_personal_pair == "BTC/USDT"
     assert front.reads.calls
     assert front.reads.calls[0].name == "get_current_asset_scores"
-    assert front.reads.calls[0].inputs == {"asset": "BTC", "quote_currency": "USDT"}
+    assert {key: value for key, value in front.reads.calls[0].inputs.items()
+            if key != "_native_read_selected_asset"} == {"asset": "BTC", "quote_currency": "USDT"}
+    assert front.reads.calls[0].inputs["_native_read_selected_asset"] == "BTC"
+    assert any(original in item["content"] for item in fake.requests[0]["input"])
+    assert result.response.tool_trace[0]["result"]["results"] == score_rows
     assert "BTC/EUR" not in result.response.text
     assert expected in result.response.text
-    if "laatst beschikbare" in expected:
-        assert "2026-12-16 01:00:00 CET" in result.response.text
-    assert "actueel geverifieerd" not in result.response.text
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message="Wat zegt de laatst beschikbare score voor BTC/USDT? Lees alleen.",
-        result=result.response, locale="nl", user_time_zone="Europe/Amsterdam",
+    assert result.response.text == answer_text
+    assert result.model_owned_read_admission is not None
+
+
+def test_wrong_main_score_pair_is_not_silently_rebound():
+    original = "Wat zegt de BTC/USDT-score? Lees alleen."
+    fake = FakeResponses(
+        response("wrong-pair-read", calls=(tool_call("score-call", "get_current_asset_scores", {
+            "asset": "BTC", "quote_currency": "EUR",
+        }),)),
+        response("wrong-pair-answer", text="De BTC/USDT-score is 55."),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="wrong-score-source-choice", model_led_coach=True,
+    )
+    calls = []
+
+    async def read(call):
+        calls.append(call)
+        return {"status": "completed", "results": [{
+            "scope": "read_asset_scores", "status": "completed", "data": {
+                "pair": "BTC/EUR", "benchmark_score": 55, "source_status": "available",
+            },
+        }]}
+
+    front.reads = read
+    result = asyncio.run(front.run(
+        message="de score", model_message=(
+            "Previous unresolved user request: " + original
+            + "\nFINN asked: Welke score bedoel je?\nUser's new message: de score"
+        ),
+        prior_visible_turns=({"role": "user", "text": original},),
+        instructions=front._model_led_instructions("nl"),
+        conversation_context={}, verified_asset="BTC",
     ))
-    assert verified.status == "completed", (verified.reason, verified.text)
+    assert calls[0].inputs["quote_currency"] == "EUR"
+    assert result.response.tool_trace[0]["result"]["results"][0]["data"]["pair"] == "BTC/EUR"
+    assert result.response.text == "De BTC/USDT-score is 55."
+    assert result.model_owned_read_admission is not None
 
 
-def test_score_choice_without_a_score_tool_trace_does_not_repeat_model_freshness_claim():
+def test_missing_score_read_remains_quality_negative_with_original_prose():
     original = "Wat zegt mijn BTC/USDT-plan en actuele score? Lees alleen."
     front = object.__new__(FinnResponsesFrontDoor)
     front.client = SimpleNamespace(responses=FakeResponses(
@@ -11181,18 +11324,21 @@ def test_score_choice_without_a_score_tool_trace_does_not_repeat_model_freshness
                                   named_personal_pair=None)
     result = asyncio.run(front.run(
         message="de score", instructions="Use verified reads.",
+        model_message=("Previous unresolved user request: " + original
+                       + "\nFINN asked: Wil je eerst de score of je opgeslagen setup bespreken?"
+                       + "\nUser's new message: de score"),
+        prior_visible_turns=({"role": "user", "text": original},),
         conversation_context={"responses_clarification": {
             "original_message": original, "reason": "coach_read_scope_choice",
             "choices": ["de score", "je opgeslagen setup"],
         }}, resuming_clarification=True, verified_asset=None,
     ))
-    assert "geen verifieerbare score voor BTC/USDT" in result.response.text
-    assert "actueel geverifieerd" not in result.response.text
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message="Wat zegt de laatst beschikbare score voor BTC/USDT? Lees alleen.",
-        result=result.response, locale="nl",
-    ))
-    assert verified.status == "completed", (verified.reason, verified.text)
+    # This is a QA-negative witness: Main failed to read a needed score. The
+    # native publisher leaves its claim visible and marks zero certified reads.
+    assert result.response.text == "Alle drie zijn als actueel geverifieerd."
+    assert result.response.tool_trace == ()
+    assert result.model_owned_read_admission is not None
+    assert result.model_owned_read_admission.source_count == 0
 
 
 def test_live_portfolio_scope_choice_does_not_read_paper_portfolio():
@@ -11889,7 +12035,7 @@ def test_verified_responses_cursor_keeps_user_visible_answer_authoritative():
     assert "unverified draft" in fake.requests[0]["instructions"]
 
 
-def test_model_led_followup_uses_verified_context_without_a_second_intent_judge():
+def test_unstamped_clarification_does_not_become_verified_previous_answer():
     fake = FakeResponses(response("r1", text="Je koos nog geen setup; daarom kan ik die niet beoordelen."))
     front = object.__new__(FinnResponsesFrontDoor)
     front.client = SimpleNamespace(responses=fake)
@@ -11919,10 +12065,10 @@ def test_model_led_followup_uses_verified_context_without_a_second_intent_judge(
             "tool_trace": [],
         },
     ))
-    assert turn.response.uses_previous_response is True
+    assert turn.response.uses_previous_response is False
     assert turn.response.tool_trace == ()
     assert fake.requests[0]["tool_choice"] == "auto"
-    assert "setup_ambiguous" in fake.requests[0]["input"][0]["content"]
+    assert fake.requests[0]["input"] == [{"role": "user", "content": "Kun je uitleggen waarom je eerst een keuze nodig hebt?"}]
     front.relevance_guard.previous_answer_suffices.assert_not_awaited()
     front.relevance_guard.is_relevant.assert_not_awaited()
 
@@ -11959,7 +12105,7 @@ def test_model_led_explanation_of_verified_answer_does_not_fetch_market_data():
     assert fake.requests[0]["tool_choice"] == "auto"
 
 
-def test_model_led_followup_after_open_tool_response_uses_verified_context_only():
+def test_unstamped_open_tool_response_does_not_grant_verified_context():
     fake = FakeResponses(response("r2", text="Ik vroeg om een keuze omdat er twee setups zijn."))
     front = object.__new__(FinnResponsesFrontDoor)
     front.client = SimpleNamespace(responses=fake)
@@ -11992,7 +12138,7 @@ def test_model_led_followup_after_open_tool_response_uses_verified_context_only(
     ))
     assert result.response.text.startswith("Ik vroeg om een keuze")
     assert "previous_response_id" not in fake.requests[0]
-    assert "setup_ambiguous" in fake.requests[0]["input"][0]["content"]
+    assert fake.requests[0]["input"] == [{"role": "user", "content": "Waarom?"}]
 
 
 def test_model_led_read_uses_registry_tool_without_a_second_tool_selector():
@@ -12085,9 +12231,12 @@ def test_new_read_subject_after_dca_discussion_uses_its_own_tool(message, tool_n
     ))
     assert seen == [tool_name]
     assert turn.response.text == "Ik heb de gevraagde gegevens bekeken."
-    assert fake.requests[0]["tool_choice"] == {"type": "function", "name": tool_name}
+    # A concluded earlier proposal cannot force the next independent READ's
+    # source. Main chose this tool from the normal auto catalog.
+    assert fake.requests[0]["tool_choice"] == "auto"
     assert "previous_response_id" not in fake.requests[0]
     assert fake.requests[0]["input"] == [{"role": "user", "content": message}]
+    assert turn.proposal_analysis is None
 
 
 def test_profile_question_about_existing_setup_keeps_followup_context():
@@ -12668,14 +12817,16 @@ def test_model_led_read_question_cannot_start_a_select_asset_proposal():
             return {"status": "completed", "results": []}
 
     front.reads = Reads()
-    result = asyncio.run(front.run(
-        message="Welke asset is mijn huidige analyseobject?", instructions="unused",
-        conversation_context={}, verified_asset="BTC",
-    ))
-    assert result.proposal_analysis is None
-    assert result.response.tool_trace[0]["status"] == "retry"
-    assert result.response.tool_trace[1]["name"] == "get_active_asset_context"
-    assert result.response.text == "Je actieve asset is BTC."
+    with pytest.raises(FinnResponsesError, match="native_read_admission_failed"):
+        asyncio.run(front.run(
+            message="Welke asset is mijn huidige analyseobject?", instructions="unused",
+            conversation_context={}, verified_asset="BTC",
+        ))
+    # A model proposal call cannot turn a READ into an action or survive as an
+    # approved transcript, even if the loop subsequently obtains read output.
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert all(tool["name"] != "manage_asset_watchlist_proposal"
+               for tool in fake.requests[0]["tools"])
     front.relevance_guard.is_relevant.assert_not_awaited()
 
 
@@ -12726,6 +12877,7 @@ def test_read_only_coach_questions_cannot_be_reaudited_as_mutations(question):
     front.relevance_guard = SimpleNamespace(
         requested_action_contract=AsyncMock(return_value="create_setup"),
     )
+    front.reads = SimpleNamespace(session_factory=None)
     result = asyncio.run(front.run(
         message=question, instructions="unused", conversation_context={},
         verified_asset=None,
@@ -12735,6 +12887,7 @@ def test_read_only_coach_questions_cannot_be_reaudited_as_mutations(question):
     assert all(not tool["name"].startswith("propose_") for tool in fake.requests[0]["tools"])
     assert all(tool["name"] != "ask_for_clarification" for tool in fake.requests[0]["tools"])
     front.relevance_guard.requested_action_contract.assert_not_awaited()
+    assert result.model_owned_read_admission is not None
 
 
 def test_irrelevant_followup_read_is_retried_before_data_access():
@@ -18191,7 +18344,8 @@ def test_missing_source_instruction_does_not_hijack_plan_score_portfolio_questio
 
     async def capture_loop(_self, **kwargs):
         captured.update(kwargs)
-        return FinnResponsesResult("Ik controleer je plan, score, positie en botbesluit.", "answer", ())
+        return FinnResponsesResult("Ik controleer je plan, score, positie en botbesluit.", "answer", (),
+                                   model_led_coach=True)
 
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
@@ -18206,7 +18360,12 @@ def test_missing_source_instruction_does_not_hijack_plan_score_portfolio_questio
     assert captured, result.response.response_id
     assert result.response.response_id == "answer"
     assert captured["read_only_turn"] is True
-    assert captured["required_read_tool_name"] == "evaluate_plan"
+    # Missing-source wording cannot force a calculation tool ahead of Main's
+    # normal READ selection. The stubbed source-free answer is unverified.
+    assert captured.get("required_read_tool_name") is None
+    assert result.response.text == "Ik controleer je plan, score, positie en botbesluit."
+    assert result.model_owned_read_admission is not None
+    assert result.model_owned_read_admission.source_count == 0
 
 
 def test_explicit_bot_status_and_decision_require_separate_owner_reads():
