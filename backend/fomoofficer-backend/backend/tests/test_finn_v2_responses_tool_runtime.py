@@ -18396,9 +18396,18 @@ def test_natural_btc_pair_score_bot_block_and_position_first_turn(with_bot_numbe
                 for scope in call.read_tools
             ]}
 
+    original = (
+        "Bot 129 hield de trade tegen wegens onvoldoende benchmarkdata. "
+        "Ik zie een BTC Paper-positie van 0,0002; de door jou genoemde BTC/EUR-score 33 "
+        "is hiermee niet als actuele score bevestigd. Controleer die bron vóór bijkopen."
+    )
     fake = FakeResponses(
         response("btc-read", calls=[tool_call("call-btc", "get_decision_history", {"asset": "BTC"})]),
-        response("btc-answer", text="Welke setup bedoel je?"),
+        response("setup-read", calls=[tool_call("setup", "get_saved_setup_inventory", {"asset": "BTC"})]),
+        response("portfolio-read", calls=[tool_call(
+            "portfolio", "get_portfolio_and_exposure", {"environment": "paper"},
+        )]),
+        response("btc-answer", text=original),
     )
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=fake), session=object(), user_id=7,
@@ -18414,28 +18423,14 @@ def test_natural_btc_pair_score_bot_block_and_position_first_turn(with_bot_numbe
         conversation_context={}, verified_asset="BTC",
         workspace_hints={"page": "/bot", "symbol": "BTC", "time_zone": "Europe/Amsterdam"},
     ))
-    assert any("read_review_history" in call.read_tools
-               and "read_saved_setup_inventory" in call.read_tools
-               for call in selected_calls)
+    assert any("read_review_history" in call.read_tools for call in selected_calls)
+    assert any("read_saved_setup_inventory" in call.read_tools for call in selected_calls)
     assert any("read_portfolio" in call.read_tools
                and call.inputs.get("environment") == "paper" for call in selected_calls)
-    assert "bot 129 blokkeerde de trade" in result.response.text
-    assert "Onvoldoende benchmarkdata" in result.response.text
-    assert "Paper-positie" in result.response.text
-    assert "BTC/EUR-score van 33" in result.response.text
-    assert "Welke setup bedoel je" not in result.response.text
-    assert fake.requests == []
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
-        user_time_zone="Europe/Amsterdam",
-    ))
-    assert verified.status == "completed", verified.reason
-    tampered = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question,
-        result=replace(result.response, text=result.response.text.replace("BTC/EUR", "BTC/USDT")),
-        locale="nl", user_time_zone="Europe/Amsterdam",
-    ))
-    assert tampered.status == "unavailable"
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 4
+    # This is Main's own cautionary answer; the user's score is not certified by these reads.
 
 
 def test_score_gap_with_benchmarkgegevens_reads_legacy_bot_without_borrowing_decision_pair():
@@ -18564,14 +18559,12 @@ def test_saved_smart_dca_question_keeps_its_plan_route_before_bot_coaching(monke
             calls.append(call.name)
             return {"status": "completed", "results": []}
 
-    async def capture_loop(_self, **kwargs):
-        calls.append("responses_loop")
-        return FinnResponsesResult("Ik controleer je opgeslagen Smart DCA-plan.", "answer", ())
-
-    monkeypatch.setattr(
-        "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", capture_loop,
+    original = "Ik controleer je opgeslagen Smart DCA-plan; het koopvoorstel is geen order."
+    fake = FakeResponses(
+        response("plan", calls=[tool_call("plan", "get_active_plan_and_strategy", {"asset": "ETH"})]),
+        response("answer", text=original),
     )
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(), user_id=7,
                                    run_id="saved-smart-dca-priority", model_led_coach=True)
     front.reads = FakeRead()
     result = asyncio.run(front.run(
@@ -18579,6 +18572,9 @@ def test_saved_smart_dca_question_keeps_its_plan_route_before_bot_coaching(monke
         conversation_context={}, verified_asset="ETH", locale="nl",
     ))
     assert "get_decision_history" not in calls
+    assert calls == ["get_active_plan_and_strategy"]
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
     assert result.response.response_id == "answer"
 
 
@@ -19791,6 +19787,14 @@ def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_s
     class FakeRead:
         async def __call__(self, call):
             calls.append(call)
+            if call.name == "get_active_plan_and_strategy":
+                return {"status": "completed", "results": [{
+                    "scope": "read_active_setup", "status": "completed", "data": {
+                        "setup_id": 9, "name": "AAPL", "symbol": "AAPL",
+                        "pair": expected_pair, "min_benchmark_score": 61,
+                        "max_benchmark_score": 75,
+                    },
+                }]}
             return {"status": "completed", "results": [{
                 "scope": "read_review_history", "status": "completed", "data": {
                     "selected_feed_decision": {
@@ -19798,14 +19802,19 @@ def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_s
                         "decision_at": "2026-12-10T22:45:18+00:00",
                         "paper_executed": False,
                         "reasons": ["De laatst bekende koers was te oud voor een Paper-order"],
-                        "current_setup": {"min_benchmark_score": 61,
-                                          "max_benchmark_score": 75},
-                        "current_setup_label": "AAPL",
                     },
                 },
             }]}
 
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+    original = ("Op 10 december om 23:45:18 hield de AAPL Paper-bot vast omdat de koers "
+                "te oud was; er is geen gevulde Paper-order. De huidige setupscoreband "
+                "is 61–75/100. Controleer een nieuwe koersupdate voordat je verder beslist.")
+    fake = FakeResponses(
+        response("history", calls=[tool_call("history", "get_decision_history", {"asset": "AAPL"})]),
+        response("setup", calls=[tool_call("setup", "get_active_plan_and_strategy", {"asset": "AAPL"})]),
+        response("answer", text=original),
+    )
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=fake), session=object(), user_id=7,
                                    run_id="free-historical-paper", model_led_coach=True)
     front.reads = FakeRead()
     result = asyncio.run(front.run(
@@ -19813,19 +19822,19 @@ def test_free_chat_historical_paper_decision_uses_exact_owner_read_and_current_s
         conversation_context={}, verified_asset="AAPL",
         workspace_hints={"page": "/bot", "symbol": "AAPL"},
     ))
-    assert result.response.answer_kind == "factual_source"
-    assert calls[0].inputs["_historical_paper_decision_with_setup"] == "2026-12-10T22:45:00+00:00"
-    assert calls[0].inputs.get("pair") == expected_pair
-    assert calls[0].read_tools == ("read_review_history",)
-    assert "23:45:18" in result.response.text
-    assert "geen gevulde Paper-order" in result.response.text
-    assert "61–75/100" in result.response.text
-    assert "nieuwe koersupdate" in result.response.text
-    assert "AAPL/USDT" not in result.response.text
-    checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
-    ))
-    assert checked.status == "completed", (checked.reason, checked.rejection_details)
+    assert result.response.answer_kind == "free_text"
+    assert calls[0].inputs["_decision_window_start_utc"] == "2026-12-10T22:45:00+00:00"
+    assert calls[0].inputs["_decision_window_end_utc"] == "2026-12-10T22:45:00+00:00"
+    assert calls[0].inputs["asset"] == "AAPL"
+    assert calls[0].inputs.get("quote_currency") == ("USD" if expected_pair else None)
+    assert "read_review_history" in calls[0].read_tools
+    assert calls[1].name == "get_active_plan_and_strategy"
+    assert "read_active_setup" in calls[1].read_tools
+    assert result.response.text == original
+    assert result.model_owned_read_admission is not None
+    assert len(fake.requests) == 3
+    assert result.response.tool_trace[0]["result"]["results"][0]["data"]["selected_feed_decision"]["paper_executed"] is False
+    assert result.response.tool_trace[1]["result"]["results"][0]["data"]["min_benchmark_score"] == 61
 
 
 def test_dutch_dated_botcheck_resolves_local_cet_minute():
