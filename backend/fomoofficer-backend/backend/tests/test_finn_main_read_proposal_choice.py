@@ -857,7 +857,9 @@ def test_locked_shared_handoff_refreshes_cached_identity_after_second_session_up
 
 
 def test_qa_natural_rename_current_value_reaches_confirmation_only(monkeypatch):
-    """Retained QA rename witness through operation choice + legacy draft."""
+    """Main chooses a draft; the later owner resolver binds its target."""
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+    from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
     front = _front(monkeypatch, _update_rounds(
         legacy=_legacy_update({"name": "Kalm"}),
     ))
@@ -867,11 +869,40 @@ def test_qa_natural_rename_current_value_reaches_confirmation_only(monkeypatch):
     ))
     assert result.proposal_analysis is not None
     assert result.proposal_analysis.request_plan.operation_state["collected_inputs"] == {
-        "bot_id": 17, "changed_fields": {"name": "Kalm"},
+        "changed_fields": {"name": "Kalm"},
     }
     assert result.shared_main_proposal_handoff is True
     assert result.model_owned_read_admission is None
     assert front.reads.calls == []
+
+    class OwnerEntities(_Resolver):
+        def is_setup_collection_request(self, _message):
+            return False
+
+        def is_all_assets_collection_request(self, _message):
+            return False
+
+        async def resolve_contract_reference_inputs(self, *, selector, **_kwargs):
+            return {"bot_id": selector["bot_id"]}
+
+    # Production's queryable session crosses this owner-target boundary after
+    # registry choice and before proposal state is persisted.
+    orchestrator = SimpleNamespace(
+        session=SimpleNamespace(execute=lambda *_args, **_kwargs: None),
+        entities=OwnerEntities(None),
+        analysis=SimpleNamespace(operation_state=FinnV2OperationStateService()),
+    )
+    resolved = asyncio.run(FinnV2OrchestratorService._resolve_explicit_action_references(
+        orchestrator, user_id=7, message="Hernoem mijn bot Rust naar Kalm.",
+        analysis=result.proposal_analysis, conversation_context={},
+        workspace_hints={}, client_context={}, model_selected=True,
+    ))
+    assert resolved.explicit_bot_id == 17
+    assert resolved.request_plan.operation_state["collected_inputs"] == {
+        "bot_id": 17, "changed_fields": {"name": "Kalm"},
+    }
+    assert resolved.request_plan.operation_state["missing_required_inputs"] == []
+    assert _Resolver.owner_ids and set(_Resolver.owner_ids) == {7}
 
 
 def test_qa_natural_rename_wrong_user_span_never_selects_proposal(monkeypatch):
