@@ -98,8 +98,8 @@ async def delete_exchange_keys(
     return await disconnect_broker(db,user_id=user_id,connection_id=matching[0]["broker_connection_id"])
 
 
-# Account-aware entry points. The connection service retains its second-account
-# gate until every execution/read/recovery consumer is converted and reviewed.
+# Account-aware entry points; account/region/membership admission is enforced
+# under the owner lifecycle lock. Legacy ambiguous membership cannot coexist.
 @router.get('/connections')
 async def list_broker_connections(
     response: Response,

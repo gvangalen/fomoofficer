@@ -1,0 +1,44 @@
+{
+  "nl": {
+    "account": "Brokerrekening",
+    "choose": "Kies een brokerrekening",
+    "unavailable": "Rekening niet beschikbaar",
+    "partial": "Onvolledig",
+    "complete": "Actueel",
+    "unknown": "Onbekend",
+    "combined": "Gezamenlijk resultaat",
+    "coverage": "Nog geen gezamenlijke kasstroomdekking",
+    "history": "Waardeontwikkeling",
+    "emptyHistory": "Nog geen passende historie",
+    "locked": "Vaste rekening",
+    "refresh": "Verversen"
+  },
+  "en": {
+    "account": "Broker account",
+    "choose": "Choose a broker account",
+    "unavailable": "Account unavailable",
+    "partial": "Incomplete",
+    "complete": "Current",
+    "unknown": "Unknown",
+    "combined": "Combined result",
+    "coverage": "Combined cashflow coverage unavailable",
+    "history": "Account value",
+    "emptyHistory": "No matching history yet",
+    "locked": "Fixed account",
+    "refresh": "Refresh"
+  },
+  "de": {
+    "account": "Brokerkonto",
+    "choose": "Brokerkonto wählen",
+    "unavailable": "Konto nicht verfügbar",
+    "partial": "Unvollständig",
+    "complete": "Aktuell",
+    "unknown": "Unbekannt",
+    "combined": "Gesamtergebnis",
+    "coverage": "Gemeinsame Zahlungsstromabdeckung fehlt",
+    "history": "Wertentwicklung",
+    "emptyHistory": "Noch kein passender Verlauf",
+    "locked": "Festes Konto",
+    "refresh": "Aktualisieren"
+  }
+}

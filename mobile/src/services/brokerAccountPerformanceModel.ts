@@ -19,14 +19,17 @@ export async function readBrokerAccountResult<T>(
   current: () => boolean,
   signal: AbortSignal,
   onRead?: (data: T) => void,
+  account?: {connectionId:number;credentialVersion:number},
 ): Promise<T | null> {
-  const data = await fetcher('/api/portfolio/account-performance', {signal});
+  if (account && ![account.connectionId,account.credentialVersion].every(value => Number.isSafeInteger(value) && value > 0)) throw new Error('invalid_broker_selection');
+  const query = account ? `?broker_connection_id=${account.connectionId}&broker_credential_version=${account.credentialVersion}` : '';
+  const data = await fetcher(`/api/portfolio/account-performance${query}`,  {signal});
   if (!current()) return null;
   onRead?.(data);
   if (!current()) return null;
   if ((data as {sync_required?: boolean} | null)?.sync_required === true) {
     try {
-      const synced = await fetcher('/api/portfolio/account-performance/sync', {method: 'POST', signal});
+      const synced = await fetcher(`/api/portfolio/account-performance/sync${query}`,  {method: 'POST', signal});
       if (!current()) return null;
       const pending = synced as Record<string, unknown> | null;
       const cached = data as Record<string, unknown>;

@@ -446,6 +446,9 @@ class HistoricalPaperPortfolioSnapshotData(BaseModel):
 
 
 class PortfolioBrokerAccountData(BaseModel):
+    available_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    reserved_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    unallocated_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
     broker_connection_id: StrictInt = Field(gt=0)
     broker_credential_version: Optional[StrictInt] = Field(default=None,gt=0)
     broker_name: str

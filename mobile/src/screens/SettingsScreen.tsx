@@ -140,7 +140,7 @@ export function SettingsScreen() {
   const [exchangeRefreshKey, setExchangeRefreshKey] = useState(0);
   const [exchangeLoading, setExchangeLoading] = useState(false);
   const [exchangeMessage, setExchangeMessage] = useState('');
-  const [otherExchangeConnected, setOtherExchangeConnected] = useState(false);
+  const [brokerSelection,setBrokerSelection]=useState<{owner:unknown;exchange:string;id:number}|null>(null);
   const [apiKey, setApiKey] = useState('');
   const [apiSecret, setApiSecret] = useState('');
   const [apiPassphrase, setApiPassphrase] = useState('');
@@ -156,7 +156,7 @@ export function SettingsScreen() {
       : { trading: 'Trading', trader: 'Trader profile', traderHint: 'Preferences, goals and time zone', portfolio: 'Portfolio', portfolioHint: 'Target allocation and cash alerts', connections: 'Connections', app: 'App and notifications', subscription: 'Subscription', usage: 'AI requests today' };
 
   const deletionCopy = accountDeletionCopy[language];
-  const exchangeName = selectedExchange === 'bybit' ? 'Bybit' : 'Bitvavo';
+  const exchangeName = selectedExchange === 'bybit' ? 'Bybit EU' : 'Bitvavo';
   const bitvavoCopy = Object.fromEntries(Object.entries(exchangeCopy[language]).map(([key, value]) => [key, value.replaceAll('Bitvavo', exchangeName)])) as Record<keyof typeof exchangeCopy.nl, string>;
   const colors = preferenceColors(appearance);
   const fetchHealth = useCallback(() => authApi.health(), []);
@@ -171,40 +171,48 @@ export function SettingsScreen() {
 
   useEffect(() => {
     if (sheet !== 'exchange') return;
-    let active = true;
-    setBitvavoConnected(null);
-    setOtherExchangeConnected(false);
+    let active = true; const owner=user?.id;
+    const current=()=>active&&localeOwner.current===owner;
+    setBitvavoConnected(null); setBrokerSelection(null);
     setExchangeLoading(true);
     setExchangeMessage('');
     intelligenceApi.exchangeConnections()
       .then((connections) => {
-        if (active) { setBitvavoConnected(connections.some((item) => item.exchange.toLowerCase() === selectedExchange && item.is_connected)); setOtherExchangeConnected(connections.some(item => item.exchange.toLowerCase() !== selectedExchange && item.is_connected)); }
+        if (current()) { const matching=connections.filter(item=>item.exchange.toLowerCase()===selectedExchange&&item.status!=='disabled');
+          const account=matching.length===1?matching[0]:null;
+          setBrokerSelection(account?{owner,exchange:selectedExchange,id:account.broker_connection_id}:null);
+          setBitvavoConnected(account?account.is_connected:false); }
       })
-      .catch(() => { if (active) setExchangeMessage(bitvavoCopy.unknown); })
-      .finally(() => { if (active) setExchangeLoading(false); });
+      .catch(() => { if (current()) setExchangeMessage(bitvavoCopy.unknown); })
+      .finally(() => { if (current()) setExchangeLoading(false); });
     return () => { active = false; setApiKey(''); setApiSecret(''); setApiPassphrase(''); };
-  }, [sheet, exchangeRefreshKey, bitvavoCopy.unknown, selectedExchange]);
+  }, [sheet, exchangeRefreshKey, bitvavoCopy.unknown, selectedExchange, user?.id]);
 
   async function handleConnectBitvavo() {
-    if (exchangeLoading || otherExchangeConnected || bitvavoConnected !== false || !apiKey.trim() || !apiSecret.trim()) return;
+    const owner=user?.id;
+    if (!owner || localeOwner.current!==owner || exchangeLoading || brokerSelection || bitvavoConnected !== false || !apiKey.trim() || !apiSecret.trim()) return;
     setExchangeLoading(true);
     setExchangeMessage('');
     try {
       await intelligenceApi.connectExchange(selectedExchange, apiKey.trim(), apiSecret.trim(), apiPassphrase.trim());
-      setBitvavoConnected(true);
+      if(localeOwner.current!==owner)return;
+      setExchangeRefreshKey(value=>value+1);
     } catch {
+      if(localeOwner.current!==owner)return;
       // The write may have succeeded while its response was lost. Re-read the
       // owner-bound status before allowing another key submission.
       setBitvavoConnected(null);
       try {
         const connections = await intelligenceApi.exchangeConnections();
         const connected = connections.some((item) => item.exchange.toLowerCase() === selectedExchange && item.is_connected);
-        setBitvavoConnected(connected);
+        if(localeOwner.current!==owner)return;
+        setBitvavoConnected(connected); setExchangeRefreshKey(value=>value+1);
         if (!connected) setExchangeMessage(bitvavoCopy.failed);
       } catch {
         setExchangeMessage(bitvavoCopy.unknown);
       }
     } finally {
+      if(localeOwner.current!==owner)return;
       setApiKey('');
       setApiSecret(''); setApiPassphrase('');
       setExchangeLoading(false);
@@ -212,27 +220,32 @@ export function SettingsScreen() {
   }
 
   function handleDisconnectBitvavo() {
-    if (exchangeLoading) return;
+    const owner=user?.id; const selected=brokerSelection;
+    if (exchangeLoading || !owner || !selected || selected.owner!==owner || selected.exchange!==selectedExchange) return;
     Alert.alert(bitvavoCopy.disconnectTitle, bitvavoCopy.disconnectBody, [
       { text: bitvavoCopy.cancel, style: 'cancel' },
       { text: bitvavoCopy.disconnect, style: 'destructive', onPress: async () => {
+        if(localeOwner.current!==owner)return;
         setExchangeLoading(true);
         setExchangeMessage('');
         try {
-          await intelligenceApi.disconnectExchange(selectedExchange);
-          setBitvavoConnected(false);
+          await intelligenceApi.disconnectExchange(selected.id);
+          if(localeOwner.current!==owner)return;
+          setBrokerSelection(null); setBitvavoConnected(false);
         } catch {
+          if(localeOwner.current!==owner)return;
           setBitvavoConnected(null);
           try {
             const connections = await intelligenceApi.exchangeConnections();
             const connected = connections.some((item) => item.exchange.toLowerCase() === selectedExchange && item.is_connected);
-            setBitvavoConnected(connected);
+            if(localeOwner.current!==owner)return;
+            setBitvavoConnected(connected); setExchangeRefreshKey(value=>value+1);
             if (connected) setExchangeMessage(bitvavoCopy.disconnectFailed);
           } catch {
             setExchangeMessage(bitvavoCopy.unknown);
           }
         } finally {
-          setExchangeLoading(false);
+          if(localeOwner.current===owner)setExchangeLoading(false);
         }
       } },
     ]);
@@ -461,12 +474,11 @@ export function SettingsScreen() {
         onClose={() => setSheet(null)}
         allowClose={!exchangeLoading}
       >
-        <View style={{flexDirection: 'row', gap: 16}}>{(['bitvavo', 'bybit'] as const).map(exchange => <Pressable key={exchange} accessibilityRole="radio" accessibilityState={{checked: selectedExchange === exchange}} disabled={exchangeLoading} onPress={() => {setApiKey('');setApiSecret(''); setApiPassphrase('');setBitvavoConnected(null);setSelectedExchange(exchange);}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:selectedExchange === exchange?colors.accent:colors.text,fontWeight:'600'}}>{exchange === 'bybit' ? 'Bybit' : 'Bitvavo'}</Text></Pressable>)}</View>
+        <View style={{flexDirection: 'row', gap: 16}}>{(['bitvavo', 'bybit'] as const).map(exchange => <Pressable key={exchange} accessibilityRole="radio" accessibilityState={{checked: selectedExchange === exchange}} disabled={exchangeLoading} onPress={() => {setApiKey('');setApiSecret(''); setApiPassphrase('');setBitvavoConnected(null);setSelectedExchange(exchange);}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:selectedExchange === exchange?colors.accent:colors.text,fontWeight:'600'}}>{exchange === 'bybit' ? 'Bybit EU' : 'Bitvavo'}</Text></Pressable>)}</View>
         <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>{bitvavoCopy.description}</Text>
         <Text style={[styles.pushStatus, { color: colors.textSoft }]}>
           {exchangeLoading ? bitvavoCopy.checking : bitvavoConnected === null ? bitvavoCopy.unknown : bitvavoConnected ? bitvavoCopy.connected : bitvavoCopy.disconnected}
         </Text>
-        {otherExchangeConnected ? <Text style={[styles.pushStatus, { color: colors.warning }]}>Je kunt één exchange tegelijk koppelen. Selecteer de huidige exchange en ontkoppel die eerst.</Text> : null}
         {exchangeMessage ? <Text style={[styles.pushStatus, { color: colors.textSoft }]}>{exchangeMessage}</Text> : null}
         {bitvavoConnected === null && !exchangeLoading ? (
           <Pressable onPress={() => setExchangeRefreshKey((value) => value + 1)}
@@ -474,7 +486,7 @@ export function SettingsScreen() {
             <Text style={styles.secondaryButtonText}>{bitvavoCopy.retry}</Text>
           </Pressable>
         ) : null}
-        {bitvavoConnected === false && !exchangeLoading ? (
+        {bitvavoConnected === false && !brokerSelection && !exchangeLoading ? (
           <>
             <TextInput autoCapitalize="none" autoCorrect={false} autoComplete="off"
               placeholder={bitvavoCopy.key} placeholderTextColor={colors.textDim}
@@ -485,13 +497,13 @@ export function SettingsScreen() {
               secureTextEntry style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
               value={apiSecret} onChangeText={setApiSecret} />
             <TextInput autoCapitalize="none" autoCorrect={false} autoComplete="off" placeholder="API-passphrase (optioneel)" accessibilityLabel="API-passphrase (optioneel)" placeholderTextColor={colors.textDim} secureTextEntry style={[styles.deletionInput, {borderColor: colors.border, color: colors.text}]} value={apiPassphrase} onChangeText={setApiPassphrase}/>
-            <Pressable disabled={otherExchangeConnected || !apiKey.trim() || !apiSecret.trim()} onPress={handleConnectBitvavo}
+            <Pressable disabled={!apiKey.trim() || !apiSecret.trim()} onPress={handleConnectBitvavo}
               style={({ pressed }) => [styles.secondaryButton, (!apiKey.trim() || !apiSecret.trim()) && styles.disabled, pressed && styles.pressed]}>
               <Text style={styles.secondaryButtonText}>{bitvavoCopy.connect}</Text>
             </Pressable>
           </>
         ) : null}
-        {bitvavoConnected === true && !exchangeLoading ? (
+        {brokerSelection?.owner === user?.id && brokerSelection?.exchange === selectedExchange && !exchangeLoading ? (
           <Pressable onPress={handleDisconnectBitvavo}
             style={({ pressed }) => [styles.secondaryButton, styles.warningButton, pressed && styles.pressed]}>
             <Text style={styles.secondaryButtonText}>{bitvavoCopy.disconnect}</Text>

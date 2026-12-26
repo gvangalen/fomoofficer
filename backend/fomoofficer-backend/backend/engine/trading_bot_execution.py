@@ -346,32 +346,12 @@ def _clear_existing_pending_orders_for_day(
             )
 
 def _execute_on_exchange_sync(conn,user_id,exchange_name,symbol,side,qty,price,*,order_id=None):
-    """Resolve only the persisted sending identity; legacy unbound orders stop."""
-    from backend.domain.broker_account_identity import BrokerIdentityError,positive_id
-    from backend.services.broker_account_resolver import resolve_broker_credential_sync
-    positive_id(order_id)
-    with conn.cursor() as cur:
-        cur.execute("""SELECT user_id,execution_environment,exchange_name,broker_connection_id,
-            broker_credential_version,broker_credential_id,broker_region,exchange_symbol,
-            exchange_client_order_id FROM bot_orders WHERE user_id=%s AND id=%s AND status='sending'""",
-            (user_id,order_id))
-        rows=cur.fetchall()
-    if len(rows)!=1:raise BrokerIdentityError("broker_sending_identity_unavailable")
-    row=dict(zip(("user_id","execution_environment","exchange_name","broker_connection_id",
-        "broker_credential_version","broker_credential_id","broker_region","exchange_symbol",
-        "exchange_client_order_id"),rows[0]))
-    credential=resolve_broker_credential_sync(conn,user_id=user_id,
-        connection_id=row["broker_connection_id"],credential_version=row["broker_credential_version"],
-        credential_id=row["broker_credential_id"])
-    credential.identity.require_order(row)
-    if (exchange_name!=credential.exchange_name or row["exchange_symbol"]!=f"{symbol}/EUR"
-            or not row["exchange_client_order_id"]):
-        raise BrokerIdentityError("broker_sending_identity_unavailable")
-    async def run():
-        client=await credential.open_client()
-        return await ExchangeService.create_order(client,row["exchange_symbol"],side,qty,price,
-            order_type='limit',client_order_id=str(row["exchange_client_order_id"]),operator_id=user_id)
-    return asyncio.run(run())
+    """Legacy automation cannot send without an atomically consumed preflight.
+
+    Account-aware confirmed manual orders use BotService. Keep this old worker
+    entrance closed rather than allowing a second unreviewed submission path.
+    """
+    raise RuntimeError("Live worker submission requires the confirmed account-bound preflight workflow")
 
 
 def _get_live_exchange_balance(conn,user_id,bot_id=None):

@@ -16,12 +16,18 @@ async def connect_broker(session,*,user_id,broker_name,region,display_label,api_
     repo=BrokerAccountRepository(session)
     await repo.lock_owner(user_id)
     accounts=await repo.list_accounts(user_id)
-    active=[account for account in accounts if account['status']!='disabled']
-    if active:
-        # Do not enable a second key until all send/read/recovery consumers
-        # have been converted and independently accepted as one candidate.
-        raise HTTPException(409,{'code':'MULTI_BROKER_WIRING_PENDING',
-            'message':'Meerdere brokerrekeningen worden nog lokaal voorbereid.'})
+    members=[account for account in accounts if account['status']!='disabled']
+    if any(account['status']!='active' or account.get('broker_credential_version') is None
+           or (account['broker_name'],account['broker_region']) not in {('bitvavo','eu'),('bybit','eu')}
+           for account in members):
+        raise HTTPException(409,{'code':'BROKER_CONNECTION_BINDING_REQUIRED',
+            'message':'Los de bestaande onduidelijke brokerkoppeling eerst expliciet op.'})
+    if any((account['broker_name'],account['broker_region'])==(broker_name,region) for account in members):
+        raise HTTPException(409,{'code':'BROKER_CONNECTION_EXISTS',
+            'message':'Deze broker is al gekoppeld; er wordt geen tweede rekening aangenomen.'})
+    if len(members)>=2:
+        raise HTTPException(409,{'code':'BROKER_CONNECTION_LIMIT',
+            'message':'Er kunnen maximaal twee verschillende ondersteunde brokerrekeningen worden gekoppeld.'})
     client=None
     try:
         binding=await repo.create(user_id=user_id,broker_name=broker_name,region=region,

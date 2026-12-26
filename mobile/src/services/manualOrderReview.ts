@@ -18,6 +18,11 @@ export function orderReviewReady(preview: OrderPreview | null, live: boolean, ex
   if (!preview || preview.ok !== true || preview.blocked || preview.code === 'EXACT_MARKET_EXECUTION_PENDING') return false;
   if (preview.is_live !== live || !Number.isFinite(preview.price) || Number(preview.price) <= 0
     || !Number.isFinite(preview.quantity) || Number(preview.quantity) <= 0) return false;
+  if (live && preview.requires_broker_binding) {
+    const binding=preview.broker_binding as Record<string,unknown>|null;
+    if(!binding||![binding.broker_connection_id,binding.broker_credential_version].every(value=>typeof value==='number'&&Number.isSafeInteger(value)&&value>0)
+      || !['bitvavo','bybit'].includes(String(binding.broker_name))||binding.broker_region!=='eu') return false;
+  }
   if (live && exact && (preview.preflight_record_persisted !== true || !preview.preflight_record_id)) return false;
   if (!live && (!preview.paper_preview_token || preview.price_currency !== 'EUR')) return false;
   return true;

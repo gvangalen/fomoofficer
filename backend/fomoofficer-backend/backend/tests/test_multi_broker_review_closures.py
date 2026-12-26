@@ -35,7 +35,7 @@ def test_unknown_free_does_not_remove_verified_total_cash():
     _account_cache.clear()
 
 
-def test_unverified_legacy_connection_still_blocks_development_second_account_gate(monkeypatch):
+def test_unverified_legacy_connection_still_blocks_second_account_admission(monkeypatch):
     repo=SimpleNamespace(lock_owner=AsyncMock(),list_accounts=AsyncMock(return_value=[{
         'status':'binding_required','broker_credential_version':1}]),create=AsyncMock())
     monkeypatch.setattr(connection,'BrokerAccountRepository',lambda session:repo)
@@ -44,3 +44,17 @@ def test_unverified_legacy_connection_still_blocks_development_second_account_ga
             display_label='Bybit EU',api_key='synthetic',api_secret='synthetic'))
     assert error.value.status_code==409
     repo.create.assert_not_awaited()
+
+
+def test_explicit_clearing_of_binding_is_not_swallowed_by_repository_coalesce():
+    from backend.infrastructure.repositories.bot_repository import BotRepository
+    class Session:
+        async def execute(self,query,params):
+            sql=str(query)
+            assert 'broker_connection_id = :broker_connection_id' in sql
+            assert 'broker_credential_version = :broker_credential_version' in sql
+            assert 'name = COALESCE(:name, name)' in sql
+            assert params=={'broker_connection_id':None,'broker_credential_version':None,'name':'Paper','_id':21,'_uid':11}
+            return SimpleNamespace(fetchone=lambda:(21,))
+    assert asyncio.run(BotRepository(Session()).update_bot_config(11,21,{
+        'broker_connection_id':None,'broker_credential_version':None,'name':'Paper'}))==21

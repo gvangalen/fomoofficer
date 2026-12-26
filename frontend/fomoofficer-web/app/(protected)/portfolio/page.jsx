@@ -10,6 +10,8 @@ import { openFinnContext } from "@/lib/finnCommandSearch";
 import { useForegroundSync } from "@/hooks/useForegroundSync";
 import { useAuth } from "@/components/auth/AuthProvider";
 import BrokerAccountResult from "@/components/portfolio/BrokerAccountResult";
+import BrokerAccountCards from "@/components/portfolio/BrokerAccountCards";
+import brokerCopies from "@/lib/brokerAccountsCopy.json";
 import AllocationProposal from "@/components/portfolio/AllocationProposal";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/i18n";
 import { PORTFOLIO_TIME_OPTIONS } from "@/lib/portfolioDateTime.mjs";
@@ -331,7 +333,8 @@ function PortfolioPageInner() {
         </button>
       </form>}
 
-      {environment === "live" && overview?.exchange_name && <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800" aria-label={copy.brokerAccount}>
+      {environment === "live" && overview?.broker_accounts?.length > 0 && <BrokerAccountCards accounts={overview.broker_accounts} ownerId={user?.id} locale={locale} labels={copy}/>}
+      {environment === "live" && !overview?.broker_accounts?.length && overview?.exchange_name && <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800" aria-label={copy.brokerAccount}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <h2 className="text-lg font-semibold">{copy.brokerAccount}: {overview.exchange_name}</h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">{copy.brokerCash}: <strong className="text-slate-900 dark:text-slate-100">{money(global.cash_balance)}</strong></p>
@@ -371,7 +374,7 @@ function PortfolioPageInner() {
           [copy.positions, global.current_position_value],
           [copy.result, result],
         ].map(([label, value]) => (
-          environment === "live" && label === copy.result ? <BrokerAccountResult key={label} ownerId={user?.id} locale={locale}/> : <div key={label} className="min-w-0">
+          environment === "live" && label === copy.result ? overview.broker_accounts?.length === 1 ? <BrokerAccountResult key={label} ownerId={user?.id} locale={locale} connectionId={overview.broker_accounts[0].broker_connection_id} credentialVersion={overview.broker_accounts[0].broker_credential_version}/> : <div key={label} className="min-w-0"><div className="text-xs text-slate-500">{(brokerCopies[locale?.slice(0,2)] || brokerCopies.en).combined}</div><div className="mt-1 text-xl font-bold">—</div><details className="text-xs text-slate-500"><summary aria-label={copy.brokerInfo} className="cursor-pointer">ⓘ</summary>{(brokerCopies[locale?.slice(0,2)] || brokerCopies.en).coverage}</details></div> : <div key={label} className="min-w-0">
             <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
             <div className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{money(value)}</div>
           </div>

@@ -81,6 +81,7 @@ export type PortfolioOverviewBot = {
 };
 
 export type PortfolioOverviewData = {
+  broker_accounts?: PortfolioBrokerAccount[];
   environment: 'paper' | 'live' | null;
   valuation_available: boolean;
   valuation_status: string;
@@ -103,7 +104,10 @@ export type PortfolioOverviewData = {
 };
 
 export type PortfolioOverviewResponse = { data: PortfolioOverviewData; as_of: string | null };
-export type ExchangeConnectionStatus = { exchange: string; is_connected: boolean; message: string | null };
+export type ExchangeConnectionStatus = { exchange: string; is_connected: boolean; message: string | null;
+ broker_connection_id:number;broker_credential_version:number|null;broker_region:string;display_label:string;status:string };
+export type BrokerAccountMetadata = {broker_connection_id:number;broker_credential_version:number|null;broker_name:string;broker_region:string;display_label:string;status:string};
+export type PortfolioBrokerAccount = BrokerAccountMetadata & {equity_eur:number|null;cash_eur:number|null;position_value_eur:number|null;as_of:string|null;holdings:{asset:string;quantity:number|null;value_eur:number|null}[]};
 export type PortfolioValueHistory = {
   environment: 'paper' | 'live';
   currency: 'EUR';
@@ -666,19 +670,23 @@ export const intelligenceApi = {
     return apiClient.get<ExchangeConnectionStatus[]>('/api/exchange/status');
   },
 
+  brokerAccounts() { return apiClient.get<{accounts:BrokerAccountMetadata[]}>('/api/exchange/connections'); },
+
+  brokerAccountHistory(connectionId:number,credentialVersion:number) { return apiClient.get<PortfolioValueHistory>(`/api/exchange/connections/${connectionId}/history`,{credential_version:credentialVersion}); },
+
   connectExchange(exchange: 'bitvavo' | 'bybit', apiKey: string, apiSecret: string, apiPassphrase?: string) {
-    return apiClient.post<{ status: string }>('/api/exchange/keys', {
-      exchange_name: exchange, api_key: apiKey, api_secret: apiSecret, api_passphrase: apiPassphrase || undefined,
+    return apiClient.post<{ status: string }>('/api/exchange/connections', {
+      broker_name: exchange, region:'eu', display_label:exchange === 'bybit' ? 'Bybit EU' : 'Bitvavo', api_key: apiKey, api_secret: apiSecret, api_passphrase: apiPassphrase || undefined,
     });
   },
 
-  disconnectExchange(exchange: 'bitvavo' | 'bybit') {
-    return apiClient.delete<{ status: string }>(`/api/exchange/keys/${exchange}`);
+  disconnectExchange(connectionId: number) {
+    return apiClient.delete<{ status: string }>(`/api/exchange/connections/${connectionId}`);
   },
 
   connectBitvavo(apiKey: string, apiSecret: string) {
-    return apiClient.post<{ status: string }>('/api/exchange/keys', {
-      exchange_name: 'bitvavo', api_key: apiKey, api_secret: apiSecret,
+    return apiClient.post<{ status: string }>('/api/exchange/connections', {
+      broker_name: 'bitvavo', region:'eu', display_label:'Bitvavo', api_key: apiKey, api_secret: apiSecret,
     });
   },
 

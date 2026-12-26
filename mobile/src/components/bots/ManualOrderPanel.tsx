@@ -10,16 +10,17 @@ import { botUpdateErrorMessage } from '../../services/botRiskAcknowledgement';
 import { readOrderRecovery, saveOrderRecovery, clearOrderRecovery } from '../../services/manualOrderStorage';
 import { acquireManualOrder, releaseManualOrder, acquireBrowserManualOrder } from '../../services/manualOrderCoordinator';
 import { terminalManualOrder, parsePendingManualOrder, type PendingManualOrder } from '../../services/manualOrderRecovery';
+import brokerCopies from '../../services/brokerAccountsCopy.json';
 import { AppButton } from '../buttons/AppButton';
 
-type Bot = { id: number; symbol: string; quoteCurrency: string | null; isLive: boolean; isActive: boolean };
+type Bot = { id: number; symbol: string; quoteCurrency: string | null; isLive: boolean; isActive: boolean; brokerConnectionId?:number|null;brokerCredentialVersion?:number|null };
 const record = (value: unknown): Record<string, unknown> => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const positive = (value: unknown) => Number.isFinite(Number(value)) && Number(value) > 0;
 
 /** Direct bot order workflow. FINN proposals remain subject to their own server gate. */
 export function ManualOrderPanel({ bot, onUpdated }: { bot: Bot; onUpdated: () => void }) {
   const { user } = useAuth();
-  const { appearance } = useAppPreferences();
+  const { appearance,language } = useAppPreferences();
   const colors = preferenceColors(appearance);
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
@@ -62,7 +63,7 @@ export function ManualOrderPanel({ bot, onUpdated }: { bot: Bot; onUpdated: () =
     const data = await intelligenceApi.botConfigs();
     const current = (Array.isArray(data) ? data : []).map(record).find(item => item.id === bot.id);
     if (!current || current.symbol !== bot.symbol || current.is_live !== bot.isLive || current.is_active !== true
-      || (bot.isLive && current.quote_currency !== bot.quoteCurrency)) throw new Error('Bot gewijzigd of niet actief. Vernieuw eerst de botgegevens.');
+      || (bot.isLive && (current.quote_currency !== bot.quoteCurrency || current.broker_connection_id!==bot.brokerConnectionId || current.broker_credential_version!==bot.brokerCredentialVersion || !Number.isSafeInteger(current.broker_connection_id) || !Number.isSafeInteger(current.broker_credential_version)))) throw new Error('Bot gewijzigd of niet actief. Vernieuw eerst de botgegevens.');
     if (typeof current.updated_at !== 'string') throw new Error('Actuele botversie ontbreekt. Vernieuw eerst de botgegevens.');
     return current;
   }
@@ -171,6 +172,8 @@ export function ManualOrderPanel({ bot, onUpdated }: { bot: Bot; onUpdated: () =
   }
   const cash = record(review?.preview.portfolio_cash_context);
   const guards = record(review?.preview.live_order_guardrails || review?.preview.guardrails);
+  const broker=record(review?.preview.broker_binding);
+  const brokerCopy=brokerCopies[language as keyof typeof brokerCopies]||brokerCopies.en;
   const checks = Array.isArray(guards.checks) ? guards.checks.map(record) : [];
   const ready = review && orderReviewReady(review.preview, bot.isLive, review.exact);
   return <View style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 16, padding: 16, gap: 12 }}>
@@ -182,6 +185,7 @@ export function ManualOrderPanel({ bot, onUpdated }: { bot: Bot; onUpdated: () =
       <Text style={label}>Aantal {bot.symbol}</Text>
       <TextInput accessibilityLabel={`Aantal ${bot.symbol}`} editable={!busy} value={quantity} keyboardType="decimal-pad" onChangeText={value => { invalidate(); setQuantity(value); }} style={{ color: colors.text, borderColor: colors.border, borderWidth: 1, borderRadius: 12, padding: 12, minHeight: 48 }} />
       {bot.isLive ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Switch value={risk} disabled={busy} onValueChange={value => { invalidate(); setRisk(value); }} accessibilityLabel="Live risico erkennen" /><Text style={[label, {flex: 1}]}>Ik begrijp dat een bevestigde Live-order echt geld gebruikt.</Text></View> : null}
+      {review&&bot.isLive&&typeof broker.broker_connection_id==='number'?<Text style={muted}>{brokerCopy.account}: {String(broker.broker_name)} · {String(broker.broker_region).toUpperCase()} · #{broker.broker_connection_id}</Text>:null}
       <AppButton label={bot.isLive ? 'Live preflight controleren' : 'Paper-preview ophalen'} disabled={busy || !recoveryReady || Boolean(pending) || !positive(quantity.replace(',', '.')) || (bot.isLive && !risk)} onPress={preview} />
       {review ? <View style={{ gap: 8 }}>
         <Text style={{ ...label, fontWeight: '700' }}>{ready ? 'Controleer voor bevestiging' : 'Uitvoering geblokkeerd'}</Text>

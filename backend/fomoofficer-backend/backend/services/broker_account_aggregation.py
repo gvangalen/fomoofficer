@@ -20,7 +20,8 @@ def account_reading(identity: BrokerAccountIdentity, account: dict | None, *, no
     """An unavailable account remains a member, with unknown—not zero—value."""
     result={**identity.public_binding(), 'environment':'live', 'currency':'EUR',
             'status':'incomplete','cash_eur':None,'position_value_eur':None,
-            'equity_eur':None,'holdings':[], 'as_of':None}
+            'equity_eur':None,'holdings':[], 'as_of':None,
+            'available_cash_eur':None,'reserved_cash_eur':None}
     if not isinstance(account,dict) or account.get('connection_id') != identity.connection_id:
         return result
     if account.get('broker_credential_version') != identity.credential_version:
@@ -53,7 +54,9 @@ def account_reading(identity: BrokerAccountIdentity, account: dict | None, *, no
     except (KeyError,ValueError,TypeError,InvalidOperation,OverflowError):
         return result
     # A missing quote does not erase a verified token quantity or known cash.
-    result.update(cash_eur=float(cash) if cash is not None else None,holdings=holdings,as_of=source)
+    result.update(cash_eur=float(cash) if cash is not None else None,holdings=holdings,as_of=source,
+        available_cash_eur=float(free) if free is not None else None,
+        reserved_cash_eur=max(0.0,float(cash-free)) if cash is not None and free is not None else None)
     point=verified_point(account)
     if point is None or not all(isfinite(point[name]) for name in ('cash_total_eur','position_value_eur','equity_eur')):
         return result

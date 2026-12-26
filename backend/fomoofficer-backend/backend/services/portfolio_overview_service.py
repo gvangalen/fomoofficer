@@ -234,7 +234,7 @@ def _project_multi_broker(payload: dict,*,asset=None) -> PortfolioData:
     symbol=str(asset or "").strip().upper() or None
     all_rows=[row for row in payload.get("bots",[]) if row.get("is_live")
               and (symbol is None or str(row.get("symbol") or "").strip().upper()==symbol)]
-    result_bots=[];covered_bot_ids=set()
+    result_bots=[];covered_bot_ids=set();projected_accounts=[]
     allocations_by_account=payload.get("account_allocations") or {}
     for reading in accounts:
         connection_id=reading["broker_connection_id"]
@@ -245,6 +245,7 @@ def _project_multi_broker(payload: dict,*,asset=None) -> PortfolioData:
         subset={"bots":selected,"read_at":payload.get("read_at"),"live_account":raw,
                 "live_allocations":allocations_by_account.get(connection_id,{})}
         data=project_portfolio(subset,asset=asset,environment="live")
+        projected_accounts.append({**reading,"unallocated_cash_eur":data.unallocated_cash_eur})
         for item in data.bots:
             item.broker_binding_status="bound" if connection_id in context.get("_raw_accounts",{}) else "required"
         result_bots.extend(data.bots)
@@ -262,7 +263,7 @@ def _project_multi_broker(payload: dict,*,asset=None) -> PortfolioData:
         slices["Cash"]=round(100*cash/equity,2)
         for holding in combined["holdings"]:
             slices[holding["asset"]]=round(100*holding["value_eur"]/equity,2)
-    return PortfolioData.parse_obj({"broker_accounts":accounts,"bots":[bot.dict() for bot in result_bots],
+    return PortfolioData.parse_obj({"broker_accounts":projected_accounts,"bots":[bot.dict() for bot in result_bots],
         "global":{"currency":"EUR","total_equity":equity,"cash_balance":cash,
                   "current_position_value":position,"realized_pnl":None,"unrealized_pnl":None,
                   "invested_value":None,"allocations_pct":slices,
@@ -271,5 +272,8 @@ def _project_multi_broker(payload: dict,*,asset=None) -> PortfolioData:
         "environment":"live","valuation_available":known,"valuation_status":"available" if known else "incomplete_accounts",
         "read_at":payload.get("read_at"),"valuation_as_of":combined.get("as_of") if known else None,
         "exchange_name":accounts[0]["broker_name"] if len(accounts)==1 else None,
+        **{name:sum(account[name] for account in projected_accounts)
+           if asset is None and projected_accounts and all(account.get(name) is not None for account in projected_accounts) else None
+           for name in ("available_cash_eur","reserved_cash_eur","unallocated_cash_eur")},
         "covered_scopes":["broker_accounts","bot_ledger","budget","exposure"],
         "excluded_scopes":["broker_account_result","trade_transaction_history","tax_records","tax_calculations"]})

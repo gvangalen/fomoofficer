@@ -985,7 +985,10 @@ class BotRepository:
             
         set_clauses = []
         for key in updates.keys():
-            set_clauses.append(f"{key} = COALESCE(:{key}, {key})")
+            if key in {"broker_connection_id","broker_credential_version"}:
+                set_clauses.append(f"{key} = :{key}")
+            else:
+                set_clauses.append(f"{key} = COALESCE(:{key}, {key})")
             
         set_clauses.append("updated_at = NOW()")
         query_str = f"UPDATE bot_configs SET {', '.join(set_clauses)} WHERE id = :_id AND user_id = :_uid RETURNING id"

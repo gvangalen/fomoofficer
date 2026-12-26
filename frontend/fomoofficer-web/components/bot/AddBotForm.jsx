@@ -33,6 +33,8 @@ import {
 } from "@/lib/bot/riskAcknowledgement.mjs";
 import { formatDcaSchedule } from "@/lib/bot/dcaSchedule.mjs";
 import { dcaBotPlan, dcaBotBudgetCheck, dcaPurchaseCapacity } from "@/lib/bot/dcaBotPlan.mjs";
+import BrokerAccountPicker from "@/components/bot/BrokerAccountPicker";
+import brokerCopies from "@/lib/brokerAccountsCopy.json";
 import SystemConnectivity from "@/components/dashboard/SystemConnectivity";
 import { marketPairLabel } from "@/lib/marketPairLabel.mjs";
 
@@ -65,6 +67,7 @@ const AddBotForm = forwardRef(function AddBotForm({
 }, ref) {
   const { t, locale } = useTranslation();
   const copy = t?.botPage?.form || {};
+  const brokerCopy = brokerCopies[locale?.slice(0,2)] || brokerCopies.en;
   const pageCopy = t?.botPage || {};
   const riskCopy = pageCopy.budgetForm || {};
   const { showSnackbar } = useModal();
@@ -80,6 +83,8 @@ const AddBotForm = forwardRef(function AddBotForm({
     strategy_id: null,
     mode: "manual",
     is_live: false,
+    broker_connection_id: null,
+    broker_credential_version: null,
     risk_profile: "balanced",
     base_currency: "EUR",
     budget_total_eur: "",
@@ -95,8 +100,10 @@ const AddBotForm = forwardRef(function AddBotForm({
   const [showAdvancedBudget, setShowAdvancedBudget] = useState(false);
   const [exchangeChoice, setExchangeChoice] = useState("later");
   const [exchangeConnected, setExchangeConnected] = useState(false);
+  const [brokerValid, setBrokerValid] = useState(false);
+  const [brokerRefresh, setBrokerRefresh] = useState(0);
 
-  const deferredLiveCreate = form.is_live && !isEdit && (exchangeChoice === "later" || !exchangeConnected);
+  const deferredLiveCreate = form.is_live && !isEdit && (exchangeChoice === "later" || !exchangeConnected || !brokerValid);
   const willBeActive = isEdit ? sourceData?.is_active !== false : !deferredLiveCreate;
   const requiresExplicitBudget = willBeActive && (form.is_live || form.mode !== "manual");
 
@@ -116,6 +123,8 @@ const AddBotForm = forwardRef(function AddBotForm({
           : sourceData.strategy?.id ?? null,
       mode: sourceData.mode ?? "manual",
       is_live: sourceData.is_live ?? false,
+      broker_connection_id: sourceData.broker_connection_id ?? null,
+      broker_credential_version: sourceData.broker_credential_version ?? null,
       risk_profile: sourceData.risk_profile ?? "balanced",
       base_currency: sourceData.base_currency ?? "EUR",
       budget_total_eur: sourceData.budget_total_eur ?? sourceData.budget?.total_eur ?? "",
@@ -241,6 +250,8 @@ const AddBotForm = forwardRef(function AddBotForm({
       return { ok: false, message: copy.dcaMissingAmount || "Deze DCA-strategie heeft geen bevestigd aankoopbedrag." };
     }
 
+    if (form.is_live && willBeActive && !brokerValid) return {ok:false, message:brokerCopy.choose};
+
     const numericFields = [
       "budget_total_eur",
       "paper_initial_cash_eur",
@@ -326,6 +337,7 @@ const AddBotForm = forwardRef(function AddBotForm({
     isDcaSetup,
     pageCopy.createValidation,
     requiresExplicitBudget,
+    willBeActive, brokerValid, brokerCopy.choose,
   ]);
 
   const submitForm = useCallback(async (riskAcknowledged = false) => {
@@ -345,6 +357,8 @@ const AddBotForm = forwardRef(function AddBotForm({
 
     const payload = {
       ...form,
+      broker_connection_id: form.is_live ? form.broker_connection_id : null,
+      broker_credential_version: form.is_live ? form.broker_credential_version : null,
       ...(dcaSchedule ? { cadence: selectedSetup.dca_frequency } : {}),
       name: String(form.name || "").trim(),
       strategy_id: Number(form.strategy_id),
@@ -640,7 +654,7 @@ const AddBotForm = forwardRef(function AddBotForm({
           <div className="flex bg-slate-100 dark:bg-slate-900 p-1 rounded-2xl border-2 border-slate-100 dark:border-slate-800">
              <button 
                 type="button"
-                onClick={() => setForm(s => ({ ...s, is_live: false }))}
+                onClick={() => setForm(s => ({ ...s, is_live: false, broker_connection_id:null, broker_credential_version:null }))}
                 className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${!form.is_live ? 'bg-white dark:bg-slate-800 text-blue-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
              >
                 <span className="inline-flex items-center gap-2">
@@ -713,9 +727,13 @@ const AddBotForm = forwardRef(function AddBotForm({
             <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">{copy.exchangeLaterHelp}</p>
           ) : null}
           {(exchangeChoice === "now" || isEdit) ? (
-            <SystemConnectivity variant="inline" onConnectionChanged={() => setSubmitError("")}
+            <SystemConnectivity variant="inline" onConnectionChanged={() => { setSubmitError(""); setBrokerRefresh(value => value + 1); }}
               onConnectionStatusChange={setExchangeConnected} />
           ) : null}
+          {(exchangeChoice === "now" || isEdit) && <BrokerAccountPicker
+            connectionId={form.broker_connection_id} credentialVersion={form.broker_credential_version}
+            locked={Boolean(isEdit && sourceData?.broker_connection_id)} refreshKey={brokerRefresh}
+            onChange={binding => setForm(current => ({...current,...binding}))} onValidityChange={setBrokerValid} />}
           {exchangeChoice === "now" && !exchangeConnected && !isEdit ? (
             <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">{copy.exchangeNotConnectedHelp}</p>
           ) : null}

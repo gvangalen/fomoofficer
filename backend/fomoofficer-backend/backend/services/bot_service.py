@@ -1180,6 +1180,9 @@ class BotService:
         # The repository ignores NULL values via COALESCE. Validate against the
         # same effective configuration that the UPDATE will persist.
         updates = payload.dict(exclude_unset=True, exclude_none=True)
+        for name in ("broker_connection_id","broker_credential_version"):
+            if name in payload.model_fields_set:
+                updates[name]=getattr(payload,name)
         risk_acknowledged = bool(updates.pop("risk_acknowledged", False))
         expected_updated_at = updates.pop("expected_updated_at", None)
         if expected_updated_at is not None:
@@ -3255,6 +3258,8 @@ class BotService:
             "price": payload.price,
             "notional_eur": notional,
             "is_live": bool(bot.get("is_live")),
+            "requires_broker_binding": bool(bot.get("is_live")),
+            "broker_binding": ({name:live_context.get(name) for name in ("broker_connection_id","broker_credential_version","broker_name","broker_region")} if bot.get("is_live") else None),
             "live_preflight": live_context.get("live_preflight"),
             "decision_freshness": live_context.get("decision_freshness"),
             "live_market_price": live_context.get("live_market_price"),

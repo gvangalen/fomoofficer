@@ -102,3 +102,17 @@ def test_api_enrichment_keeps_authenticated_owner_and_validated_bot(monkeypatch,
         worker.preview_manual_order.assert_awaited_once_with(payload, 7)
     add_context.assert_awaited_once_with(session, 7, PREVIEW, bot_id=9)
     assert result["portfolio_cash_context"]["status"] == "available"
+
+
+def test_live_consequence_uses_only_selected_account_even_if_combined_is_partial():
+    binding={'broker_connection_id':1,'broker_credential_version':2,'broker_name':'bitvavo','broker_region':'eu'}
+    account={**binding,'status':'complete','cash_eur':300,'equity_eur':1000,
+        'holdings':[{'asset':'BTC','quantity':10,'value_eur':700}],'as_of':'2026-12-15T12:00:00Z'}
+    portfolio={**PORTFOLIO,'environment':'live','valuation_available':False,'global':{'cash_balance':None,'total_equity':None},
+        'broker_accounts':[account,{'broker_connection_id':2,'broker_credential_version':1,'broker_name':'bybit','broker_region':'eu','status':'incomplete','cash_eur':None,'equity_eur':None,'holdings':[]}]}
+    preview={'is_live':True,'side':'buy','notional_eur':150,'exchange_pair':'BTC/EUR','quantity':150/70,'broker_binding':binding}
+    result=service.cash_consequence(portfolio,preview,{})
+    assert result['status']=='available' and result['current_cash_pct']==30 and result['projected_cash_pct']==15
+    for changed in [{'broker_connection_id':2},{'broker_credential_version':1},{'broker_region':'global'},{'broker_connection_id':None}]:
+        assert service.cash_consequence(portfolio,{**preview,'broker_binding':{**binding,**changed}}, {})['status']=='unavailable'
+    assert service.cash_consequence(portfolio,{key:value for key,value in preview.items() if key!='broker_binding'}, {})['status']=='unavailable'

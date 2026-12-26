@@ -138,3 +138,35 @@ restricts signed operations to bounded spot reads and persisted spot limit
 orders. These are mocked pinned-SDK tests, not EU provider/sandbox validation.
 The full feature is unfinished: two-account creation remains gated, UI/worker
 acceptance and the initial legacy regression failures remain open. No release.
+
+## UI and settlement source checkpoint (unfinished, local only)
+
+Independent d31 review was blocked on epoch fingerprint mismatch, loss of known
+cash when free cash was absent, and unresolved legacy membership admission.
+Backend successor24f39cfee closes those findings in scope; QA supplied an actual
+PostgreSQL v2/coexistence regression which fails on d31 and passes on24.
+All historical findings and test logs remain preserved separately.
+
+The current successor introduces explicit account selection in web/native bot
+settings and per-account Portfolio/result/history views, with owner/selection
+retirement. The completed fast-display branch d6c792 was merged locally; login
+preview remains separate. Live previews expose the selected public binding and
+selected-account cash consequences. Paper clears a binding explicitly.
+
+Second-account admission now allows only two distinct supported EU providers
+under the lifecycle lock; unresolved legacy membership still blocks admission.
+This removes the development singleton gate only in this isolated source, not
+in production. API/worker/UI acceptance is still required.
+
+EU settlement requires explicit V5 execution IDs, order/market/side/quantity,
+feeCoin and cumulative fee coverage. Missing facts remain unresolved; acceptance
+is not a fill. Seventeen pinned-SDK synthetic fee/reconciliation cases pass,
+alongside unchanged Bitvavo settlement tests (81 targeted tests total). The old
+automatic worker submission entry is closed; confirmed exact manual flow is the
+only supported Live send path. No ordinary automatic Live support is claimed.
+
+Web build/typecheck/i18n and192 command tests, mobile typecheck and161 tests
+pass in this stage. Mobile lint reports78 warnings and zero errors. These do not
+resolve the original29 legacy fixture/contract failures or constitute whole
+feature acceptance. Full backend diagnostic and fixture migrations are underway.
+No real provider, sandbox, server egress IP, real key/order, PR, push or release.

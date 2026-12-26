@@ -54,7 +54,8 @@ function mount({holdGet=false,holdSync=false,getResult={sync_required:true},resu
   setTimeout:()=>1,clearTimeout(){},Date,
   require:id=>id==='react'?hooks:id==='lucide-react'?{Info:()=>null}:id==='@/lib/api/auth'?{fetchAuth:context.fetchAuth}:
    id==='@/lib/i18n'?formatExports:id==='@/lib/brokerAccountPerformance.mjs'?{canShowBrokerResult,readBrokerAccountResult}:copies});
- const render=()=>{cursor=0;tree=exports.default({ownerId:1,locale:'nl'});return tree;};
+ const props={ownerId:1,locale:'nl',connectionId:7,credentialVersion:1};
+ const render=(next={})=>{Object.assign(props,next);cursor=0;tree=exports.default(props);return tree;};
  const nodes=()=>{const all=[];function visit(node){if(!node||typeof node!=='object')return;all.push(node);React.Children.forEach(node.props?.children,visit);}visit(tree);return all;};
  return {calls,render,nodes,async start(){render();cleanup=effects.shift()();await new Promise(setImmediate);},
   retire(){cleanup();},release(){releaseGet();},releaseSync(){releaseSync();},async finish(){await new Promise(setImmediate);render();}};
@@ -140,4 +141,14 @@ test('native transport status zero and timeout can retain a validated result',as
   const cached={...base,status:'stale',sync_required:true};
   assert.equal(await readBrokerAccountResult(async path=>{if(path.endsWith('/sync'))throw failure;return cached;},()=>true,new AbortController().signal),cached);
  }
+});
+
+// An account change within the same owner is a new selection, not a result reuse.
+test('changing account before an authenticated read completes hides old account and prevents its sync',async()=>{
+ const ui=mount({holdGet:true});await ui.start();ui.render({connectionId:8,credentialVersion:2});
+ ui.release();await ui.finish();
+ assert.equal(ui.calls.length,1);
+ assert.ok(ui.calls[0].url.includes('broker_connection_id=7&broker_credential_version=1'));
+ const value=ui.nodes().find(node=>node.props?.className?.includes('tabular-nums'));
+ assert.equal(value.props.children,'—');ui.retire();
 });
