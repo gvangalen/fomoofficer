@@ -387,6 +387,13 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   fi
   # Fail before checking out Python-3.11-only code over a running legacy host.
   \"\${BACKEND_BASE_PYTHON_BIN:-python3.11}\" -c 'import sys; assert sys.version_info >= (3, 11), \"Provision backend Python >=3.11 before deployment\"'
+  # Fail before downtime when the protected environment contains a Live grant.
+  # This rollout publishes account reads/UI/binding only; it never retires or
+  # widens an existing owner/bot trading approval automatically.
+  if [ -n \"\${FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT:-}\" ]; then
+    echo \"Broker account rollout requires the exact Live pilot to be disabled.\" >&2
+    exit 1
+  fi
   advance_deploy_step 'git_sync'
   mkdir -p $DEPLOY_STATE_DIR
   printf '%s\n' '$ROLLBACK_COMMIT' > ${DEPLOY_STATE_DIR}/PREVIOUS_GOOD_COMMIT
@@ -571,6 +578,10 @@ PYBROKER
   run_migration backend/scripts/migrations/2026_12_10_live_manual_assessment_kind.py
   run_migration backend/scripts/migrations/2026_12_11_live_portfolio_value_snapshots.py
   run_migration backend/scripts/migrations/2026_12_25_broker_account_performance.py
+  # Writers are already quiesced; this authoritative aggregate inventory
+  # refuses unknown/nonterminal orders before the irreversible identity cutover.
+  timeout --foreground \"\${MIGRATION_COMMAND_TIMEOUT_SECONDS}s\" \
+    python3 -m backend.scripts.broker_account_cutover_preflight
   run_migration backend/scripts/migrations/2026_12_26_broker_account_identity.py
   broker_schema_state=\"\$(python3 -m backend.scripts.broker_account_migration_state | tail -n 1)\"
   if [ \"\$broker_schema_state\" != current ]; then
