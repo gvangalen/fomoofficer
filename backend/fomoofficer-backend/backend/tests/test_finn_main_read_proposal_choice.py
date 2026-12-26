@@ -261,7 +261,13 @@ def test_second_round_explicit_budget_overrides_smaller_model_draft(monkeypatch)
     assert "activate_bot" not in offered
 
 
-def test_second_round_cannot_draft_live_activation_through_update_bot(monkeypatch):
+def test_second_round_live_control_draft_is_denied_before_proposal_persistence(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from backend.schemas.finn_v2_proposal_schema import (
+        BotChange, ProposalTarget, ValidatedProposalInput,
+    )
+    from backend.services.finn_v2_proposal_service import FinnV2ProposalService
+
     provider = _update_rounds(legacy=_legacy_update({
         "is_active": True,
         "risk_acknowledged": True,
@@ -271,7 +277,21 @@ def test_second_round_cannot_draft_live_activation_through_update_bot(monkeypatc
         message="Pas mijn bot Rust aan.", conversation_context={}, locale="nl",
     ))
     changes = result.proposal_analysis.request_plan.operation_state["collected_inputs"]["changed_fields"]
-    assert not {"is_active", "risk_acknowledged", "expected_updated_at"}.intersection(changes)
+    # A model suggestion may exist in an unconfirmed draft. It must not pass
+    # the owner-bound proposal builder and therefore cannot be confirmed.
+    assert {"is_active", "risk_acknowledged", "expected_updated_at"} <= set(changes)
+    assert result.model_owned_read_admission is None
+    service = FinnV2ProposalService(session=object())
+    now = datetime.now(timezone.utc)
+    proposal_input = ValidatedProposalInput(
+        operation_type="update_bot", target=ProposalTarget(target_type="bot", target_id="17"),
+        change=BotChange(bot_id=17, changed_fields=changes), impact_summary="update",
+        risk_summary="review", source_run_id="run-1", source_snapshot_id="snapshot-1",
+        source_validation_id="validation-1", evidence_set_hash="hash",
+        idempotency_key="bot-update-test-1", expires_at=now + timedelta(minutes=5),
+    )
+    with pytest.raises(ValueError, match="invalid_bot_change_fields"):
+        asyncio.run(service._hydrate_domain_change(user_id=7, proposal_input=proposal_input))
 
 
 def test_second_round_negative_budget_reaches_domain_rejection(monkeypatch):
