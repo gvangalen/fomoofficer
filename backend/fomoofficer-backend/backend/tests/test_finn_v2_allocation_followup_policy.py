@@ -276,6 +276,8 @@ def test_profile_portfolio_bundle_does_not_filter_total_paper_cash():
 
 
 def test_live_qa_budget_cash_question_requires_portfolio_read():
+    # This still-reachable bounded repair controller is deterministic. Its
+    # native Main counterpart is exercised below with the same three amounts.
     question = ("Wat is de ingestelde budgetlimiet van mijn BTC Paper-bot, hoeveel is "
                 "werkelijk belegd en hoeveel kas is er? Noem die drie afzonderlijk; "
                 "lees alleen en verander niets.")
@@ -291,13 +293,43 @@ def test_live_qa_budget_cash_question_requires_portfolio_read():
                  "budget_total_eur": 1000}]},
     }]})
     result = asyncio.run(front.run(
-        message=question, instructions="", conversation_context={},
+        force_read_repair=True, message=question, instructions="", conversation_context={},
         verified_asset="BTC", previous_response=None,
     ))
     assert front.reads.await_count == 1
     assert front.reads.await_args.args[0].name == "get_portfolio_and_exposure"
     assert front.reads.await_args.args[0].inputs == {"environment": "paper"}
     assert result.response.answer_kind == "factual_source"
+
+
+def test_native_budget_cash_main_reads_same_owner_amount_roles_without_verifier():
+    question = ("Wat is de ingestelde budgetlimiet van mijn BTC Paper-bot, hoeveel is "
+                "werkelijk belegd en hoeveel kas is er? Lees alleen.")
+    source = {"scope": "read_portfolio", "status": "completed", "asset": None,
+              "data": {"environment": "paper", "global": {"cash_balance": 10000,
+                       "invested_value": 0}, "bots": [{"symbol": "BTC", "is_live": False,
+                       "invested_eur": 0, "paper_cash_eur": 10000,
+                       "budget_total_eur": 1000}]}}
+    main_text = "Botlimiet €1000; werkelijk belegd €0; Paper-kas €10000."
+    fake = FakeResponses(
+        response("read", calls=(tool_call("portfolio", "get_portfolio_and_exposure",
+                                     {"environment": "paper"}),)),
+        response("answer", text=main_text),
+    )
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+        run_id="native-budget-cash", model_led_coach=True,
+    )
+    front.reads = AsyncMock(return_value={"status": "completed", "results": [source]})
+    front.reads.session_factory = None
+    result = asyncio.run(front.run(message=question, instructions="",
+                                   conversation_context={}, verified_asset="BTC"))
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert front.reads.await_args.args[0].inputs == {"environment": "paper"}
+    assert result.response.tool_trace[0]["result"]["results"] == [source]
+    assert result.response.text == main_text
+    assert result.model_owned_read_admission is not None
+    assert result.proposal_analysis is None
 
 
 def test_four_amount_paper_question_uses_one_owner_portfolio_read_without_model():
