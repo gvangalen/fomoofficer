@@ -800,3 +800,38 @@ def test_locked_shared_handoff_refreshes_cached_identity_after_second_session_up
             assert cached.context_json == {"open_proposal_id": "new-proposal"}
     finally:
         engine.dispose()
+
+
+def test_qa_natural_rename_current_value_reaches_confirmation_only(monkeypatch):
+    message = "Hernoem mijn bot Rust naar Kalm."
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(
+            {"name": "Kalm"}, message=message, literal="Kalm", field="name",
+        ),)),
+        _response("main", text="Na bevestiging kan deze naam veranderen."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert result.proposal_analysis is not None
+    assert result.proposal_analysis.request_plan.operation_state["collected_inputs"] == {
+        "bot_id": 17, "changed_fields": {"name": "Kalm"},
+    }
+    assert result.response.tool_trace[0]["result"]["confirmation_required"] is True
+    assert result.model_owned_read_admission is None
+    assert front.reads.calls == []
+
+
+def test_qa_natural_rename_wrong_user_span_never_selects_proposal(monkeypatch):
+    message = "Hernoem mijn bot Rust naar Kalm."
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(
+            {"name": "Kalm"}, message=message, literal="Rust", field="name",
+        ),)),
+        _response("main", text="Ik heb geen voorstel aangemaakt."),
+    )
+    result = asyncio.run(_front(monkeypatch, provider).run(
+        message=message, conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    assert result.response.tool_trace[0]["status"] == "unavailable"
+    assert result.response.tool_trace[0]["result"]["reason"] == "proposal_model_change_unverified"
