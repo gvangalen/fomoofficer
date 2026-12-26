@@ -210,8 +210,8 @@ def test_model_nominated_memory_requires_same_owner_run_message_and_verified_rea
     assert offer.await_count == int(expected_offer)
 
 
-@pytest.mark.parametrize("fresh_owner_graph", [False, True])
-def test_read_only_bot_turn_keeps_only_fresh_owner_graph_subject(fresh_owner_graph):
+@pytest.mark.parametrize("source_case", ["fresh_owner_graph", "attested_prior", "unbound_prior"])
+def test_read_only_bot_turn_keeps_only_fresh_owner_graph_subject(source_case):
     run = SimpleNamespace(
         id="bot-turn", conversation_id="conversation-1", trace_id="trace-1",
         user_id=7, status="planned", message="Koopt de Paper-bot automatisch op vrijdag?",
@@ -244,8 +244,8 @@ def test_read_only_bot_turn_keeps_only_fresh_owner_graph_subject(fresh_owner_gra
         record_previous_response_reference=AsyncMock(),
         get_for_run=AsyncMock(return_value=SimpleNamespace(state_json={
             "responses_exchange": {"answer_kind": "free_text",
-                "tool_trace": trace if fresh_owner_graph else [],
-                "read_subject_scope": "single_candidate" if fresh_owner_graph else "unchanged",
+                "tool_trace": trace if source_case == "fresh_owner_graph" else [],
+                "read_subject_scope": "single_candidate" if source_case == "fresh_owner_graph" else "unchanged",
                 "turn_contract": {}},
         })),
         record_verified_setup_subject=AsyncMock(),
@@ -256,17 +256,32 @@ def test_read_only_bot_turn_keeps_only_fresh_owner_graph_subject(fresh_owner_gra
     service._trace_payload = lambda *_args, **_kwargs: {}
     service._commit_session_if_possible = AsyncMock()
     subject = {"owner_id": 7, "setup_id": 11, "name": "QA Vrijdag", "symbol": "BTC"}
+    previous_response = {"run_id": "plan-turn", "verified_setup_subject": subject}
+    if source_case == "attested_prior":
+        from backend.services.finn_v2_verified_setup_reference import verified_owner_graph_subject
+
+        prior_subject = verified_owner_graph_subject(
+            tuple(trace), owner_id=7, conversation_id=run.conversation_id,
+            source_run_id="plan-turn",
+        )
+        assert prior_subject is not None
+        previous_response = {
+            "run_id": "plan-turn", "owner_user_id": 7,
+            "conversation_id": run.conversation_id,
+            "read_focus_is_immediate": True,
+            "verified_setup_subject": prior_subject,
+        }
     asyncio.run(service.complete_responses_read(
         run_id=run.id, user_id=7, response_id="response-bot",
         answer=FinnResponsesVerifiedAnswer(
             "completed", "De bot blijft handmatig in Paper.", None, (),
         ),
-        previous_response={"run_id": "plan-turn", "verified_setup_subject": subject},
+        previous_response=previous_response,
         locale="nl",
     ))
     recorded = service.runtime_contracts.record_verified_setup_subject.await_args.kwargs
     assert recorded["run_id"] == run.id and recorded["user_id"] == 7
-    if fresh_owner_graph:
+    if source_case == "fresh_owner_graph":
         assert recorded["subject"] == {
             "owner_id": 7, "conversation_id": "conversation-1", "source_run_id": run.id,
             "subject_origin": "owner_graph_current", "selection_scope": "single",
@@ -274,6 +289,11 @@ def test_read_only_bot_turn_keeps_only_fresh_owner_graph_subject(fresh_owner_gra
             "setup_id": 11, "strategy_id": 22, "bot_id": 33, "name": "QA Vrijdag",
             "symbol": "BTC", "pair": "BTC/EUR", "quote_currency": "EUR",
             "market_id": 9, "is_live": False,
+        }
+    elif source_case == "attested_prior":
+        assert recorded["subject"] == {
+            **prior_subject, "carried_in_run_id": run.id,
+            "resolution_origin": "historical_reference",
         }
     else:
         # The old unstamped prior claim remains a negative witness.
