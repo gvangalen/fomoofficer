@@ -1,0 +1,96 @@
+# Multi-broker account contract — local design candidate
+
+Status: design under independent Architecture/Security review. Not a release or
+execution approval. Base: cf39360aa7309ff703121e7670feb0c8f907b63a.
+
+## Boundary
+
+Multiple owner connections must not mean a choice of credentials at send time.
+A Live bot selects exactly one broker account. Market-data venue and execution
+broker/region remain different identities. Paper has no broker connection.
+No coach routing, provider, publication or action policy changes are in scope.
+
+## Proposed persisted identity
+
+Introduce broker_accounts with stable owner-bound connection_id; legacy IDs equal
+exchange_keys.id to preserve historical snapshot IDs. Existing exchange_keys become
+append-only credential generations with account_id and credential_version. Never
+overwrite old secret material or reinterpret an old fingerprint. Canonical broker is bitvavo or
+bybit; EU Bybit selects the pinned CCXT bybiteu implementation, not global bybit.
+No caller-provided URL/hostname is accepted. Existing global Bybit keys are not
+silently interpreted as EU keys.
+
+One active connection per owner/broker/region is initially allowed. This supports
+Bitvavo and Bybit EU together without treating two API keys for one provider
+account as two independent balances. Multiple subaccounts on one broker require
+a separately verified provider account identifier and are not inferred from keys.
+
+A Live bot pins connection_id and credential_version. Preflight and persisted
+order additionally pin region, canonical broker, key hash, exact pair, quote,
+intent and existing context/decision hashes. The same tuple must hold under the
+existing lifecycle lock before sending and during recovery/reconciliation.
+There is no first-key, other-broker or regional fallback.
+
+## Lifecycle and legacy data
+
+Unverified replacement creates a new account rather than claiming physical-account
+continuity. Replacing credentials must fail while any corresponding Live order is ready,
+pending, sending, sent or unknown. Legacy unresolved orders with no account
+identity block mutation conservatively. A proved same-account rotation creates an append-only version and pauses
+bound bots; unproved replacement gets a new connection ID; it never silently rewrites a bot/order identity. Deleted connections
+are soft-deactivated and referenced history remains. History-bearing bots cannot
+be rebound to a different account. Fresh explicit owner selection is required
+for unproved legacy bindings. A migration must not assert historical identity
+merely because the owner happens to have one active key today.
+
+## Portfolio
+
+Read each connection independently with existing bounded freshness/valuation
+checks. Return an explicit record for unavailable/unsupported connections. A
+combined complete EUR equity exists only when every included connection has a
+complete, fresh account valuation and there is no duplicate identity. Never sum
+bot balances on top of broker accounts. Same asset held at two brokers is valued
+once within each account, then summed. Paper never enters Live totals.
+
+Account history and performance retain connection/credential epoch identity.
+Combined history requires identical covered time buckets and complete account
+membership; changing membership cannot become investment return. Combined
+cashflow-adjusted performance requires matching start/end coverage and verified
+external flows; internal transfers cancel only when both sides and amounts are
+verified. Unknown crypto transfers or missing coverage yield incomplete result,
+not zero. Existing Bitvavo performance data and formula remain valid for their
+original single-account scope.
+
+## Bybit EU adapter
+
+Pinned CCXT is 4.5.98 and includes bybiteu (hostname bybit.eu, spot default).
+Official V5 guidance documents api.bybit.eu for EEA accounts; the EU guide also
+warns that product/permission availability is account-specific. EU trading
+permissions and instrument support must be verified by read-only provider
+responses. Only spot limit orders with exact supported pair, precision/limits,
+client order identity and existing EUR risk semantics may advance. Unsupported
+quote/market/permission/order status remains blocked. Never enable leverage,
+margin, transfer, withdrawal or conversion as part of this adapter.
+
+No production server egress IP has been measured in this local task. Do not
+publish an invented or ingress/home IP as the whitelist value. Deployment
+readiness requires an Ops-owned measured, stable outgoing API/worker IP proof.
+No real key is required or permitted in local tests.
+
+## Acceptance work remaining
+
+Two synthetic owners, two brokers and identical assets with different balances;
+complete aggregation without double bot equity; one failed/stale source; Paper
+separation; original Bitvavo regressions. UI → authenticated API → worker →
+persisted test order for bot A on Bitvavo and B on Bybit EU. Wrong owner/account,
+rotated/deactivated key, wrong pair/quote, duplicate submit, unknown execution
+and reconciliation must remain isolated/fail closed. Test migration and key
+lifecycle under real local PostgreSQL transactions. Independent QA/Security
+review final exact source. No main merge, publication or real order in this task.
+
+## Verified external references
+
+- https://bybit-exchange.github.io/docs/v5/guide (EEA hostname and account caveat)
+- https://www.bybit.eu/en-EU/learn/bybit-guide/what-is-api-trading-and-how-to-set-it-up-on-bybit-eu
+- https://bybit-exchange.github.io/docs/v5/order/create-order
+- https://bybit-exchange.github.io/docs/v5/user/apikey-info
