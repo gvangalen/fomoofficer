@@ -1468,14 +1468,14 @@ def test_read_only_inventory_rejects_unexpected_proposal_call():
         }]}
 
     front.reads = read
-    with pytest.raises(FinnResponsesError, match="native_read_admission_failed"):
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
         asyncio.run(front.run(
             message=message, instructions=front._model_led_instructions("nl"),
             conversation_context={}, verified_asset="ETH",
         ))
     # A proposal call in the READ trace cannot be laundered by a later good
     # inventory result into a publishable answer or a typed action receipt.
-    assert len(reads) <= 1
+    assert reads == []
 
 
 @pytest.mark.parametrize("message", [
@@ -5322,7 +5322,7 @@ def test_named_strategy_read_uses_full_owner_name_when_model_shortens_it(monkeyp
         message="Wat is mijn opgeslagen stop-loss voor AAPL Coach Strategy?",
         instructions="Read saved fields", verified_asset="AAPL", conversation_context={},
     ))
-    assert received == [{"setup_id": 42, "strategy_name": "AAPL Coach Strategy"}]
+    assert received == [{"setup_id": 42, "strategy_name": "AAPL Coach Strategy", "asset": "AAPL"}]
 
 
 def test_saved_setup_bounds_read_never_requires_a_strategy():
@@ -5483,10 +5483,12 @@ def test_local_per_operation_proposal_tools_keep_registry_as_contract_authority(
     assert [item["name"] for item in guided] == ["propose_update_setup"]
     call = catalog.validate("propose_update_setup", {
         "payload": {"operation_id": "update_setup", "draft_intent": "new",
-                    "inputs": {"changed_fields": {"timeframe": "1H"}}},
+                    "inputs": {"changed_fields": {"timeframe": "1H"}},
+                    "field_evidence": [{"field": "timeframe", "span": "1H"}]},
     })
     assert call.operation_id == "update_setup"
     assert call.inputs == {"changed_fields": {"timeframe": "1H"}}
+    assert call.field_evidence == ({"field": "timeframe", "span": "1H"},)
 
 
 def test_unavailable_market_evidence_keeps_typed_source_limitation():
