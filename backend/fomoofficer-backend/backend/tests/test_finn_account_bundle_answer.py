@@ -1,8 +1,11 @@
 import asyncio
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 from backend.services.finn_v2_account_bundle_answer import render_account_bundle_answer
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_loop import FinnResponsesResult
+from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
 
 
 def _trace():
@@ -49,9 +52,7 @@ def test_account_bundle_answer_fails_closed_on_mismatched_or_missing_sources():
     assert render_account_bundle_answer(trace, locale="nl") is None
 
 
-def test_account_followup_projects_verified_source_facts_before_answer_verification(monkeypatch):
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7, run_id="account-followup")
-    front.model_led_coach = True
+def test_account_followup_keeps_owner_source_and_original_main_answer():
     prior = {"terminal_status": "completed", "owner_user_id": 7,
              "tool_trace": [{"result": {"results": [
                  {"scope": scope, "status": "completed", "data": {}}
@@ -59,23 +60,36 @@ def test_account_followup_projects_verified_source_facts_before_answer_verificat
                                "read_bot_status", "read_portfolio")
              ]}}]}
 
-    async def fake_loop(_self, **_kwargs):
-        return FinnResponsesResult(
-            "De laatste beslissing was gisteren om 09:12 CET.", "response-id", _trace(),
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("read", calls=(tool_call("owner", "get_active_plan_and_strategy", {}),)),
+            response("answer", text=text),
         )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(),
+            user_id=7, run_id="account-followup", model_led_coach=True,
+        )
+        front.reads = AsyncMock(return_value=_trace()[0]["result"])
+        front.reads.session_factory = None
+        result = asyncio.run(front.run(
+            message="Wat weet je daarvan zeker? Geef dezelfde vier feiten uit mijn opgeslagen gegevens.",
+            instructions=front._model_led_instructions("nl"), conversation_context={},
+            verified_asset="ETH", previous_response=prior,
+            workspace_hints={"page": "/asset", "symbol": "ETH"},
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert front.reads.await_args.args[0].name == "get_active_plan_and_strategy"
+        assert result.response.tool_trace[0]["result"]["results"] == _trace()[0]["result"]["results"]
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        assert result.response.account_source_projection is False
+        assert result.response.model_owned_repair is False
+        return result
 
-    monkeypatch.setattr(
-        "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", fake_loop,
-    )
-    result = asyncio.run(front.run(
-        message="Wat weet je daarvan zeker? Geef dezelfde vier feiten uit mijn opgeslagen gegevens.",
-        instructions=front._model_led_instructions("nl"), conversation_context={},
-        verified_asset="ETH", previous_response=prior,
-        workspace_hints={"page": "/asset", "symbol": "ETH"},
-    ))
-    assert "hold (aanhouden) op 2026-11-07 09:12:00 UTC" in result.response.text
-    assert "2026-11-07 10:12:00 CET" in result.response.text
-    assert "gisteren" not in result.response.text
-    assert result.response.model_owned_repair is False
-    assert result.response.response_id_reusable is False
-    assert result.response.account_source_projection is True
+    uncertain = run_with_main_text("De laatste beslissing was gisteren om 09:12 CET.")
+    assert "hold (aanhouden)" not in uncertain.response.text  # QA content gap; no fabricated certification.
+    correct = render_account_bundle_answer(_trace(), locale="nl")
+    positive = run_with_main_text(correct)
+    assert "hold (aanhouden) op 2026-11-07 09:12:00 UTC" in positive.response.text
+    assert "2026-11-07 10:12:00 CET" in positive.response.text
