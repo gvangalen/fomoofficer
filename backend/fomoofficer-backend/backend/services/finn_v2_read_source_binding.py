@@ -53,7 +53,12 @@ def bind_current_read_source(call: FinnResponsesToolCall, scope: ReadSourceScope
                 and asset.upper() == next(iter(scope.pairs))[0]
                 and inputs.get("quote_currency") not in {None, next(iter(scope.pairs))[1]}):
             return BoundReadCall(call, "native_read_pair_mismatch")
-        if len(scope.assets) == 1 and call.name in _SINGLE_SUBJECT_ASSET_READS:
+        asset_scoped_evaluation = bool(
+            call.evaluation_operation_id
+            and {"read_active_asset", "read_active_setup", "read_asset_scores"}.intersection(call.read_tools)
+        )
+        if (len(scope.assets) == 1
+                and (call.name in _SINGLE_SUBJECT_ASSET_READS or asset_scoped_evaluation)):
             inputs["asset"] = next(iter(scope.assets))
         if len(scope.pairs) == 1 and inputs.get("asset") == next(iter(scope.pairs))[0]:
             inputs["quote_currency"] = next(iter(scope.pairs))[1]

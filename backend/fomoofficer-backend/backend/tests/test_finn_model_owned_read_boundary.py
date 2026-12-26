@@ -14,9 +14,12 @@ from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVeri
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
-from backend.services.finn_v2_responses_loop import _native_read_public_text, FinnResponsesError
+from backend.services.finn_v2_responses_loop import (
+    _final_message_text, _native_final_message_text, _native_read_public_text,
+)
 from backend.services.finn_v2_run_service import FinnV2RunService
 from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source
+from backend.services.finn_v2_read_time_projection import project_read_time_provenance
 from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import (
     FinnV2RuntimeContractRepository,
 )
@@ -116,7 +119,9 @@ def test_front_door_keeps_original_main_public_text_before_legacy_renderers():
     assert prepared.model_owned_read_admission.matches(
         run_id="run-1", user_id=7, response=prepared.response)
     assert front.client.responses.calls[0]["tool_choice"] == "auto"
-    assert all(item["name"] in FinnResponsesToolCatalog().read_tools
+    assert all(item["name"] in (
+        FinnResponsesToolCatalog().read_tools | FinnResponsesToolCatalog().evaluation_contracts
+    )
                for item in front.client.responses.calls[0]["tools"])
     assert "text" not in front.client.responses.calls[1]
 
@@ -159,6 +164,127 @@ def test_native_read_enters_before_legacy_content_selection_for_evaluate_questio
     assert prepared.response.text == original
     assert seen and seen[0].inputs["asset"] == "SPY"
     assert seen[0].inputs["quote_currency"] == "USD"
+
+
+def test_native_read_reuses_registered_owner_bound_evaluation_as_a_source():
+    class Responses:
+        def __init__(self):
+            self.calls = []
+            self.items = [
+                SimpleNamespace(id="eval-1", status="completed", output_text="",
+                                output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                        name="evaluate_plan",
+                                                        arguments=json.dumps({"asset": "SPY"}))]),
+                SimpleNamespace(id="main-1", status="completed", output_text=(
+                    "Ik kan je plan beoordelen voor zover de gelezen bronnen dat dragen."), output=[]),
+            ]
+
+        async def create(self, **kwargs):
+            self.calls.append(kwargs)
+            return self.items.pop(0)
+
+    class Reads:
+        def __init__(self):
+            self.calls = []
+
+        async def execute_tool(self, **kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(
+                success=False, availability="unavailable", freshness_status="unknown",
+                source="owner_database", asset="SPY", result=None,
+                error_codes=["source_unavailable"], as_of=None,
+            )
+
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    owner_reads = Reads()
+    front.reads.reads = owner_reads
+    prepared = asyncio.run(front.run(
+        message="Beoordeel mijn opgeslagen SPY/USD-plan.", instructions="",
+        conversation_context={}, verified_asset="SPY", locale="nl",
+    ))
+    assert prepared.model_owned_read_admission is not None
+    assert prepared.response.text == (
+        "Ik kan je plan beoordelen voor zover de gelezen bronnen dat dragen."
+    )
+    assert owner_reads.calls and all(call["user_id"] == 7 and call["run_id"] == "run-1"
+                                     for call in owner_reads.calls)
+    instrument_reads = [call for call in owner_reads.calls
+                        if call["tool_name"] in {"read_active_asset", "read_active_setup", "read_asset_scores"}]
+    assert instrument_reads and all(call["selector"]["asset"] == "SPY"
+                                    and call["selector"]["quote_currency"] == "USD"
+                                    for call in instrument_reads)
+    assert all("asset" not in call["selector"] for call in owner_reads.calls
+               if call["tool_name"] == "read_portfolio")
+    result = prepared.response.tool_trace[0]["result"]
+    assert result["evaluation_operation_id"] == "evaluate_plan"
+    assert result["assessment_status"] == "insufficient_evidence"
+    assert "evaluate_plan" in {item["name"] for item in front.client.responses.calls[0]["tools"]}
+    assert not any(item["name"].endswith("_proposal")
+                   for item in front.client.responses.calls[0]["tools"])
+
+
+@pytest.mark.parametrize("name,output", [
+    ("evaluate_plan", {"status": "partial", "evaluation_operation_id": "evaluate_bot",
+                       "assessment_status": "insufficient_evidence", "missing_required_scopes": [], "results": []}),
+    ("evaluate_plan", {"status": "partial", "evaluation_operation_id": "evaluate_plan",
+                       "assessment_status": "insufficient_evidence", "missing_required_scopes": [],
+                       "proposal_id": "proposal-1", "results": []}),
+    ("evaluate_plan", {"status": "partial", "evaluation_operation_id": "evaluate_plan",
+                       "assessment_status": "evidence_collected_not_yet_judged",
+                       "missing_required_scopes": ["not_registered"], "results": []}),
+    ("get_active_plan_and_strategy", {"status": "completed",
+                                      "evaluation_operation_id": "evaluate_plan", "results": []}),
+])
+def test_native_evaluation_receipt_cannot_be_forged_or_used_as_action(name, output):
+    response = _read_response(name=name, output=output)
+    assert _admit(response) is None
+
+
+def test_registered_evaluation_receipt_is_sealed_to_owner_and_run():
+    response = _read_response(name="evaluate_plan", output={
+        "status": "partial", "evaluation_operation_id": "evaluate_plan",
+        "assessment_status": "insufficient_evidence", "missing_required_scopes": ["scores"],
+        "results": [],
+    })
+    admitted = _admit(response)
+    assert admitted is not None
+    assert admitted.matches(run_id="run-1", user_id=7, response=response)
+    assert not admitted.matches(run_id="run-1", user_id=8, response=response)
+    response.tool_trace[0]["result"]["evaluation_operation_id"] = "evaluate_bot"
+    assert not admitted.matches(run_id="run-1", user_id=7, response=response)
+
+
+def test_decision_history_model_guidance_does_not_promote_unknown_zone_to_cet():
+    class Reads:
+        async def execute_tool(self, **kwargs):
+            data = ({"latest_bot_decisions": [{
+                "bot_id": 21, "decision_source_time_raw": "2026-12-25 20:44:05",
+                "decision_time_zone_verified": False,
+                "decision_at_amsterdam": "25 december 2026 21:44 CET",
+            }]} if kwargs["tool_name"] == "read_review_history" else {})
+            return SimpleNamespace(
+                success=True, availability="available", freshness_status="unknown",
+                source="owner_database", asset="AAPL", result=data,
+                error_codes=[], as_of=None,
+            )
+
+    executor = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="run-1")
+    executor.reads = Reads()
+    result = asyncio.run(executor(FinnResponsesToolCatalog().validate(
+        "get_decision_history", {"asset": "AAPL"})))
+    model_view = project_read_time_provenance(result)
+    decision = next(row for row in model_view["results"]
+                    if row["scope"] == "read_review_history")["data"]["latest_bot_decisions"][0]
+    assert decision["decision_clock"]["zone_verified"] is False
+    assert decision["decision_clock"]["instant"] is None
+    assert "decision_at_amsterdam" not in decision
+    boundary = model_view["evidence_boundary"]
+    assert "decision_clock.zone_verified=true" in boundary
+    assert "unknown-zone saved calendar" in boundary
+    assert "do not leave it in UTC" not in boundary
 
 
 @pytest.mark.parametrize("tool", [
@@ -509,13 +635,18 @@ def test_native_previous_reference_uses_only_stamped_owner_subject(
     assert seen and seen[0].inputs.get("setup_id") == expected_setup
 
 
-@pytest.mark.parametrize("answer", [
-    "Analysis: private planning\n\nA visible answer.",
-])
-def test_native_read_rejects_reserved_nonpublic_output_without_rewriting(answer):
-    with pytest.raises(FinnResponsesError, match="responses_native_read_nonpublic_output"):
-        _native_read_public_text(answer)
-    assert _native_read_public_text("Mijn gewone analyse van je plan.") == "Mijn gewone analyse van je plan."
+def test_native_read_keeps_visible_analysis_heading_and_ignores_reasoning_objects():
+    visible = "Analysis: mijn uitleg over het opgeslagen plan. Een bedrag van €400."
+    provider = SimpleNamespace(output=[
+        SimpleNamespace(type="reasoning", summary="private provider item"),
+        SimpleNamespace(type="message", content=[
+            SimpleNamespace(type="output_text", text="Analysis: mijn uitleg over het opgeslagen plan. "),
+            SimpleNamespace(type="reasoning", text="private provider item"),
+            SimpleNamespace(type="output_text", text="Een bedrag van €400."),
+        ]),
+    ], output_text=visible)
+    assert _native_read_public_text(_native_final_message_text(provider)) == visible
+    assert _final_message_text(provider) == "Een bedrag van €400."
 
 
 def test_native_read_keeps_visible_citation_text_for_quality_measurement():
@@ -678,6 +809,44 @@ def test_terminal_publishes_admitted_text_without_suffix_or_fact_pass_claim():
     assert public["verifier_status"] == "not_run"
     assert public["reasoning_provenance"]["factual_verification_status"] == "not_run"
     assert public["proposal_id"] is None and public["confirmation_required"] is False
+
+
+def test_native_read_selects_feed_event_without_marking_it_handled():
+    response = _read_response()
+    service, _state = _service_with_exchange(response)
+    service.runs.get_by_id_for_user.return_value.client_context_json = {"feed_item_id": "feed-1"}
+    service.conversations.set_selected_feed_event = AsyncMock()
+    feed = SimpleNamespace(detail=AsyncMock(return_value={
+        "id": "feed-1", "event_type": "market_update", "subject_type": "bot",
+        "subject_id": 9, "symbol": "AAPL", "evidence": {},
+    }), record_discussion_outcome=AsyncMock())
+    with patch("backend.services.finn_coach_feed_service.FinnCoachFeedService", return_value=feed):
+        asyncio.run(service.complete_responses_read(
+            run_id="run-1", user_id=7, response_id="provider-1",
+            answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+            verifier_ran=False, model_owned_read_admission=_admit(response),
+        ))
+    service.conversations.set_selected_feed_event.assert_awaited_once()
+    feed.record_discussion_outcome.assert_not_awaited()
+
+
+def test_legacy_verified_read_retains_feed_outcome_recording():
+    response = _read_response()
+    service, _state = _service_with_exchange(response)
+    service.runs.get_by_id_for_user.return_value.client_context_json = {"feed_item_id": "feed-1"}
+    service.conversations.set_selected_feed_event = AsyncMock()
+    feed = SimpleNamespace(detail=AsyncMock(return_value={
+        "id": "feed-1", "event_type": "market_update", "subject_type": "bot",
+        "subject_id": 9, "symbol": "AAPL", "evidence": {},
+    }), record_discussion_outcome=AsyncMock())
+    with patch("backend.services.finn_coach_feed_service.FinnCoachFeedService", return_value=feed):
+        asyncio.run(service.complete_responses_read(
+            run_id="run-1", user_id=7, response_id="provider-1",
+            answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+        ))
+    feed.record_discussion_outcome.assert_awaited_once_with(
+        user_id=7, item_id="feed-1", terminal_status="completed",
+    )
 
 
 @pytest.mark.parametrize("mutate", [

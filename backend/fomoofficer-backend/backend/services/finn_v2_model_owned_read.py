@@ -69,23 +69,48 @@ def admit_model_owned_read(*, run_id: str, user_id: int, response: Any,
     if not isinstance(trace, tuple):
         return None
     for item in trace:
-        if not isinstance(item, dict) or item.get("name") not in catalog.read_tools:
+        if not isinstance(item, dict):
+            return None
+        name = item.get("name")
+        read_source = name in catalog.read_tools
+        evaluation_source = name in catalog.evaluation_contracts
+        if not (read_source or evaluation_source):
             return None
         if not isinstance(item.get("arguments"), dict):
             return None
         try:
-            validated = catalog.validate(item["name"], item["arguments"])
+            validated = catalog.validate(name, item["arguments"])
         except (FinnResponsesToolError, ValueError, TypeError):
             return None
-        if (validated.operation_id is not None or validated.evaluation_operation_id is not None
-                or not validated.read_tools or item.get("status") not in {
+        if (validated.operation_id is not None or not validated.read_tools
+                or item.get("status") not in {
                     "completed", "unavailable", "partial", "error", "unsupported",
                 }):
             return None
+        if evaluation_source:
+            contract = catalog.evaluation_contracts[name]
+            if (contract.mode != "EVALUATE" or validated.evaluation_operation_id != name
+                    or tuple(validated.read_tools) != tuple(contract.tool_names)):
+                return None
+        elif validated.evaluation_operation_id is not None:
+            return None
         output = item.get("result")
         if (not isinstance(output, dict) or any(output.get(key) is not None for key in (
-                "operation_id", "evaluation_operation_id", "proposal_id"))
+                "operation_id", "proposal_id"))
                 or output.get("confirmation_required") is True):
+            return None
+        if evaluation_source:
+            if output.get("evaluation_operation_id") != name:
+                return None
+            if output.get("assessment_status") not in {
+                    "insufficient_evidence", "evidence_collected_not_yet_judged"}:
+                return None
+            missing = output.get("missing_required_scopes")
+            if (not isinstance(missing, list) or any(
+                    not isinstance(scope, str) or scope not in contract.required_scopes
+                    for scope in missing)):
+                return None
+        elif output.get("evaluation_operation_id") is not None:
             return None
     if quality_outcome not in {"would_flag", "no_flag", "unknown"}:
         return None

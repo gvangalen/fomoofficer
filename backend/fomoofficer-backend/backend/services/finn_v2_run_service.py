@@ -5871,7 +5871,7 @@ class FinnV2RunService:
                     conversation_id=run.conversation_id, user_id=user_id,
                     run_id=run_id, feed_event=selected["feed_event"],
                 )
-                if (item.get("event_type") != "proposal_pending"
+                if (not model_owned_read and item.get("event_type") != "proposal_pending"
                         and (run.client_context_json or {}).get("feed_draft_edited") is not True):
                     await feed_service.record_discussion_outcome(
                         user_id=user_id, item_id=feed_item_id, terminal_status=status,

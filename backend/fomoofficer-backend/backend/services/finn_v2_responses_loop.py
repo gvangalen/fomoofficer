@@ -155,6 +155,23 @@ def _final_message_text(response: Any) -> str:
     return str(getattr(response, "output_text", "") or "").strip()
 
 
+def _native_final_message_text(response: Any) -> str:
+    """Use all visible parts of the final assistant message, excluding reasoning."""
+    messages = [
+        item for item in (getattr(response, "output", None) or [])
+        if getattr(item, "type", None) == "message"
+    ]
+    for item in reversed(messages):
+        parts = [
+            str(getattr(part, "text", "") or "")
+            for part in (getattr(item, "content", None) or [])
+            if getattr(part, "type", None) == "output_text"
+        ]
+        if parts:
+            return "".join(parts).strip()
+    return str(getattr(response, "output_text", "") or "").strip()
+
+
 def _public_answer_only(answer: str) -> str:
     """Discard a clearly separated internal preamble, never expose it to chat.
 
@@ -175,9 +192,7 @@ def _public_answer_only(answer: str) -> str:
 
 
 def _native_read_public_text(answer: str) -> str:
-    """Keep the visible Main answer exact; refuse reserved non-public output."""
-    if _INTERNAL_PLANNING_PREFIX.match(answer.split("\n\n", 1)[0].strip()):
-        raise FinnResponsesError("responses_native_read_nonpublic_output")
+    """Keep the final SDK output_text exact; reasoning objects are never text."""
     return answer
 
 
@@ -715,11 +730,13 @@ class FinnResponsesLoop:
                     if not self.catalog.is_proposal_tool(item["name"])
                 ]
             if native_read_turn:
-                # The native READ publisher never receives evaluation or
-                # action tools, even before its final trace admission check.
+                # Only owner-scoped READs and registered read-only EVALUATE
+                # source calculations are available. Proposal/action tools
+                # never enter the native publisher's provider request.
                 definitions = [
                     item for item in definitions
                     if item["name"] in self.catalog.read_tools
+                    or item["name"] in self.catalog.evaluation_contracts
                 ]
             if previous_answer_only or (
                 rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit"
@@ -1321,7 +1338,8 @@ class FinnResponsesLoop:
                 raise FinnResponsesError("responses_tool_round_limit")
             if not calls:
                 logger.info("FINN Responses answer extraction starting")
-                answer = _final_message_text(response)
+                answer = (_native_final_message_text(response) if native_read_turn
+                          else _final_message_text(response))
                 if model_led_coach:
                     sdk_text = getattr(response, "output_text", None)
                     await self._observe_private({

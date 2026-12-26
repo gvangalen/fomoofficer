@@ -3737,8 +3737,13 @@ class FinnResponsesFrontDoor:
         )
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
-            if (call.name not in catalog.read_tools or call.operation_id is not None
-                    or call.evaluation_operation_id is not None):
+            registered_evaluation = (
+                call.name in catalog.evaluation_contracts
+                and call.evaluation_operation_id == call.name
+                and catalog.evaluation_contracts[call.name].mode == "EVALUATE"
+            )
+            if (call.operation_id is not None or not (
+                    call.name in catalog.read_tools or registered_evaluation)):
                 return {"status": "unavailable", "reason": "native_read_capability_denied", "results": []}
             bound = bind_current_read_source(call, source_scope)
             if bound.reason:
