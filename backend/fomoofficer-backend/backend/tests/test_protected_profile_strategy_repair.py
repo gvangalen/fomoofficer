@@ -42,8 +42,9 @@ def test_workflow_and_shell_restrict_new_profile_to_explicit_origin_and_flags():
     runner = (root / "backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py").read_text()
     for value in (workflow, shell, runner):
         assert "profile_strategy_repair_journey" in value
-        assert "FINN_QA_ALLOW_PROFILE_STRATEGY_REPAIR" in value or value is shell
         assert "https://fomoofficer.com" in value
+    assert "FINN_QA_ALLOW_PROFILE_STRATEGY_REPAIR" in workflow
+    assert "FINN_QA_ALLOW_PROFILE_STRATEGY_REPAIR" in runner
     assert "export FINN_QA_ALLOW_PROFILE_STRATEGY_REPAIR=0" in workflow
     assert "export FINN_QA_ALLOW_PROFILE_STRATEGY_REPAIR=1" in workflow
     assert '"$manifest_id" != "none"' in shell
