@@ -1,0 +1,370 @@
+"""One Main choice, with owner-bound proposal handoff and unchanged READ text."""
+
+import asyncio
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from backend.services import finn_v2_responses_front_door as front_module
+from backend.services.finn_v2_entity_resolution_service import CanonicalEntityTarget
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+from backend.services.finn_v2_responses_loop import FinnResponsesError
+
+
+class _Session:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_args):
+        return None
+
+    async def commit(self):
+        return None
+
+
+class _Progress:
+    def __init__(self, _session):
+        pass
+
+    async def record_responses_progress(self, **_kwargs):
+        return None
+
+
+class _Resolver:
+    owner_ids = []
+    bot_source = "explicit_name"
+    owner_override = None
+
+    def __init__(self, _session):
+        pass
+
+    async def resolve_canonical_target(self, *, user_id, entity_type, **_kwargs):
+        self.owner_ids.append(user_id)
+        if entity_type == "bot":
+            return CanonicalEntityTarget(
+                entity_type="bot", entity_id=17, display_name="Rust",
+                owner_id=self.owner_override or user_id, source=self.bot_source,
+                resolution_status="resolved",
+            )
+        return CanonicalEntityTarget(
+            entity_type=entity_type, owner_id=user_id,
+            resolution_status="not_found",
+        )
+
+
+class _Reads:
+    session_factory = _Session
+
+    def __init__(self):
+        self.calls = []
+
+    async def __call__(self, call):
+        self.calls.append(call)
+        return {"status": "completed", "results": []}
+
+
+def _function(call_id, name, arguments):
+    return SimpleNamespace(type="function_call", call_id=call_id,
+                           name=name, arguments=json.dumps(arguments))
+
+
+def _response(response_id, *, calls=(), text=""):
+    return SimpleNamespace(id=response_id, status="completed", output_text=text,
+                           output=list(calls))
+
+
+class _Provider:
+    def __init__(self, *items):
+        self.items = list(items)
+        self.requests = []
+
+    async def create(self, **kwargs):
+        self.requests.append(kwargs)
+        return self.items.pop(0)
+
+
+def _front(monkeypatch, provider):
+    monkeypatch.setattr(front_module, "FinnV2EntityResolutionService", _Resolver)
+    monkeypatch.setattr(front_module, "FinnV2RuntimeContractRepository", _Progress)
+    _Resolver.owner_ids = []
+    _Resolver.bot_source = "explicit_name"
+    _Resolver.owner_override = None
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=provider), session=object(),
+        user_id=7, run_id="run-1", model_led_coach=True,
+    )
+    front.reads = _Reads()
+    return front
+
+
+def _proposal(changes=None):
+    return _function("p1", "propose_update_bot", {
+        "operation_id": "update_bot", "inputs": {
+            "changed_fields": changes if changes is not None else {"budget_total_eur": 200},
+        },
+    })
+
+
+def test_ambiguous_update_main_can_choose_read_without_proposal(monkeypatch):
+    message = ("Beoordeel mijn BTC-plan en actieve BTC-bot. Noem de gezamenlijke "
+               "Paper-kas en positie zonder iets te wijzigen. Noem ook de laatste "
+               "BTC-botbeslissing.")
+    provider = _Provider(_response("main", text="Dit is mijn oorspronkelijke READ-antwoord."))
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Dit is mijn oorspronkelijke READ-antwoord."
+    assert not any(item["name"].startswith("propose_")
+                   for item in provider.requests[0]["tools"])
+
+
+def test_ambiguous_update_main_can_still_choose_read(monkeypatch):
+    provider = _Provider(_response("main", text="Ik leg uit wat dit budget betekent."))
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert result.response.text == "Ik leg uit wat dit budget betekent."
+    assert {item["name"] for item in provider.requests[0]["tools"]
+            if item["name"].startswith("propose_")} == {
+        "propose_update_setup", "propose_update_strategy", "propose_update_bot",
+    }
+
+
+def test_ambiguous_update_main_can_handoff_one_owner_bound_proposal(monkeypatch):
+    message = "Pas mijn bot Rust aan: budget naar €200."
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(),)),
+        _response("main", text="Ik leg eerst een voorstel voor."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert result.model_owned_read_admission is None
+    assert result.proposal_analysis is not None
+    plan = result.proposal_analysis.request_plan
+    assert plan.selector_source == "responses_tool_call"
+    assert plan.operation_id == "update_bot"
+    assert plan.operation_state["collected_inputs"] == {
+        "bot_id": 17, "changed_fields": {"budget_total_eur": 200},
+    }
+    assert _Resolver.owner_ids == [7, 7, 7]
+    assert result.response.tool_trace[0]["status"] == "validation_pending"
+    assert provider.requests[0]["tool_choice"] == "auto"
+
+
+def test_false_update_polarity_cannot_turn_read_question_into_proposal(monkeypatch):
+    message = ("Beoordeel mijn BTC-plan en actieve BTC-bot. Noem de gezamenlijke "
+               "Paper-kas en positie zonder iets te wijzigen. Noem ook de laatste "
+               "BTC-botbeslissing.")
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(),)),
+    )
+    front = _front(monkeypatch, provider)
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        asyncio.run(front.run(message=message, conversation_context={}, locale="nl"))
+    assert front.reads.calls == []
+    assert _Resolver.owner_ids == []
+
+
+@pytest.mark.parametrize("changes,source", [
+    ({"budget_total_eur": 999}, "explicit_name"),
+    ({"budget_total_eur": 200}, "active_runtime_context"),
+])
+def test_model_only_change_or_context_only_target_never_becomes_proposal(
+    monkeypatch, changes, source,
+):
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(changes),)),
+        _response("main", text="Een voorstel is gemaakt."),
+    )
+    front = _front(monkeypatch, provider)
+    _Resolver.bot_source = source
+    result = asyncio.run(front.run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert result.response.tool_trace[0]["status"] == "unavailable"
+
+
+def test_denied_model_change_can_continue_to_owner_read(monkeypatch):
+    provider = _Provider(
+        _response("proposal", calls=(_proposal({"budget_total_eur": 999}),)),
+        _response("read", calls=(_function("r1", "get_saved_bots", {
+            "environment": "paper", "selection_scope": "collection",
+        }),)),
+        _response("main", text="De gevraagde wijziging is niet als voorstel aangemaakt."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert [item["status"] for item in result.response.tool_trace] == [
+        "unavailable", "completed",
+    ]
+    assert len(front.reads.calls) == 1
+
+
+@pytest.mark.parametrize("other", [
+    _function("r1", "get_saved_bots", {"environment": "paper"}),
+    _function("p2", "propose_update_setup", {
+        "operation_id": "update_setup", "inputs": {"changed_fields": {"timeframe": "1D"}},
+    }),
+])
+def test_mixed_proposal_frame_fails_before_any_read_or_proposal(monkeypatch, other):
+    provider = _Provider(_response("mixed", calls=(other, _proposal())))
+    front = _front(monkeypatch, provider)
+    with pytest.raises(FinnResponsesError, match="responses_mixed_proposal_frame"):
+        asyncio.run(front.run(
+            message="Pas mijn bot Rust aan: budget naar €200.",
+            conversation_context={}, locale="nl",
+        ))
+    assert front.reads.calls == []
+    assert _Resolver.owner_ids == []
+
+
+def test_prior_completed_read_can_support_later_single_proposal_frame(monkeypatch):
+    provider = _Provider(
+        _response("read", calls=(_function("r1", "get_saved_bots", {
+            "environment": "paper", "selection_scope": "collection",
+        }),)),
+        _response("proposal", calls=(_proposal(),)),
+        _response("main", text="Het voorstel vereist bevestiging."),
+    )
+    front = _front(monkeypatch, provider)
+    seen = []
+    original = front.proposals.from_call
+
+    def observe(**kwargs):
+        seen.append(kwargs["read_context"])
+        return original(**kwargs)
+
+    monkeypatch.setattr(front.proposals, "from_call", observe)
+    result = asyncio.run(front.run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is not None
+    assert front.reads.calls and front.reads.calls[0].name == "get_saved_bots"
+    assert len(seen) == 1 and len(seen[0]) == 1
+    assert result.response.tool_trace[0]["status"] == "completed"
+    assert result.response.tool_trace[1]["status"] == "validation_pending"
+
+
+def test_foreign_owner_target_cannot_enter_proposal_analysis(monkeypatch):
+    provider = _Provider(
+        _response("proposal", calls=(_proposal(),)),
+        _response("main", text="De wijziging is niet als voorstel opgeslagen."),
+    )
+    front = _front(monkeypatch, provider)
+    _Resolver.owner_override = 99
+    result = asyncio.run(front.run(
+        message="Pas mijn bot Rust aan: budget naar €200.",
+        conversation_context={}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert result.response.tool_trace[0]["result"]["reason"] == "proposal_owner_target_unverified"
+
+
+@pytest.mark.parametrize("message", [
+    "Verwijder mijn bot Rust.",
+    "Deactiveer mijn bot Rust.",
+    "Maak een nieuwe BTC-setup.",
+])
+def test_direct_actions_keep_the_existing_legacy_route(message):
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    assert not FinnResponsesFrontDoor.native_read_server_capability(
+        message=message, context={}, facts=facts, model_led_coach=True,
+    )
+
+
+def test_pending_proposal_never_enters_shared_choice():
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+
+    message = "Pas mijn bot Rust aan: budget naar €200."
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    assert not FinnResponsesFrontDoor.native_read_server_capability(
+        message=message, context={"open_proposal_id": "owner-proposal"},
+        facts=facts, model_led_coach=True,
+    )
+
+
+def test_individual_proposal_trace_requires_typed_analysis_override():
+    from backend.services.finn_v2_run_service import FinnV2RunService
+
+    selected = ({"name": "propose_update_bot", "status": "validation_pending"},)
+    denied = ({"name": "propose_update_bot", "status": "unavailable"},)
+    assert FinnV2RunService._unanalysed_proposal_selected(selected)
+    assert not FinnV2RunService._unanalysed_proposal_selected(denied)
+
+
+def test_selected_decision_history_keeps_report_day_and_bot_minute_separate(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 26, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(front_module, "datetime", FixedDateTime)
+    provider = _Provider(
+        _response("history", calls=(_function("h1", "get_decision_history", {
+            "asset": "AAPL", "selection_scope": "single_subject",
+        }),)),
+        _response("main", text="Dit is mijn antwoord uit de gelezen bronnen."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message=("Het dagrapport van 2026-12-15 05:21 CET noemt AAPL. Wat doe ik met "
+                 "mijn AAPL-botbesluit van 14 december om 23:45 CET? Wachten of kopen? Lees alleen."),
+        conversation_context={}, locale="nl",
+    ))
+    assert result.model_owned_read_admission is not None
+    inputs = front.reads.calls[0].inputs
+    assert inputs["report_date"] == "2026-12-15"
+    assert inputs["_decision_window_start_utc"] == "2026-12-14T22:45:00+00:00"
+    assert inputs["_decision_window_end_utc"] == inputs["_decision_window_start_utc"]
+
+
+def test_selected_portfolio_read_binds_requested_historical_day(monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    import backend.services.finn_v2_historical_paper_portfolio as paper_module
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            value = cls(2026, 12, 14, 12, tzinfo=ZoneInfo("Europe/Amsterdam"))
+            return value.astimezone(tz) if tz else value
+
+    monkeypatch.setattr(paper_module, "datetime", FixedDateTime)
+    provider = _Provider(
+        _response("portfolio", calls=(_function("p1", "get_portfolio_and_exposure", {
+            "environment": "paper", "selection_scope": "collection",
+        }),)),
+        _response("main", text="Ik kan de historische momentopname bespreken."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front.run(
+        message=("Hoe stond mijn totale Paper-portefeuille er zondagavond 13 december voor, "
+                 "inclusief ETH-positie en cash, en wat is één passende volgende controle voor mijn plan?"),
+        workspace_hints={"page": "/portfolio", "time_zone": "Europe/Amsterdam"},
+        conversation_context={}, locale="nl",
+    ))
+    assert result.model_owned_read_admission is not None
+    assert front.reads.calls[0].inputs["historical_date"] == "2026-12-13"
+    assert front.reads.calls[0].inputs["historical_time_zone_name"] == "Europe/Amsterdam"

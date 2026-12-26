@@ -52,7 +52,7 @@ def admit_model_owned_read(*, run_id: str, user_id: int, response: Any,
                            selected_proposal: bool, pending_operation: bool,
                            explicit_operation: bool, open_draft: bool,
                            quality_outcome: str = "unknown") -> ModelOwnedReadAdmission | None:
-    """Admit only calls validated against the server's exact READ catalog."""
+    """Admit only READ/EVAL evidence and inert, denied proposal attempts."""
     if (not read_only or selected_proposal or pending_operation or explicit_operation
             or open_draft or type(user_id) is not int or user_id <= 0
             or not isinstance(run_id, str) or not run_id
@@ -74,6 +74,36 @@ def admit_model_owned_read(*, run_id: str, user_id: int, response: Any,
         name = item.get("name")
         read_source = name in catalog.read_tools
         evaluation_source = name in catalog.evaluation_contracts
+        if catalog.is_proposal_tool(name):
+            # A rejected proposal is diagnostic trace, never a draft or an
+            # action result. Main may continue with READ after this denial.
+            output = item.get("result")
+            if (not isinstance(item.get("arguments"), dict)
+                    or item.get("status") != "unavailable"
+                    or not isinstance(output, dict)
+                    or output.get("reason") not in {
+                        "proposal_action_not_in_shared_scope",
+                        "proposal_user_change_unverified",
+                        "proposal_operation_mismatch",
+                        "proposal_model_change_unverified",
+                        "proposal_owner_target_unavailable",
+                        "proposal_owner_target_unverified",
+                        "proposal_state_unavailable",
+                        "proposal_state_identity_mismatch",
+                    }
+                    or any(output.get(key) is not None for key in (
+                        "operation_id", "proposal_id", "evaluation_operation_id",
+                    )) or output.get("confirmation_required") is True):
+                return None
+            try:
+                denied_call = catalog.validate(name, item["arguments"])
+            except (FinnResponsesToolError, ValueError, TypeError):
+                return None
+            if denied_call.operation_id not in {
+                "update_setup", "update_strategy", "update_bot",
+            }:
+                return None
+            continue
         if not (read_source or evaluation_source):
             return None
         if not isinstance(item.get("arguments"), dict):

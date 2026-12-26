@@ -27,6 +27,7 @@ from backend.services.finn_v2_operation_state_service import FinnV2OperationStat
 from backend.services.finn_v2_responses_loop import (
     FinnResponsesError, FinnResponsesLoop, FinnResponsesResult,
     _hypothetical_trade_reflection, _read_only_stop_loss_coaching,
+    explicit_no_write_directive,
     _saved_confirmation_readback,
 )
 from backend.services.finn_v2_selected_plan_review_answer import render_selected_plan_review_answer
@@ -3707,6 +3708,16 @@ class FinnResponsesFrontDoor:
         guided = context.get("active_guided_operation") or {}
         if not isinstance(guided, dict):
             return False
+        classified_mutation = FinnV2OperationClassificationService._explicit_mutation_operation(
+            message=message, facts=facts, workspace_hints=None, client_context=None,
+        )
+        if classified_mutation is not None and classified_mutation not in {
+            "update_setup", "update_strategy", "update_bot",
+        }:
+            # The shared Main handoff has a typed user-value proof only for
+            # updates. Delete/deactivate and other actions keep their existing
+            # proposal and confirmation route.
+            return False
         if (not model_led_coach
                 or facts.financial_execution_intent
                 or conflicts_trade_action_with_read_only(message)
@@ -3717,7 +3728,8 @@ class FinnResponsesFrontDoor:
                 or force_read_repair
                 or _explicit_create_operation_request(message)
                 or FinnV2OperationClassificationService._explicit_mutation_operation(
-                    message=message, facts=facts, workspace_hints=None, client_context=None)):
+                    message=message, facts=facts, workspace_hints=None,
+                    client_context=None, direct_only=True)):
             return False
         return True
 
@@ -3751,11 +3763,81 @@ class FinnResponsesFrontDoor:
                 matches.append(call)
         return dict(subject) if len(matches) == 1 else None
 
-    async def _run_native_read(self, **kwargs: Any) -> FinnResponsesFrontDoorResult:
-        """Run the existing owner READ executor and publish only its Main answer.
+    async def _native_proposal_from_call(
+        self, *, call: FinnResponsesToolCall, message: str,
+        context: Mapping[str, Any], read_context: list[dict[str, Any]],
+    ) -> tuple[RequestAnalysisResult | None, str | None]:
+        """Admit an ambiguous update using only current user and owner facts.
 
-        All tools remain catalog-validated READs. The current user's explicit
-        instrument limits source selection; the prior subject is context only.
+        Directly classified actions continue through the existing action
+        route. This path cannot promote a model edit or an old chat target into
+        a confirmable proposal.
+        """
+        if call.operation_id not in {"update_setup", "update_strategy", "update_bot"}:
+            return None, "proposal_action_not_in_shared_scope"
+        facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+        if (_explicit_discussion_only(message) or _proposal_explicitly_excluded(message)
+                or facts.discourse_act != "operation_request"
+                or facts.action_polarity != "update"):
+            return None, "proposal_user_change_unverified"
+        candidate = FinnV2OperationClassificationService._explicit_mutation_operation(
+            message=message, facts=facts, workspace_hints=None, client_context=None,
+        )
+        if candidate != call.operation_id:
+            return None, "proposal_operation_mismatch"
+        contract = self.proposals.registry.require_supported(call.operation_id)
+        typed = FinnV2OperationStateService().explicit_inputs(
+            contract=contract, message=message, explicit_asset=None,
+        ).get("changed_fields")
+        if not isinstance(typed, dict) or not typed:
+            return None, "proposal_user_change_unverified"
+        model_changes = call.inputs.get("changed_fields")
+        if model_changes not in (None, typed):
+            return None, "proposal_model_change_unverified"
+        domain = contract.domain
+        session_factory = getattr(self.reads, "session_factory", None)
+        if session_factory is None:
+            return None, "proposal_owner_target_unavailable"
+        try:
+            async with session_factory() as session:
+                resolver = FinnV2EntityResolutionService(session)
+                targets = {
+                    kind: await resolver.resolve_canonical_target(
+                        user_id=self.user_id, entity_type=kind, message=message,
+                        conversation_context={},
+                    ) for kind in ("setup", "strategy", "bot")
+                }
+        except Exception:
+            logger.exception("FINN shared proposal target lookup failed")
+            return None, "proposal_owner_target_unavailable"
+        target = targets.get(domain)
+        if (target is None or target.resolution_status != "resolved"
+                or target.owner_id != self.user_id or target.source != "explicit_name"
+                or type(target.entity_id) is not int
+                or any(other.source == "explicit_name" and other.resolution_status == "resolved"
+                       for kind, other in targets.items() if kind != domain)):
+            return None, "proposal_owner_target_unverified"
+        safe_call = replace(call, inputs={"changed_fields": dict(typed)})
+        try:
+            analysis = self.proposals.from_call(
+                call=safe_call, message=message, conversation_context=context,
+                verified_asset=None, read_context=read_context,
+                verified_target_inputs={f"{domain}_id": target.entity_id},
+            )
+        except (ValueError, TypeError):
+            return None, "proposal_state_unavailable"
+        state = analysis.request_plan.operation_state
+        collected = dict(state.get("collected_inputs") or {})
+        if (collected.get(f"{domain}_id") != target.entity_id
+                or collected.get("changed_fields") != typed):
+            return None, "proposal_state_identity_mismatch"
+        return analysis, None
+
+    async def _run_native_read(self, **kwargs: Any) -> FinnResponsesFrontDoorResult:
+        """Let Main choose an owner READ or one registry-backed proposal.
+
+        The read publisher is available only if Main selected no proposal.
+        A proposal passes through the existing analysis/confirmation pipeline.
         """
         message = kwargs["message"]
         context = kwargs.get("conversation_context") or {}
@@ -3814,13 +3896,44 @@ class FinnResponsesFrontDoor:
             )
             self.reads.account_plan_question = message
             self.reads.position_plan_request = None
-        catalog = FinnResponsesToolCatalog()
+        catalog = FinnResponsesToolCatalog(individual_proposals=True)
         from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source
         source_scope = ReadSourceScope(
             frozenset(named_assets), frozenset(named_pairs), frozenset(named_environments),
         )
+        # A proposed update remains one of Main's available choices on an
+        # ordinary turn; the coarse action-polarity classifier is not a gate
+        # on question understanding. Explicit no-change/read-only directives
+        # remove that capability before the provider call.
+        proposal_choice = not (
+            _explicit_discussion_only(message)
+            or _proposal_explicitly_excluded(message)
+            or explicit_no_write_directive(message)
+        )
+        selected_proposal: RequestAnalysisResult | None = None
+        read_context: list[dict[str, Any]] = []
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
+            nonlocal selected_proposal
+            if call.operation_id is not None:
+                if not proposal_choice:
+                    return {"status": "unavailable", "reason": "native_read_capability_denied"}
+                if selected_proposal is not None:
+                    return {"status": "unavailable", "reason": "one_proposal_per_run"}
+                analysis, failure = await self._native_proposal_from_call(
+                    call=call, message=message, context=context,
+                    read_context=read_context,
+                )
+                if analysis is None:
+                    return {"status": "unavailable", "reason": failure or "proposal_unverified"}
+                selected_proposal = analysis
+                state = analysis.request_plan.operation_state
+                return {
+                    "status": "needs_input" if state.get("missing_required_inputs") else "validation_pending",
+                    "operation_id": call.operation_id,
+                    "missing_inputs": state.get("missing_required_inputs", []),
+                    "confirmation_required": True,
+                }
             registered_evaluation = (
                 call.name in catalog.evaluation_contracts
                 and call.evaluation_operation_id == call.name
@@ -3889,12 +4002,36 @@ class FinnResponsesFrontDoor:
                     call, message=message, read_only=True,
                     previous_response=previous, owner_user_id=self.user_id,
                 )
+            if call.name == "get_decision_history" and "read_review_history" in call.read_tools:
+                # The report calendar and the bot event clock are separate
+                # query fields. Bind only the history source Main selected.
+                minute = self._referenced_bot_check_minute(message)
+                day = (self._referenced_bot_day_window(
+                    message, hints.get("time_zone")) if minute is None else None)
+                if minute is not None:
+                    call = replace(call, inputs={**call.inputs,
+                        "_decision_window_start_utc": minute,
+                        "_decision_window_end_utc": minute})
+                elif day is not None:
+                    call = replace(call, inputs={**call.inputs,
+                        "_decision_window_start_utc": day[0],
+                        "_decision_window_end_utc": day[1]})
+            if call.name == "get_portfolio_and_exposure" and "read_portfolio" in call.read_tools:
+                zone = historical_time_zone(hints.get("time_zone")).key
+                historical = (requested_historical_paper_day(message, time_zone=zone)
+                              if locale.lower().startswith("nl") else None)
+                if historical is not None and call.inputs.get("environment") == "paper":
+                    call = replace(call, inputs={**call.inputs,
+                        "historical_date": historical[0].isoformat(),
+                        "historical_time_zone_name": zone})
             result = await self.reads(call)
             if isinstance(result, dict):
-                return {**result, "effective_read_selector": {
+                answer = {**result, "effective_read_selector": {
                     key: value for key, value in call.inputs.items()
                     if key in {"asset", "quote_currency", "environment", "setup_id", "bot_id", "report_date"}
                 }}
+                read_context.append(answer)
+                return answer
             return result
 
         async def checkpoint(response_id: str, trace: tuple[dict[str, Any], ...]) -> None:
@@ -3924,13 +4061,24 @@ class FinnResponsesFrontDoor:
         )
         result = await loop.run(
             message=kwargs.get("model_message") or message,
-            instructions=self._model_led_instructions(locale, feed_evidence=kwargs.get("feed_evidence")),
+            instructions=(
+                self._model_led_instructions(locale, feed_evidence=kwargs.get("feed_evidence"))
+                + " Choose READ or a registered proposal from the latest user's request. "
+                  "A READ or explanation does not create a proposal. A proposal tool is only "
+                  "for a requested saved-object change; its result still requires server "
+                  "validation and a separate user confirmation. Do not select a proposal "
+                  "to describe, compare, or discuss existing facts."
+            ),
             prior_visible_turns=kwargs.get("prior_visible_turns") or (),
             workspace_context=kwargs.get("workspace_context"),
             verified_subject_context=historical_subject_context,
             locale=locale, model_led_coach=True, read_only_turn=True,
-            native_read_turn=True,
+            native_read_turn=True, native_proposal_choice=proposal_choice,
         )
+        if selected_proposal is not None:
+            return FinnResponsesFrontDoorResult(
+                result, selected_proposal, previous, locale=locale,
+            )
         from backend.services.finn_v2_model_owned_read import admit_model_owned_read, shadow_read_quality
         quality_outcome = shadow_read_quality(message=message, response=result)
         admission = admit_model_owned_read(

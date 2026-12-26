@@ -396,6 +396,7 @@ class FinnV2OperationClassificationService:
         facts: FinnV2PreprocessedRequest,
         workspace_hints: Optional[Mapping[str, object]],
         client_context: Optional[Mapping[str, object]],
+        direct_only: bool = False,
     ) -> Optional[str]:
         """Resolve one explicit registry mutation without a provider round-trip."""
         entities = set(facts.explicit_entities).intersection({"setup", "strategy", "bot"})
@@ -498,6 +499,10 @@ class FinnV2OperationClassificationService:
             }.get((polarity, entity))
             if operation:
                 return operation
+        if direct_only:
+            # The remaining single-entity/polarity fallback is a candidate
+            # for Main to interpret, never direct mutation authority.
+            return None
         if len(entities) == 1:
             entity = next(iter(entities))
             operation = {

@@ -215,6 +215,16 @@ def _saved_confirmation_readback(message: str) -> bool:
     )
 
 
+def explicit_no_write_directive(message: str) -> bool:
+    """A user no-change instruction removes proposal capability for this turn."""
+    return bool(re.search(
+        r"\b(?:wijzig niets|verander niets|zonder iets te wijzigen|zonder iets te veranderen|"
+        r"niet om iets te wijzigen|niet om iets te veranderen|"
+        r"do not change|don't change|without changing|ändere nichts|"
+        r"lees alleen|read only)\b", message, re.I,
+    ))
+
+
 def _read_only_stop_loss_coaching(message: str) -> bool:
     """Recognize a request for process coaching, never a stop-loss mutation."""
     normalized = message.strip()
@@ -222,11 +232,7 @@ def _read_only_stop_loss_coaching(message: str) -> bool:
         r"^(?:verwijder|haal|wijzig|pas|remove|delete|change|ändere|entferne)\b",
         normalized, re.I,
     )
-    explicit_no_write = re.search(
-        r"\b(?:wijzig niets|verander niets|zonder iets te wijzigen|zonder iets te veranderen|"
-        r"niet om iets te wijzigen|niet om iets te veranderen|"
-        r"do not change|don't change|without changing|ändere nichts)\b", message, re.I,
-    )
+    explicit_no_write = explicit_no_write_directive(message)
     coaching_request = re.search(
         r"\b(?:spreek me tegen|denk met me mee|wat vind je|is dit verstandig|"
         r"hoe kijk je hiernaar|vraag je om coaching|"
@@ -549,6 +555,7 @@ class FinnResponsesLoop:
         model_led_coach: bool = False,
         read_only_turn: bool = False,
         native_read_turn: bool = False,
+        native_proposal_choice: bool = False,
         open_draft_available: bool = False,
         catalog_boundary_only: bool = False,
         rejection_feedback: dict[str, Any] | None = None,
@@ -722,14 +729,14 @@ class FinnResponsesLoop:
                     item for item in definitions
                     if item["name"] != "ask_for_clarification"
                 ]
-            if read_only_coaching and (read_only_turn or not guided_operation_id):
+            if read_only_coaching and (read_only_turn or not guided_operation_id) and not native_proposal_choice:
                 # Limit side-effect capabilities for an explicitly read-only
                 # turn while leaving read choice and composition to the model.
                 definitions = [
                     item for item in definitions
                     if not self.catalog.is_proposal_tool(item["name"])
                 ]
-            if native_read_turn:
+            if native_read_turn and not native_proposal_choice:
                 # Only owner-scoped READs and registered read-only EVALUATE
                 # source calculations are available. Proposal/action tools
                 # never enter the native publisher's provider request.
@@ -737,6 +744,19 @@ class FinnResponsesLoop:
                     item for item in definitions
                     if item["name"] in self.catalog.read_tools
                     or item["name"] in self.catalog.evaluation_contracts
+                ]
+            if native_proposal_choice:
+                # Only the three ambiguous update contracts have an owner and
+                # exact user-value proof in the shared Main route. Every other
+                # action retains its established proposal path.
+                native_updates = {
+                    "propose_update_setup", "propose_update_strategy", "propose_update_bot",
+                }
+                definitions = [
+                    item for item in definitions
+                    if item["name"] in self.catalog.read_tools
+                    or item["name"] in self.catalog.evaluation_contracts
+                    or item["name"] in native_updates
                 ]
             if previous_answer_only or (
                 rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit"
@@ -1428,6 +1448,28 @@ class FinnResponsesLoop:
                 self.catalog.is_proposal_tool(str(getattr(item, "name", "") or ""))
                 for item in calls
             ) > 1
+            if native_read_turn:
+                # A provider may ignore parallel_tool_calls=False. Validate
+                # the entire frame before executing its first source or draft
+                # tool; a proposal must be the frame's sole call.
+                proposal_calls = [item for item in calls if self.catalog.is_proposal_tool(
+                    str(getattr(item, "name", "") or ""))]
+                if proposal_calls and len(calls) != 1:
+                    raise FinnResponsesError("responses_mixed_proposal_frame")
+                frame_ids: set[str] = set()
+                for frame_item in calls:
+                    frame_id = str(getattr(frame_item, "call_id", "") or "")
+                    if not frame_id or frame_id in seen_call_ids or frame_id in frame_ids:
+                        raise FinnResponsesError("responses_invalid_tool_frame")
+                    frame_ids.add(frame_id)
+                    try:
+                        frame_name = str(getattr(frame_item, "name", "") or "")
+                        if frame_name not in {definition["name"] for definition in definitions}:
+                            raise FinnResponsesToolError("tool_not_offered")
+                        frame_arguments = json.loads(getattr(frame_item, "arguments", "") or "")
+                        self.catalog.validate(frame_name, frame_arguments)
+                    except (ValueError, TypeError, FinnResponsesToolError) as exc:
+                        raise FinnResponsesError("responses_invalid_tool_frame") from exc
             for item in calls:
                 call_id = str(getattr(item, "call_id", "") or "")
                 tool_name = str(getattr(item, "name", "") or "")
@@ -1499,7 +1541,10 @@ class FinnResponsesLoop:
                     if call is not None and output.get("status") != "retry":
                         repair_tool_name = None
                     if call is not None and (
-                        (call.operation_id is not None and output.get("status") != "retry")
+                        (call.operation_id is not None and output.get("status") != "retry"
+                         and (not native_proposal_choice or output.get("status") in {
+                             "needs_input", "validation_pending",
+                         }))
                         or (call.name == "ask_for_clarification" and output.get("status") == "needs_input")
                     ):
                         proposal_selected = True
