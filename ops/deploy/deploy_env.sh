@@ -412,6 +412,34 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   advance_deploy_step 'broker_identity_writer_quiesce'
   source ./ops/deploy/private_pm2_state.sh
   init_private_pm2_probes
+  # A missing secret must not silently retire a grant from old PM2 processes.
+  # Inspect their private effective environment before stopping any writer.
+  private_pm2_inventory
+  BROKER_WRITER_APPS=\"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\" python3 - <<'PYBROKER_PILOT'
+import json
+import os
+try:
+    raw = open(os.environ['PM2_INVENTORY_FILE'], encoding='utf-8').read()
+    lines = raw.splitlines()
+    payload = next(('\n'.join(lines[i:]) for i, line in enumerate(lines)
+                    if line.lstrip() == '[' or line.lstrip().startswith('[{')), None)
+    processes = json.loads(payload) if payload else None
+    if not isinstance(processes, list):
+        raise ValueError()
+    writers = set(os.environ['BROKER_WRITER_APPS'].split(',')) - {''}
+    for process in processes:
+        name = process.get('name')
+        if name not in writers or not (name.startswith('backend') or name.startswith('celery-worker-')):
+            continue
+        metadata = process.get('pm2_env')
+        environment = metadata.get('env') if isinstance(metadata, dict) else None
+        key = 'FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT'
+        if (not isinstance(environment, dict) or environment.get(key) != ''
+                or (key in metadata and metadata[key] != '')):
+            raise ValueError()
+except Exception:
+    raise SystemExit('broker_cutover_existing_pilot_not_proven_disabled') from None
+PYBROKER_PILOT
   IFS=',' read -ra broker_writer_apps <<< \"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\"
   for app in \"\${broker_writer_apps[@]}\"; do
     [ -n \"\$app\" ] || continue
