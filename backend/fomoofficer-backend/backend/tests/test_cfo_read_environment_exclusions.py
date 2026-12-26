@@ -28,10 +28,11 @@ def test_only_explicit_account_exclusions_limit_read_modes(message, excluded):
     assert excluded_read_environments(message) == frozenset(excluded)
 
 
+@pytest.mark.parametrize('tool', ['get_portfolio_and_exposure', 'evaluate_portfolio'])
 @pytest.mark.parametrize('excluded,selected', [({'live'}, 'live'), ({'paper'}, 'paper'),
                                              ({'paper', 'live'}, None)])
-def test_denied_main_read_returns_unavailable_without_relabeling(excluded, selected):
-    call = FinnResponsesToolCatalog().validate('get_portfolio_and_exposure',
+def test_denied_main_read_returns_unavailable_without_relabeling(tool, excluded, selected):
+    call = FinnResponsesToolCatalog().validate(tool,
                                               {'environment': selected} if selected else {})
     scope = ReadSourceScope(frozenset(), frozenset(), frozenset(), frozenset(excluded))
     bound = bind_current_read_source(call, scope)
@@ -39,9 +40,10 @@ def test_denied_main_read_returns_unavailable_without_relabeling(excluded, selec
     assert bound.call is call  # The trace still records Main's refused query.
 
 
+@pytest.mark.parametrize('tool', ['get_portfolio_and_exposure', 'evaluate_portfolio'])
 @pytest.mark.parametrize('selected', [None, 'live'])
-def test_allowed_live_stays_live_despite_an_incompatible_soft_paper_hint(selected):
-    call = FinnResponsesToolCatalog().validate('get_portfolio_and_exposure',
+def test_allowed_live_stays_live_despite_an_incompatible_soft_paper_hint(tool, selected):
+    call = FinnResponsesToolCatalog().validate(tool,
                                               {'environment': selected} if selected else {})
     scope = ReadSourceScope(frozenset(), frozenset(), frozenset({'paper'}), frozenset({'paper'}))
     bound = bind_current_read_source(call, scope)

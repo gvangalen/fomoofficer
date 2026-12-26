@@ -77,7 +77,10 @@ def excluded_read_environments(message: str) -> frozenset[str]:
 def bind_current_read_source(call: FinnResponsesToolCall, scope: ReadSourceScope) -> BoundReadCall:
     """Apply only exact current-request data constraints to a selected READ."""
     inputs = dict(call.inputs)
-    if call.name in _ENVIRONMENT_READS and scope.excluded_environments:
+    mode_scoped = (call.name in _ENVIRONMENT_READS
+                   or inputs.get("environment") is not None
+                   or "read_portfolio" in call.read_tools)
+    if mode_scoped and scope.excluded_environments:
         environment = inputs.get("environment")
         allowed = {"paper", "live"} - scope.excluded_environments
         if environment in scope.excluded_environments or not allowed:
