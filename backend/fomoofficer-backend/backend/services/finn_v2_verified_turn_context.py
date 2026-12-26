@@ -6,7 +6,7 @@ from typing import Any, Mapping
 
 
 def project_verified_turn(previous: Mapping[str, Any] | None) -> dict[str, Any] | None:
-    if not previous:
+    if not previous or previous.get("unverified_native_read"):
         return None
     terminal_reason = str(previous.get("terminal_reason") or "")
     evidence_limits = {

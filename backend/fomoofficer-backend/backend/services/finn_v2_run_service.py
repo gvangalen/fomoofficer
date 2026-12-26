@@ -240,6 +240,29 @@ async def _verified_journey_affirmative_message(
     return None
 
 
+def _native_unverified_read_state(state: dict) -> bool:
+    """Native prose is visible chat, never a verified-answer premise."""
+    response = dict(state.get("terminal_response") or {})
+    provenance = dict(response.get("reasoning_provenance") or {})
+    exchange = dict(state.get("responses_exchange") or {})
+    return (provenance.get("answer_boundary") == "model_owned_read_unverified"
+            or exchange.get("model_owned_read_measurement") is not None)
+
+
+def _native_read_reference(prior_contract) -> dict:
+    """Carry owner/run identity for a fresh subject re-read without prose authority."""
+    return {
+        "run_id": prior_contract.run_id,
+        "owner_user_id": prior_contract.user_id,
+        "conversation_id": prior_contract.conversation_id,
+        "response_id": None,
+        "answer": None,
+        "terminal_status": "completed",
+        "tool_trace": [],
+        "unverified_native_read": True,
+    }
+
+
 def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: int,
                                       conversation_id: str, locale: str) -> dict | None:
     """Project only a completed prior turn verified for this owner and conversation."""
@@ -251,6 +274,8 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     if (exchange.get("response_id") != cursor.get("response_id")
             or prior_state.get("terminal_status") not in {"completed", "clarification_required"}):
         return None
+    if _native_unverified_read_state(prior_state):
+        return _native_read_reference(prior_contract)
     return {
         "run_id": prior_contract.run_id,
         "owner_user_id": prior_contract.user_id,
@@ -321,6 +346,8 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
             or prior_contract.conversation_id != conversation_id):
         return None
     state = dict(prior_contract.state_json or {})
+    if _native_unverified_read_state(state):
+        return _native_read_reference(prior_contract)
     exchange = dict(state.get("responses_exchange") or {})
     trace = list(exchange.get("tool_trace") or [])
     comparisons = [call for call in trace if isinstance(call, dict)
@@ -6604,7 +6631,8 @@ class FinnV2RunService:
                     and isinstance(subject.get("setup_id"), int)
                 ):
                     previous_response["verified_setup_subject"] = subject
-                ancestor_run_id = preceding_state.get("conversation_reference")
+                ancestor_run_id = (None if previous_response.get("unverified_native_read")
+                                   else preceding_state.get("conversation_reference"))
                 for _ in range(3):
                     if not ancestor_run_id or preceding_state.get("conversation_reference_kind") != "previous_verified_response":
                         break
@@ -6616,6 +6644,8 @@ class FinnV2RunService:
                     ):
                         break
                     ancestor_state = dict(ancestor.state_json or {})
+                    if _native_unverified_read_state(ancestor_state):
+                        break
                     ancestor_trace = dict(ancestor_state.get("responses_exchange") or {}).get("tool_trace") or []
                     source_calls = [
                         call for call in ancestor_trace

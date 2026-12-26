@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -17,7 +18,11 @@ from backend.services.finn_v2_responses_read_executor import FinnResponsesReadEx
 from backend.services.finn_v2_responses_loop import (
     _final_message_text, _native_final_message_text, _native_read_public_text,
 )
-from backend.services.finn_v2_run_service import FinnV2RunService
+from backend.services.finn_v2_run_service import (
+    FinnV2RunService, _native_unverified_read_state, _owner_visible_turns,
+    _trusted_cursor_previous_response, _trusted_latest_factual_response,
+)
+from backend.services.finn_v2_verified_turn_context import project_verified_turn
 from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source
 from backend.services.finn_v2_read_time_projection import project_read_time_provenance
 from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import (
@@ -417,6 +422,57 @@ def test_quality_measurement_is_private_atomic_run_metadata_not_a_public_verdict
     assert public["reasoning_provenance"]["factual_verification_status"] == "not_run"
 
 
+def test_native_bad_number_stays_visible_chat_without_verified_answer_authority():
+    prior_text = "De score is 99."  # Owner read said 55; this was published without fact verification.
+    prior_state = {"terminal_status": "completed", "terminal_response": {
+        "content": prior_text, "verifier_status": "not_run",
+        "reasoning_provenance": {"answer_boundary": "model_owned_read_unverified"}},
+        "responses_exchange": {"response_id": "provider-1", "answer_kind": "factual_source",
+            "tool_trace": [{"name": "get_current_asset_scores", "result": {"results": [
+                {"scope": "read_asset_scores", "status": "completed", "data": {"benchmark_score": 55}},
+            ]}}], "model_owned_read_measurement": {"measurement_only": True,
+                "outcome": "would_flag", "source_count": 1}}}
+    contract = SimpleNamespace(run_id="prior-run", user_id=7,
+        conversation_id="conversation-1", state_json=prior_state)
+    assert _native_unverified_read_state(prior_state)
+    for projected in (
+        _trusted_cursor_previous_response(contract,
+            {"response_id": "provider-1", "locale": "nl"}, user_id=7,
+            conversation_id="conversation-1", locale="nl"),
+        _trusted_latest_factual_response(contract, user_id=7,
+            conversation_id="conversation-1"),
+    ):
+        assert projected["unverified_native_read"] is True
+        assert projected["answer"] is None and projected["tool_trace"] == []
+        assert project_verified_turn(projected) is None
+    assert _trusted_cursor_previous_response(contract,
+        {"response_id": "provider-1", "locale": "nl"}, user_id=8,
+        conversation_id="conversation-1", locale="nl") is None
+
+    current = SimpleNamespace(id="current-run", conversation_id="conversation-1",
+        created_at=datetime(2026, 12, 27, tzinfo=timezone.utc))
+    preceding_run = SimpleNamespace(id="prior-run", conversation_id="conversation-1",
+        created_at=datetime(2026, 12, 26, tzinfo=timezone.utc),
+        message="Wat is mijn score?")
+    orchestrator = SimpleNamespace(runtime_contracts=SimpleNamespace(
+        get_preceding_read_turn=AsyncMock(side_effect=[contract, None])),
+        runs=SimpleNamespace(get_by_id_for_user=AsyncMock(return_value=preceding_run)))
+    visible, _ = asyncio.run(_owner_visible_turns(orchestrator, current, user_id=7))
+    assert visible[-1] == {"role": "assistant", "text": prior_text}
+
+
+def test_legacy_verified_answer_projection_remains_available():
+    state = {"terminal_status": "completed", "terminal_response": {
+        "content": "De opgeslagen score is 55.", "verifier_status": "passed"},
+        "responses_exchange": {"response_id": "verified-1", "answer_kind": "factual_source"}}
+    contract = SimpleNamespace(run_id="prior-run", user_id=7,
+        conversation_id="conversation-1", state_json=state)
+    previous = _trusted_cursor_previous_response(contract,
+        {"response_id": "verified-1", "locale": "nl"}, user_id=7,
+        conversation_id="conversation-1", locale="nl")
+    assert project_verified_turn(previous)["answer"] == "De opgeslagen score is 55."
+
+
 def test_quality_observer_exception_or_limit_never_changes_read_publication():
     response = _read_response()
     response.text = "Een vrije uitleg met onbekende bronkwaliteit."
@@ -619,6 +675,7 @@ def test_native_previous_reference_uses_only_stamped_owner_subject(
 
     front.reads = read
     previous = {"owner_user_id": owner, "run_id": "prior-run",
+                "unverified_native_read": True, "answer": None,
                 "conversation_id": previous_conversation, "terminal_status": "completed",
                 "verified_setup_subject": {"subject_origin": "owner_graph_current",
                     "owner_id": 7, "source_run_id": source_run,
