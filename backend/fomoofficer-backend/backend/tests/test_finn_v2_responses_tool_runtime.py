@@ -13013,13 +13013,14 @@ def test_model_led_read_question_cannot_start_a_select_asset_proposal():
             return {"status": "completed", "results": []}
 
     front.reads = Reads()
-    with pytest.raises(FinnResponsesError, match="native_read_admission_failed"):
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
         asyncio.run(front.run(
             message="Welke asset is mijn huidige analyseobject?", instructions="unused",
             conversation_context={}, verified_asset="BTC",
         ))
     # A model proposal call cannot turn a READ into an action or survive as an
     # approved transcript, even if the loop subsequently obtains read output.
+    assert len(fake.requests) == 1
     assert fake.requests[0]["tool_choice"] == "auto"
     assert all(tool["name"] != "manage_asset_watchlist_proposal"
                for tool in fake.requests[0]["tools"])
@@ -13080,7 +13081,18 @@ def test_read_only_coach_questions_cannot_be_reaudited_as_mutations(question):
     ))
     assert result.proposal_analysis is None
     assert fake.requests[0]["tool_choice"] == "auto"
-    assert all(not tool["name"].startswith("propose_") for tool in fake.requests[0]["tools"])
+    offered_proposals = {tool["name"] for tool in fake.requests[0]["tools"]
+                         if tool["name"].startswith("propose_")}
+    if "niet om iets te wijzigen" in question:
+        assert offered_proposals == set()
+    else:
+        # Ordinary coaching has the shared capability catalog. Only a Main
+        # proposal call, never a later semantic re-audit, may select a draft.
+        assert offered_proposals == {
+            "propose_update_setup", "propose_update_strategy", "propose_update_bot",
+        }
+    assert result.response.text == "Laten we dit als reflectie bekijken."
+    assert result.response.tool_trace == ()
     assert all(tool["name"] != "ask_for_clarification" for tool in fake.requests[0]["tools"])
     front.relevance_guard.requested_action_contract.assert_not_awaited()
     assert result.model_owned_read_admission is not None
