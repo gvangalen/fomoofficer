@@ -658,6 +658,7 @@ class FinnV2ToolExecutionService:
                     raise LookupError("setup_not_resolved")
                 assessment = {**assessment, "matches": selected_matches}
             from backend.services.setup_market_match_service import verified_indicator_evidence
+            from backend.services.score_source_registration_dates import score_source_registration_provenance
             from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
             from backend.services.finn_v2_source_moment_claims import score_temporality
             verified = verified_indicator_evidence(
@@ -673,7 +674,9 @@ class FinnV2ToolExecutionService:
             payload = SetupMarketMatchesData(
                 **{**assessment, "market_id": scope["market_id"],
                    "oldest_indicator_source_observed_at": oldest,
-                   "indicator_evidence": snapshot_sources},
+                   "indicator_evidence": snapshot_sources,
+                   "source_registration_date_provenance": score_source_registration_provenance(
+                       assessment, verified)},
                 quote_currency=scope["quote_currency"],
                 pair=(f"{assessment['symbol']}/{scope['quote_currency']}"
                       if scope["market_id"] is not None else None))

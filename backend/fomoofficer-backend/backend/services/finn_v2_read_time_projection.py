@@ -242,6 +242,14 @@ def project_read_time_provenance(result: dict[str, Any], *,
             data["latest_source_clock"] = unknown_zone_clock(
                 None, basis="indicator_latest_observation_without_source_zone")
         if row.get("scope") in {"read_asset_scores", "read_setup_market_matches"}:
+            if data.get("component_source_observed_at_role") == "stored_registration_date_only":
+                # This pure function accepts owner-read source data, never its
+                # own model view. A second pass must fail, not erase the date
+                # or silently turn the checked instant into an unknown clock.
+                raise ValueError("read_time_model_view_reprojection")
+            from backend.services.score_source_registration_dates import model_safe_score_registration_provenance
+            registered = model_safe_score_registration_provenance(
+                data, data.pop("source_registration_date_provenance", None))
             checked = row.pop("checked_at", None)
             row["score_check_clock"] = (
                 attested_clock(checked, basis="owner_score_retrieval_check",
@@ -254,10 +262,19 @@ def project_read_time_provenance(result: dict[str, Any], *,
                 temporality.pop("checked_at", None)
                 temporality.pop("oldest_indicator_source_observed_at", None)
                 temporality.pop("source_clock_valid", None)
-                temporality["indicator_source_clock"] = unknown_zone_clock(
-                    None, basis="score_indicator_observation_without_source_zone")
+                if registered is None:
+                    temporality["indicator_source_clock"] = unknown_zone_clock(
+                        None, basis="score_indicator_observation_without_source_zone")
             components = data.pop("component_source_observed_at", None)
-            if isinstance(components, dict):
+            if registered is not None:
+                data["component_source_observed_at"] = registered["component_dates"]
+                data["component_source_observed_at_role"] = "stored_registration_date_only"
+                data["component_source_clock_confidence"] = {
+                    "recorded_time": None, "precision": "unknown",
+                    "source_zone": "unknown", "zone_verified": False, "instant": None,
+                }
+                data["source_registration_completeness"] = registered["completeness"]
+            elif isinstance(components, dict):
                 data["component_source_clocks"] = {
                     component: {
                         indicator: unknown_zone_clock(
@@ -269,16 +286,23 @@ def project_read_time_provenance(result: dict[str, Any], *,
                 }
             if "oldest_indicator_source_observed_at" in data:
                 data.pop("oldest_indicator_source_observed_at")
-                data["oldest_indicator_clock"] = unknown_zone_clock(
-                    None, basis="score_oldest_indicator_without_source_zone")
-            for indicators in (data.get("indicator_evidence") or {}).values():
+                if registered is None:
+                    data["oldest_indicator_clock"] = unknown_zone_clock(
+                        None, basis="score_oldest_indicator_without_source_zone")
+            for category, indicators in (data.get("indicator_evidence") or {}).items():
                 if not isinstance(indicators, dict):
                     continue
-                for item in indicators.values():
+                for name, item in indicators.items():
                     if isinstance(item, dict) and "source_observed_at" in item:
                         item.pop("source_observed_at")
-                        item["source_clock"] = unknown_zone_clock(
-                            None, basis="score_indicator_observation_without_source_zone")
+                        recorded = (registered["scored_evidence_dates"].get(category, {}).get(name)
+                                    if registered is not None else None)
+                        if recorded is not None:
+                            item["source_observed_at"] = recorded
+                            item["source_observed_at_role"] = "stored_registration_date_only"
+                        else:
+                            item["source_clock"] = unknown_zone_clock(
+                                None, basis="score_indicator_observation_without_source_zone")
             quote_ref = data.get("market_quote_source_ref")
             if isinstance(quote_ref, dict):
                 quote_ref.pop("source_observed_at_utc", None)

@@ -1,3 +1,41 @@
+# Current source-time candidate preparation — final local gates passed
+
+One coherent candidate is being prepared on `codex/cfo-source-time-contract-ab-20261226`, tested application137a410c on definitive main/livefcbb. [Final local evidence](../operations/cfo-source-time-contract-ab-20261226/local-validation.md): backend10,830/48 existing skips, real worker18/18, independent own READ3/3 with positive SDK registration-date transport and unchanged Main/HTTP publication. Independent QA and Security/Architecture source reviews are scoped clear. The next candidate commit changes only this evidence/status; exact candidate SHA will be measured externally after commit. No new PR, deploy or live acceptance yet.
+
+The earlier c224 worker RED is retained: empty categories were omitted before strict projection. Both producer and validator now preserve them, without weakening shape/source binding or asserting UTC. Comparison1 remains NO_ADOPTION and compact C2 remains rejected; only the selected minimal B contract is implemented. No postgeneration answer control was added.
+
+Peer explicitly confirmed slot availability; Root reserves main/deploy and later ordinary live3 QA for this release. Other WIP stays excluded. Require exact candidate/main CI and last deploy/public identity, then only the same three ordinary questions with independent private measurement. No protected14+4/fixture or business writes. Historical live content2/3 and capture/publication3/3 remain baseline evidence, not this successor's acceptance.
+
+---
+
+# Contextual comparison 2 terminal — B minimum eligible for local implementation
+
+Independent QA fixed blind grades before mapping. A passed3/6 with three extra tool calls; B passed6/6 with zero false time assertions and two matched gains in relevant registration-date context; C2 passed4/6 with two unsupported physical-measurement-date claims. Under the unchanged predeclared rule, only **B minimal date preservation** qualifies for implementation and local validation. [Independent outcome and hashes](../operations/cfo-source-time-contract-ab-20261226/comparison-2-result.md). The compact C2 block is rejected. This is exploratory synthetic evidence, not live acceptance or a universal reliability claim. Comparison1 remains NO_ADOPTION, including its B false-date witness.
+
+Build is now implementing one generic source-contract batch locally, preserving original model-answer publication and all owner/action/confirmation controls. No product candidate, source acceptance, new deployment or live retest is claimed. Final source review, actual provider/worker/backend/applicable-client gates, coordinated exact deployment and the same independent ordinary live3 remain pending. Main/live baseline remainsfcbb; no third exploratory trial will be run.
+
+# Retained contextual comparison 2 execution — blind grading pending at that time
+
+The single separately predeclared contextual follow-up has completed all18 provider requests, no retries or mid-run changes. Fifteen requests returned final text; three returned extra tool calls or incomplete output and remain in the denominator. Model returned `gpt-6-luna` throughout. Independent QA is grading blind outputs before mapping; no adoption or release is claimed. [Case2 protocol](../operations/cfo-source-time-contract-ab-20261226/experiment-case2.md) and [execution hashes](../operations/cfo-source-time-contract-ab-20261226/execution-case2.json). Product code remains byte-equivalent tofcbb. The same stopping criteria apply, and no third exploratory trial will be started automatically.
+
+# Retained comparison 1 terminal — NO_ADOPTION; context follow-up pending at that time
+
+Independent blind grading was fixed before unblinding. A passed2/6 with four extra tool calls; B passed5/6 with one false report-date-as-measurement claim; C passed6/6. All variants had zero accurate relevant source-registration-date contexts, so none met the predeclared adoption threshold. The result is **NO_ADOPTION / INCONCLUSIVE**, not a product-release gate. [Result and immutable hashes](../operations/cfo-source-time-contract-ab-20261226/comparison-1-result.md).
+
+QA identified a material scope limitation: the preserved own synthetic request has no saved scoreband and a generic HOLD, whereas the declassified original live-case outline has a61–75 band and stale-price HOLD. One separately predeclared synthetic context-matching comparison is now being prepared to address that remaining question; no provider request or product code change has occurred for it. Same adoption criteria, no selected retry, no wording search, and stop without product change if inconclusive. Baseline main/live remainsfcbb; earlier raw-source versus SDK attribution correction and all failures remain retained.
+
+# Retained comparison execution — blinded grading pending at that time
+
+Baseline remains definitive main/live `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`. Corrected independent inspection of the original last live SDK request proves that indicator calendar values were absent before Main received the source. The prior Stage3 blame is withdrawn; first proven information loss is Stage2, data presentation. Unknown-zone protection is still required: raw adapter UTC aliases do not attest original source instants. See [QA correction](../operations/cfo-source-time-contract-ab-20261226/qa-attribution-correction.md).
+
+The predeclared synthetic A/B/C comparison has now run exactly18 provider requests, no retries, using the same `gpt-6-luna` model and frozen production-identical instruction/tool definitions. Fourteen requests returned final text; four returned extra tool calls or incomplete output and remain part of the denominator. Independent QA is grading blind outputs before arm mapping. No winner, product change, release candidate or new deployment is claimed. [Execution hashes](../operations/cfo-source-time-contract-ab-20261226/execution-record.json) and the [frozen protocol](../operations/cfo-source-time-contract-ab-20261226/experiment-design.md) preserve the controls and conditional adoption rule. This is not an exact replay of private production data.
+
+# Retained local source-time investigation — no product change
+
+Explicit user goal: [source-time comparison](../operations/cfo-source-time-contract-ab-20261226/goal.md). Baseline main/live is fcbbd70584418bc24d8f08b3d6d1abad639da8e1; prior independent live3 capture/publication3/3 and content2/3 remain retained in the separate terminal evidence branch. The current task first compares actual model-visible source presentation, not merely raw stored reads. No new provider experiment, product change, PR, deploy or production question has occurred. Peer holds the multi-broker release slot; Root proceeds locally only.
+
+# Retained previous release preparation
+
 # Current candidate preparation — all required local gates passed
 
 One coherent CFO candidate is being prepared on `codex/cfo-native-read-publication-20261226`, based on remote main `cf39360aa7309ff703121e7670feb0c8f907b63a` (fresh git fetch verified). Tested application/evidence pin is `338c7fe2ccd237cc4fd870410cd10a69ae0f04e2`; the next candidate commit changes only this status and sanitized local reports. Exact candidate head/CI identity will come from GitHub after publication, not from a self-referencing status SHA. No PR, main merge, deploy or production QA has yet occurred for this batch. Peer release-slot coordination has been requested; no merge/deploy occurs during another immutable QA.
