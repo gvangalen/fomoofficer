@@ -8,6 +8,10 @@ The successor must let the same Main turn choose catalog-valid reading or an exi
 
 Retain all prior red checkpoints and test migrations. The current native product335 and unintegrated two-module test checkpointd39 remain baselines, not passing release gates. After coherent source and test composition: independent scoped review, real-provider ordinary3 plus a bounded local READ/proposal/confirmation transition, actual local worker action18 and applicable canonical suites. Only then create one candidate, coordinate the peer slot, verify exact final deployment identity and assign the existing QA agent the same ordinary live3. No protected fixture/holdout/14+4, Live order or production preference/plan/strategy write is added by this task.
 
+## Latest measured local checkpoint
+
+Product405 fixes the independently demonstrated fresh-lock identity defect; own ordinary real-provider3 on9d1 passed scoped independent evaluation. The composed selected runtime suite on448 passes1612 cases. Full canonical backend, actual final-source worker18 and the accepted proposal/confirm/replay transition remain pending. A real-provider rename attempt correctly selected the new name but was refused by the too-narrow evidence-span contract before any business change. Its intermediate signed-money successor pins are blocked and retained. The next candidate must close the typed quote boundary and rerun the same proofs; no topic/phrase exceptions or coach rewrite.
+
 ## Active user instruction
 
 The user explicitly resolved the previous product-boundary ambiguity: “haal die controle uit de coachroute en laat haar voorlopig alleen meten, zonder het antwoord te wijzigen”; “database → betrouwbare feiten → OpenAI → gebruiker. Met de kwaliteitsmeting naast die route, niet ertussen. Bij echte handelsacties blijven de harde controles uiteraard verplicht.” The user then reinforced that changing OpenAI's answer is the main observed problem and should stop. This instruction supersedes the earlier requirement to automatically replace a deliberately wrong model number with canonical prose.

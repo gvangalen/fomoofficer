@@ -1,3 +1,15 @@
+# Main READ/proposal successor — local verification, not deployed
+
+Primary test composition `448b96d4f` on product `40539100ec5de480b1149cb3b5a01bf427ebfd3a` passed all **1612** selected proposal/orchestrator/native-scope/runtime/foundation cases (627 warnings, 36.53s). This closes the earlier 42-case migration inventory without removing cases or introducing skips; it is not the full backend gate. Log SHA256 `f898baba2beb49837831b36adda1fa2eb27319174d51d1d3fb49f8047ab02f92`.
+
+The cached-conversation lock defect on992 is closed by405's opt-in fresh locked identity read, independently reproduced on real owned PostgreSQL. The unchanged ordinary three-question local real-provider run on clean9d1 completed **3/3**, with independent scoped content and transport acceptance: public SDK final, stored exchange, terminal and HTTP receipt agree. Unknown clock remains unknown; AAPL strategyEUR400 is separate from bot/siblingBTC100. This is local synthetic HTTP evidence, not live/browser or general coaching acceptance.
+
+The additional actual-provider READ→rename proof found a separate input-contract defect: Main selected `update_bot` with the correct new name, but copied the complete current question as evidence; the old value-only validator rejected it. No proposal confirmation or business mutation occurred. Its first helper cleanup used an invalid logout body; both owned local SIDs were subsequently independently scoped, DB-revoked and read back. Same-token401 was not tested for that failed helper attempt. All failure evidence is retained.
+
+A bounded quote-to-typed-value successor is under independent source review. It proves literal value provenance, not semantic intent; a wrong but present cash amount/name remains a QA quality-negative witness and never execution authority. Signed-amount regressions found in intermediate fda/c47 are retained as blocked pins. No provider retry on those pins. Existing owner resolution, fresh conversation locking, proposal review, explicit confirmation and idempotent execution remain mandatory. No source changes have been deployed; public baseline remains the previously measured cf393. No protected fixture/holdout/14+4 or Live trading is included.
+
+---
+
 # Native publication successor — local source, release blocked
 
 The user has now explicitly authorized the structural [Main READ/update-proposal dispatch successor](../operations/cfo-native-read-publication-20261226/main-dispatch-design.md). Independent Security/Architecture gives conditional design clearance, not source/release acceptance. Implementation is isolated on `codex/cfo-main-read-proposal-handoff-20261226`; no PR or production change. Root integrated the preserved d39 test-only delta and is migrating earlier fixtures; QA owns a separate late test-only worktree. Two newly demonstrated pre-read parameter regressions (history minute and dated Paper portfolio) remain red until the coherent source repair. The earlier limited-change blocker below is retained as historical diagnosis, not an unapproved gate relaxation.
