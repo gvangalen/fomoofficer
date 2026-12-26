@@ -341,7 +341,16 @@ def test_native_sdk_reference_selects_fresh_strategy_without_action_amount(monke
     assert "120" not in json.dumps(responses.requests[1]["input"])
 
 
-def test_wrong_setup_tool_gets_typed_identity_error_before_read():
+@pytest.mark.parametrize("tool,arguments,reason", [
+    ("get_linked_strategies", {"setup_name": "Eigen Strategie",
+                               "reference": "current_request",
+                               "selection_scope": "single_subject"},
+     "strategy_name_is_not_setup_name"),
+    ("get_active_plan_and_strategy", {"reference": "previous_confirmed_action",
+                                      "selection_scope": "collection"},
+     "confirmed_action_read_scope_invalid"),
+])
+def test_wrong_tool_or_collection_gets_typed_error_before_read(tool, arguments, reason):
     class Responses:
         def __init__(self):
             self.requests = []
@@ -352,10 +361,8 @@ def test_wrong_setup_tool_gets_typed_identity_error_before_read():
                 return SimpleNamespace(
                     id="read-1", status="completed", output_text="",
                     output=[SimpleNamespace(
-                        type="function_call", call_id="call-1", name="get_linked_strategies",
-                        arguments=json.dumps({"setup_name": "Eigen Strategie",
-                                              "reference": "current_request",
-                                              "selection_scope": "single_subject"}),
+                        type="function_call", call_id="call-1", name=tool,
+                        arguments=json.dumps(arguments),
                     )],
                 )
             return SimpleNamespace(id="answer-1", status="completed",
@@ -378,8 +385,9 @@ def test_wrong_setup_tool_gets_typed_identity_error_before_read():
         confirmed_strategy_reference=_reference(), locale="nl",
     ))
     assert prepared.model_owned_read_admission is not None
-    assert "strategy_name_is_not_setup_name" in json.dumps(responses.requests[1]["input"])
-    assert "previous_confirmed_action" in json.dumps(responses.requests[1]["input"])
+    assert reason in json.dumps(responses.requests[1]["input"])
+    if tool == "get_linked_strategies":
+        assert "previous_confirmed_action" in json.dumps(responses.requests[1]["input"])
 
 
 def test_strategy_name_is_not_a_setup_name_in_owner_resolver():
