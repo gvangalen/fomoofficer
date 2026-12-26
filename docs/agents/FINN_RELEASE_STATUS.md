@@ -1,3 +1,11 @@
+## Current release terminally blocked — protected Live-pilot prerequisite
+
+PR1819 merged6ced60b766819511e2ffe62e9c37d0058f5f86cf, exact PRCI52019707814/mainCI52021692585 all5SUCCESS. DefaultAutoDeploy52022997369 FAILED2attempts at protected exact-Live-pilot nonempty check beforegit_sync/candidate migration. No guard/secret/grant change. Automatic rollback4111 and Build public normalTLS23:14:30Z bothHTTP200/exact4111 confirmed; candidate is NOT live. Independent QA terminal BLOCKED_DEPLOYMENT; protected profile/strategy livejourney NOT_STARTED, never inferred from local18/18 and READ3 scopedacceptance. [Concrete blocker and safe prerequisite](../operations/cfo-multibroker-workflow-repair-20261227/deploy-blocked.md). A separately authorized supported Ops retirement and fresh exact deployment/publicproof are needed; no such revoke command exists in repo. No automatic retry/source patch. Evidence branch only, no runtime/main push.
+
+## Main CI complete — default Auto Deploy pending
+
+Immutable main6ced60b766819511e2ffe62e9c37d0058f5f86cf remains byte-identical to frozen candidatea54815b4e6ddac1cffbf78f65f3a7e74e8184623, fulltreef8cf7d5319e30e6c629dc8d470909709ed6fbb14. PRCI52019707814 and mainCI52021692585 all five SUCCESS. Main backend firstsuite11090passed/85skipped/620.63s; controlled retry skipped. PR backend11091/84/928.38s is retained separately; cloud opt-in skips do not replace the explicit local11174/1 validation. Default AutoDeploy52022997369 is in progress. No new public identity or live QA is claimed; root holds the main/deploy freeze through independent bounded QA. This branch is evidence-only, no main/runtime push.
+
 ## Merged immutable release — main CI pending
 
 PR1819 merged as6ced60b766819511e2ffe62e9c37d0058f5f86cf. Fullmain treef8cf7d5319e30e6c629dc8d470909709ed6fbb14 equals validateda548 candidate. PRCI52019707814 all5success; backend11091/84/928.38s firstattempt, retry skipped. MainCI52021692585 fourjobs green, first backend suite running. AutoDeploy/publicidentity and independent protected livejourney remain pending. No new live or general coaching acceptance is claimed. Main/deployslot remains reserved; no runtime push from this evidence-only branch.

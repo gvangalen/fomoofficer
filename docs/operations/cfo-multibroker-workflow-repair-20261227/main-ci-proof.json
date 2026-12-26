@@ -1,0 +1,19 @@
+{
+  "main_sha": "6ced60b766819511e2ffe62e9c37d0058f5f86cf",
+  "candidate_sha": "a54815b4e6ddac1cffbf78f65f3a7e74e8184623",
+  "full_tree": "f8cf7d5319e30e6c629dc8d470909709ed6fbb14",
+  "pr_ci": 52019707814,
+  "main_ci": 52021692585,
+  "jobs": "5/5 success",
+  "main_backend": {
+    "passed": 11090,
+    "skipped": 85,
+    "seconds": 620.63,
+    "attempt": 1,
+    "controlled_retry": "skipped"
+  },
+  "default_deploy": 52022997369,
+  "default_deploy_status": "in_progress",
+  "public_identity": "not_yet_measured",
+  "independent_live_qa": "not_started"
+}

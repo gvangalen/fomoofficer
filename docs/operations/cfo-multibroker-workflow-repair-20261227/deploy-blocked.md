@@ -1,0 +1,11 @@
+# Deployment blocked before identity cutover
+
+PR #1819 is merged as `6ced60b766819511e2ffe62e9c37d0058f5f86cf`; exact PR CI `52019707814` and main CI `52021692585` are all five SUCCESS. Separately retained local evidence: full backend `11174 passed/1 existing opt-in skip`, independent action18 `18/18`, scoped multi-broker READ3 `3/3` and actual own HTTP/Redis/worker/synthetic broker safety validation.
+
+Default Auto Deploy `52022997369` failed both normal attempts at `remote_preflight`: **Broker account rollout requires the exact Live pilot to be disabled.** The check precedes git_sync, writer quiescence and the candidate account-identity migration. No grant value/owner binding was inspected or displayed. No candidate migration count or cutover is claimed. No guard was bypassed; no secret/grant or normal account was changed.
+
+Automatic rollback completed to `4111ba28a47ed20306bc55e18e3b8435e54453b4`. Deployment logs report expected PM2 apps online, safe-action/runtime parity, Live actions/trading/activation/broker execution disabled, and required queue consumers ready. Build normal-TLS proof at `2026-12-26T23:14:30.795349Z` confirms both public surfaces HTTP200/exact4111/productionok/build23:12:43Z. This is availability/rollback identity evidence only, not a financial inspection.
+
+The release contract requires the protected and all effective API/worker/retired-writer pilot values exactly empty and prohibits automatic grant changes. Peer authorization review found no separate explicit user retirement decision. Security independently found no supported revoke command in the repository; only a verified authorized separate Ops route may retire this binding. No code change or guard relaxation is appropriate. After that prerequisite, full default deployment and exact identity gates must repeat before independent QA starts.
+
+Independent QA is terminal `BLOCKED_DEPLOYMENT / LIVE JOURNEY UNTESTED`. No protected authentication/fixture/provider/confirmation was started. Production profile/strategy behavior and SDK/HTTP/Celery/DOM remain UNKNOWN. Local acceptance is not broad CFO coaching acceptance. Historical LIVE12/D1/C3/paired-profile and failed matrix evidence stays unchanged.

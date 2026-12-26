@@ -1,0 +1,29 @@
+{
+  "pr": 1819,
+  "main_sha": "6ced60b766819511e2ffe62e9c37d0058f5f86cf",
+  "pr_ci": 52019707814,
+  "main_ci": 52021692585,
+  "ci_conclusion": "5/5 success on both",
+  "auto_deploy": 52022997369,
+  "auto_deploy_conclusion": "failure",
+  "attempts": 2,
+  "first_failure": "Broker account rollout requires the exact Live pilot to be disabled.",
+  "failure_phase": "remote_preflight before git_sync / broker_identity_writer_quiesce / cutover migration",
+  "grant_value_or_owner_binding_inspected": false,
+  "rollback_sha": "4111ba28a47ed20306bc55e18e3b8435e54453b4",
+  "rollback_gates": {
+    "pm2_expected_online": true,
+    "finn_runtime_policy": true,
+    "live_actions_disabled": true,
+    "live_trading_disabled": true,
+    "live_bot_activation_disabled": true,
+    "broker_execution_disabled": true,
+    "queue_consumers_ready": true,
+    "public_both_http200_exact_rollback_sha": true
+  },
+  "migration_or_cutover_counts": "NOT_MEASURED: guard failed before candidate migration",
+  "production_qa": "NOT_STARTED / BLOCKED_DEPLOYMENT",
+  "secret_or_grant_changes": false,
+  "guard_changes": false,
+  "required_resolution": "Separately authorized Ops retirement through verified supported privileged route; prove protected and effective API/worker/retired-writer values empty before any new deploy. No supported revoke command found in repository. Do not waive guard or automatically change grants."
+}
