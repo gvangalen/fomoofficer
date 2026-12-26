@@ -1,3 +1,13 @@
+# LIVE4111 — immutable ordinary QA12 scope ACTIVE
+
+Main/backend/frontend are exactly `4111ba28a47ed20306bc55e18e3b8435e54453b4` (PR1818), fulltree a722c86a equals the tested candidate. PR-CI52002639948/mainCI52004636231 all5SUCCESS; default AutoDeploy52006068510 and last manual bounded-capture activation52006439925 SUCCESS. Fresh normal-TLS proof20:49:11Z: bothHTTP200, backendok/production, exact4111, build20:47:38Z; remote main matches and no newer applicable deploy is pending. [Measured identity/hashes](../operations/cfo-strategy-read-subject-20261226/release-identity-4111.md).
+
+The existing independent QA agent is now explicitly assigned [ACTIVE ordinary live12](../operations/cfo-strategy-read-subject-20261226/live12-qa-goal.md), deadline 2026-12-26T21:35:05.348121+00:00, using the unchanged four-conversation×three-question matrix. One existing ordinary owner/SID, existing encrypted QA recipient, perlease3/max20min, owner-window12/max4leases, stop/export between conversations, no reset or selected retry. Refresh the old loaded tab and establish current client/build correspondence before consent. No protected FINN fixture/runtime/holdout, orders or profile/plan/strategy/settings/feedback writes. The existing diagnostic encrypted-export workflow is permitted only to QA for each exact own lease. Build performs no authenticated production smoke.
+
+**QA verdict PENDING.** Local technical action18/capture12/backend are independently scoped green, not coaching acceptance. Earlier paired-profile original-answer4/6 NOT_ACCEPTED and incomplete-profile diagnostic remain retained. Original Main responses remain untouched. Root holds main/deploy and business-write freeze until QA's terminal scoped verdict; all updates stay on this evidence-only branch, no docs-only runtime push.
+
+---
+
 # Current deployment — main4111 CI complete, default rollout in progress
 
 Definitive main remains `4111ba28a47ed20306bc55e18e3b8435e54453b4`, fulltreea722c86a exactly the tested PR1818. Main-CI [52004636231](https://github.com/gvangalen/fomoofficer/actions/runs/52004636231) is all five SUCCESS; backend10904 passed/51 skips in674.29s, first attempt and retry skipped. Exact-head PR-CI52002639948 was also all five SUCCESS (backend911.61s, first attempt). Default [AutoDeploy52006068510](https://github.com/gvangalen/fomoofficer/actions/runs/52006068510) is IN_PROGRESS/Deploy production. No4111 public availability or live QA is claimed yet.

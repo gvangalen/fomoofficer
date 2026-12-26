@@ -1,0 +1,17 @@
+{
+  "release_sha": "4111ba28a47ed20306bc55e18e3b8435e54453b4",
+  "manual_activation_run": 52006439925,
+  "observed_utc": "2026-12-26T20:48:11.816706+00:00",
+  "browser_dispatch_confirmed": true,
+  "workflow": "deploy.yml",
+  "branch": "main",
+  "inputs": {
+    "release_sha": "4111ba28a47ed20306bc55e18e3b8435e54453b4",
+    "activate_read_coach_qa_canary": false,
+    "activate_live_diagnostic_capture": true,
+    "live_diagnostic_owner_window_max_runs": "12",
+    "qa_recipient_fingerprint": "20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00"
+  },
+  "status_at_recording": "in_progress",
+  "no_official_qa_started": true
+}

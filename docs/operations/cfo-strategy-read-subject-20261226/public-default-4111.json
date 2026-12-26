@@ -1,0 +1,37 @@
+{
+  "expected_sha": "4111ba28a47ed20306bc55e18e3b8435e54453b4",
+  "started_utc": "2026-12-26T20:46:19.772915+00:00",
+  "finished_utc": "2026-12-26T20:46:19.839786+00:00",
+  "verified_tls_no_bypass": true,
+  "public_only_no_auth": true,
+  "passed": true,
+  "responses": [
+    {
+      "url": "https://fomoofficer.com/api/health",
+      "exit_code": 0,
+      "http_status": "200",
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "4111ba28a47ed20306bc55e18e3b8435e54453b4",
+          "build_time": "2026-12-26T20:44:27Z"
+        }
+      },
+      "error": null
+    },
+    {
+      "url": "https://fomoofficer.com/build-info.json",
+      "exit_code": 0,
+      "http_status": "200",
+      "body": {
+        "service": "frontend",
+        "commit_sha": "4111ba28a47ed20306bc55e18e3b8435e54453b4",
+        "build_time": "2026-12-26T20:44:27Z"
+      },
+      "error": null
+    }
+  ]
+}
