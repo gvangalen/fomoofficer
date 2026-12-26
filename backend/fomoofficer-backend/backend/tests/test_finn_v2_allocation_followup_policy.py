@@ -353,7 +353,7 @@ def test_four_amount_paper_question_uses_one_owner_portfolio_read_without_model(
     }]})
 
     result = asyncio.run(front.run(
-        message=question, instructions="", conversation_context={},
+        force_read_repair=True, message=question, instructions="", conversation_context={},
         verified_asset="BTC", previous_response=None,
         workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -363,3 +363,50 @@ def test_four_amount_paper_question_uses_one_owner_portfolio_read_without_model(
     assert result.response.answer_kind == "factual_source"
     assert "€1000" in result.response.text
     assert "2026-11-24 06:25:00 CET" in result.response.text
+
+
+def test_native_four_amount_paper_question_keeps_main_text_and_typed_source():
+    question = (
+        "Wat is de ingestelde budgetlimiet van mijn BTC Paper-bot, hoeveel is "
+        "werkelijk belegd, hoeveel kas heeft die bot en hoeveel kas heeft mijn "
+        "totale Paper-portefeuille? Noem deze vier bedragen afzonderlijk met "
+        "bronmoment. Lees alleen en verander niets."
+    )
+    source = {"scope": "read_portfolio", "status": "completed", "asset": None,
+              "data": {"environment": "paper", "read_at_utc": "2026-11-24T05:25:00+00:00",
+                       "global": {"cash_balance": 10000, "invested_value": 0},
+                       "bots": [{"symbol": "BTC", "is_live": False, "position_qty": 0,
+                                 "invested_eur": 0, "paper_cash_eur": 10000,
+                                 "budget_total_eur": 1000}]}}
+
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("read", calls=(tool_call("portfolio", "get_portfolio_and_exposure", {
+                "environment": "paper"}),)),
+            response("answer", text=text),
+        )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(), user_id=7,
+            run_id="native-four-amounts", model_led_coach=True,
+        )
+        front.reads = AsyncMock(return_value={"status": "completed", "results": [source]})
+        front.reads.session_factory = None
+        result = asyncio.run(front.run(
+            message=question, instructions="", conversation_context={}, verified_asset="BTC",
+            workspace_hints={"time_zone": "Europe/Amsterdam"},
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert front.reads.await_args.args[0].inputs == {"environment": "paper"}
+        assert result.response.tool_trace[0]["result"]["results"] == [source]
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        return result
+
+    wrong = run_with_main_text("Mijn BTC-bot heeft €1000 werkelijk belegd.")
+    assert "€0" not in wrong.response.text  # QA amount-role negative, never silently rewritten.
+    correct = run_with_main_text(
+        "Botlimiet €1000; werkelijk belegd €0; botkas €10000; totale Paper-kas €10000 "
+        "(bronmoment 2026-11-24 06:25:00 CET)."
+    )
+    assert "werkelijk belegd €0" in correct.response.text
