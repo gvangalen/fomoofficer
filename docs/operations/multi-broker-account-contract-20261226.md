@@ -1,7 +1,89 @@
-# Multi-broker account contract — local design candidate
+# Multi-broker account contract — isolated local implementation
 
-Status: design under independent Architecture/Security review. Not a release or
-execution approval. Base: cf39360aa7309ff703121e7670feb0c8f907b63a.
+Status: local implementation; final exact backend gate and independent composite
+verdict pending. No PR, push, main merge, deployment, real key or real order.
+Base: cf39360aa7309ff703121e7670feb0c8f907b63a. Earlier checkpoints below are
+historical and retain the original findings; they are not current gate claims.
+
+## Current measured local scope (source 0ef4e689a)
+
+- Two distinct EU connections are admitted through ordinary authenticated API
+  calls. Each bot pins its owner-selected connection and credential generation;
+  the saved binding is preserved in list/editor DTOs and is locked in the UI.
+- Real local HTTP → Redis → Celery → PostgreSQL tests use explicit broker client
+  doubles with all external network disabled. Bitvavo bot A and Bybit EU bot B
+  each submit to their own account, settle one 0.1 BTC fill at EUR100 and EUR0.01
+  fee, and create one ledger row. A repeat task creates no second ledger row.
+  The existing strict single-owner/single-bot pilot was switched sequentially
+  in the local launcher; it was not expanded or bypassed in product code.
+- A deliberately mismatched frozen intent returns409 before sending. Actual SQL
+  proves no new order, an unconsumed checkpoint and one denied-action audit.
+  A correct decimal intent is stored with exact Numeric/Decimal bindings.
+  Acknowledgement remains `sent`, not a fill. Duplicate confirms return the same
+  order without another provider submission; pending orders block unlinking.
+- A simulated remote acceptance followed by timeout leaves an
+  `unknown_exchange_state` order and consumed checkpoint, with no execution
+  ledger. Duplicate confirmation and read-only recovery lookup cause no resend.
+  Recovery reads only the original connection/generation/pair/client identity;
+  a foreign owner cannot read the order. The unresolved row is retained in the
+  disposable lab rather than erased or claimed settled.
+- Two-account holdings total 5.2 BTC and EUR1479.98 cash after those two fills;
+  combined equity is EUR1999.98, exactly the initial EUR2000 minus EUR0.02 fees.
+  Bot positions are not added a second time. When Bybit is unavailable (after
+  the existing30s cache expires), Bitvavo's EUR1199.99 remains known while Bybit
+  and combined equity become unknown. Paper has no Live membership.
+- Per-account history stays separate. Actual coeval account readings stored by
+  the canonical snapshot service produce covered joint history EUR1999.98.
+  Older non-coeval hourly points correctly remain incomplete, not a fabricated
+  continuous combined return. Bybit cashflow-adjusted performance remains
+  unknown. The real-PG coexistence fixture retains a previously verified
+  Bitvavo result with a second or unavailable Bybit account.
+- Independent desktop and390px UI read/navigation QA accepted310b2edc4:
+  both fixed accounts show correctly, disconnect controls have visible and
+  accessible labels, Portfolio survives refresh and has no page overflow.
+  No UI save/unlink/order action was performed in that independent screen run.
+  API/worker execution evidence is the separate actual HTTP lab described above.
+- Web typecheck, i18n lint,61 i18n tests,192 command tests,14 proposal tests,
+  dependency audit and production build pass; export has no local API URL.
+  Mobile typecheck,161 chat/contract tests and Expo web/iOS/Android exports pass.
+  Mobile lint:78 warnings, zero errors. Expo exports are not native archives or
+  physical-device/provider execution proof.
+- Independent Architecture closed the source boundaries through0ef4e689a.
+  Ops now requires full writer quiescence before checkout, applies the identity
+  migration after the performance migration, validates the catalog contract,
+  and refuses rollback to singleton writers or missing/partial/unknown schema
+  probes. PostgreSQL and offline shell-stub tests cover wrong same-name
+  FK/CHECK/index/trigger/function definitions, disabled triggers, empty/partial
+  schemas and incompatible targets. No PM2, SSH or deployment was executed.
+
+## Remaining production-readiness boundaries
+
+This task stops locally. The manual exact path preserves existing BTC/EUR,
+owner/bot pilot, confirmation and risk restrictions. Legacy automatic/semi-auto
+Live submission is explicitly blocked until it has the same durable identity
+and confirmation lifecycle; this is not general automatic Live support.
+
+Existing unproved Live bots are paused by migration, never silently assigned to
+an account. Historical unbound orders remain unresolved and prevent unsafe
+replacement/rebinding. The UI does not claim a verified same-account credential
+rotation workflow; an unverified replacement is a different connection. Legacy
+unbound feed events are retained, not guessed into a newly qualified identity.
+
+Pinned SDK/HTTP-stub tests validate the EU adapter/host/permission/pair/fill
+contract, but no real Bybit EU account, instrument, liquidity, rights or sandbox
+has been tested. Global or EU website demos are not evidence of an EU V5 API
+sandbox. A measured stable server API/worker egress IP and actual read-only EU
+account/instrument checks remain required before a real key is attached. No
+IP is invented in this repository. Bybit historical imports/derivatives remain
+unsupported and fail closed at the global-client factory. No transfer,
+withdrawal, conversion or derivative permission is requested.
+
+A safe future release must preserve the identity schema and use forward repair
+if an older singleton writer is incompatible; automatic schema downgrade is
+not supported. Joint cashflow performance and internal transfer netting are
+not asserted without verified per-connection flow coverage. CFO READ DTOs carry
+public connection identity only; no coach behavior/content acceptance follows
+from these portfolio tests. Login preview and the other CFO worktree are excluded.
 
 ## Boundary
 
