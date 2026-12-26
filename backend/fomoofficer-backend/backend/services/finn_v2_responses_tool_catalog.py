@@ -110,9 +110,11 @@ class FinnResponsesToolCatalog:
 
     def __init__(
         self, registry: FinnV2OperationRegistry | None = None, *, individual_proposals: bool = False,
+        allow_handoff: bool = False,
     ) -> None:
         self.registry = registry or FinnV2OperationRegistry()
         self.individual_proposals = individual_proposals
+        self.allow_handoff = allow_handoff
         self.proposal_operations = (
             {f"propose_{operation_id}": (operation_id,)
              for operations in _PROPOSAL_OPERATIONS.values() for operation_id in operations}
@@ -179,12 +181,36 @@ class FinnResponsesToolCatalog:
                 return name
         raise FinnResponsesToolError("guided_operation_not_in_tool_catalog")
 
+    def handoff_operations(self) -> tuple[str, ...]:
+        """Existing proposal contracts selectable without model-supplied inputs."""
+        return tuple(sorted({operation_id
+                             for operations in self.proposal_operations.values()
+                             for operation_id in operations
+                             if (contract := self.registry.require_supported(operation_id)).supported
+                             and contract.mode in {"CREATE_PROPOSAL", "ACTION_PROPOSAL"}}))
+
     def definitions(
         self, *, guided_operation_id: str | None = None,
         retry_target_domain: str | None = None,
         retry_operation_id: str | None = None,
+        include_handoff: bool = False,
     ) -> list[dict[str, Any]]:
         definitions: list[dict[str, Any]] = []
+        if include_handoff and self.allow_handoff and self.individual_proposals and not guided_operation_id:
+            definitions.append({
+                "type": "function", "name": "begin_existing_proposal",
+                "description": (
+                    "Choose the existing FINN proposal workflow for one change the user wants. "
+                    "This selects only a registered operation; FINN collects and validates all "
+                    "targets and values separately, then requires user confirmation. "
+                    "Use a READ or EVALUATE tool for questions and discussion."
+                ),
+                "strict": True,
+                "parameters": {"type": "object", "properties": {
+                    "operation_id": {"type": "string", "enum": list(self.handoff_operations()),
+                                     "description": "One supported existing proposal operation."},
+                }, "required": ["operation_id"], "additionalProperties": False},
+            })
         definitions.append({
             "type": "function",
             "name": "ask_for_clarification",
@@ -756,11 +782,19 @@ class FinnResponsesToolCatalog:
         return definitions
 
     def is_proposal_tool(self, name: str) -> bool:
-        return name in self.proposal_operations
+        return (name == "begin_existing_proposal" and self.allow_handoff) or name in self.proposal_operations
 
     def validate(self, name: str, arguments: dict[str, Any]) -> FinnResponsesToolCall:
         if not isinstance(arguments, dict):
             raise FinnResponsesToolError("tool_arguments_invalid")
+        if name == "begin_existing_proposal":
+            if (not self.allow_handoff or not self.individual_proposals or set(arguments) != {"operation_id"}
+                    or type(arguments["operation_id"]) is not str
+                    or arguments["operation_id"] not in self.handoff_operations()):
+                raise FinnResponsesToolError("proposal_handoff_operation_invalid")
+            contract = self.registry.require_supported(arguments["operation_id"])
+            return FinnResponsesToolCall(name, contract.operation_id, {}, (),
+                                         contract.required_inputs, ())
         if name == "answer_directly":
             if set(arguments).difference({"uses_previous_response"}) or any(
                 not isinstance(value, bool) for value in arguments.values()

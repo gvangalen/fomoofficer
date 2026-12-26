@@ -478,6 +478,15 @@ class FinnResponsesResult:
     read_subject_scope: str | None = None
 
 
+@dataclass(frozen=True)
+class FinnResponsesProposalHandoff:
+    """Nonpublic operation choice; never a READ answer or action input."""
+
+    operation_id: str
+    response_id: str
+    tool_trace: tuple[dict[str, Any], ...]
+
+
 class FinnResponsesLoop:
     def __init__(
         self,
@@ -559,7 +568,7 @@ class FinnResponsesLoop:
         open_draft_available: bool = False,
         catalog_boundary_only: bool = False,
         rejection_feedback: dict[str, Any] | None = None,
-    ) -> FinnResponsesResult:
+    ) -> FinnResponsesResult | FinnResponsesProposalHandoff:
         # The latest user turn decides whether previous context is relevant.
         # Topic words must not silently erase a verified conversation cursor.
         read_only_coaching = model_led_coach and (
@@ -713,6 +722,7 @@ class FinnResponsesLoop:
                 guided_operation_id=guided_operation_id if not trace else None,
                 retry_target_domain=retry_target_domain,
                 retry_operation_id=retry_operation_id,
+                include_handoff=native_read_turn and native_proposal_choice,
             )
             if not open_draft_available:
                 definitions = [
@@ -746,17 +756,13 @@ class FinnResponsesLoop:
                     or item["name"] in self.catalog.evaluation_contracts
                 ]
             if native_proposal_choice:
-                # Only the three ambiguous update contracts have an owner and
-                # exact user-value proof in the shared Main route. Every other
-                # action retains its established proposal path.
-                native_updates = {
-                    "propose_update_setup", "propose_update_strategy", "propose_update_bot",
-                }
+                # Main selects an operation only. The existing action route
+                # collects and verifies targets and values after this handoff.
                 definitions = [
                     item for item in definitions
                     if item["name"] in self.catalog.read_tools
                     or item["name"] in self.catalog.evaluation_contracts
-                    or item["name"] in native_updates
+                    or item["name"] == "begin_existing_proposal"
                 ]
             if previous_answer_only or (
                 rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit"
@@ -1609,6 +1615,12 @@ class FinnResponsesLoop:
                             "FINN Responses checkpoint slow tool=%s elapsed_ms=%s",
                             tool_name, checkpoint_elapsed_ms,
                         )
+                if (native_read_turn and tool_name == "begin_existing_proposal"
+                        and call is not None and output.get("status") == "handoff"
+                        and call.operation_id in self.catalog.handoff_operations()):
+                    return FinnResponsesProposalHandoff(
+                        call.operation_id, response_id, tuple(trace),
+                    )
                 model_visible = minimize_provider_tool_payload(
                     model_output if model_output is not None else output)
                 if (model_led_coach and tool_name in self.catalog.read_tools
