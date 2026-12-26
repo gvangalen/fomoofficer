@@ -76,14 +76,15 @@ def excluded_read_environments(message: str) -> frozenset[str]:
 
 def bind_current_read_source(call: FinnResponsesToolCall, scope: ReadSourceScope) -> BoundReadCall:
     """Apply only exact current-request data constraints to a selected READ."""
+    exclusions = frozenset(call.excluded_read_environments) | scope.excluded_environments
     inputs = dict(call.inputs)
     mode_scoped = (call.name in _ENVIRONMENT_READS
                    or inputs.get("environment") is not None
                    or "read_portfolio" in call.read_tools)
-    if mode_scoped and scope.excluded_environments:
+    if mode_scoped and exclusions:
         environment = inputs.get("environment")
-        allowed = {"paper", "live"} - scope.excluded_environments
-        if environment in scope.excluded_environments or not allowed:
+        allowed = {"paper", "live"} - exclusions
+        if environment in exclusions or not allowed:
             return BoundReadCall(call, "native_read_environment_mismatch")
         if environment is None and len(allowed) == 1:
             inputs["environment"] = next(iter(allowed))
@@ -108,4 +109,4 @@ def bind_current_read_source(call: FinnResponsesToolCall, scope: ReadSourceScope
     if (len(scope.environments) == 1 and call.name in _ENVIRONMENT_READS
             and inputs.get("environment") is None):
         inputs["environment"] = next(iter(scope.environments))
-    return BoundReadCall(replace(call, inputs=inputs))
+    return BoundReadCall(replace(call, inputs=inputs, excluded_read_environments=tuple(sorted(exclusions))))

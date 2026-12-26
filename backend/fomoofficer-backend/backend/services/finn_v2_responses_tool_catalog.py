@@ -91,6 +91,8 @@ class FinnResponsesToolCall:
     user_reference: tuple[dict[str, str], ...] = ()
     selection_scope: str | None = None
     field_evidence: tuple[dict[str, str], ...] = ()
+    # Server-only source restriction; not a model argument or action right.
+    excluded_read_environments: tuple[str, ...] = ()
 
 
 class FinnResponsesToolCatalog:

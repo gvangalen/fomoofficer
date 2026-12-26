@@ -799,6 +799,11 @@ class FinnV2ToolExecutionService:
         if tool_name == "read_linked_bot":
             strategy_state = await self._ensure_strategy(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
             resolved = await self.resolver.resolve_bot(user_id=user_id, selector=selector, strategy=strategy_state["strategy"])
+            requested_mode = selector.get("environment")
+            if requested_mode in {"paper", "live"}:
+                current_mode = (resolved.get("bot") or {}).get("is_live")
+                if type(current_mode) is not bool or current_mode != (requested_mode == "live"):
+                    raise LookupError("bot_environment_mismatch")
             shared_state.update(resolved)
             return await self.bot_adapter.execute_linked_bot(**resolved)
         if tool_name == "read_bot_status":

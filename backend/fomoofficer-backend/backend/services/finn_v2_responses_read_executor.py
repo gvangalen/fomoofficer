@@ -221,6 +221,17 @@ class FinnResponsesReadExecutor:
             primary_reads.update(position_bound_reads.intersection(call.read_tools))
         supplemental_reads = set(call.personal_context_reads) - primary_reads
         for read_tool in call.read_tools:
+            if (call.excluded_read_environments and read_tool in {
+                    "read_review_history", "read_confirmed_lessons", "read_latest_report",
+                    "read_saved_setup_inventory", "read_bot_status"}):
+                # These aggregate/historical sources do not attest each row's
+                # execution environment. Do not fetch them and then filter free
+                # text; expose honest capability absence to Main instead.
+                results.append({"scope": read_tool, "status": "unavailable",
+                    "availability": "unavailable", "freshness": "unknown",
+                    "source": "read_environment_capability", "as_of": None,
+                    "data": None, "reason": "read_environment_scope_not_supported"})
+                continue
             if position_scope and implicit_position_quote and read_tool == "read_active_asset" and not position_attempted:
                 # Read only this owner position's recorded parent instrument.
                 # The inventory/instrument certificate is checked below before
