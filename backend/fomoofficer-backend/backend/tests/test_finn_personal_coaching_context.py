@@ -1044,18 +1044,28 @@ def test_explicit_single_portfolio_environment_stays_narrow(message, expected_en
         with patch.object(FinnResponsesReadExecutor, "__call__", captured):
             result = asyncio.run(front.run(message=message, instructions="",
                 conversation_context={}, verified_asset=None))
-        assert len(calls) == 1
-        assert result.response.text == "Ik lees je portefeuille."
-        assert result.model_owned_read_admission is not None
-        return calls[0]
+        return calls, result
 
     # Main must choose the requested environment; the owner READ contract
     # carries that choice without replacing it with a page/default value.
-    assert run_with_main_environment(expected_environment).inputs.get("environment") == expected_environment
+    correct_calls, correct_result = run_with_main_environment(expected_environment)
+    assert len(correct_calls) == 1
+    assert correct_calls[0].inputs.get("environment") == expected_environment
+    assert correct_result.response.text == "Ik lees je portefeuille."
+    assert correct_result.model_owned_read_admission is not None
     if message.startswith("Geen Paper"):
-        # A wrong Main choice remains a quality negative, not a verified Live
-        # answer merely because the owner READ and publication completed.
-        assert run_with_main_environment("paper").inputs.get("environment") == "paper"
+        # Explicit No Paper is a hard source exclusion. Keep Main's wrong
+        # choice visible in the trace, but do not consult any owner Paper data
+        # or certify the scripted answer as a verified Live observation.
+        wrong_calls, wrong_result = run_with_main_environment("paper")
+        assert wrong_calls == []
+        assert wrong_result.response.tool_trace[0]["arguments"]["environment"] == "paper"
+        assert wrong_result.response.tool_trace[0]["status"] == "unavailable"
+        assert wrong_result.response.tool_trace[0]["result"]["reason"] == "native_read_environment_mismatch"
+        assert wrong_result.response.tool_trace[0]["result"]["results"] == []
+        assert wrong_result.response.text == "Ik lees je portefeuille."
+        assert wrong_result.model_owned_read_admission.quality_outcome == "would_flag"
+        assert wrong_result.model_owned_read_admission.source_count == 0
 
 
 

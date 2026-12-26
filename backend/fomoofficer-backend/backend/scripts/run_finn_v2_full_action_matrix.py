@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -352,6 +354,85 @@ def _runtime_record(run_id: str) -> dict[str, Any]:
         "terminal_projection": projection,
         "proposal": dict(proposal) if proposal else None,
     }
+
+
+def _confirmed_strategy_followup_source(
+    exchange: dict[str, Any], *, owner_id: int, run_id: str,
+    strategy_id: int, amount: str, currency: str, updated_at: str,
+) -> bool:
+    """Require the executed strategy fact in a fresh owner/run-bound READ.
+
+    A direct linked-strategy read is scoped by the authenticated run. An
+    inventory is equivalent only if its producer attests complete strategy
+    coverage for this owner and run after the confirmed update.
+    """
+    if exchange.get("run_id") != run_id:
+        return False
+    try:
+        expected_amount = Decimal(str(amount))
+        update_time = datetime.fromisoformat(updated_at)
+    except (InvalidOperation, TypeError, ValueError):
+        return False
+    if update_time.tzinfo is None:
+        return False
+
+    def matches(strategy: Any) -> bool:
+        if not isinstance(strategy, dict):
+            return False
+        try:
+            return (
+                type(strategy.get("strategy_id")) is int
+                and strategy["strategy_id"] == strategy_id
+                and Decimal(str(strategy.get("base_amount"))) == expected_amount
+                and strategy.get("currency") == currency
+            )
+        except (InvalidOperation, TypeError, ValueError):
+            return False
+
+    for call in exchange.get("tool_trace") or []:
+        if not isinstance(call, dict) or call.get("status") != "completed":
+            continue
+        result = call.get("result")
+        if not isinstance(result, dict) or result.get("status") != "completed":
+            continue
+        for item in result.get("results") or []:
+            if (not isinstance(item, dict) or item.get("status") != "completed"
+                    or item.get("availability") != "available"):
+                continue
+            if item.get("scope") == "read_linked_strategy" and matches(item.get("data")):
+                return True
+            if item.get("scope") != "read_saved_setup_inventory":
+                continue
+            data = item.get("data")
+            if not isinstance(data, dict) or data.get("complete") is not True:
+                continue
+            coverage = data.get("coverage")
+            if not isinstance(coverage, dict) or not all((
+                coverage.get("owner_user_id") == owner_id,
+                coverage.get("run_id") == run_id,
+                coverage.get("heads_complete") is True,
+                coverage.get("strategies_complete") is True,
+            )):
+                continue
+            try:
+                read_time = datetime.fromisoformat(coverage["read_at"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if read_time.tzinfo is None or read_time < update_time:
+                continue
+            setups = data.get("setups")
+            if not isinstance(setups, list):
+                continue
+            strategies = [
+                strategy
+                for setup in setups if isinstance(setup, dict)
+                for strategy in setup.get("linked_strategies", [])
+                if isinstance(strategy, dict)
+                and strategy.get("strategy_id") == strategy_id
+            ]
+            if len(strategies) == 1 and matches(strategies[0]):
+                return True
+    return False
 
 
 def _profile_discovery_evidence(
@@ -785,17 +866,19 @@ def _run_contract(
             )
             continued_record = _runtime_record(continued["run_id"])
             exchange = dict(continued_record["runtime_state"].get("responses_exchange") or {})
-            scopes = [
-                item.get("scope")
-                for call in exchange.get("tool_trace") or []
-                for item in (call.get("result") or {}).get("results") or []
-                if isinstance(item, dict) and item.get("status") == "completed"
-            ]
+            executed_record = _runtime_record(observed["run_id"])
+            updated_at = (executed_record["runtime_state"].get("action_result") or {}).get("updated_at")
+            changed_fields = (result.get("supplied_inputs") or {}).get("changed_fields") or {}
             result["confirmed_strategy_followup"] = {
                 "run_id": continued["run_id"],
                 "status": continued["status"],
                 "same_conversation": continued["conversation_id"] == result.get("execution_conversation_id"),
-                "owner_scoped_strategy_read": "read_linked_strategy" in scopes,
+                "owner_scoped_strategy_read": _confirmed_strategy_followup_source(
+                    exchange, owner_id=user_id, run_id=continued["run_id"],
+                    strategy_id=result["supplied_inputs"]["strategy_id"],
+                    amount=changed_fields.get("base_amount"), currency="EUR",
+                    updated_at=updated_at,
+                ),
                 "mentions_saved_amount": "120" in str(exchange.get("answer") or ""),
             }
         follow_up = _run_follow_up(base_url, follow_up_token, spec, follow_up_fields)
