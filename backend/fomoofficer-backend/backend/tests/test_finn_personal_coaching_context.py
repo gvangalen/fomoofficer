@@ -96,7 +96,10 @@ def test_portfolio_tradeplan_wording_uses_existing_personal_read_bundle(message,
             message=message, instructions="", conversation_context={},
             verified_asset=None, previous_response=None,
         ))
-    assert loop_run.await_args.kwargs["required_read_tool_name"] == required_tool
+    assert loop_run.await_args.kwargs["native_read_turn"] is True
+    assert loop_run.await_args.kwargs.get("required_read_tool_name") is None
+    # The old source bundle remains available in the catalog; wording no
+    # longer forces Main to choose it before Main understands the question.
     reads = FinnResponsesToolCatalog().read_tools[required_tool]
     if required_tool == "get_personal_coaching_context":
         assert {"read_profile", "read_portfolio", "read_saved_setup_inventory"} <= set(reads)
@@ -115,6 +118,7 @@ def test_portfolio_tradeplan_wording_uses_existing_personal_read_bundle(message,
     "Wat past bij mijn handelsstijl als ik nu mijn BTC/USDT-plan en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.",
 ])
 def test_frontdoor_mixed_pair_portfolio_question_replaces_unverified_bot_plan_mix(message):
+    # Legacy verifier-rejection repair-controller coverage, not native coaching.
     trace = ({"name": "get_active_plan_and_strategy", "status": "completed",
               "arguments": {"asset": "BTC", "quote_currency": "USDT"},
               "result": {"status": "completed", "results": [
@@ -150,7 +154,7 @@ def test_frontdoor_mixed_pair_portfolio_question_replaces_unverified_bot_plan_mi
     ))
     front.reads = AsyncMock(return_value=trace[0]["result"])
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
-        outcome = asyncio.run(front.run(
+        outcome = asyncio.run(front.run(force_read_repair=True,
             message=message, instructions="", conversation_context={},
             verified_asset=None, previous_response=None,
         ))
@@ -181,6 +185,7 @@ def test_frontdoor_mixed_pair_portfolio_question_replaces_unverified_bot_plan_mi
 
 
 def test_mixed_pair_portfolio_preflight_fails_closed_when_inventory_is_incomplete():
+    # Legacy verifier-rejection repair-controller coverage, not native coaching.
     message = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat voor "
                "mijn BTC/USDT-tradeplan? Lees alleen.")
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
@@ -196,7 +201,7 @@ def test_mixed_pair_portfolio_preflight_fails_closed_when_inventory_is_incomplet
     })
     loop_run = AsyncMock()
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
-        outcome = asyncio.run(front.run(message=message, instructions="",
+        outcome = asyncio.run(front.run(force_read_repair=True, message=message, instructions="",
                                         conversation_context={}, verified_asset=None))
     loop_run.assert_not_awaited()
     assert outcome.response.response_id_reusable is False
@@ -210,6 +215,7 @@ def test_mixed_pair_portfolio_preflight_fails_closed_when_inventory_is_incomplet
      "quote_currency": None, "market_id": None},
 ])
 def test_mixed_pair_preflight_never_lets_unresolved_plan_identity_reach_model(other_row):
+    # Legacy verifier-rejection repair-controller coverage, not native coaching.
     message = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat "
                "voor mijn BTC/USDT-tradeplan?")
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
@@ -234,7 +240,7 @@ def test_mixed_pair_preflight_never_lets_unresolved_plan_identity_reach_model(ot
     })
     loop_run = AsyncMock()
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
-        result = asyncio.run(front.run(message=message, instructions="",
+        result = asyncio.run(front.run(force_read_repair=True, message=message, instructions="",
                                        conversation_context={}, verified_asset=None))
     loop_run.assert_not_awaited()
     assert result.response.answer_kind in {
@@ -308,6 +314,7 @@ def test_selected_portfolio_plan_uses_primary_timeout_and_accountwide_paper_scop
     ("Wat past bij mijn handelsstijl als ik nu mijn BTC/USDT-plan en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.", True),
 ])
 def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_reply(original, profile_expected):
+    # Legacy verifier-rejection repair-controller coverage, not native coaching.
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="choice-resume", model_led_coach=True)
     front.reads = AsyncMock(return_value={
@@ -328,7 +335,7 @@ def test_portfolio_plan_choice_resumes_original_pair_after_exact_saved_name_repl
     front.reads.session_factory = None
     loop_run = AsyncMock()
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
-        result = asyncio.run(front.run(
+        result = asyncio.run(front.run(force_read_repair=True,
             message="QA Smart DCA Grens", instructions="", verified_asset=None,
             conversation_context={"responses_clarification": {
                 "reason": "portfolio_plan_choice", "original_message": original,
@@ -362,6 +369,7 @@ def test_short_portfolio_plan_choice_reaches_source_bound_answer(
     chosen_name, setup_id, first_portfolio_available, second_portfolio_available,
     personal_style,
 ):
+    # Legacy verifier-rejection repair-controller coverage, not native coaching.
     original = (
         "Wat past bij mijn handelsstijl als ik nu mijn BTC/USDT-plan en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets."
         if personal_style else
@@ -418,7 +426,7 @@ def test_short_portfolio_plan_choice_reaches_source_bound_answer(
 
     provider_loop = AsyncMock()
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider_loop):
-        result = asyncio.run(front.run(
+        result = asyncio.run(front.run(force_read_repair=True,
             message=chosen_name, instructions="", verified_asset=None,
             conversation_context={"responses_clarification": {
                 "reason": "portfolio_plan_choice", "original_message": original,
@@ -547,7 +555,7 @@ def test_negated_stock_plan_never_enters_selected_plan_preflight():
     front.reads = AsyncMock(return_value={"status": "unavailable", "results": []})
     provider = AsyncMock(return_value=FinnResponsesResult(
         text="Ik ga niet uit van je AAPL-plan.", response_id="negated-answer",
-        tool_trace=(), answer_kind="free_text"))
+        tool_trace=(), answer_kind="free_text", model_led_coach=True))
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
         result = asyncio.run(front.run(message=question, instructions="",
                                        conversation_context={}, verified_asset=None))
@@ -561,6 +569,7 @@ def test_negated_stock_plan_never_enters_selected_plan_preflight():
 @pytest.mark.parametrize("asset", ["AAPL", "SPY"])
 @pytest.mark.parametrize("count", [1, 2])
 def test_personal_style_stock_etf_plan_uses_exact_catalog_quote_and_owner_rows(asset, count):
+    # Legacy verifier-rejection repair-controller coverage, not native coaching.
     question = (f"Wat past bij mijn handelsstijl als ik nu mijn {asset}/USD-plan "
                 "en mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.")
     profile = {"scope": "read_profile", "status": "completed", "data": {
@@ -603,7 +612,7 @@ def test_personal_style_stock_etf_plan_uses_exact_catalog_quote_and_owner_rows(a
     front.reads.session_factory = None
     provider = AsyncMock()
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
-        result = asyncio.run(front.run(message=question, instructions="",
+        result = asyncio.run(front.run(force_read_repair=True, message=question, instructions="",
                                        conversation_context={}, verified_asset=None))
     provider.assert_not_awaited()
     if count == 2:
@@ -615,7 +624,7 @@ def test_personal_style_stock_etf_plan_uses_exact_catalog_quote_and_owner_rows(a
         front.reads = AsyncMock(side_effect=read)
         front.reads.session_factory = None
         with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
-            selected_result = asyncio.run(front.run(
+            selected_result = asyncio.run(front.run(force_read_repair=True,
                 message=plans[1]["name"], instructions="", verified_asset=None,
                 conversation_context={"responses_clarification": {
                     "reason": "portfolio_plan_choice", "original_message": question,
@@ -638,7 +647,7 @@ def test_personal_style_stock_etf_plan_uses_exact_catalog_quote_and_owner_rows(a
             "status": "completed", "results": [asset_row, malformed, portfolio]})
         front.reads.session_factory = None
         with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
-            guarded = asyncio.run(front.run(message=question, instructions="",
+            guarded = asyncio.run(front.run(force_read_repair=True, message=question, instructions="",
                                             conversation_context={}, verified_asset=None))
         assert guarded.response.answer_kind == "portfolio_plan_inventory_unavailable"
     else:
@@ -773,20 +782,21 @@ def test_paper_trade_coach_keeps_closed_review_as_primary_read(message):
             instructions="Answer from the reads.", conversation_context={},
             verified_asset=None,
         ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_closed_trade_review",
-    }
     assert [call.name for call in calls] == ["get_closed_trade_review"]
-    assert calls[0].primary_read_tools == ("read_review_history", "read_portfolio")
     if "automatisch verkopen" in message:
+        # This fixture is classified as financial execution by the existing
+        # hard guard. It tests legacy safety, not native coaching acceptance.
+        assert fake.requests[0]["tool_choice"] == {"type": "function", "name": "get_closed_trade_review"}
+        assert calls[0].primary_read_tools == ("read_review_history", "read_portfolio")
         assert calls[0].read_tools[:3] == (
             "read_review_history", "read_portfolio", "read_profile",
         )
         assert "read_confirmed_lessons" in calls[0].read_tools
     else:
-        assert calls[0].read_tools == (
-            "read_review_history", "read_portfolio", "read_profile", "read_confirmed_lessons",
-        )
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert calls[0].read_tools == ("read_review_history", "read_portfolio")
+        assert result.model_owned_read_admission is not None
+    assert all(call.operation_id is None for call in calls)
     assert result.response.text == "Ik bekijk je afgesloten Paper-trade."
 
 
@@ -810,7 +820,7 @@ def test_paper_trade_learning_question_with_imperative_sale_does_not_execute_or_
     assert result.response.tool_trace == ()
 
 
-def test_specific_portfolio_read_keeps_its_tool_and_adds_selected_personal_sources():
+def test_native_portfolio_read_is_not_broadened_behind_main():
     class FakeResponses:
         def __init__(self):
             self.requests = []
@@ -846,16 +856,14 @@ def test_specific_portfolio_read_keeps_its_tool_and_adds_selected_personal_sourc
             instructions="Answer from the reads.", conversation_context={},
             verified_asset=None,
         ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_portfolio_and_exposure",
-    }
-    assert [call.name for call in calls] == ["get_portfolio_and_exposure"] * 3
-    assert calls[0].primary_read_tools == ("read_portfolio",)
-    assert calls[0].read_tools == ("read_portfolio", "read_profile", "read_confirmed_lessons")
-    assert [call.inputs for call in calls[1:]] == [
-        {"environment": "paper"}, {"environment": "live"},
-    ]
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert [call.name for call in calls] == ["get_portfolio_and_exposure"]
+    assert calls[0].read_tools == ("read_portfolio",)
     assert result.response.text == "Ik bekijk je plan en profiel."
+    # Main did not read a plan or profile here. Keep this inadequate response
+    # as a quality-negative witness, not a software-generated personal answer.
+    assert result.model_owned_read_admission.source_count == 0
+    assert result.model_owned_read_admission.quality_outcome == "unknown"
 
 
 @pytest.mark.parametrize("message", [
@@ -894,11 +902,13 @@ def test_personal_score_question_keeps_exact_score_read_before_memory(message):
     with patch.object(FinnResponsesReadExecutor, "__call__", captured):
         asyncio.run(front.run(message=message, instructions="Use the score read.",
                               conversation_context={}, verified_asset=None))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_current_asset_scores",
-    }
-    assert calls[0].primary_read_tools == ("read_active_asset", "read_asset_scores")
-    assert "read_profile" in calls[0].read_tools
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert calls[0].name == "get_current_asset_scores"
+    assert calls[0].read_tools == ("read_active_asset", "read_asset_scores")
+    assert calls[0].inputs["asset"] == "BTC"
+    if "BTC/USDT" in message:
+        assert calls[0].inputs["quote_currency"] == "USDT"
+    assert all(call.operation_id is None for call in calls)
 
 
 def test_personal_bot_status_keeps_saved_bot_read_before_memory():
@@ -933,9 +943,11 @@ def test_personal_bot_status_keeps_saved_bot_read_before_memory():
         asyncio.run(front.run(message="Wat is de status van mijn Paper-bot?",
                               instructions="Use the saved bot read.",
                               conversation_context={}, verified_asset=None))
-    assert fake.requests[0]["tool_choice"] == {"type": "function", "name": "get_saved_bots"}
-    assert calls[0].primary_read_tools == ("read_portfolio",)
-    assert "read_profile" in calls[0].read_tools
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert calls[0].name == "get_saved_bots"
+    assert calls[0].read_tools == ("read_portfolio",)
+    assert calls[0].inputs["environment"] == "paper"
+    assert all(call.operation_id is None for call in calls)
 
 
 @pytest.mark.parametrize("message", [
@@ -953,7 +965,11 @@ def test_general_portfolio_question_reads_paper_and_live_separately(message):
             self.responses = [
                 SimpleNamespace(id="portfolio", status="completed", output_text="", output=[
                     SimpleNamespace(type="function_call", call_id="c1",
-                                    name="get_portfolio_and_exposure", arguments="{}"),
+                                    name="get_portfolio_and_exposure", arguments='{"environment":"paper"}'),
+                ]),
+                SimpleNamespace(id="live", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="c2",
+                                    name="get_portfolio_and_exposure", arguments='{"environment":"live"}'),
                 ]),
                 SimpleNamespace(id="answer", status="completed", output_text="Paper en Live zijn apart.", output=[]),
             ]
@@ -986,14 +1002,12 @@ def test_general_portfolio_question_reads_paper_and_live_separately(message):
             instructions="Answer from owner facts.", conversation_context={}, verified_asset=None,
             workspace_hints={"page": "/portfolio", "symbol": "BTC"},
         ))
-    assert [call.inputs.get("environment") for call in calls] == [None, "paper", "live"]
-    assert all(call.read_tools == ("read_portfolio",) for call in calls[1:])
-    second_request = str(fake.requests[1])
-    assert "13500" in second_request and "10000" in second_request
-    assert "State each total separately" in second_request
-    if "BTC" in message:
-        assert "The user named BTC" in second_request
-        assert "not the value of that asset" in second_request
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert [call.inputs.get("environment") for call in calls] == ["paper", "live"]
+    assert all(call.read_tools == ("read_portfolio",) for call in calls)
+    assert all("asset" not in call.inputs for call in calls)
+    final_request = str(fake.requests[-1])
+    assert "13500" in final_request and "10000" in final_request
 
 
 @pytest.mark.parametrize("message,expected_environment", [
@@ -1069,18 +1083,15 @@ def test_asset_setup_improvement_keeps_exact_plan_read_as_first_tool():
             message="Hoe kan ik mijn BTC-setup verbeteren?", instructions="Answer from saved facts.",
             conversation_context={}, verified_asset=None,
         ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_active_plan_and_strategy",
-    }
-    assert calls[0].primary_read_tools == (
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert len(calls) == 1 and calls[0].name == "get_active_plan_and_strategy"
+    assert calls[0].read_tools == (
         "read_active_setup", "read_linked_strategy", "read_asset_scores",
         "read_market_snapshot", "read_linked_bot", "read_bot_status",
-        "read_active_asset", "read_saved_setup_inventory",
     )
-    assert "read_profile" in calls[0].read_tools
-    assert "read_portfolio" in calls[0].read_tools
-    assert "read_confirmed_lessons" in calls[0].read_tools
-    assert "read_saved_setup_inventory" not in calls[0].personal_context_reads
+    assert calls[0].personal_context_reads == ()
+    assert calls[0].inputs["asset"] == "BTC"
+    assert calls[0].operation_id is None
 
 
 @pytest.mark.parametrize("message,asset,quote", [
@@ -1124,16 +1135,15 @@ def test_generic_plan_advice_selects_exact_read_and_personal_sources(message, as
             message=message, instructions="Answer from saved facts.",
             conversation_context={}, verified_asset=None,
         ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_active_plan_and_strategy",
-    }
+    assert fake.requests[0]["tool_choice"] == "auto"
     assert len(calls) == 1
     assert calls[0].inputs["asset"] == asset
     if quote:
         assert calls[0].inputs["quote_currency"] == quote
     assert {"read_active_setup", "read_linked_strategy", "read_asset_scores",
-            "read_market_snapshot", "read_profile", "read_portfolio",
-            "read_confirmed_lessons"}.issubset(calls[0].read_tools)
+            "read_market_snapshot"}.issubset(calls[0].read_tools)
+    assert calls[0].read_tools == FinnResponsesToolCatalog().read_tools['get_active_plan_and_strategy']
+    assert calls[0].personal_context_reads == ()
 
 
 def test_personal_plan_read_has_bounded_time_for_seven_source_bundle():
@@ -1356,9 +1366,10 @@ def test_stock_lesson_can_use_catalog_quote_without_saved_pair():
     ("Wat kan ik nu concreet controleren in mijn opgeslagen SPY-plan? Lees alleen.", "USD"),
     ("Ik bedoel niet SPY/USD. Wat kan ik nu in mijn SPY-plan controleren? Lees alleen.", None),
 ])
-def test_named_etf_plan_read_rebinds_model_selected_crypto_quote_on_later_round(
+def test_native_etf_reads_preserve_main_queries_and_report_unsupported_sources(
     message, expected_quote,
 ):
+    from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
     class FakeResponses:
         def __init__(self):
             self.responses = [
@@ -1385,9 +1396,26 @@ def test_named_etf_plan_read_rebinds_model_selected_crypto_quote_on_later_round(
             return self.responses.pop(0)
 
     calls = []
+    unsupported = []
 
     async def captured(_self, call):
         calls.append(call)
+        # Exercise the actual hard READ guards. A wrong Main-selected query
+        # gets unavailable source facts, never a hidden conversion into USD.
+        service = object.__new__(FinnV2ToolExecutionService)
+        try:
+            if call.name == "get_active_plan_and_strategy":
+                service._verify_setup_pair({"id": 17, "symbol": "SPY", "market_id": None,
+                                            "quote_currency": "USD"}, call.inputs)
+            else:
+                await service._resolve_read_market_scope(
+                    user_id=7, asset="SPY", selector=call.inputs,
+                    run=SimpleNamespace(workspace_hints_json={}, client_context_json={}), shared_state={})
+        except LookupError as exc:
+            unsupported.append((call.inputs.get("quote_currency"), str(exc)))
+            return {"status": "unavailable", "reason": str(exc), "results": [
+                {"scope": scope, "status": "unavailable", "data": None, "reason": str(exc)}
+                for scope in call.read_tools]}
         return {"status": "completed", "results": [
             {"scope": scope, "status": "completed", "data": {
                 "symbol": "SPY", "quote_currency": "USD",
@@ -1408,18 +1436,14 @@ def test_named_etf_plan_read_rebinds_model_selected_crypto_quote_on_later_round(
             instructions="Answer from the reads.", conversation_context={},
             verified_asset=None,
         ))
-    if expected_quote is None:
-        assert not calls
-        assert len(fake.responses) == 4
-        assert "SPY/USD" in outcome.response.text
-        assert "Welk SPY-paar" in outcome.response.text
-        return
     assert not fake.responses
-    assert len(calls) >= 1, outcome.response.answer_kind
+    assert len(calls) == 3
     assert all(call.inputs.get("asset") == "SPY" for call in calls)
-    if expected_quote:
-        assert all(call.inputs.get("quote_currency") in {None, expected_quote} for call in calls)
-        assert calls[-1].inputs.get("quote_currency") == expected_quote
+    assert [call.inputs.get("quote_currency") for call in calls] == [None, "USDT", "EUR"]
+    assert unsupported == [("USDT", "setup_pair_conflict"), ("EUR", "market_quote_not_supported")]
+    assert [item["status"] for item in outcome.response.tool_trace] == ["completed", "unavailable", "unavailable"]
+    assert outcome.response.text == "Ik controleer je SPY-plan."
+    assert outcome.model_owned_read_admission is not None
 
 
 def test_base_only_crypto_review_uses_historical_order_pair_not_current_bot_setup():
@@ -1571,15 +1595,15 @@ def test_one_unavailable_memory_source_keeps_other_owner_reads():
     assert result["results"][-1]["reason"] == "tool_timeout"
 
 
-@pytest.mark.parametrize("message,expected_asset,expected_pair", [
-    ("Wat weet je al van mij als trader?", None, None),
-    ("Wat kan ik vandaag het beste doen?", None, None),
-    ("Wat heb je uit mijn BTC-trades geleerd?", "BTC", None),
-    ("Wat heb je uit mijn BTC/USDT-trades geleerd?", "BTC", "BTC/USDT"),
-    ("Wat heb je uit mijn BTC/USDT-trades geleerd, niet BTC/EUR?", "BTC", "BTC/USDT"),
-    ("Wat heb je uit mijn BTC/USDT-trades geleerd? BTC/EUR bedoel ik niet.", "BTC", "BTC/USDT"),
+@pytest.mark.parametrize("message,expected_asset,intended_pair,source_pair", [
+    ("Wat weet je al van mij als trader?", None, None, None),
+    ("Wat kan ik vandaag het beste doen?", None, None, None),
+    ("Wat heb je uit mijn BTC-trades geleerd?", "BTC", None, None),
+    ("Wat heb je uit mijn BTC/USDT-trades geleerd?", "BTC", "BTC/USDT", "BTC/USDT"),
+    ("Wat heb je uit mijn BTC/USDT-trades geleerd, niet BTC/EUR?", "BTC", "BTC/USDT", "BTC/USDT"),
+    ("Wat heb je uit mijn BTC/USDT-trades geleerd? BTC/EUR bedoel ik niet.", "BTC", "BTC/USDT", None),
 ])
-def test_personal_memory_question_forces_context_before_answer(message, expected_asset, expected_pair):
+def test_native_main_chooses_personal_memory_and_source_filters_remain_scoped(message, expected_asset, intended_pair, source_pair):
     class FakeResponses:
         def __init__(self):
             self.requests = []
@@ -1610,18 +1634,29 @@ def test_personal_memory_question_forces_context_before_answer(message, expected
             for scope in call.read_tools
         ]}
 
+    # Match the existing real adapter's explicit source-scope properties.
+    read.named_personal_asset = None
+    read.named_personal_pair = None
     front.reads = read
     result = asyncio.run(front.run(
         message=message, instructions=front._model_led_instructions("nl"),
         conversation_context={}, verified_asset=None,
     ))
-    assert fake.requests[0]["tool_choice"] == {
-        "type": "function", "name": "get_personal_coaching_context",
-    }
+    assert fake.requests[0]["tool_choice"] == "auto"
     assert [call.name for call in calls] == ["get_personal_coaching_context"]
     assert read.named_personal_asset == expected_asset
-    assert read.named_personal_pair == expected_pair
+    assert read.named_personal_pair == source_pair
+    # A conservative ambiguity is not permission to force the excluded pair.
+    # Main still receives the complete original request, including negation.
+    if intended_pair:
+        assert intended_pair in message
+        assert source_pair in {None, intended_pair}
+    assert message in str(fake.requests[0]["input"])
     assert result.response.tool_trace[0]["result"]["results"][0]["scope"] == "read_profile"
+    # The fake profile is empty: Main's DCA claim remains a quality negative,
+    # even though its selected owner read and raw answer are transported.
+    assert result.response.text == "Je profiel noemt DCA."
+    assert result.model_owned_read_admission.quality_outcome == "unknown"
 
 
 @pytest.mark.parametrize("asset", ["AAPL", "SPY"])
@@ -1644,6 +1679,7 @@ def test_legacy_stock_setup_read_projects_catalog_usd_only(asset):
 
 
 def test_missing_spy_plan_answers_from_verified_profile_and_paper_without_provider():
+    # Legacy verifier-rejection repair-controller coverage, not native coaching.
     question = ("Wat past bij mijn handelsstijl als ik nu mijn SPY/USD-plan en "
                 "mijn totale Paper-portefeuille bekijk? Lees alleen; verander niets.")
     rows = [
@@ -1666,7 +1702,7 @@ def test_missing_spy_plan_answers_from_verified_profile_and_paper_without_provid
     front.reads = AsyncMock(return_value={"status": "completed", "results": rows})
     provider = AsyncMock()
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
-        result = asyncio.run(front.run(message=question, instructions="",
+        result = asyncio.run(front.run(force_read_repair=True, message=question, instructions="",
                                        conversation_context={}, verified_asset=None))
     provider.assert_not_awaited()
     assert result.response.answer_kind == "portfolio_plan_absent"
@@ -1678,7 +1714,7 @@ def test_missing_spy_plan_answers_from_verified_profile_and_paper_without_provid
     assert verified.status == "completed", verified
     rows[1]["data"]["complete"] = False
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
-        incomplete = asyncio.run(front.run(message=question, instructions="",
+        incomplete = asyncio.run(front.run(force_read_repair=True, message=question, instructions="",
                                            conversation_context={}, verified_asset=None))
     assert incomplete.response.answer_kind == "portfolio_plan_inventory_unavailable"
     rows[1]["data"].update(complete=True, setups=[{
@@ -1686,7 +1722,7 @@ def test_missing_spy_plan_answers_from_verified_profile_and_paper_without_provid
         "quote_currency": "EUR", "pair": "SPY/EUR", "market_id": None,
     }])
     with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", provider):
-        malformed = asyncio.run(front.run(message=question, instructions="",
+        malformed = asyncio.run(front.run(force_read_repair=True, message=question, instructions="",
                                           conversation_context={}, verified_asset=None))
     assert malformed.response.answer_kind == "portfolio_plan_inventory_unavailable"
 
@@ -1728,6 +1764,7 @@ def test_exact_paper_account_coaching_question_keeps_the_shared_account_bundle(w
     with patch('backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run',loop_run):
         asyncio.run(front.run(message=question,instructions='',conversation_context={},
             verified_asset=workspace_hints.get('symbol'),workspace_hints=workspace_hints,previous_response=None))
-    assert loop_run.await_args.kwargs['required_read_tool_name']=='get_personal_coaching_context'
+    assert loop_run.await_args.kwargs['native_read_turn'] is True
+    assert loop_run.await_args.kwargs.get('required_read_tool_name') is None
     assert {'read_profile','read_portfolio','read_saved_setup_inventory'} <= set(
         FinnResponsesToolCatalog().read_tools['get_personal_coaching_context'])
