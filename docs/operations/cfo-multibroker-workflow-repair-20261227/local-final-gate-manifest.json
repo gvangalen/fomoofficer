@@ -123,14 +123,25 @@
   },
   "app_code_equivalence": "97d..a548 only five test files and documentation; no product/client/ops/workflow delta",
   "ci": {
-    "run_id": 52019707814,
-    "state": "4/5 green, backend first suite pending"
+    "pr_run_id": 52019707814,
+    "pr_state": "all5success",
+    "pr_backend": {
+      "passed": 11091,
+      "skipped": 84,
+      "elapsed_seconds": 928.38,
+      "retry": "skipped"
+    },
+    "main_run_id": 52021692585,
+    "main_state": "4/5success;firstbackendrunning"
   },
-  "production": "No new merge/deploy performed yet",
+  "production": "Main CI pending; no new public live SHA claimed",
   "scope_limits": [
     "Local broker execution uses explicit synthetic client doubles, not real EU provider or order proof",
     "The protected QA profile is a backend journey, not by itself HTTP/Celery/DOM proof",
     "Old LIVE12/D1/C3 and paired-profile quality negatives remain separate",
     "Exact READ3 SDK input bytes were not separately retained"
-  ]
+  ],
+  "main_sha": "6ced60b766819511e2ffe62e9c37d0058f5f86cf",
+  "main_tree": "f8cf7d5319e30e6c629dc8d470909709ed6fbb14",
+  "main_tree_equals_candidate": true
 }

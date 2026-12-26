@@ -1,3 +1,7 @@
+## Merged immutable release — main CI pending
+
+PR1819 merged as6ced60b766819511e2ffe62e9c37d0058f5f86cf. Fullmain treef8cf7d5319e30e6c629dc8d470909709ed6fbb14 equals validateda548 candidate. PRCI52019707814 all5success; backend11091/84/928.38s firstattempt, retry skipped. MainCI52021692585 fourjobs green, first backend suite running. AutoDeploy/publicidentity and independent protected livejourney remain pending. No new live or general coaching acceptance is claimed. Main/deployslot remains reserved; no runtime push from this evidence-only branch.
+
 ## Measured release evidence — local gates complete, CI pending
 
 Evidence-only branch; no production deployment is triggered from this branch. Candidatea54815b4e6ddac1cffbf78f65f3a7e74e8184623 / PR1819 has complete local backend11174/1existingoptin skip/exit0, independent provider18 and broker/READ3/client/source acceptance. Exact CI52019707814 has four successful jobs and the first backend suite pending. No new main/live SHA is claimed yet. Main/deployslot remains reserved until exact main CI/default Auto Deploy/public identity and terminal independent bounded QA. Production authentication/runtime matrix is QA-owned, not performed by Build.
