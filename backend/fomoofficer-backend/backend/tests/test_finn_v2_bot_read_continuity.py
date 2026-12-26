@@ -13,6 +13,7 @@ from backend.services.finn_v2_bot_read_continuity import (
 )
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnswerVerifier
+from backend.tests.test_finn_v2_responses_tool_runtime import FakeResponses, response, tool_call
 
 
 QUESTION = "Wat zijn de positiewaarde, kostprijs en botkas bij dat koopvoorstel?"
@@ -299,6 +300,7 @@ def test_front_door_reads_exact_history_and_accountwide_paper_then_verifier_reco
     front.reads = read
     result = asyncio.run(front.run(message=QUESTION, instructions="synthetic",
         conversation_context={}, previous_response=prior, locale="nl",
+        force_read_repair=True,
         workspace_hints={"time_zone": "Europe/Amsterdam"}))
     assert called == [
         ("get_decision_history", continuation_history_inputs(subject)),
@@ -319,6 +321,57 @@ def test_front_door_reads_exact_history_and_accountwide_paper_then_verifier_reco
         message=QUESTION, result=changed, previous_response=prior,
         locale="nl", user_time_zone="Europe/Amsterdam"))
     assert rejected.status == "unavailable"
+
+
+def test_native_continuation_keeps_model_choice_source_and_uncertified_text():
+    prior = previous()
+    subject = continued_bot_subject(QUESTION, prior, owner_id=42)
+    fresh = fresh_trace(subject)
+
+    def run_with_main_text(text):
+        fake = FakeResponses(
+            response("history", calls=(tool_call("history", "get_decision_history", {"asset": "SOL"}),)),
+            response("portfolio", calls=(tool_call("portfolio", "get_portfolio_and_exposure", {
+                "environment": "paper"}),)),
+            response("answer", text=text),
+        )
+        front = FinnResponsesFrontDoor(
+            client=SimpleNamespace(responses=fake), session=object(), user_id=42,
+            run_id="current-run", model_led_coach=True,
+        )
+        calls = []
+
+        async def read(call):
+            calls.append(call)
+            return deepcopy(fresh[len(calls) - 1]["result"])
+
+        front.reads = read
+        result = asyncio.run(front.run(
+            message=QUESTION, instructions="synthetic", conversation_context={},
+            previous_response=prior, locale="nl",
+            workspace_hints={"time_zone": "Europe/Amsterdam"},
+        ))
+        assert fake.requests[0]["tool_choice"] == "auto"
+        assert [(call.name, dict(call.inputs)) for call in calls] == [
+            ("get_decision_history", {"asset": "SOL", "_native_read_selected_asset": "SOL"}),
+            ("get_portfolio_and_exposure", {"environment": "paper"}),
+        ]
+        assert [item["result"]["results"] for item in result.response.tool_trace] == [
+            item["result"]["results"] for item in fresh
+        ]
+        assert result.response.text == text
+        assert result.model_owned_read_admission is not None
+        assert result.proposal_analysis is None
+        return result
+
+    bad = run_with_main_text("Botkas: €999,00. Dit voorstel is uitgevoerd.")
+    assert "€240,00" not in bad.response.text  # Scripted Main is a QA quality negative.
+    good = render_bot_read_continuation(
+        QUESTION, fresh, subject=subject, user_time_zone="Europe/Amsterdam",
+    )
+    positive = run_with_main_text(good)
+    assert "Botkas: €240,00" in positive.response.text
+    assert "€999,00" not in positive.response.text
 
 
 def test_trusted_previous_factual_contract_requires_same_owner_conversation_and_completion():
