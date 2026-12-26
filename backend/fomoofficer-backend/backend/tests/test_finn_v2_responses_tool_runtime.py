@@ -13103,14 +13103,10 @@ def test_read_only_coach_questions_cannot_be_reaudited_as_mutations(question):
     assert fake.requests[0]["tool_choice"] == "auto"
     offered_proposals = {tool["name"] for tool in fake.requests[0]["tools"]
                          if tool["name"].startswith("propose_")}
-    if "niet om iets te wijzigen" in question:
-        assert offered_proposals == set()
-    else:
-        # Ordinary coaching has the shared capability catalog. Only a Main
-        # proposal call, never a later semantic re-audit, may select a draft.
-        assert offered_proposals == {
-            "propose_update_setup", "propose_update_strategy", "propose_update_bot",
-        }
+    # Both questions explicitly ask for reflection, not an account change.
+    # The shared dispatcher must leave them as Main-owned READ without
+    # offering a mutating proposal or re-auditing the prose afterward.
+    assert offered_proposals == set()
     assert result.response.text == "Laten we dit als reflectie bekijken."
     assert result.response.tool_trace == ()
     assert all(tool["name"] != "ask_for_clarification" for tool in fake.requests[0]["tools"])
@@ -19659,6 +19655,10 @@ def test_personal_position_plan_wrong_pair_and_score_remain_unverified_quality_w
 
         async def __call__(self, call):
             self.calls.append(call)
+            if call.inputs.get("quote_currency") != "USD":
+                # This fake stands in for the owner adapter: a EUR selector
+                # cannot truthfully return the saved SPY/USD source rows.
+                return {"status": "unavailable", "reason": "native_read_pair_mismatch", "results": []}
             rows = []
             for scope in call.read_tools:
                 data = (
@@ -19706,7 +19706,8 @@ def test_personal_position_plan_wrong_pair_and_score_remain_unverified_quality_w
     )
     assert result.model_owned_read_admission is not None
     assert result.model_owned_read_admission.source_count == 0
-    assert not front.reads.calls  # The EUR tool argument cannot satisfy SPY/USD.
+    assert len(front.reads.calls) == 1
+    assert front.reads.calls[0].inputs["quote_currency"] == "EUR"
     assert result.response.tool_trace[0]["result"]["reason"] == "native_read_pair_mismatch"
     assert shadow_read_quality(message=question, response=result.response) == "would_flag"
 
