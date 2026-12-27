@@ -4240,7 +4240,8 @@ class FinnResponsesFrontDoor:
         result = await self._run(
             **{"instructions": "", "verified_asset": None,
                **{key: value for key, value in original_kwargs.items()
-                  if key not in {"confirmed_strategy_reference", "native_entry_snapshot"}},
+                  if key not in {"confirmed_strategy_reference", "native_entry_snapshot",
+                                 "proposal_capability"}},
                "conversation_context": action_context,
                "server_selected_operation_id": operation_id,
                "server_selected_remaining_tool_rounds": handoff.remaining_tool_rounds,

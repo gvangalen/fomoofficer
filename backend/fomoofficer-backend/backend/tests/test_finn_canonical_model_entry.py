@@ -504,6 +504,7 @@ def test_main_cancel_choice_reenters_actual_unsaved_collector_only_for_fresh_dra
 def test_main_update_strategy_handoff_reaches_actual_owner_bound_collector(monkeypatch):
     from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
     from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import FinnV2RuntimeContractRepository
+    from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
     from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
 
     class Responses:
@@ -542,6 +543,12 @@ def test_main_update_strategy_handoff_reaches_actual_owner_bound_collector(monke
     monkeypatch.setattr(FinnV2ConversationRepository, "get_by_id_for_user", AsyncMock(
         return_value=SimpleNamespace(last_run_id="owner-update", context_json=context)))
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_responses_progress", AsyncMock())
+    monkeypatch.setattr(FinnV2RuntimeContractRepository, "get_latest_for_conversation",
+                        AsyncMock(return_value=None))
+    monkeypatch.setattr(FinnV2RunRepository, "get_by_id_for_user",
+                        AsyncMock(return_value=SimpleNamespace(feature_mode="visible")))
+    monkeypatch.setattr(FinnV2OrchestratorService, "_load_continuation_context",
+                        AsyncMock(return_value=context.copy()))
     provider = Responses()
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=provider), session_factory=session_factory,
@@ -556,19 +563,68 @@ def test_main_update_strategy_handoff_reaches_actual_owner_bound_collector(monke
         return actual_collector(**kwargs)
 
     monkeypatch.setattr(front.proposals, "from_call", collect_with_actual_contract)
+    question = "Update that strategy and set the base amount to 120 euro."
+    snapshot = {"owner_user_id": 21, "conversation_id": "owner-chat",
+                "run_id": "owner-update", "message": question,
+                "context": context.copy(), "navigation": context.copy(),
+                "owner_state": OWNER_STATE}
     result = asyncio.run(front.run(
-        message="Update that strategy and set the base amount to 120 euro.",
-        conversation_context=context, verified_asset="ETH", locale="en",
+        message=question, conversation_context=context, native_entry_snapshot=snapshot,
+        previous_response=None, prior_visible_turns=(), workspace_hints={},
+        workspace_context={}, confirmed_strategy_reference=None,
+        proposal_capability=True, verified_asset="ETH", locale="en",
     ))
     assert result.shared_main_proposal_handoff is True
     state = result.proposal_analysis.request_plan.operation_state
     assert state["collected_inputs"]["strategy_id"] == 52
     assert state["collected_inputs"]["changed_fields"]["base_amount"] == 120
     assert result.proposal_analysis.request_plan.selector_source == "responses_tool_call"
+    assert result.native_entry_snapshot == snapshot
     assert len(provider.requests) == 1
     assert len(collector_calls) == 1
     assert collector_calls[0]["call"].operation_id == "update_strategy"
-    assert collector_calls[0]["message"] == "Update that strategy and set the base amount to 120 euro."
+    assert collector_calls[0]["message"] == question
+    assert provider.requests[0]["input"][-1]["content"] == question
+
+
+@pytest.mark.parametrize("capability,feature_mode", [
+    (False, "visible"), (True, "visible_readonly"),
+])
+def test_native_handoff_cannot_bypass_server_proposal_capability(
+        monkeypatch, capability, feature_mode):
+    from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
+    from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
+
+    @asynccontextmanager
+    async def session_factory():
+        yield object()
+
+    question = "Maak een setup voor BTC/USDT."
+    snapshot = {"owner_user_id": 7, "conversation_id": "owner-chat",
+                "run_id": "owner-run", "message": question,
+                "context": {}, "navigation": {}, "owner_state": OWNER_STATE}
+    front = FinnResponsesFrontDoor.__new__(FinnResponsesFrontDoor)
+    front.user_id = 7
+    front.run_id = "owner-run"
+    front.conversation_id = "owner-chat"
+    front.reads = SimpleNamespace(session_factory=session_factory)
+    front._run = AsyncMock()
+    owner_read = AsyncMock(return_value=SimpleNamespace(feature_mode=feature_mode))
+    monkeypatch.setattr(FinnV2RunRepository, "get_by_id_for_user", owner_read)
+    conversation_read = AsyncMock()
+    monkeypatch.setattr(FinnV2ConversationRepository, "get_by_id_for_user", conversation_read)
+    with pytest.raises(FinnResponsesError, match="proposal_handoff_capability_denied"):
+        asyncio.run(front._run_existing_proposal_handoff(
+            handoff=FinnResponsesProposalHandoff("create_setup", "main-choice", (), 2, 2),
+            original_kwargs={"message": question, "conversation_context": {},
+                "native_entry_snapshot": snapshot, "proposal_capability": capability},
+        ))
+    front._run.assert_not_awaited()
+    conversation_read.assert_not_awaited()
+    if capability:
+        owner_read.assert_awaited_once()
+    else:
+        owner_read.assert_not_awaited()
 
 
 @pytest.mark.parametrize("active_operation,accepted", [
