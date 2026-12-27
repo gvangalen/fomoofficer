@@ -9,6 +9,18 @@
   "public_recipient": "JCyWlUR71TIr/Fj29afeZiatq4C/BSd6FE/6SSp2ozc=",
   "recipient_fingerprint": "ba11501fdc784150ab4f4dd7eacb79d74965181613d91a3da7e13b5f7aa21646",
   "private_key": "QA_only",
-  "phase": "activation_success_independent_live12_assigned",
-  "activation_conclusion": "success"
+  "phase": "capture_off_round2_export_blocked_offline_grading",
+  "activation_conclusion": "success",
+  "asked_once": 12,
+  "ui_leases_stopped": 4,
+  "safe_ciphertext_exports": 3,
+  "export_runs": [
+    52142174906,
+    52142538604,
+    52142725261
+  ],
+  "failed_export_run": 52142941215,
+  "failed_export_reason": "valid leading-hyphen lease parsed as option by separate argv binding",
+  "capture_off_run": 52143246921,
+  "capture_off_conclusion": "success"
 }

@@ -1,3 +1,11 @@
+# Live12 round2 asked in full — last export blocked, capture off
+
+All twelve fixed questions were sent exactly once and all four UI leases stopped on e680. A/B/C ciphertext exports52142174906/52142538604/52142725261 are privately downloaded and SHA-verified by QA. D export52142941215 fails before artifact: a valid32base64url lease beginning '-' is passed as a separate argparse token. No reviewed rescue route exists without changing the source/guard boundary; no bypass, hotpatch or extra question. D SDK/Main remains UNKNOWN. Independent QA is grading the safe evidence offline; no content verdict inferred.
+
+Capture is OFF through last same-SHA AutoDeploy52143246921 SUCCESS, cap3/keyempty/readcanaryfalse. NormalTLS17:15:38Z both200/exacte680/build17:13:43Z. Root retains reservation for the explicitly authorized completion of the measurement chain: generic workflow argument binding repair in an isolated branch, unchanged coach/model/actions, new independent review and exact release before a whole new12. No selected D-only retry or old-evidence overwrite.
+
+---
+
 # Immutable ordinary live12 round2 — independent QA active
 
 Main/backend/frontend e680b613ec48e216e160133af30ddb9f0deb6ed4. PRCI52137726123/mainCI52139345834 all5SUCCESS; last defaultAutoDeploy52141171375 and later same-SHA bounded capture activation52141484568 SUCCESS. NormalTLS17:01:44Z both200/exacte680/backendokproduction/build16:59:53Z, remote main exact, no newer pending deploy. [Goal](../operations/cfo-coach-content-measurement-20261227/live12-round2-goal.md) pins twelve unchanged questions/four conversations/ordinary owner. Existing independent QA assigned; no content result inferred. Capturecap12/canaryfalse/QApublicrecipientba11501f, privatekey QA-only. No main/source/deploy/profile/plan/strategy/settings/feedback or business action during QA. Root owns teardown after safe exports and final separate verdicts.
