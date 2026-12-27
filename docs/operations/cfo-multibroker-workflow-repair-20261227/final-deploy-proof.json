@@ -1,0 +1,34 @@
+{
+  "sha": "6ced60b766819511e2ffe62e9c37d0058f5f86cf",
+  "pr": 1819,
+  "pr_ci": 52019707814,
+  "main_ci": 52021692585,
+  "last_default_auto_deploy": 52022997369,
+  "successful_retry_job": 161024839743,
+  "conclusion": "success",
+  "source_unchanged": true,
+  "pilot_retirement": "explicit user-authorized separate Ops action; see pilot-retirement-proof.json",
+  "aggregate_cutover_preflight": {
+    "schema_state": "legacy",
+    "exact_live_pilot_disabled": true,
+    "unresolved_nonpaper_orders": 0,
+    "active_unbound_live_bots_to_pause": 1,
+    "active_credential_count": 1,
+    "ready": true
+  },
+  "identity_migration_applied": true,
+  "post_migration_current_schema_gate_pass": true,
+  "legacy_unbound_live_pause": "migration pauses active Live bots lacking binding; aggregate preflight impact1, no individual account inspected",
+  "runtime_policy": {
+    "pass": true,
+    "api_worker_parity": true,
+    "live_actions_disabled": true,
+    "live_trading_disabled": true,
+    "live_bot_activation_disabled": true,
+    "broker_execution_disabled": true
+  },
+  "queues": "all required queue consumers ready; backlog was not claimed zero",
+  "public_proof": "final-live-public-proof.json",
+  "independent_live_qa": "started by existing QA on frozen profile_strategy_repair_journey plan; pending verdict",
+  "rollback_boundary": "broker identity schema is now current; incompatible4111/fcbb rollback is forbidden, broker-aware forward repair only"
+}
