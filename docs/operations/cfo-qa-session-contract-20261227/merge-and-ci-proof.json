@@ -14,9 +14,19 @@
     "controlled_retry": "skipped"
   },
   "main_ci": 52080120392,
-  "main_ci_status": "queued/running",
-  "auto_deploy": "not yet observed",
-  "public_current": "6ced last proven; no921liveclaim",
+  "main_ci_status": "5/5 success",
+  "auto_deploy": 52081489479,
+  "public_current": "921b7c3cbab4e9e799b1b9d1ec40381acd1396e7",
   "independent_new_journey": "not started",
-  "auth733_negative": "retained"
+  "auth733_negative": "retained",
+  "main_first_backend": {
+    "passed": 11094,
+    "skipped": 85,
+    "seconds": 679.93,
+    "controlled_retry": "skipped"
+  },
+  "auto_deploy_status": "success",
+  "last_auto_deploy_job": 161039080294,
+  "public_proof": "final-live-public-proof.json",
+  "fresh_live_run": "independent frozen journey handoff now"
 }

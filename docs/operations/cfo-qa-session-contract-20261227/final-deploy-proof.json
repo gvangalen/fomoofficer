@@ -1,0 +1,30 @@
+{
+  "sha": "921b7c3cbab4e9e799b1b9d1ec40381acd1396e7",
+  "pr": 1820,
+  "pr_ci": 52078621522,
+  "main_ci": 52080120392,
+  "last_default_auto_deploy": 52081489479,
+  "job": 161039080294,
+  "conclusion": "success",
+  "aggregate_preflight": {
+    "schema_state": "current",
+    "unresolved_nonpaper_orders": 0,
+    "active_unbound_live_bots_to_pause": 0,
+    "exact_live_pilot_disabled": true,
+    "active_credential_count": 1,
+    "ready": true
+  },
+  "runtime_policy": {
+    "pass": true,
+    "api_worker_parity": true,
+    "live_actions_disabled": true,
+    "live_trading_disabled": true,
+    "live_bot_activation_disabled": true,
+    "broker_execution_disabled": true
+  },
+  "required_queue_consumers_ready": true,
+  "public_proof": "final-live-public-proof.json",
+  "no_newer_pending_deploy": true,
+  "fulltree": "eb0999f6ad04c345d89c610b8477e036173a00b9",
+  "legacy_rollback": "incompatible4111/fcbb forbidden; broker-aware forward repair only"
+}
