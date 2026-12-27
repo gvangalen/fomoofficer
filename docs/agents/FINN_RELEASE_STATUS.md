@@ -1,3 +1,9 @@
+# PR1823 definitive merge — final main CI/default deployment pending
+
+Definitive main5f271e9a94b324eb0b39151745fbaf3534fa2f63, whole tree8ac2b246eb17f823660d1029f2e365839708f5a1 equals exact tested d1da2cc78. PRCI52143912866 all5SUCCESS; backend11162passed/85skipped/730.25s firstattempt/retry skipped. MainCI52145679941 pending; no new public-live or QA-start claim. [Independent next full-live12 goal](../operations/cfo-coach-content-measurement-20261227/live12-round3-goal.md). This branch is evidence-only; no main docs push/deploy. Root retains reservation.
+
+---
+
 # Generic export-argument repair — new exact candidate next
 
 Source97dedfb on e680 changes only existing exportworkflow argvbinding and an offline parser regression. Local25/25, independent5/5, actionlint/diffcheck and QA/Security/Architecture sourceclear. [Repair scope and retained evidence](../operations/cfo-coach-content-measurement-20261227/export-argv-repair.md). All round2 questions actually ran live; measurement9/12BLOCKED/contentNOT_ACCEPTED34P4F10U. C3's server-authored refusal is now proven, not attributed to OpenAI. Captureoff52143246921SUCCESS/exacte680. New candidateCI/mainCI/defaultdeploy/newwholelive12 still required; Root retains main/deploy/profile reservation. No coaching edits.
