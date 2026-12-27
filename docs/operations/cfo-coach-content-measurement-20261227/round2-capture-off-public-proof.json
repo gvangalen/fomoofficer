@@ -1,0 +1,28 @@
+{
+  "measured_at": "2026-12-27T17:15:38.170980+00:00",
+  "source_sha": "e680b613ec48e216e160133af30ddb9f0deb6ed4",
+  "tls": "default_verified_no_bypass",
+  "surfaces": {
+    "backend": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "e680b613ec48e216e160133af30ddb9f0deb6ed4",
+          "build_time": "2026-12-27T17:13:43Z"
+        }
+      }
+    },
+    "frontend": {
+      "status": 200,
+      "body": {
+        "service": "frontend",
+        "commit_sha": "e680b613ec48e216e160133af30ddb9f0deb6ed4",
+        "build_time": "2026-12-27T17:13:43Z"
+      }
+    }
+  }
+}

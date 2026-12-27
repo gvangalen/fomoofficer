@@ -1,3 +1,35 @@
+# Generic export-argument repair — new exact candidate next
+
+Source97dedfb on e680 changes only existing exportworkflow argvbinding and an offline parser regression. Local25/25, independent5/5, actionlint/diffcheck and QA/Security/Architecture sourceclear. [Repair scope and retained evidence](../operations/cfo-coach-content-measurement-20261227/export-argv-repair.md). All round2 questions actually ran live; measurement9/12BLOCKED/contentNOT_ACCEPTED34P4F10U. C3's server-authored refusal is now proven, not attributed to OpenAI. Captureoff52143246921SUCCESS/exacte680. New candidateCI/mainCI/defaultdeploy/newwholelive12 still required; Root retains main/deploy/profile reservation. No coaching edits.
+
+---
+
+# Live12 round2 asked in full — last export blocked, capture off
+
+All twelve fixed questions were sent exactly once and all four UI leases stopped on e680. A/B/C ciphertext exports52142174906/52142538604/52142725261 are privately downloaded and SHA-verified by QA. D export52142941215 fails before artifact: a valid32base64url lease beginning '-' is passed as a separate argparse token. No reviewed rescue route exists without changing the source/guard boundary; no bypass, hotpatch or extra question. D SDK/Main remains UNKNOWN. Independent QA is grading the safe evidence offline; no content verdict inferred.
+
+Capture is OFF through last same-SHA AutoDeploy52143246921 SUCCESS, cap3/keyempty/readcanaryfalse. NormalTLS17:15:38Z both200/exacte680/build17:13:43Z. Root retains reservation for the explicitly authorized completion of the measurement chain: generic workflow argument binding repair in an isolated branch, unchanged coach/model/actions, new independent review and exact release before a whole new12. No selected D-only retry or old-evidence overwrite.
+
+---
+
+# Immutable ordinary live12 round2 — independent QA active
+
+Main/backend/frontend e680b613ec48e216e160133af30ddb9f0deb6ed4. PRCI52137726123/mainCI52139345834 all5SUCCESS; last defaultAutoDeploy52141171375 and later same-SHA bounded capture activation52141484568 SUCCESS. NormalTLS17:01:44Z both200/exacte680/backendokproduction/build16:59:53Z, remote main exact, no newer pending deploy. [Goal](../operations/cfo-coach-content-measurement-20261227/live12-round2-goal.md) pins twelve unchanged questions/four conversations/ordinary owner. Existing independent QA assigned; no content result inferred. Capturecap12/canaryfalse/QApublicrecipientba11501f, privatekey QA-only. No main/source/deploy/profile/plan/strategy/settings/feedback or business action during QA. Root owns teardown after safe exports and final separate verdicts.
+
+---
+
+# Final main CI green — default deployment in progress
+
+PR1822 release e680b613ec48e216e160133af30ddb9f0deb6ed4 remains immutable. MainCI52139345834 all5SUCCESS, backend11157passed/85skipped/841.17s, firstattempt/retry skipped. Last defaultAutoDeploy52141171375 is running, so no public-live or QA-start claim. Evidence branch only, no mainpush.
+
+---
+
+# PR1822 merged — final main CI/default deploy pending
+
+Definitive main e680b613ec48e216e160133af30ddb9f0deb6ed4, fulltree6c7e8431964983f00fc33a35398bc369c768a808 exact candidatefbc17. PR CI52137726123 all5SUCCESS; backend11157passed/85existing skips/703.24s, firstattempt/retry skipped. Local observation11240/2 and4/4 remain scoped evidence. MainCI52139345834 pending; no new public SHA or live acceptance claimed. [Independent next live goal](../operations/cfo-coach-content-measurement-20261227/live12-round2-goal.md). This branch is evidence-only; no main docs push/deploy. Root retains main/deploy/profile reservation.
+
+---
+
 # Observation-only repair — local gates complete, candidate CI next
 
 Application source `dde7ae97ec4fb79c278e29623521e1009e1de767`; [validated manifest](../operations/cfo-coach-content-measurement-20261227/validated-observation-dde.json). Independent QA: [NO_BLOCKER_LOCAL_SCOPE](../operations/cfo-coach-content-measurement-20261227/independent-local-dde-qa.md). Full canonical backend **11,240 passed / 0 failed / 2 existing skips**, exit0; 1,313 affected tests passed. Skips are the Sunday boundary and separate trade-review owner PG opt-in; no new execution of the unchanged owner/action/client contracts is claimed.
