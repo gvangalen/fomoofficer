@@ -1,3 +1,7 @@
+# Latest backend gate — full repeat required before candidate
+
+Complete source4a backend gate ended **11202 passed / 13 failed / 2 skipped**, retained. Eleven failures are the isolated driver using a nonempty queue prefix against default-policy tests; two are old exact workflow assertions. The test-only successor retains both one-shot restart guards and explicitly checks no --resume; three owning/runtime modules pass **68/68**. No product, model, action right or workflow code changed in this delta. Next whole suite uses the canonical empty prefix on the NEW isolated Redis cluster. Separate marked owner-review PostgreSQL proof remains required; no skip or assertion is waived. No new PR/deploy/live QA has started; main/live921 and retired pilot remain unchanged.
+
 # Current coherent QA-runtime and sparse-strategy-update repair — local gates pending
 
 Main/live remains `921b7c3cbab4e9e799b1b9d1ec40381acd1396e7`; the Live pilot is retired. No new PR, main merge, deployment or protected live QA has been started for this batch. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) now records two additional defects proven by full own-local journeys.
