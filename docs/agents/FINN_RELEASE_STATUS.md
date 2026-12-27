@@ -1,3 +1,13 @@
+# Current coherent QA-runtime and sparse-strategy-update repair — local gates pending
+
+Main/live remains `921b7c3cbab4e9e799b1b9d1ec40381acd1396e7`; the Live pilot is retired. No new PR, main merge, deployment or protected live QA has been started for this batch. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) now records two additional defects proven by full own-local journeys.
+
+- Source936 real-provider journey: profile saved; first strategy execution failed HTTP400 because the generic sparse update omitted the saved decision_curve column. Negative retained; child quarantined.
+- Source131 minimal curve fix: independent QA/Security/Architecture source clear and 51 focused tests passed. Its whole real-provider journey reached four turns, two confirmations, both executions/replays and fresh strategy evidence, then failed transport.
+- SELECT-only diagnosis of all four saved131 runs proved only legacy QA helper timestamp serialization differed. Actual FastAPI response-model wire and SSE agree; the helper successor keeps strict equality but uses that wire representation. A real FastAPI response-model regression was RED before the fix; 32 owning journey/profile tests passed after it, including changed-content rejection. Independent helper review and final full backend/action18/whole journey remain pending.
+
+All prior733/734 and local negatives, unknowns, source reviews and retired-pilot evidence remain preserved. Model prompts, coach answer publication and confirmation/Live rights are unchanged. The main/deploy slot remains reserved until the final independent live verdict and explicit handoff.
+
 ## Current QA infrastructure repair — local/source validation, no candidate
 
 Explicit user goal remains deployment and independentQA completion. Main/live921 is available with retiredpilot/currentbrokerschema. QA734 auth200/revoke401PASS but 0recordedturns/importpreludefailure UNKNOWN,childquarantined/serverattemptcountUNKNOWN. [Current coherentgoal](../operations/cfo-qa-runtime-contract-20261227/goal.md). Independent source findings: bare3.10 vs backendlocked>=3.11, and non-resumableprofile allowedauto-resume. Local proposedfix selects existingcompleteproductionvenv/noinstallfallback, one-shotbothsupervisorbranches/no--resume, fixed importclasspreflight beforechildseed. Application/APIauth/model/coaching/action/broker/client contracts unchanged. Meaningfulselector/supervisor/launch/preseedtests underway; ownfullprobe/providerfence independentreview pending. No newPR/push/mainmerge/deploy/prodQA. Localdrivernegatives and733/734/priorCFO quality negatives retained; no causeoruniversalqualityclaim. Main/deployslot remains reserved.
