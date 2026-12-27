@@ -1,6 +1,6 @@
 # Independent ordinary LIVE12 — canonical Main release
 
-Status: **READY — independent ordinary LIVE12 is authorized on the immutable release below.**
+Status: **TERMINAL — measurement COMPLETE12/12; coaching NOT_ACCEPTED (40PASS/8FAIL/0UNKNOWN). All leases stopped and captureOFF52184845749 succeeded. No further questions authorized by this completed goal.**
 
 ## Immutable release and authorization
 
