@@ -87,8 +87,8 @@ jobs:
           set -a
           source "$HOME/.secrets/trading.env"
           set +a
-          "$python" ops/qa/export_live_diagnostic.py --release-sha "$1" \
-            --lease-ref "$2" --recipient-fingerprint "$3"
+          "$python" ops/qa/export_live_diagnostic.py --release-sha="$1" \
+            --lease-ref="$2" --recipient-fingerprint="$3"
           REMOTE
           python3 -m json.tool diagnostic-artifacts/ciphertext.json >/dev/null
           sha256sum diagnostic-artifacts/ciphertext.json > diagnostic-artifacts/SHA256SUMS
