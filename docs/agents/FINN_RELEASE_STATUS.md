@@ -1,3 +1,23 @@
+# PR1824 ordinary LIVE12 ready — 2026-12-27 22:49 UTC
+
+Immutable main/live `67c706b69e42a92d52dbc735820418dff46e6f9a`. PR CI52179357996/main CI52180946789 all five SUCCESS; default deploy52182791634 and bounded capture activation52183233222 SUCCESS. Verified TLS22:49:18Z both HTTP200/exactSHA/productionok/build22:46:04Z. Capture cap12, protected canary false, existing QA public recipient; private key and exports QA-only. Independent fixed ordinary LIVE12 now authorized by `docs/operations/cfo-canonical-model-entry-20261227/live12-goal.md`. Main/deploy and business/profile writes frozen through terminal QA and capture-off. Measurement/content verdicts PENDING, no general acceptance.
+
+# PR1824 main CI complete — default deployment in progress
+
+Immutable main target `67c706b69e42a92d52dbc735820418dff46e6f9a`. PR CI52179357996 and main CI52180946789 are all five SUCCESS. Default Auto Deploy52182791634 is in progress; no new stable public identity or official live QA is claimed yet. [Independent next ordinary LIVE12 goal](../operations/cfo-canonical-model-entry-20261227/live12-goal.md) remains NOT READY until the final deployment and bounded activation succeed. The last verified public source remains5f271/capture off; do not treat that historical proof as the current in-progress rollout result.
+
+Root retains the main/deploy and profile/plan/strategy freeze. All local gates and retained negatives remain separate. This evidence branch changes documentation only; no main/docs-only runtime deployment.
+
+---
+
+# PR1824 merged — final main CI and deployment pending
+
+Definitive main target `67c706b69e42a92d52dbc735820418dff46e6f9a`, full tree `4b6ce6246bffa8f25f8c24a0a05d1611b8308995`, matches candidateca71 and application component bytes tested37e. PR CI52179357996 all five succeeded. Main CI52180946789 is running; no new public-live claim or official QA yet. [Independent next ordinary LIVE12 goal](../operations/cfo-canonical-model-entry-20261227/live12-goal.md) remains NOT READY until final successful deployment and bounded activation.
+
+All required local gates passed: full backend11328/one existing Sunday skip with both PG opt-ins, complete real-provider action18/18, explicit draft continuity and web gates. Earlier red/unknown evidence remains separate. Current public release remains5f271 with capture off. Root retains the immutable main/deploy and profile/plan/strategy freeze. This evidence branch changes documentation only; it must not trigger a main/docs-only runtime deployment.
+
+---
+
 # Canonical Main local gates complete — candidate CI pending
 
 The [active goal](../operations/cfo-canonical-model-entry-20261227/goal.md) now has measured local implementation and validation. Tested application source `37e2e2b8f78678da012ed9f607a2d3e9422ab059`: **11,328 backend passed / one existing Sunday skip**, **18/18 real-provider worker-driven action contracts**, explicit draft READ/update continuity, web gates and independent source/action reviews. [Measured evidence and limits](../operations/cfo-canonical-model-entry-20261227/local-validation-37e.md). The release metadata delta is documentation only; application component trees remain identical to the tested source.
