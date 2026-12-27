@@ -374,6 +374,46 @@ def test_readonly_feature_mode_never_offers_or_executes_legal_proposal_frame():
     }
 
 
+def test_main_update_strategy_choice_carries_only_registry_operation():
+    class Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            return SimpleNamespace(id="main-update", status="completed", output_text="",
+                                   output=[SimpleNamespace(
+                                       type="function_call", call_id="update-choice",
+                                       name="begin_existing_proposal",
+                                       arguments=json.dumps({"operation_id": "update_strategy"}),
+                                   )])
+
+    responses = Responses()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=responses), session=object(),
+        user_id=21, run_id="owner-update", model_led_coach=True,
+    )
+    selected = object()
+    front._run_existing_proposal_handoff = AsyncMock(return_value=selected)
+    result = asyncio.run(front.run(
+        message="Update that strategy and set the base amount to 120 euro.",
+        conversation_context={"previous_action_result": {
+            "owner_user_id": 21, "result_status": "succeeded",
+            "operation_id": "create_strategy", "entity_type": "strategy",
+            "entity_id": "52", "parent_entity_type": "setup", "parent_entity_id": "42",
+        }},
+    ))
+    assert result is selected
+    handoff = front._run_existing_proposal_handoff.await_args.kwargs["handoff"]
+    assert handoff.operation_id == "update_strategy"
+    assert responses.requests[0]["tool_choice"] == "auto"
+    schema = next(tool for tool in responses.requests[0]["tools"]
+                  if tool["name"] == "begin_existing_proposal")["parameters"]
+    assert set(schema["properties"]) == {"operation_id"}
+    assert "strategy_id" not in schema["properties"]
+    assert "base_amount" not in schema["properties"]
+
+
 @pytest.mark.parametrize("active_operation,accepted", [
     ("create_setup", True), ("update_bot", False),
 ])
