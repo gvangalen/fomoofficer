@@ -419,7 +419,7 @@ def test_main_update_strategy_choice_carries_only_registry_operation():
                   if tool["name"] == "begin_existing_proposal")["parameters"]
     assert set(schema["properties"]) == {"operation_id", "reference_source"}
     assert schema["properties"]["reference_source"]["enum"] == [
-        "user_request", "available_followup",
+        "user_request",
     ]
     assert "strategy_id" not in schema["properties"]
     assert "base_amount" not in schema["properties"]

@@ -794,7 +794,7 @@ class FinnResponsesLoop:
                     if item["name"] in self.catalog.read_tools
                     or item["name"] in self.catalog.evaluation_contracts
                     or item["name"] in {"get_open_dca_draft", "get_open_plan_draft"}
-                    or item["name"] == "begin_existing_proposal"
+                    or item["name"] in {"begin_existing_proposal", "begin_available_proposal"}
                 ]
             if previous_answer_only or (
                 rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit"
@@ -1647,7 +1647,7 @@ class FinnResponsesLoop:
                             "FINN Responses checkpoint slow tool=%s elapsed_ms=%s",
                             tool_name, checkpoint_elapsed_ms,
                         )
-                if (native_read_turn and tool_name == "begin_existing_proposal"
+                if (native_read_turn and tool_name in {"begin_existing_proposal", "begin_available_proposal"}
                         and call is not None and output.get("status") == "handoff"
                         and call.operation_id in self.catalog.handoff_operations()):
                     return FinnResponsesProposalHandoff(

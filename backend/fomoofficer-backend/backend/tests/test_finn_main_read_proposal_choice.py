@@ -187,6 +187,7 @@ def test_main_can_publish_original_read_without_handoff(monkeypatch):
     assert result.model_owned_read_admission is not None
     assert result.response.text == "Mijn oorspronkelijke READ-antwoord."
     assert "begin_existing_proposal" in {item["name"] for item in provider.requests[0]["tools"]}
+    assert "begin_available_proposal" not in {item["name"] for item in provider.requests[0]["tools"]}
 
 
 def test_original_short_reply_and_bounded_next_step_reach_main_sdk(monkeypatch):
@@ -207,20 +208,18 @@ def test_original_short_reply_and_bounded_next_step_reach_main_sdk(monkeypatch):
     assert json.loads(supplied[0].split(": ", 1)[1]) == {"confirmed_action_next_step": facts}
     assert "strategy_id" not in supplied[0] and "setup_id" not in supplied[0]
     assert "UI question was displayed" in supplied[0]
+    assert "begin_available_proposal" in {tool["name"] for tool in request["tools"]}
 
 
-def test_handoff_reference_source_is_only_a_bounded_enum():
+def test_handoff_reference_sources_are_disjoint_catalog_capabilities():
     from backend.services.finn_v2_responses_tool_catalog import (
         FinnResponsesToolCatalog, FinnResponsesToolError,
     )
     catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
     assert catalog.validate("begin_existing_proposal", {
-        "operation_id": "create_bot", "reference_source": "available_followup",
-    }).reference_source == "available_followup"
-    assert catalog.validate("begin_existing_proposal", {
         "operation_id": "create_bot",
     }).reference_source == "user_request"
-    for bad in (None, "older_action", 7):
+    for bad in (None, "older_action", "available_followup", 7):
         with pytest.raises(FinnResponsesToolError, match="proposal_handoff_reference_invalid"):
             catalog.validate("begin_existing_proposal", {
                 "operation_id": "create_bot", "reference_source": bad,
@@ -230,12 +229,28 @@ def test_handoff_reference_source_is_only_a_bounded_enum():
             "operation_id": "create_bot", "reference_source": "available_followup",
             "strategy_id": 91,
         })
+    with pytest.raises(FinnResponsesToolError, match="proposal_handoff_reference_invalid"):
+        catalog.validate("begin_available_proposal", {})
+    available = FinnResponsesToolCatalog(
+        individual_proposals=True, allow_handoff=True,
+        available_followup_operation_id="create_bot",
+    )
+    selected = available.validate("begin_available_proposal", {})
+    assert selected.operation_id == "create_bot"
+    assert selected.reference_source == "available_followup"
+    for bad in ({"operation_id": "activate_paper_bot"}, {"strategy_id": 91},
+                {"reference_source": "user_request"}):
+        with pytest.raises(FinnResponsesToolError, match="proposal_handoff_reference_invalid"):
+            available.validate("begin_available_proposal", bad)
+    assert available.validate("begin_existing_proposal", {
+        "operation_id": "create_setup", "reference_source": "user_request",
+    }).operation_id == "create_setup"
 
 
 def test_main_can_choose_available_followup_without_sending_a_parent_id(monkeypatch):
-    provider = _Provider(_response("main", calls=(_choice(
-        "create_bot", extra={"reference_source": "available_followup"},
-    ),)))
+    provider = _Provider(_response("main", calls=(
+        _function("choose", "begin_available_proposal", {}),
+    )))
     front = _front(monkeypatch, provider)
     front._run_existing_proposal_handoff = AsyncMock(return_value="selected")
     facts = {"succeeded_operation": "create_strategy", "saved_subject_kind": "strategy",
@@ -247,8 +262,82 @@ def test_main_can_choose_available_followup_without_sending_a_parent_id(monkeypa
     handoff = front._run_existing_proposal_handoff.await_args.kwargs["handoff"]
     assert handoff.operation_id == "create_bot"
     assert handoff.reference_source == "available_followup"
+    assert handoff.tool_trace[0]["name"] == "begin_available_proposal"
     assert provider.requests[0]["input"][-1] == {"role": "user", "content": "ja"}
     assert "strategy_id" not in provider.requests[0]["input"][-2]["content"]
+    schema = next(tool for tool in provider.requests[0]["tools"]
+                  if tool["name"] == "begin_available_proposal")["parameters"]
+    assert schema == {"type": "object", "properties": {},
+                      "required": [], "additionalProperties": False}
+
+
+@pytest.mark.parametrize("choice", [
+    _function("choose", "begin_available_proposal", {}),
+    _choice("create_setup", extra={"reference_source": "available_followup"}),
+])
+def test_unoffered_or_mixed_followup_frame_fails_before_handoff(monkeypatch, choice):
+    provider = _Provider(_response("main", calls=(choice,)))
+    front = _front(monkeypatch, provider)
+    front._run_existing_proposal_handoff = AsyncMock()
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        asyncio.run(front.run(message="Limietinstap.", conversation_context={}, locale="nl"))
+    front._run_existing_proposal_handoff.assert_not_called()
+    assert "begin_available_proposal" not in {
+        tool["name"] for tool in provider.requests[0]["tools"]
+    }
+
+
+def test_saved_setup_next_step_binds_create_strategy_without_model_operation(monkeypatch):
+    provider = _Provider(_response("main", calls=(
+        _function("choose", "begin_available_proposal", {}),
+    )))
+    front = _front(monkeypatch, provider)
+    front._run_existing_proposal_handoff = AsyncMock(return_value="selected")
+    facts = {"succeeded_operation": "create_setup", "saved_subject_kind": "setup",
+             "available_next_step": "strategy", "saved_pair": "BTC/USDT"}
+    assert asyncio.run(front.run(
+        message="ja", conversation_context={}, locale="nl",
+        confirmed_action_next_step=facts,
+    )) == "selected"
+    handoff = front._run_existing_proposal_handoff.await_args.kwargs["handoff"]
+    assert handoff.operation_id == "create_strategy"
+    assert handoff.reference_source == "available_followup"
+
+
+@pytest.mark.parametrize("facts", [
+    {"succeeded_operation": "create_strategy", "saved_subject_kind": "strategy",
+     "available_next_step": "strategy", "saved_pair": "BTC/USDT"},
+    {"succeeded_operation": "failed", "saved_subject_kind": "strategy",
+     "available_next_step": "paper", "saved_pair": "BTC/USDT"},
+    {"succeeded_operation": "create_setup", "saved_subject_kind": "bot",
+     "available_next_step": "strategy", "saved_pair": "BTC/USDT"},
+])
+def test_inconsistent_next_step_facts_do_not_offer_available_tool(monkeypatch, facts):
+    provider = _Provider(_response("main", text="Mijn READ-antwoord."))
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front._run_native_read(
+        message="Wat is de volgende stap?", conversation_context={}, locale="nl",
+        confirmed_action_next_step=facts,
+    ))
+    assert result.response.text == "Mijn READ-antwoord."
+    assert "begin_available_proposal" not in {
+        tool["name"] for tool in provider.requests[0]["tools"]
+    }
+
+
+def test_disabled_proposal_capability_never_offers_available_tool(monkeypatch):
+    provider = _Provider(_response("main", text="Mijn READ-antwoord."))
+    front = _front(monkeypatch, provider)
+    facts = {"succeeded_operation": "create_strategy", "saved_subject_kind": "strategy",
+             "available_next_step": "paper", "saved_pair": "BTC/USDT"}
+    result = asyncio.run(front._run_native_read(
+        message="Wat is de volgende stap?", conversation_context={}, locale="nl",
+        confirmed_action_next_step=facts, proposal_capability=False,
+    ))
+    assert result.response.text == "Mijn READ-antwoord."
+    assert "begin_available_proposal" not in {
+        tool["name"] for tool in provider.requests[0]["tools"]
+    }
 
 
 def test_available_followup_rebinds_only_fresh_confirmed_owner_parent(monkeypatch):

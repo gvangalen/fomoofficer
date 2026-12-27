@@ -116,10 +116,14 @@ class FinnResponsesToolCatalog:
         self, registry: FinnV2OperationRegistry | None = None, *, individual_proposals: bool = False,
         allow_handoff: bool = False,
         verified_parent_ids: dict[str, int] | None = None,
+        available_followup_operation_id: str | None = None,
     ) -> None:
         self.registry = registry or FinnV2OperationRegistry()
         self.individual_proposals = individual_proposals
         self.allow_handoff = allow_handoff
+        if available_followup_operation_id not in {None, "create_strategy", "create_bot"}:
+            raise FinnResponsesToolError("proposal_handoff_reference_invalid")
+        self.available_followup_operation_id = available_followup_operation_id
         self.verified_parent_ids = dict(verified_parent_ids or {})
         self.proposal_operations = (
             {f"propose_{operation_id}": (operation_id,)
@@ -216,18 +220,30 @@ class FinnResponsesToolCatalog:
                     "owner-bound draft and applies its existing cancel contract; "
                     "a persisted proposal card is cancelled only through its separate UI contract. "
                     "Use a READ or EVALUATE tool for questions and discussion."
-                    " Choose reference_source=user_request for the current user's own target "
-                    "or available_followup only when they select the verified available next step "
-                    "after the immediately preceding saved action. This supplies no target ID."
+                    " This tool uses the current user's request as its source; "
+                    "it supplies no target ID."
                 ),
                 "strict": True,
                 "parameters": {"type": "object", "properties": {
                     "operation_id": {"type": "string", "enum": list(self.handoff_operations()),
                                      "description": "One supported existing proposal operation."},
                     "reference_source": {"type": "string",
-                                         "enum": ["user_request", "available_followup"]},
+                                         "enum": ["user_request"]},
                 }, "required": ["operation_id", "reference_source"], "additionalProperties": False},
             })
+            if self.available_followup_operation_id is not None:
+                definitions.append({
+                    "type": "function", "name": "begin_available_proposal",
+                    "description": (
+                        "Select the verified available next proposal step after the immediately "
+                        "preceding saved action. FINN binds its operation and current owner target "
+                        "server-side, then uses the existing draft and confirmation workflow. "
+                        "Use a READ or EVALUATE tool for questions and discussion."
+                    ),
+                    "strict": True,
+                    "parameters": {"type": "object", "properties": {},
+                                   "required": [], "additionalProperties": False},
+                })
         definitions.append({
             "type": "function",
             "name": "ask_for_clarification",
@@ -823,7 +839,8 @@ class FinnResponsesToolCatalog:
         return definitions
 
     def is_proposal_tool(self, name: str) -> bool:
-        return (name == "begin_existing_proposal" and self.allow_handoff) or name in self.proposal_operations
+        return (name in {"begin_existing_proposal", "begin_available_proposal"}
+                and self.allow_handoff) or name in self.proposal_operations
 
     def validate(self, name: str, arguments: dict[str, Any]) -> FinnResponsesToolCall:
         if not isinstance(arguments, dict):
@@ -842,12 +859,20 @@ class FinnResponsesToolCatalog:
                 raise FinnResponsesToolError("proposal_handoff_operation_invalid")
             reference_source = arguments.get("reference_source", "user_request")
             if (type(reference_source) is not str
-                    or reference_source not in {"user_request", "available_followup"}):
+                    or reference_source != "user_request"):
                 raise FinnResponsesToolError("proposal_handoff_reference_invalid")
             contract = self.registry.require_supported(arguments["operation_id"])
             return FinnResponsesToolCall(name, contract.operation_id, {}, (),
                                          contract.required_inputs, (),
                                          reference_source=reference_source)
+        if name == "begin_available_proposal":
+            if (not self.allow_handoff or not self.individual_proposals
+                    or self.available_followup_operation_id is None or arguments):
+                raise FinnResponsesToolError("proposal_handoff_reference_invalid")
+            contract = self.registry.require_supported(self.available_followup_operation_id)
+            return FinnResponsesToolCall(name, contract.operation_id, {}, (),
+                                         contract.required_inputs, (),
+                                         reference_source="available_followup")
         if name == "answer_directly":
             if set(arguments).difference({"uses_previous_response"}) or any(
                 not isinstance(value, bool) for value in arguments.values()

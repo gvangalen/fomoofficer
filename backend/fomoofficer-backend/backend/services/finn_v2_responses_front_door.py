@@ -4409,7 +4409,20 @@ class FinnResponsesFrontDoor:
             )
             self.reads.account_plan_question = message
             self.reads.position_plan_request = None
-        catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
+        next_step_facts = kwargs.get("confirmed_action_next_step")
+        available_followup_operation_id = None
+        if isinstance(next_step_facts, dict):
+            next_step = (next_step_facts.get("succeeded_operation"),
+                         next_step_facts.get("saved_subject_kind"),
+                         next_step_facts.get("available_next_step"))
+            available_followup_operation_id = {
+                ("create_setup", "setup", "strategy"): "create_strategy",
+                ("create_strategy", "strategy", "paper"): "create_bot",
+            }.get(next_step)
+        catalog = FinnResponsesToolCatalog(
+            individual_proposals=True, allow_handoff=True,
+            available_followup_operation_id=available_followup_operation_id,
+        )
         from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source, excluded_read_environments
         source_scope = ReadSourceScope(
             frozenset(named_assets), frozenset(named_pairs), frozenset(named_environments),
@@ -4478,7 +4491,7 @@ class FinnResponsesFrontDoor:
             return result
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
-            if call.name == "begin_existing_proposal":
+            if call.name in {"begin_existing_proposal", "begin_available_proposal"}:
                 if not proposal_choice or call.operation_id not in catalog.handoff_operations():
                     return {"status": "unavailable", "reason": "native_read_capability_denied"}
                 return {"status": "handoff", "operation_id": call.operation_id}
