@@ -310,6 +310,7 @@ def test_canonical_prepare_passes_original_question_and_preserves_draft(monkeypa
         "context": context, "navigation": context, "owner_state": OWNER_STATE,
     }
     assert row.context_json == context
+    FinnV2RuntimeContractRepository.carry_guided_draft_through_read.assert_not_awaited()
 
 
 def test_native_sdk_sees_original_question_draft_and_uniform_platform_facts():
@@ -412,6 +413,162 @@ def test_main_update_strategy_choice_carries_only_registry_operation():
     assert set(schema["properties"]) == {"operation_id"}
     assert "strategy_id" not in schema["properties"]
     assert "base_amount" not in schema["properties"]
+
+
+@pytest.mark.parametrize("state_change,denied", [
+    ("none", False), ("open_card", True), ("other_operation", True),
+    ("newer_run", True),
+])
+def test_main_cancel_choice_reenters_actual_unsaved_collector_only_for_fresh_draft(
+        monkeypatch, state_change, denied):
+    from backend.services import finn_v2_responses_front_door as front_module
+    from backend.services import finn_v2_canonical_entry_state as state_module
+    from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
+    from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
+    from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import FinnV2RuntimeContractRepository
+    from backend.services.finn_v2_responses_proposal_selection import FinnResponsesProposalSelection
+
+    class Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            return SimpleNamespace(id="main-cancel", status="completed", output_text="",
+                                   output=[SimpleNamespace(
+                                       type="function_call", call_id="cancel-choice",
+                                       name="begin_existing_proposal",
+                                       arguments=json.dumps({"operation_id": "create_manual_trade_plan"}),
+                                   )])
+
+    @asynccontextmanager
+    async def session_factory():
+        yield SimpleNamespace(commit=AsyncMock())
+
+    proposals = FinnResponsesProposalSelection()
+    contract = proposals.registry.require_supported("create_manual_trade_plan")
+    guided = proposals.states.resolve(
+        contract=contract, message="Zet een tradeplan voor BTC klaar",
+        explicit_asset="BTC", conversation_context={},
+    ).dict()
+    guided.update({"status": "collecting", "missing_required_inputs": ["setup_id"],
+                   "next_missing_input": "setup_id", "open_proposal_id": None})
+    context = {"active_guided_operation": guided}
+    current_context = ({"active_guided_operation": {**guided, "operation_id": "update_bot"}}
+                       if state_change == "other_operation" else context)
+    open_state = ({"previous_contract": None, "open_proposals": [{"id": "owner-card"}]}
+                  if state_change == "open_card" else OWNER_STATE)
+    monkeypatch.setattr(state_module, "canonical_entry_state", AsyncMock(return_value=open_state))
+    monkeypatch.setattr(FinnV2ConversationRepository, "get_by_id_for_user", AsyncMock(
+        return_value=SimpleNamespace(
+            last_run_id="newer-run" if state_change == "newer_run" else "current-run",
+            context_json=context,
+        )))
+    monkeypatch.setattr(FinnV2RunRepository, "get_by_id_for_user", AsyncMock(
+        return_value=SimpleNamespace(feature_mode="visible")))
+    monkeypatch.setattr(FinnV2RuntimeContractRepository, "get_latest_for_conversation",
+                        AsyncMock(return_value=None))
+    monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_responses_progress", AsyncMock())
+    monkeypatch.setattr(FinnV2OrchestratorService, "_load_continuation_context",
+                        AsyncMock(return_value=current_context))
+    responses = Responses()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=responses), session_factory=session_factory,
+        user_id=7, run_id="current-run", conversation_id="owner-chat",
+        model_led_coach=True,
+    )
+    snapshot = {"owner_user_id": 7, "conversation_id": "owner-chat",
+                "run_id": "current-run", "message": "annuleer",
+                "context": context, "navigation": context,
+                "owner_state": open_state}
+    if denied:
+        with pytest.raises(FinnResponsesError, match=(
+                "guided_draft_cancel_unavailable" if state_change == "open_card"
+                else "proposal_handoff_state_changed")):
+            asyncio.run(front.run(
+                message="annuleer", conversation_context=context,
+                native_entry_snapshot=snapshot,
+            ))
+    else:
+        result = asyncio.run(front.run(
+            message="annuleer", conversation_context=context,
+            native_entry_snapshot=snapshot,
+        ))
+        assert result.shared_main_proposal_handoff is True
+        assert result.proposal_analysis.request_plan.operation_state["status"] == "cancelled"
+        assert result.proposal_analysis.request_plan.operation_state["open_proposal_id"] is None
+        assert result.response.text == "Het open concept is geannuleerd. Er is niets opgeslagen."
+    assert len(responses.requests) == 1
+
+
+def test_main_update_strategy_handoff_reaches_actual_owner_bound_collector(monkeypatch):
+    from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
+    from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import FinnV2RuntimeContractRepository
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+
+    class Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            index = len(self.requests)
+            if index == 1:
+                output = [SimpleNamespace(
+                    type="function_call", call_id="main-choice",
+                    name="begin_existing_proposal",
+                    arguments=json.dumps({"operation_id": "update_strategy"}),
+                )]
+            else:
+                output = [SimpleNamespace(type="message", content=[
+                    SimpleNamespace(type="output_text", text="Review the €120 change before saving."),
+                ])]
+            return SimpleNamespace(
+                id=f"round-{index}", status="completed", output=output,
+                output_text="Review the €120 change before saving." if index > 1 else "",
+            )
+
+    @asynccontextmanager
+    async def session_factory():
+        yield SimpleNamespace(commit=AsyncMock())
+
+    action = {
+        "owner_user_id": 21, "result_status": "succeeded",
+        "operation_id": "create_strategy", "entity_type": "strategy",
+        "entity_id": "52", "canonical_name": "ETH Strategy",
+        "parent_entity_type": "setup", "parent_entity_id": "42",
+    }
+    context = {"previous_action_result": action}
+    monkeypatch.setattr(FinnV2ConversationRepository, "get_by_id_for_user", AsyncMock(
+        return_value=SimpleNamespace(last_run_id="owner-update", context_json=context)))
+    monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_responses_progress", AsyncMock())
+    provider = Responses()
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=provider), session_factory=session_factory,
+        user_id=21, run_id="owner-update", conversation_id="owner-chat",
+        model_led_coach=True,
+    )
+    actual_collector = front.proposals.from_call
+    collector_calls = []
+
+    def collect_with_actual_contract(**kwargs):
+        collector_calls.append(kwargs)
+        return actual_collector(**kwargs)
+
+    monkeypatch.setattr(front.proposals, "from_call", collect_with_actual_contract)
+    result = asyncio.run(front.run(
+        message="Update that strategy and set the base amount to 120 euro.",
+        conversation_context=context, verified_asset="ETH", locale="en",
+    ))
+    assert result.shared_main_proposal_handoff is True
+    state = result.proposal_analysis.request_plan.operation_state
+    assert state["collected_inputs"]["strategy_id"] == 52
+    assert state["collected_inputs"]["changed_fields"]["base_amount"] == 120
+    assert result.proposal_analysis.request_plan.selector_source == "responses_tool_call"
+    assert len(provider.requests) == 1
+    assert len(collector_calls) == 1
+    assert collector_calls[0]["call"].operation_id == "update_strategy"
+    assert collector_calls[0]["message"] == "Update that strategy and set the base amount to 120 euro."
 
 
 @pytest.mark.parametrize("active_operation,accepted", [

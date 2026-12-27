@@ -12,7 +12,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -35,8 +35,18 @@ def test_fresh_open_card_and_parent_contract_fail_closed_without_lock_inversion(
 
 
 async def _race() -> None:
-    assert application_engine.url.host in {"127.0.0.1", "localhost", "::1"}
-    assert application_engine.url.database in {"finn_local", "finn_parity"}
+    if (os.getenv("APP_ENV") != "local_finn"
+            or os.getenv("DB_HOST") not in {"127.0.0.1", "localhost", "::1"}
+            or os.getenv("DB_NAME") not in {"finn_local", "finn_parity"}
+            or os.getenv("DB_USER") != "finn_local"
+            or not os.getenv("FINN_CANONICAL_PG_DISPOSABLE_PORT")
+            or os.getenv("DB_PORT") != os.getenv("FINN_CANONICAL_PG_DISPOSABLE_PORT")
+            or not os.getenv("FINN_CANONICAL_PG_DB_MARKER")
+            or application_engine.url.host != os.getenv("DB_HOST")
+            or application_engine.url.port != int(os.getenv("DB_PORT"))
+            or application_engine.url.database != os.getenv("DB_NAME")
+            or application_engine.url.username != os.getenv("DB_USER")):
+        raise RuntimeError("canonical PG test requires an explicitly marked own local database")
     engine = create_async_engine(application_engine.url)
     sessions = async_sessionmaker(engine, expire_on_commit=False, autoflush=False)
     token = uuid.uuid4().hex
@@ -45,6 +55,13 @@ async def _race() -> None:
     child_run = f"canonical-child-{token}"
     proposal_id = f"canonical-proposal-{token}"
     try:
+        async with sessions() as preflight:
+            actual_marker = await preflight.scalar(text("""
+                SELECT pg_catalog.shobj_description(oid, 'pg_database')
+                FROM pg_database WHERE datname=current_database()
+            """))
+            if actual_marker != os.environ["FINN_CANONICAL_PG_DB_MARKER"]:
+                raise RuntimeError("canonical PG test database marker mismatch")
         async with sessions() as setup:
             user = User(email=f"canonical-{token}@example.invalid", password_hash="local-only")
             setup.add(user)
@@ -70,7 +87,14 @@ async def _race() -> None:
                 revision=1, state_json={"guided_state": {
                     "operation_id": "create_setup", "status": "collecting",
                     "collected_inputs": {"name": "Owner draft"},
+                    "missing_required_inputs": ["asset"],
                 }},
+            ))
+            setup.add(FinnV2RuntimeContract(
+                contract_id=f"contract-{child_run}", run_id=child_run,
+                conversation_id=conversation_id, user_id=owner_id,
+                trace_id=f"trace-{child_run}", contract_version="test.v1",
+                revision=1, state_json={"terminal_status": "planned"},
             ))
             setup.add(FinnV2OrchestratorResult(
                 id=f"orchestrator-{token}", run_id=parent_run, user_id=owner_id,
@@ -142,6 +166,19 @@ async def _race() -> None:
             assert cached_proposal.status == "pending_confirmation"  # populate_existing
             await cached.rollback()
 
+        # Isolate a collecting unsaved parent. Main may hold this read-only
+        # snapshot while the separate owner cancellation changes its lineage.
+        async with sessions() as changed:
+            proposal = (await changed.execute(select(FinnV2Proposal).where(
+                FinnV2Proposal.id == proposal_id,
+            ).with_for_update())).scalar_one()
+            proposal.status = "cancelled"
+            await changed.commit()
+        async with sessions() as before_main:
+            stale_owner_state = await canonical_entry_state(
+                before_main, user_id=owner_id, conversation_id=conversation_id,
+                run_id=child_run,
+            )
         async with sessions() as changed:
             contract = (await changed.execute(select(FinnV2RuntimeContract).where(
                 FinnV2RuntimeContract.run_id == parent_run,
@@ -156,6 +193,36 @@ async def _race() -> None:
             proposal = (await checked.execute(select(FinnV2Proposal).where(
                 FinnV2Proposal.id == proposal_id,
             ))).scalar_one()
-            assert proposal.status == "pending_confirmation"
+            assert proposal.status == "cancelled"
+            from backend.domain.finn_v2_runtime_contract import RuntimeContractConflictError
+            from backend.services.finn_v2_responses_answer_verifier import FinnResponsesVerifiedAnswer
+            from backend.services.finn_v2_run_service import FinnV2RunService
+            stale_snapshot = {
+                "owner_user_id": owner_id, "conversation_id": conversation_id,
+                "run_id": child_run, "message": "Continue the owner draft.",
+                "context": {}, "navigation": {"active_guided_operation": {
+                    "operation_id": "create_setup", "status": "collecting",
+                    "missing_required_inputs": ["asset"],
+                }}, "owner_state": stale_owner_state,
+            }
+            with pytest.raises(RuntimeContractConflictError, match="model_owned_read_conversation_state_changed"):
+                await FinnV2RunService(checked).complete_responses_read(
+                    run_id=child_run, user_id=owner_id, response_id="stale-main",
+                    answer=FinnResponsesVerifiedAnswer("completed", "Stale draft answer", None, ()),
+                    verifier_ran=False, model_owned_read_admission=object(),
+                    native_entry_snapshot=stale_snapshot,
+                )
+            await checked.rollback()
+        async with sessions() as checked:
+            from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+            navigation = await FinnV2OrchestratorService(checked)._load_continuation_context(
+                conversation_id=conversation_id, user_id=owner_id,
+                run_id=f"next-{token}", message="What changed?",
+            )
+            assert "active_guided_operation" not in navigation
+            child_contract = (await checked.execute(select(FinnV2RuntimeContract).where(
+                FinnV2RuntimeContract.run_id == child_run,
+            ))).scalar_one()
+            assert "guided_state" not in child_contract.state_json
     finally:
         await engine.dispose()

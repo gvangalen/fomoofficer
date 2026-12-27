@@ -5687,6 +5687,18 @@ class FinnV2RunService:
         if is_terminal_status(run.status):
             raise RuntimeContractConflictError("runtime_contract_already_terminal")
         validate_run_transition(run.status, status)
+        if model_owned_read and isinstance(native_entry_snapshot, dict):
+            navigation = native_entry_snapshot.get("navigation")
+            guided = (navigation.get("active_guided_operation")
+                      if isinstance(navigation, dict) else None)
+            if (isinstance(guided, dict) and guided.get("status") == "collecting"
+                    and guided.get("missing_required_inputs")):
+                # This same transaction already owns the fresh conversation,
+                # parent-contract and proposal locks. A stale/failed Main turn
+                # must never donate an old draft to the next run contract.
+                await self.runtime_contracts.carry_guided_draft_through_read(
+                    run_id=run_id, user_id=user_id, guided_state=guided,
+                )
         if status == "completed" and not data_only_read and not model_owned_read:
             from backend.services.finn_v2_saved_amount_provenance import append_saved_amount_provenance
 
@@ -7680,10 +7692,6 @@ class FinnV2RunService:
                     if result.model_owned_read_admission is not None else None
                 ),
             )
-            if previous_guided.get("status") == "collecting" and result.proposal_analysis is None:
-                await contracts.carry_guided_draft_through_read(
-                    run_id=run_id, user_id=user_id, guided_state=previous_guided,
-                )
             await contracts.record_phase_timestamp(run_id=run_id, phase="selector_completed")
             await session.commit()
         selection_ready.set()
