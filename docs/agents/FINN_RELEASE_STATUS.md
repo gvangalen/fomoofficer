@@ -1,3 +1,9 @@
+# PR1822 merged — final main CI/default deploy pending
+
+Definitive main e680b613ec48e216e160133af30ddb9f0deb6ed4, fulltree6c7e8431964983f00fc33a35398bc369c768a808 exact candidatefbc17. PR CI52137726123 all5SUCCESS; backend11157passed/85existing skips/703.24s, firstattempt/retry skipped. Local observation11240/2 and4/4 remain scoped evidence. MainCI52139345834 pending; no new public SHA or live acceptance claimed. [Independent next live goal](../operations/cfo-coach-content-measurement-20261227/live12-round2-goal.md). This branch is evidence-only; no main docs push/deploy. Root retains main/deploy/profile reservation.
+
+---
+
 # Observation-only repair — local gates complete, candidate CI next
 
 Application source `dde7ae97ec4fb79c278e29623521e1009e1de767`; [validated manifest](../operations/cfo-coach-content-measurement-20261227/validated-observation-dde.json). Independent QA: [NO_BLOCKER_LOCAL_SCOPE](../operations/cfo-coach-content-measurement-20261227/independent-local-dde-qa.md). Full canonical backend **11,240 passed / 0 failed / 2 existing skips**, exit0; 1,313 affected tests passed. Skips are the Sunday boundary and separate trade-review owner PG opt-in; no new execution of the unchanged owner/action/client contracts is claimed.
