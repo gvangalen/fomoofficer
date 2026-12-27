@@ -11,3 +11,11 @@ Grade all four user stages per turn, preserve the first proven deviation and min
 Root sees only public recipient and sanitized reports, never private keys/raw ordinary captures. After QA confirms safe exports/leaseSTOPs, Root disables capture on the same SHA, cap3/keyempty/canaryfalse, proves final availability/identity and records terminal verdicts. Main/deploy/profile reservation stays held until explicit terminal handoff.
 
 Current phase: independent whole-live12 assigned after exact mainCI52145679941/defaultdeploy52147490371 and same-SHA activation52147863370 SUCCESS. NormalTLS17:53:07Z both200/exact5f271/backendproductionok/build17:51:28Z; remote main exact/no newer pending deploy. Cap12/fourleases/max3perconversation/readcanaryfalse/QApublicrecipient8075d478. Root holds immutable main/deploy/profile reservation until private safeexports, captureoff and terminal verdict.
+
+## Consent scheduling addendum — no quota reset
+
+The first round3 consent on the same signed-in ordinary tab was refused before any lease/question. UI showed private measurement unavailable; existing browser console provided no HTTPstatus/reason. This zero-case barrier is retained, and its actual cause is UNKNOWN. No repeated consent, model question, account switch or hidden API was used.
+
+Independent Security source review confirms existing owner-global quota/lease-count keys retain the original one-hour activation expiry across stop/release/recipient changes; later leases never extend that TTL. Round2 activation was publicly complete by17:01:44Z, bounding its original expiry by18:01:44Z without reading owner keys. Waiting until18:03UTC for natural expiry is normal scheduling under the already-active5f271 activation, not deletion/reset/bypass. This source/timing observation does not certify the actual earlier denial's cause.
+
+Root has assigned exactly ONE normal UI consent after18:03UTC, only after independent sameSHA/activation/normalSID preflight. If armed, QA executes the entire unchanged12 once with existing caps; if denied, stop without another attempt. No new deployment/activation/source, quota clearing, expiry extension or account change. All safety/owner/recipient boundaries remain authoritative. Root retains reservation and will disable capture after safe exports or a terminal barrier.

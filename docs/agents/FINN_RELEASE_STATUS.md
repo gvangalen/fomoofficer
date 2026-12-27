@@ -1,3 +1,9 @@
+# Round3 consent refused before questions — one expiry-bound preflight scheduled
+
+Current5f271 activation remains immutable. Initial ordinaryUIconsent refused; no lease,0/12questions, HTTP reasonUNKNOWN. No bypass/retry/question. Independent Security checked unchanged quotaTTL contract: priorownerwindow naturallyexpires no later than18:01:44Z from the earlier publicactivationproof. [Explicit scheduling addendum](../operations/cfo-coach-content-measurement-20261227/live12-round3-goal.md) permits exactlyone normalconsent after18:03UTC, underalreadyactivecapture and normalguards. Arm→wholeunchanged12; deny→stop. No counterdelete/reset/newactivation/accountswitch/sourcechange. Earlier refusalcause remainsUNKNOWN, not assumedquota. Root retains main/deploy/profile reservation.
+
+---
+
 # Immutable ordinary live12 round3 — independent QA active
 
 Main/backend/frontend5f271e9a94b324eb0b39151745fbaf3534fa2f63. PRCI52143912866/mainCI52145679941 all5SUCCESS; backend11162/85 firstattempt/retry skipped. LastdefaultAutoDeploy52147490371 and later same-SHA cap12activation52147863370SUCCESS. NormalTLS17:53:07Z both200/exact5f271/backendokproduction/build17:51:28Z, remote main exact/no newer pendingdeploy. [Explicit whole-live12 goal](../operations/cfo-coach-content-measurement-20261227/live12-round3-goal.md), unchanged questions/fournewconversations/sameordinaryowner; independentQA assigned. No content/complete-capture verdict inferred. Readcanaryfalse/QApublicrecipient8075d478/privatekeyQAonly. Root retains immutable reservation through safeexports/captureoff/terminal handoff. No new coach/domain changes or businesswrites.
