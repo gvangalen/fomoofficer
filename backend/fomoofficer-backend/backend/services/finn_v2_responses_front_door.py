@@ -4173,6 +4173,7 @@ class FinnResponsesFrontDoor:
         from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
         from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
         server_verified_target_inputs: dict[str, int] = {}
+        verified_unsaved_guided_operation_id: str | None = None
         async with session_factory() as session:
             if snapshot is not None:
                 owner_run = await FinnV2RunRepository(session).get_by_id_for_user(
@@ -4224,6 +4225,17 @@ class FinnResponsesFrontDoor:
                     or (active_operation and active_operation != operation_id)
                     or (action_context.get("open_proposal_id") and not active_operation)):
                 raise FinnResponsesError("proposal_handoff_state_changed")
+            if (snapshot is not None and guided_op == operation_id
+                    and isinstance(guided, dict)
+                    and guided.get("status") == "collecting"
+                    and guided.get("contract_version") ==
+                    self.proposals.registry.require_supported(operation_id).version
+                    and bool(guided.get("missing_required_inputs"))
+                    and not guided.get("open_proposal_id")
+                    and not action_context.get("open_proposal_id")
+                    and not action_context.get("proposal_revision")
+                    and not snapshot.get("owner_state", {}).get("open_proposals")):
+                verified_unsaved_guided_operation_id = operation_id
             if (snapshot is not None
                     and FinnV2OperationStateService.is_cancel_intent(
                         str(original_kwargs.get("message") or ""))):
@@ -4312,7 +4324,8 @@ class FinnResponsesFrontDoor:
                "server_selected_operation_id": operation_id,
                "server_selected_remaining_tool_rounds": handoff.remaining_tool_rounds,
                "server_selected_remaining_tool_calls": handoff.remaining_tool_calls,
-               "server_verified_target_inputs": server_verified_target_inputs},
+               "server_verified_target_inputs": server_verified_target_inputs,
+               "server_verified_unsaved_guided_operation_id": verified_unsaved_guided_operation_id},
         )
         proposal = result.proposal_analysis
         if (proposal is None or proposal.request_plan.operation_id != operation_id
@@ -4759,6 +4772,7 @@ class FinnResponsesFrontDoor:
         server_selected_remaining_tool_rounds: int | None = None,
         server_selected_remaining_tool_calls: int | None = None,
         server_verified_target_inputs: Mapping[str, int] | None = None,
+        server_verified_unsaved_guided_operation_id: str | None = None,
         feed_evidence: list[dict[str, Any]] | None = None,
         workspace_hints: Mapping[str, object] | None = None,
         prior_visible_turns: tuple[dict[str, str], ...] = (),
@@ -10907,6 +10921,10 @@ class FinnResponsesFrontDoor:
                 verified_target_inputs=(
                     server_verified_target_inputs
                     if server_selected_operation_id == call.operation_id else None
+                ),
+                verified_unsaved_guided_continuation=(
+                    server_selected_operation_id == call.operation_id
+                    and server_verified_unsaved_guided_operation_id == call.operation_id
                 ),
             )
             try:

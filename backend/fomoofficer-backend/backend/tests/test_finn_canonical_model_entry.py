@@ -651,7 +651,8 @@ def test_existing_collector_handoff_requires_same_fresh_pending_operation(
 
     context = {"active_guided_operation": {
         "status": "collecting", "operation_id": active_operation,
-        "missing_required_inputs": ["name"],
+        "contract_version": "v1", "collected_inputs": {"symbol": "BTC"},
+        "missing_required_inputs": ["name"], "next_missing_input": "name",
     }}
     row = SimpleNamespace(last_run_id="current-run", context_json=context)
     front = FinnResponsesFrontDoor.__new__(FinnResponsesFrontDoor)
@@ -690,6 +691,7 @@ def test_existing_collector_handoff_requires_same_fresh_pending_operation(
         assert result.shared_main_proposal_handoff is True
         assert result.native_entry_snapshot == snapshot
         assert front._run.await_args.kwargs["server_selected_operation_id"] == "create_setup"
+        assert front._run.await_args.kwargs["server_verified_unsaved_guided_operation_id"] == "create_setup"
     else:
         with pytest.raises(FinnResponsesError, match="proposal_handoff_state_changed"):
             asyncio.run(front._run_existing_proposal_handoff(

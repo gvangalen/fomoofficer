@@ -542,6 +542,70 @@ def test_existing_legacy_collector_keeps_partial_name_and_timeframe(monkeypatch)
     }
 
 
+def test_server_verified_unsaved_guided_revision_keeps_prior_pair_and_new_slots(monkeypatch):
+    snapshot = _collecting_snapshot(collected={"symbol": "BTC", "quote_currency": "USDT"})
+    message = ("Werk het concept nu bij naar het tijdframe 4 uur en geef het de naam "
+               "Main Continuity Setup. Bewaar dit alleen als concept; bevestig of voer niets uit.")
+    provider = _Provider(
+        _response("legacy-proposal", calls=(_function(
+            "prepare", "create_or_update_trade_plan_proposal", {
+                "operation_id": "create_setup", "draft_intent": "revise", "inputs": {},
+            },
+        ),)),
+        _response("legacy-final", text="Het concept is aangevuld, zonder bevestiging."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front._run(
+        message=message, instructions="FINN", verified_asset=None,
+        conversation_context=snapshot["navigation"],
+        server_selected_operation_id="create_setup",
+        server_verified_unsaved_guided_operation_id="create_setup", locale="nl",
+    ))
+    state = result.proposal_analysis.request_plan.operation_state
+    assert state["collected_inputs"]["symbol"] == "BTC"
+    assert state["collected_inputs"]["quote_currency"] == "USDT"
+    assert state["collected_inputs"]["timeframe"] == "4H"
+    assert state["collected_inputs"]["name"] == "Main Continuity Setup"
+    assert state["missing_required_inputs"] == ["setup_type"]
+    assert state.get("open_proposal_id") is None
+    assert result.proposal_analysis.request_plan.operation_id == "create_setup"
+    assert provider.requests[0]["input"][-1] == {"role": "user", "content": message}
+
+
+def test_unsaved_revision_requires_server_certificate_and_exact_collecting_state():
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    from backend.services.finn_v2_responses_proposal_selection import FinnResponsesProposalSelection
+
+    call = FinnResponsesToolCatalog().validate("create_or_update_trade_plan_proposal", {
+        "operation_id": "create_setup", "draft_intent": "revise", "inputs": {},
+    })
+    guided = _collecting_snapshot(collected={"symbol": "BTC", "quote_currency": "USDT"})[
+        "navigation"]["active_guided_operation"]
+    selection = FinnResponsesProposalSelection()
+    message = "Werk het concept bij naar 4 uur en geef het de naam Main Continuity Setup."
+    with pytest.raises(ValueError, match="revisable_proposal_not_found_in_conversation"):
+        selection.from_call(call=call, message=message,
+                            conversation_context={"active_guided_operation": guided},
+                            verified_asset=None)
+    for changed in (
+        {"status": "cancelled"}, {"operation_id": "create_strategy"},
+        {"contract_version": "stale"}, {"missing_required_inputs": []},
+        {"open_proposal_id": "foreign-card"},
+    ):
+        context = {"active_guided_operation": {**guided, **changed}}
+        with pytest.raises(ValueError, match="revisable_proposal_not_found_in_conversation"):
+            selection.from_call(call=call, message=message, conversation_context=context,
+                                verified_asset=None,
+                                verified_unsaved_guided_continuation=True)
+    for extra in ({"open_proposal_id": "foreign-card"},
+                  {"proposal_revision": {"operation_id": "create_setup"}}):
+        with pytest.raises(ValueError, match="revisable_proposal_not_found_in_conversation"):
+            selection.from_call(call=call, message=message,
+                                conversation_context={"active_guided_operation": guided, **extra},
+                                verified_asset=None,
+                                verified_unsaved_guided_continuation=True)
+
+
 def test_server_bound_followup_parent_enters_existing_collector_without_budget_or_execution(monkeypatch):
     provider = _Provider(
         _response("legacy-proposal", calls=(_function(
