@@ -139,3 +139,62 @@ def test_first_launch_uses_selected_interpreter_and_one_shot_argv(tmp_path, prof
     args = json.loads(called.read_text())
     assert args[:3] == ['/unused/runner.py', '--profile', profile]
     assert ('--resume' in args) is expected_resume
+
+
+def _source_guard():
+    raw = WORKFLOW.read_text()
+    start = raw.index('          git diff --quiet && git diff --cached --quiet')
+    end = raw.index('          unset qa_untracked_imports qa_import_specs', start)
+    return textwrap.dedent(raw[start:end + len('          unset qa_untracked_imports qa_import_specs')])
+
+
+def _git_fixture(tmp_path):
+    root = tmp_path / 'repo'
+    root.mkdir()
+    subprocess.run(['git', 'init', '-q', str(root)], check=True, capture_output=True)
+    (root / '.gitignore').write_text('.venvs/\n__pycache__/\nignored.py\n')
+    tracked = root / 'backend/fomoofficer-backend/backend/__init__.py'
+    tracked.parent.mkdir(parents=True)
+    tracked.write_text('# synthetic tracked source\n')
+    subprocess.run(['git', '-C', str(root), 'add', '.'], check=True, capture_output=True)
+    subprocess.run(['git', '-C', str(root), '-c', 'user.name=QA',
+                    '-c', 'user.email=qa@example.com', 'commit', '-qm', 'fixture'],
+                   check=True, capture_output=True)
+    return root
+
+
+@pytest.mark.parametrize('path', [
+    'backend/fomoofficer-backend/shadow.py',
+    'backend/fomoofficer-backend/ignored.py',
+    'backend/fomoofficer-backend/backend/extra.pyc',
+    'backend/fomoofficer-backend/backend/native.so',
+    'ops/qa/extra.sh', 'ops/deploy/extra.py', 'sitecustomize.py',
+    'sitecustomize.pyc', 'ops/qa/native.so',
+    'backend/fomoofficer-backend/backend/__pycache__/extra.py',
+    'backend/fomoofficer-backend/backend/__pycache__/extra.pyc',
+    'backend/fomoofficer-backend/backend/__pycache__/native.so',
+])
+def test_source_guard_refuses_extra_import_or_helper_code_before_secrets(tmp_path, path):
+    root = _git_fixture(tmp_path)
+    extra = root / path; extra.parent.mkdir(parents=True, exist_ok=True)
+    extra.write_text('synthetic untrusted code\n')
+    script = 'fail_preflight() { printf "%s\\n" "$1"; exit 59; };\n' + _source_guard()
+    result = subprocess.run(['bash', '-c', script], cwd=root, env=_environment(),
+                            capture_output=True, text=True)
+    assert result.returncode == 59
+    assert result.stdout.strip() == 'qa_untracked_import_source'
+    assert path not in result.stdout + result.stderr
+    raw = WORKFLOW.read_text()
+    assert raw.index('unset qa_untracked_imports qa_import_specs') < raw.index('source "$HOME/.secrets/trading.env"')
+
+
+def test_source_guard_allows_selected_runtime_and_regular_generated_pycache(tmp_path):
+    root = _git_fixture(tmp_path)
+    for path in ('.venvs/expected/lib/runtime.py',
+                 'backend/fomoofficer-backend/backend/__pycache__/__init__.cpython-311.pyc'):
+        extra = root / path; extra.parent.mkdir(parents=True, exist_ok=True); extra.write_text('synthetic cache\n')
+    script = 'fail_preflight() { printf "%s\\n" "$1"; exit 59; };\n' + _source_guard()
+    result = subprocess.run(['bash', '-c', script], cwd=root, env=_environment(),
+                            capture_output=True, text=True)
+    assert result.returncode == 0
+    assert result.stdout == ''

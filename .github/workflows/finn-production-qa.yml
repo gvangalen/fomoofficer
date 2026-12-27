@@ -623,6 +623,25 @@ jobs:
           cd "$remote_dir" || fail_preflight qa_checkout_unavailable
           test "$(git rev-parse HEAD 2>/dev/null)" = "$release_sha" || fail_preflight qa_checkout_mismatch
           git diff --quiet && git diff --cached --quiet || fail_preflight qa_checkout_dirty
+          qa_import_specs=(
+            ':(glob)backend/fomoofficer-backend/**/*.py'
+            ':(glob)backend/fomoofficer-backend/**/*.pyc'
+            ':(glob)backend/fomoofficer-backend/**/*.pyo'
+            ':(glob)backend/fomoofficer-backend/**/*.so'
+            ':(glob)backend/fomoofficer-backend/**/*.pyd'
+            ':(glob)ops/qa/**/*.py' ':(glob)ops/qa/**/*.sh'
+            ':(glob)ops/qa/**/*.pyc' ':(glob)ops/qa/**/*.pyo'
+            ':(glob)ops/qa/**/*.so' ':(glob)ops/qa/**/*.pyd'
+            ':(glob)ops/deploy/**/*.py' ':(glob)ops/deploy/**/*.sh'
+            ':(glob)ops/deploy/**/*.pyc' ':(glob)ops/deploy/**/*.pyo'
+            ':(glob)ops/deploy/**/*.so' ':(glob)ops/deploy/**/*.pyd'
+            ':(glob)*.py' ':(glob)*.pyc' ':(glob)*.pyo' ':(glob)*.so' ':(glob)*.pyd'
+            ':(exclude,glob)**/__pycache__/*.cpython-[0-9][0-9][0-9].pyc'
+            ':(exclude,glob)**/__pycache__/*.cpython-[0-9][0-9][0-9].opt-[12].pyc'
+          )
+          qa_untracked_imports="$(git ls-files --others --exclude-standard -- "${qa_import_specs[@]}" && git ls-files --others --ignored --exclude-standard -- "${qa_import_specs[@]}")" || fail_preflight qa_source_inventory_unavailable
+          test -z "$qa_untracked_imports" || fail_preflight qa_untracked_import_source
+          unset qa_untracked_imports qa_import_specs
           test "$(sha256sum "$runner_path" | awk '{print $1}')" = "$runner_sha256" || fail_preflight qa_runner_checksum_mismatch
           if [ "$qa_profile" = "trader_strategy_schema_audit" ]; then
             test "$(sha256sum "$schema_probe_path" | awk '{print $1}')" = "$schema_probe_sha256" || fail_preflight qa_runner_checksum_mismatch

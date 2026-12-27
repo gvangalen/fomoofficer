@@ -113,7 +113,7 @@ def test_runtime_preflight_loads_only_declared_symbols_without_invoking_them(mon
 
 @pytest.mark.parametrize('error,expected', [(ImportError, 'ImportError'),
     (ModuleNotFoundError, 'ModuleNotFoundError'), (ValueError, 'ValueError'),
-    (KeyError, 'OtherException')])
+    (KeyError, 'OtherException'), (SystemExit, 'SystemExit')])
 def test_runtime_preflight_never_exports_exception_text(monkeypatch, error, expected):
     secret = 'synthetic-value-must-not-be-exported'
 

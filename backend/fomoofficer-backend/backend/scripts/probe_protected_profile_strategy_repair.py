@@ -111,7 +111,7 @@ RUNTIME_IMPORTS = (
 )
 RUNTIME_EXCEPTION_CLASSES = frozenset({
     "ModuleNotFoundError", "ImportError", "SyntaxError", "TypeError",
-    "AttributeError", "ValueError", "RuntimeError", "OSError", "PermissionError",
+    "AttributeError", "ValueError", "RuntimeError", "OSError", "PermissionError", "SystemExit",
 })
 
 
@@ -120,7 +120,7 @@ def _runtime_preflight(trace: dict) -> None:
     for code, module_name, symbol_name in RUNTIME_IMPORTS:
         try:
             getattr(import_module(module_name), symbol_name)
-        except Exception as error:
+        except (Exception, SystemExit) as error:
             name = type(error).__name__
             trace["runtime_import_preflight"] = {
                 "passed": False, "module": code,
