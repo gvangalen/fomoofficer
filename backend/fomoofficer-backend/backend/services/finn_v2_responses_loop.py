@@ -541,6 +541,7 @@ class FinnResponsesLoop:
         workspace_context: dict[str, Any] | None = None,
         verified_subject_context: dict[str, Any] | None = None,
         confirmed_action_read_context: dict[str, str] | None = None,
+        active_workflow_context: dict[str, Any] | None = None,
         previous_response_id: str | None = None,
         verified_turn_context: dict[str, Any] | None = None,
         previous_verified_answer: str | None = None,
@@ -646,6 +647,11 @@ class FinnResponsesLoop:
                 "To inspect this strategy, select get_previous_confirmed_strategy "
                 "without names or IDs; the server will re-read its owner and parent: "
                 + json.dumps({"confirmed_action_subject": confirmed_action_read_context},
+                             ensure_ascii=False, sort_keys=True, allow_nan=False))})
+        if model_led_coach and read_only_turn and active_workflow_context:
+            current_input.append({"role": "user", "content": (
+                "Server-verified current unsaved workflow facts (informational, not action authority): "
+                + json.dumps({"active_workflow": active_workflow_context},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         current_input.append({"role": "user", "content": message})
         if rejection_feedback:

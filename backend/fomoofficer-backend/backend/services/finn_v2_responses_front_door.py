@@ -4596,6 +4596,7 @@ class FinnResponsesFrontDoor:
         )
         from backend.domain.finn_dca_plan_contract import dca_automation_capabilities
         from backend.domain.entry_signal import entry_signal_capabilities
+        from backend.services.finn_v2_active_workflow_context import active_workflow_context
         result = await loop.run(
             message=kwargs.get("model_message") or message,
             instructions=(
@@ -4619,6 +4620,11 @@ class FinnResponsesFrontDoor:
                  "name": confirmed_strategy_reference["strategy_name"],
                  "read_tool": "get_previous_confirmed_strategy"}
                 if confirmed_strategy_reference is not None else None),
+            active_workflow_context=active_workflow_context(
+                snapshot, owner_user_id=self.user_id,
+                conversation_id=getattr(self, "conversation_id", None), run_id=self.run_id,
+                message=message, offered_operations=catalog.handoff_operations(),
+            ),
             locale=locale, model_led_coach=True, read_only_turn=True,
             open_draft_available=bool(
                 isinstance(snapshot, dict)

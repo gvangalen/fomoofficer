@@ -36,6 +36,8 @@ from backend.services import finn_v2_responses_front_door as front_module
 from backend.services.finn_v2_entity_resolution_service import CanonicalEntityTarget
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_responses_loop import FinnResponsesError
+from backend.services.finn_v2_active_workflow_context import active_workflow_context
+from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry
 
 
 class _Session:
@@ -183,6 +185,165 @@ def test_main_can_publish_original_read_without_handoff(monkeypatch):
     assert result.model_owned_read_admission is not None
     assert result.response.text == "Mijn oorspronkelijke READ-antwoord."
     assert "begin_existing_proposal" in {item["name"] for item in provider.requests[0]["tools"]}
+
+
+def _collecting_snapshot(*, operation_id="create_setup", status="collecting", version=None,
+                         collected=None, missing=None, requested="setup_type", revision=None):
+    contract = FinnV2OperationRegistry().require_supported("create_setup")
+    guided = {
+        "operation_id": operation_id, "contract_version": version or contract.version,
+        "status": status, "collected_inputs": collected or {
+            "symbol": "BTC", "quote_currency": "USDT", "setup_id": 72,
+            "budget_total_eur": 200,
+        },
+        "missing_required_inputs": missing or ["setup_type", "timeframe", "name"],
+        "next_missing_input": requested,
+    }
+    return {
+        "owner_user_id": 7, "conversation_id": "conversation-1", "run_id": "run-1",
+        "message": "Op 4 uur, met de naam Main Continuity Setup.",
+        "navigation": {"active_guided_operation": guided,
+                       **({"proposal_revision": revision} if revision else {})},
+        "owner_state": {"previous_contract": {"run_id": "previous-run", "state": {
+            "guided_state": guided,
+        }}, "open_proposals": []},
+    }
+
+
+def test_collecting_workflow_facts_reach_main_sdk_before_tool_choice(monkeypatch):
+    message = "Op 4 uur, met de naam Main Continuity Setup."
+    snapshot = _collecting_snapshot()
+    provider = _Provider(_response("main", text="Ik lees het concept."))
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front._run_native_read(
+        message=message, conversation_context=snapshot["navigation"],
+        native_entry_snapshot=snapshot, locale="nl",
+    ))
+    assert result.response.text == "Ik lees het concept."
+    request = provider.requests[0]
+    assert any(item["name"] == "begin_existing_proposal" for item in request["tools"])
+    active = [item for item in request["input"] if "\"active_workflow\"" in item.get("content", "")]
+    assert len(active) == 1
+    facts = json.loads(active[0]["content"].split(": ", 1)[1])["active_workflow"]
+    assert facts == {
+        "operation_id": "create_setup", "contract_version": FinnV2OperationRegistry.VERSION,
+        "status": "collecting", "saved": False, "confirmed": False,
+        "collected_values": {"symbol": "BTC", "quote_currency": "USDT"},
+        "missing_fields": ["setup_type", "timeframe", "name"],
+        "requested_field": "setup_type",
+    }
+    assert request["input"][-1] == {"role": "user", "content": message}
+    assert "setup_id" not in active[0]["content"]
+    assert "budget_total_eur" not in active[0]["content"]
+
+
+@pytest.mark.parametrize("change", [
+    {"status": "cancelled"}, {"operation_id": "unknown_operation"},
+    {"version": "stale-version"}, {"requested": "other_slot"},
+    {"revision": {"proposal_id": 7}},
+])
+def test_active_workflow_envelope_omits_incoherent_or_noncollecting_state(change):
+    snapshot = _collecting_snapshot(**change)
+    assert active_workflow_context(
+        snapshot, owner_user_id=7, conversation_id="conversation-1", run_id="run-1",
+        message=snapshot["message"], offered_operations=("create_setup",),
+    ) is None
+
+
+def test_active_workflow_facts_do_not_claim_handoff_capability():
+    snapshot = _collecting_snapshot()
+    facts = active_workflow_context(
+        snapshot, owner_user_id=7, conversation_id="conversation-1", run_id="run-1",
+        message=snapshot["message"], offered_operations=("create_setup",),
+    )
+    assert "existing_workflow_handoff_available" not in facts
+    assert facts["collected_values"] == {"symbol": "BTC", "quote_currency": "USDT"}
+
+
+@pytest.mark.parametrize("owner_change", [
+    {"open_proposals": [{"id": 9}]},
+    {"previous_contract": {"state": {"guided_state": {"status": "cancelled"}}}},
+    {"previous_contract": None},
+])
+def test_active_workflow_requires_immediate_owner_contract(owner_change):
+    snapshot = _collecting_snapshot()
+    snapshot["owner_state"].update(owner_change)
+    assert active_workflow_context(
+        snapshot, owner_user_id=7, conversation_id="conversation-1", run_id="run-1",
+        message=snapshot["message"], offered_operations=("create_setup",),
+    ) is None
+
+
+def test_active_workflow_rejects_noncanonical_values_and_wrong_owner():
+    snapshot = _collecting_snapshot(collected={
+        "symbol": "synthetic-secret-sentinel", "quote_currency": "USDT",
+        "name": "Private plan", "budget_total_eur": 200,
+    })
+    assert active_workflow_context(
+        snapshot, owner_user_id=8, conversation_id="conversation-1", run_id="run-1",
+        message=snapshot["message"], offered_operations=("create_setup",),
+    ) is None
+    facts = active_workflow_context(
+        snapshot, owner_user_id=7, conversation_id="conversation-1", run_id="run-1",
+        message=snapshot["message"], offered_operations=("create_setup",),
+    )
+    assert facts["collected_values"] == {"quote_currency": "USDT"}
+
+
+@pytest.mark.parametrize("binding", [
+    {"owner_user_id": None}, {"owner_user_id": 0},
+    {"conversation_id": None}, {"conversation_id": ""},
+    {"run_id": None}, {"run_id": ""},
+])
+def test_active_workflow_never_projects_without_real_owner_run_binding(binding):
+    snapshot = _collecting_snapshot()
+    snapshot.update(binding)
+    assert active_workflow_context(
+        snapshot, owner_user_id=binding.get("owner_user_id", 7),
+        conversation_id=binding.get("conversation_id", "conversation-1"),
+        run_id=binding.get("run_id", "run-1"), message=snapshot["message"],
+        offered_operations=("create_setup",),
+    ) is None
+
+
+def test_existing_collector_accepts_partial_fields_beside_still_missing_slot():
+    contract = FinnV2OperationRegistry().require_supported("create_setup")
+    snapshot = _collecting_snapshot()
+    from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
+    state = FinnV2OperationStateService().resolve(
+        contract=contract, message=snapshot["message"], explicit_asset=None,
+        conversation_context=snapshot["navigation"], supplied_inputs={}, model_tool_inputs=True,
+    )
+    assert state.collected_inputs["symbol"] == "BTC"
+    assert state.collected_inputs["quote_currency"] == "USDT"
+    assert state.collected_inputs["name"] == "Main Continuity Setup"
+    assert state.collected_inputs["timeframe"] == "4H"
+    assert state.missing_required_inputs == ["setup_type"]
+
+
+def test_existing_legacy_collector_keeps_partial_name_and_timeframe(monkeypatch):
+    snapshot = _collecting_snapshot()
+    provider = _Provider(
+        _response("legacy-proposal", calls=(_function(
+            "prepare", "create_or_update_trade_plan_proposal", {
+                "operation_id": "create_setup", "draft_intent": "new", "inputs": {},
+            },
+        ),)),
+        _response("legacy-final", text="Ik heb de extra gegevens voor het concept genoteerd."),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front._run(
+        message=snapshot["message"], instructions="FINN", verified_asset=None,
+        conversation_context=snapshot["navigation"],
+        server_selected_operation_id="create_setup", locale="nl",
+    ))
+    state = result.proposal_analysis.request_plan.operation_state
+    assert state["collected_inputs"]["name"] == "Main Continuity Setup"
+    assert state["collected_inputs"]["timeframe"] == "4H"
+    assert state["missing_required_inputs"] == ["setup_type"]
+    assert provider.requests[0]["tool_choice"] == {
+        "type": "function", "name": "create_or_update_trade_plan_proposal",
+    }
 
 
 def test_read_only_request_removes_handoff_before_provider(monkeypatch):
