@@ -10,4 +10,4 @@ Grade all four user stages per turn, preserve the first proven deviation and min
 
 Root sees only public recipient and sanitized reports, never private keys/raw ordinary captures. After QA confirms safe exports/leaseSTOPs, Root disables capture on the same SHA, cap3/keyempty/canaryfalse, proves final availability/identity and records terminal verdicts. Main/deploy/profile reservation stays held until explicit terminal handoff.
 
-Current phase: main CI pending; no new live question or activation.
+Current phase: independent whole-live12 assigned after exact release/default deployment and same-SHA activation52141484568 SUCCESS. Public normal-TLS proof17:01:44Z both200/exacte680/backendproductionok/build16:59:53Z. Cap12/four leases/QA publicrecipient fingerprintba11501f; readcanaryfalse. Root holds immutable main/deploy/profile reservation until QA terminal and captureoff.

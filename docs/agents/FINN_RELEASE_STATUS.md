@@ -1,3 +1,15 @@
+# Immutable ordinary live12 round2 — independent QA active
+
+Main/backend/frontend e680b613ec48e216e160133af30ddb9f0deb6ed4. PRCI52137726123/mainCI52139345834 all5SUCCESS; last defaultAutoDeploy52141171375 and later same-SHA bounded capture activation52141484568 SUCCESS. NormalTLS17:01:44Z both200/exacte680/backendokproduction/build16:59:53Z, remote main exact, no newer pending deploy. [Goal](../operations/cfo-coach-content-measurement-20261227/live12-round2-goal.md) pins twelve unchanged questions/four conversations/ordinary owner. Existing independent QA assigned; no content result inferred. Capturecap12/canaryfalse/QApublicrecipientba11501f, privatekey QA-only. No main/source/deploy/profile/plan/strategy/settings/feedback or business action during QA. Root owns teardown after safe exports and final separate verdicts.
+
+---
+
+# Final main CI green — default deployment in progress
+
+PR1822 release e680b613ec48e216e160133af30ddb9f0deb6ed4 remains immutable. MainCI52139345834 all5SUCCESS, backend11157passed/85skipped/841.17s, firstattempt/retry skipped. Last defaultAutoDeploy52141171375 is running, so no public-live or QA-start claim. Evidence branch only, no mainpush.
+
+---
+
 # PR1822 merged — final main CI/default deploy pending
 
 Definitive main e680b613ec48e216e160133af30ddb9f0deb6ed4, fulltree6c7e8431964983f00fc33a35398bc369c768a808 exact candidatefbc17. PR CI52137726123 all5SUCCESS; backend11157passed/85existing skips/703.24s, firstattempt/retry skipped. Local observation11240/2 and4/4 remain scoped evidence. MainCI52139345834 pending; no new public SHA or live acceptance claimed. [Independent next live goal](../operations/cfo-coach-content-measurement-20261227/live12-round2-goal.md). This branch is evidence-only; no main docs push/deploy. Root retains main/deploy/profile reservation.
