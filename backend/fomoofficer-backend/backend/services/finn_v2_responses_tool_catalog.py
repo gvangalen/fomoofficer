@@ -115,10 +115,12 @@ class FinnResponsesToolCatalog:
     def __init__(
         self, registry: FinnV2OperationRegistry | None = None, *, individual_proposals: bool = False,
         allow_handoff: bool = False,
+        verified_parent_ids: dict[str, int] | None = None,
     ) -> None:
         self.registry = registry or FinnV2OperationRegistry()
         self.individual_proposals = individual_proposals
         self.allow_handoff = allow_handoff
+        self.verified_parent_ids = dict(verified_parent_ids or {})
         self.proposal_operations = (
             {f"propose_{operation_id}": (operation_id,)
              for operations in _PROPOSAL_OPERATIONS.values() for operation_id in operations}
@@ -1033,6 +1035,13 @@ class FinnResponsesToolCatalog:
             raise FinnResponsesToolError("server_resolved_input_in_model_arguments")
         if (_FORBIDDEN_MODEL_FIELDS - _SERVER_RESOLVED_ENTITY_FIELDS).intersection(supplied):
             raise FinnResponsesToolError("server_owned_identity_in_model_arguments")
+        if self.verified_parent_ids and any(
+            key not in self.verified_parent_ids
+            or type(supplied[key]) is not int
+            or supplied[key] != self.verified_parent_ids[key]
+            for key in set(supplied).intersection(_SERVER_RESOLVED_ENTITY_FIELDS)
+        ):
+            raise FinnResponsesToolError("proposal_handoff_followup_target_conflict")
         # A model may echo an ID returned by a read tool, but it cannot select
         # the write target. The existing owner-scoped resolver chooses it anew.
         supplied = {field: value for field, value in supplied.items() if field not in _SERVER_RESOLVED_ENTITY_FIELDS}

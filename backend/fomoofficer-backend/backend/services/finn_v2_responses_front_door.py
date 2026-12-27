@@ -49,6 +49,7 @@ from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolErr
 from backend.services.finn_v2_responses_tool_relevance import FinnResponsesToolRelevanceGuard
 from backend.services.finn_v2_verified_turn_context import project_verified_turn
 from backend.services.finn_v2_bot_subject_claims import focused_bot_id, factual_named_latest_bot_decision, positive_bot_ids
+from backend.services.finn_v2_entity_id_claims import explicit_entity_id_claims
 from backend.services.finn_v2_historical_paper_portfolio import (
     requested_historical_paper_day, render_historical_paper_portfolio, historical_time_zone,
 )
@@ -4270,6 +4271,17 @@ class FinnResponsesFrontDoor:
                              else reference["strategy_id"])
                 if type(parent_id) is not int or parent_id <= 0:
                     raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                # The selected prior action is context, not a license to
+                # replace a different entity ID typed in this user turn.
+                current_ids = explicit_entity_id_claims(original_kwargs["message"])
+                fresh_graph = {"setup": reference["setup_id"],
+                               "strategy": reference["strategy_id"]}
+                if (current_ids is None or any(
+                    kind not in fresh_graph or fresh_graph[kind] is None
+                    or values != frozenset({fresh_graph[kind]})
+                    for kind, values in current_ids.items()
+                )):
+                    raise FinnResponsesError("proposal_handoff_followup_target_conflict")
                 named_assets = mentioned_catalog_symbols(original_kwargs["message"])
                 named_pairs = positive_trading_pair_mentions(original_kwargs["message"])
                 pair = facts["saved_pair"]
@@ -4988,7 +5000,11 @@ class FinnResponsesFrontDoor:
             os.getenv("APP_ENV") == "local_finn"
             and os.getenv("FINN_PER_OPERATION_TOOLS_EXPERIMENT") == "1"
         )
-        catalog = FinnResponsesToolCatalog(individual_proposals=individual_proposals)
+        catalog = FinnResponsesToolCatalog(
+            individual_proposals=individual_proposals,
+            verified_parent_ids=(dict(server_verified_target_inputs or {})
+                                 if server_selected_operation_id is not None else None),
+        )
         selected_plan_review = (
             workspace_hints.get("feed_draft_edited") is not True
             and _selected_plan_review(feed_evidence)
@@ -10869,6 +10885,14 @@ class FinnResponsesFrontDoor:
                     read_context.append(await self.reads(watchlist_call))
                 except Exception:
                     logger.warning("FINN setup watchlist pair read failed", exc_info=True)
+            if (server_verified_target_inputs
+                    and server_selected_operation_id == call.operation_id
+                    and any(key in call.inputs and
+                            (type(call.inputs[key]) is not int or call.inputs[key] != value)
+                            for key, value in server_verified_target_inputs.items())):
+                # No model candidate may be silently overwritten by the
+                # verified parent in the existing operation-state merge.
+                raise FinnResponsesError("proposal_handoff_followup_target_conflict")
             analysis = self.proposals.from_call(
                 call=call,
                 message=message,

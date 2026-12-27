@@ -29,7 +29,7 @@ import asyncio
 import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
@@ -322,6 +322,18 @@ def test_available_followup_rebinds_only_fresh_confirmed_owner_parent(monkeypatc
     assert fresh.await_args.args[1:] == ("create_strategy", {"setup_id": 42,
                                                              "strategy_id": 91})
 
+    for current in ("ja, voor strategie met ID 91", "strategie ID 91 op setup ID 42"):
+        front._run.reset_mock()
+        asyncio.run(choose(message=current))
+        assert front._run.await_args.kwargs["server_verified_target_inputs"] == {"strategy_id": 91}
+    for current in ("ja, voor strategie met ID 999", "strategie ID 92",
+                    "strategie ID 91 en strategie ID 92", "strategie ID onbekend",
+                    "strategie ID 091", "setup ID 43", "bot ID 8"):
+        front._run.reset_mock()
+        with pytest.raises(FinnResponsesError, match="proposal_handoff_followup_target_conflict"):
+            asyncio.run(choose(message=current))
+        front._run.assert_not_awaited()
+
     front._run.reset_mock()
     asyncio.run(choose("user_request", "Controleer mijn Andere Strategie"))
     assert front._run.await_args.kwargs["server_verified_target_inputs"] == {}
@@ -531,7 +543,7 @@ def test_server_bound_followup_parent_enters_existing_collector_without_budget_o
     provider = _Provider(
         _response("legacy-proposal", calls=(_function(
             "prepare", "manage_paper_bot_proposal", {
-                "operation_id": "create_bot", "draft_intent": "new", "inputs": {},
+                "operation_id": "create_bot", "draft_intent": "new", "inputs": {"strategy_id": 91},
                 "target_reference": "unspecified",
             },
         ),)),
@@ -552,6 +564,37 @@ def test_server_bound_followup_parent_enters_existing_collector_without_budget_o
     assert provider.requests[0]["tool_choice"] == {
         "type": "function", "name": "manage_paper_bot_proposal",
     }
+
+
+def test_server_bound_followup_rejects_conflicting_model_parent_before_draft(monkeypatch):
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog, FinnResponsesToolError
+
+    arguments = {"payload": {"operation_id": "create_bot", "draft_intent": "new",
+                             "inputs": {"strategy_id": 999}, "target_reference": "unspecified"}}
+    with pytest.raises(FinnResponsesToolError, match="proposal_handoff_followup_target_conflict"):
+        FinnResponsesToolCatalog(verified_parent_ids={"strategy_id": 91}).validate(
+            "manage_paper_bot_proposal", arguments,
+        )
+    matching = FinnResponsesToolCatalog(verified_parent_ids={"strategy_id": 91}).validate(
+        "manage_paper_bot_proposal", {"payload": {**arguments["payload"], "inputs": {"strategy_id": 91}}},
+    )
+    assert "strategy_id" not in matching.inputs
+
+    provider = _Provider(_response("legacy-proposal", calls=(_function(
+        "prepare", "manage_paper_bot_proposal", {
+            "operation_id": "create_bot", "draft_intent": "new",
+            "inputs": {"strategy_id": 999}, "target_reference": "unspecified",
+        },
+    ),)), _response("legacy-final", text="Ik kan geen concept op dat doel baseren."))
+    front = _front(monkeypatch, provider)
+    front.proposals.from_call = Mock(side_effect=AssertionError("draft must not be built"))
+    result = asyncio.run(front._run(
+        message="ja", instructions="FINN", verified_asset=None,
+        conversation_context={}, server_selected_operation_id="create_bot",
+        server_verified_target_inputs={"strategy_id": 91}, locale="nl",
+    ))
+    assert result.proposal_analysis is None
+    front.proposals.from_call.assert_not_called()
 
 
 def test_read_only_request_removes_handoff_before_provider(monkeypatch):
