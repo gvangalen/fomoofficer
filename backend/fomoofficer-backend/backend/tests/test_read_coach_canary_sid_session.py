@@ -237,6 +237,76 @@ def test_read_sid_expiry_and_missing_sid_are_rejected_by_real_validator(monkeypa
     assert store["revoked"] is True
 
 
+@pytest.mark.parametrize("failure", [None, "preflight", "probe", "cleanup"])
+def test_profile_strategy_qa_uses_one_bound_sid_and_revokes_after_probe(
+        monkeypatch, tmp_path, failure):
+    from backend.scripts import probe_protected_profile_strategy_repair as probe
+
+    module = _runner()
+    store = _install_synthetic_sid_store(monkeypatch, cleanup_fails=failure == "cleanup")
+    monkeypatch.setenv("FINN_QA_ALLOW_PROFILE_STRATEGY_REPAIR", "1")
+    monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", "1")
+    monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_EXECUTION", "1")
+    report_path = tmp_path / "report.json"
+    args = SimpleNamespace(
+        release_sha="a" * 40, profile="profile_strategy_repair_journey",
+        manifest_id="none", run_label="sid-profile-test",
+        base_url="https://fomoofficer.com", checkout=str(ROOT),
+        release_marker=str(tmp_path / "release-marker"), manifest_root=str(tmp_path),
+        manifest_bundle_path=None, report_path=str(report_path),
+        workflow_run_id="123456-1", fixture_namespace="qa-synthetic",
+        runner_revision=None, matrix_deadline_seconds=30.0,
+        case_timeout_seconds=5.0, resume=False, dry_preflight=False,
+    )
+    monkeypatch.setattr(module, "parse_args", lambda: args)
+    monkeypatch.setattr(module, "release_identity", lambda **_kwargs: {"matches": True})
+    monkeypatch.setattr(module, "issue_fixture_token", lambda **_kwargs: pytest.fail(
+        "profile journey must not mint a SID-less legacy token"))
+    seen = {}
+
+    def request_json(**kwargs):
+        assert kwargs["url"].endswith("/api/auth/me")
+        seen["token"] = kwargs["token"]
+        return (401 if failure == "preflight" else _auth_status(kwargs["token"])), {}, 1.0, None
+
+    def negative_get(**kwargs):
+        assert kwargs["negative"] is True
+        return _auth_status(kwargs["token"]), {}
+
+    def run_repair(*_args):
+        assert failure != "preflight", "an unauthenticated fixture cannot enter the probe"
+        assert _auth_status(seen["token"]) == 200
+        if failure == "probe":
+            raise RuntimeError("repair_pending_slot_failed")
+        return {"result": "PASS", "live_calls": 0,
+                "fixture_executions": 2, "fixture_confirmations": 2}
+
+    monkeypatch.setattr(module, "request_json", request_json)
+    monkeypatch.setattr(module, "existing_run_audit_get", negative_get)
+    monkeypatch.setattr(probe, "run", run_repair)
+    module.main()
+    report = json.loads(report_path.read_text())
+    assert store["inserts"] == 1
+    assert auth_utils.decode_token(seen["token"])["sid"] == store["sid"]
+    assert (store["expires_at"] - datetime.now(timezone.utc).replace(tzinfo=None)
+            >= timedelta(seconds=probe.JOURNEY_TIMEOUT_SECONDS + 550))
+    assert report["qa_owner_preflight"]["auth_sessions_created"] == 1
+    if failure == "cleanup":
+        assert store["revoked"] is False
+        assert report["error_category"] == "qa_read_auth_cleanup_failed"
+        assert report["outcome"] == "failed" and report["qa_status"] == "INCOMPLETE"
+    else:
+        assert store["revoked"] is True
+        assert _auth_status(seen["token"]) == 401
+        assert report["qa_owner_preflight"]["auth_session_revoked"] is True
+        assert report["qa_owner_preflight"]["revoked_session_http_status"] == 401
+        if failure == "preflight":
+            assert report["auth_preflight"]["fixture_authenticated"] is False
+            assert report["outcome"] == "failed"
+        else:
+            assert report["outcome"] == ("incomplete" if failure == "probe" else "passed")
+
+
 @pytest.mark.parametrize("deadline", [math.nan, math.inf, -1.0, 0.0, 4800.1])
 def test_read_profile_rejects_unbounded_deadline_before_auth(monkeypatch, deadline):
     module = _runner()
