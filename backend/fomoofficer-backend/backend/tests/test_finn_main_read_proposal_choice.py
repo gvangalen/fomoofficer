@@ -322,13 +322,16 @@ def test_available_followup_rebinds_only_fresh_confirmed_owner_parent(monkeypatc
     assert fresh.await_args.args[1:] == ("create_strategy", {"setup_id": 42,
                                                              "strategy_id": 91})
 
-    for current in ("ja, voor strategie met ID 91", "strategie ID 91 op setup ID 42"):
+    for current in ("ja, voor strategie met ID 91", "strategie ID 91 op setup ID 42",
+                    "strategy_id=91 setup_id:42"):
         front._run.reset_mock()
         asyncio.run(choose(message=current))
         assert front._run.await_args.kwargs["server_verified_target_inputs"] == {"strategy_id": 91}
     for current in ("ja, voor strategie met ID 999", "strategie ID 92",
                     "strategie ID 91 en strategie ID 92", "strategie ID onbekend",
-                    "strategie ID 091", "setup ID 43", "bot ID 8"):
+                    "strategie ID 091", "setup ID 43", "bot ID 8",
+                    "strategy_id=999", "setup_id:43", "strategie ID 91 999",
+                    "strategie ID 91, en ID 999"):
         front._run.reset_mock()
         with pytest.raises(FinnResponsesError, match="proposal_handoff_followup_target_conflict"):
             asyncio.run(choose(message=current))
