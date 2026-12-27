@@ -1,0 +1,37 @@
+{
+  "phase": "immutable_live_qa_handoff",
+  "main_sha": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
+  "candidate_sha": "423522fce1d6b6758067bb2f32a1345bdc4b9428",
+  "whole_tree": "127f9c222f45f13145675a79aaaca0548ef9b0e9",
+  "pr_ci": {
+    "id": 52100600632,
+    "five_jobs": "success",
+    "backend_first_attempt": "success",
+    "backend_passed": 11132,
+    "backend_skipped": 85,
+    "retry": "skipped",
+    "optional_provider_supplements": "skipped"
+  },
+  "main_ci": {
+    "id": 52102552816,
+    "five_jobs": "success",
+    "backend_first_attempt": "success",
+    "backend_passed": 11132,
+    "backend_skipped": 85,
+    "backend_seconds": 720.01,
+    "retry": "skipped",
+    "optional_provider_supplements": "skipped"
+  },
+  "deploy": {
+    "id": 52103992732,
+    "status": "completed",
+    "conclusion": "success"
+  },
+  "public_proof": "public-proof.json",
+  "independent_live_qa": {
+    "status": "assigned_pending_independent_preflight",
+    "goal": "profile_strategy_repair_journey",
+    "plan_sha256": "342254998120f2c0fc117a8b2d0baefaf9042d9d8c757f977abcd2d96215dbd9"
+  },
+  "pilot": "retired_no_reactivation"
+}

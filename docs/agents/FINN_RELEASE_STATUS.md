@@ -1,3 +1,13 @@
+# Current immutable live candidate — independent bounded QA assigned
+
+PR [#1821](https://github.com/gvangalen/fomoofficer/pull/1821) is live as exact main/backend/frontend `1d65fcfff0f0244acc65ffde61e37155339ae26b`. Full tree127f9c222 equals tested candidate423522fc; application bytes equal validated187. PR CI52100600632 and main CI52102552816 passed all five jobs, first backend11132/85, retry skipped. Optional provider CI supplements were skipped; separate local whole profile and action18 are the actual provider gates.
+
+Last default Auto Deploy52103992732 SUCCESS. [Normal TLS public proof](../operations/cfo-qa-runtime-contract-20261227/public-proof.json) at2026-12-27T11:51:27Z: both HTTP200/exactSHA/backendok production/build11:49:17Z. No newer applicable pending workflow was observed. The Live pilot remains retired. No incompatible legacy rollback is authorized.
+
+[Active independent bounded live goal](../operations/cfo-qa-runtime-contract-20261227/active-live-qa-goal.md): same fresh protected profile/strategy journey, max8turns/two confirmations+executions/no resume, four-stage PASS/FAIL/UNKNOWN and cleanup/quarantine. QA alone authenticates/dispatches/reads private material. No new live result is claimed yet; existing ordinary test browser login is observed but no ordinary profile/plan writes are authorized. Main/deploy/profile freeze remains through terminal verdict. Evidence-only updates do not redeploy main. Historical coaching negatives and733/734 remain retained.
+
+---
+
 # Current complete local repair batch — candidate CI pending
 
 Validated application source: `187d242e50f4a747e629aee69729e737d0ae66cc`. Release branch: `codex/cfo-qa-runtime-release-20261227`. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) and [measured local manifest](../operations/cfo-qa-runtime-contract-20261227/local-validation-187.json) preserve the earlier failed runs separately.
