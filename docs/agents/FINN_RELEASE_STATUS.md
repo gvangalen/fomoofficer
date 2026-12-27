@@ -1,3 +1,11 @@
+# Active bounded content live12 — activation running, no model questions yet
+
+Explicit goal is [content measurement and broader QA](../operations/cfo-coach-content-measurement-20261227/goal.md), on unchanged definitive main1d65fcfff0f0244acc65ffde61e37155339ae26b. Independent QA and Security/Architecture confirm the existing ordinary encrypted SDK/tool/Main/server/client chain and12contract suffice when QA independently links current sources and actual DOM. No runtime implementation change/newCI/newcandidate is necessary. All five runtime tree hashes remain equal1d65. Twelve fixed question block SHA4141fadd788cf667d7cf34eda10c0f547d4b872a6976654ece1650040f7ffbb8 unchanged; stale four-window documentation corrected only.
+
+Existing owner-operated manual Auto Deploy [52125819005](https://github.com/gvangalen/fomoofficer/actions/runs/52125819005) requested via normal GitHub UI on exact1d65, canaryfalse/capturetrue/cap12/publicQArecipient only. Workflow success, new public identity and live consent/questions remain pending; no model question/lease has started. QA is ready in the existing logged-in ordinary testtab; private recipient remains QA-only. Root freezes main/deploy/profile through the separate terminal measurement/coaching verdict. Previous protected735 scoped ACCEPTED and raw-text UNKNOWN remain separate. No all-user monitor, coach/source/action change, answer rewrite or extra provider test.
+
+---
+
 # Current complete local repair batch — candidate CI pending
 
 Validated application source: `187d242e50f4a747e629aee69729e737d0ae66cc`. Release branch: `codex/cfo-qa-runtime-release-20261227`. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) and [measured local manifest](../operations/cfo-qa-runtime-contract-20261227/local-validation-187.json) preserve the earlier failed runs separately.

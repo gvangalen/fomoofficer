@@ -44,7 +44,9 @@ Er worden geen bestaande bedragen/portefeuillewaarden als statische live-oracle 
 
 ## Uitvoerbaarheid van private live-bewijsketen
 
-Het bestaande diagnostiekcontract heeft `MAX_RUNS=3`, één gesprek per lease en een eigenaarquota van drie runs gedurende een activatievenster. **Twaalf beurten zijn dus niet veilig meetbaar met één huidige lease/activatie.** Het releaseplan moet vóór live één expliciete, door Ops/Security goedgekeurde route vastleggen: vier gescheiden activatievensters na natuurlijke quota-expiry, elk met één eigen drie-beurten-lease en afzonderlijke ciphertext-export vóór stop; of een apart gereviewd capturecontract met passende caps. Geen quota-reset, nieuw account, stilteactivatie, verkortingen of ongemeten restcases om dit te omzeilen. Als die route niet beschikbaar is, is de bredere live-matrix `BLOCKED` en blijven de lokale tests afzonderlijk beoordeeld.
+Het aparte, door de gebruiker gekozen en inmiddels geïmplementeerde QA12-contract ondersteunt één expliciete owner-operated activatie met maximaal12 claims en4 leases. Iedere lease blijft gebonden aan dezelfde gewone eigenaar/SID/recipient/source-SHA, één nieuw gesprek, maximaal3 beurten en20 minuten; de owner-windowtellers en oorspronkelijke vervaltijd worden bij turnover niet gereset. De standaard blijft3. Dit vervangt uitsluitend de oude ontwerptekst die nog vier activatievensters eiste; de twaalf vragen blijven exact gelijk. Zie measurement-contract.md en de huidige actieve goal ../cfo-coach-content-measurement-20261227/goal.md.
+
+QA moet iedere lease via de gewone UI starten/stoppen en tijdig de oorspronkelijke versleutelde export onder de eigen private ontvanger controleren. Export en decryptie zijn QA-only. Per beurt koppelt QA SDK/source/Main/serverbewijzen aan echte DOM-observatie; een clientreceipt alleen is geen DOM-bewijs. Geen quota-reset, nieuw account, stilteactivatie, verkortingen of ongemeten restcases. Zonder volledige veilige meetketen blijft de relevante stap UNKNOWN/BLOCKED.
 
 ## Acceptatie en rapportage
 
