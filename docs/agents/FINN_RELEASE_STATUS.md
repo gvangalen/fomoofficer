@@ -1,3 +1,13 @@
+# Canonical Main local gates complete — candidate CI pending
+
+The [active goal](../operations/cfo-canonical-model-entry-20261227/goal.md) now has measured local implementation and validation. Tested application source `37e2e2b8f78678da012ed9f607a2d3e9422ab059`: **11,328 backend passed / one existing Sunday skip**, **18/18 real-provider worker-driven action contracts**, explicit draft READ/update continuity, web gates and independent source/action reviews. [Measured evidence and limits](../operations/cfo-canonical-model-entry-20261227/local-validation-37e.md). The release metadata delta is documentation only; application component trees remain identical to the tested source.
+
+Ordinary typed questions reach Main unchanged. Main chooses READ/EVAL, a current-user registered proposal, or a separately offered verified saved-action next step. Backend owner, typed target, draft/revision, confirmation and execution controls remain. READ coaching publishes the original Main answer without later semantic rewriting.
+
+Main/live remains `5f271e9a94b324eb0b39151745fbaf3534fa2f63`, capture off. No candidate CI, new deployment or live verdict is claimed yet. Root retains the coordinated main/deploy reservation. Earlier red/unknown evidence is preserved; local action acceptance is not broad coach acceptance.
+
+---
+
 # Canonical model-first entry — structural implementation starting
 
 Latest user explicitly requires OpenAI question/context/source/proposal choice and original coaching publication; four-step checks QA-only. [Active goal](../operations/cfo-canonical-model-entry-20261227/goal.md). Independent live/source evidence proves two pre-Main legacy bypasses (C3 serverrefusal; B3 restrictedcapabilityprompt). Native Main/proposal loop and sealed publication already exist; migrate ordinary coaching into that canonicalentry rather than adding phrases or rewrites. Isolatedbranch codex/cfo-canonical-model-entry-20261227 on definitive5f271; no otherWIP. No newcoachcode/candidate/deploy yet. CaptureOFF52149095567/public18:03:32Z exact5f271; round3continuation cancelled/no questions, oldnegatives retained. Root reserves coordination for this user-prioritized structural batch.

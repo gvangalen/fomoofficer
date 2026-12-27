@@ -29,3 +29,8 @@ The isolated implementation now sends ordinary typed web chat text, including sh
 A source review found that an explicit current numeric setup or strategy ID could otherwise be displaced by the prior parent. The successor adds a shared typed entity-ID conflict check before the collector and checks a model-echoed parent against the server parent before the catalog discards model IDs. Equal current graph IDs remain compatible; malformed, multiple and conflicting IDs fail closed. No ordinary text is converted into an action command, and no answer is rewritten after Main.
 
 This is local Build implementation only. The prior 14/18 R4 action matrix remains failed evidence. The affected backend set passed 1611/1611 offline tests; web commands 193/193, i18n 61/61, lint, typecheck, production build and export passed. Independent QA, Security and Architecture source review, the full backend suite, real-provider action matrix, CI, deployment and independent live QA remain pending for the final successor. Local checks do not establish provider or live acceptance.
+
+
+## Measured local completion before candidate CI
+
+See [local validation](local-validation-37e.md): application37e passed the complete backend (11,328/one existing Sunday skip), complete real-provider action18 and applicable web gates. Source QA and Security/Architecture are clear within their stated scopes. The final candidate metadata delta changes documentation only; runtime component trees must remain byte-identical to37e. Exact candidate/main CI, last deployment identity and independent ordinary LIVE12 remain required. Prior red and ambiguous results remain separate; no live/coaching acceptance is inferred.
