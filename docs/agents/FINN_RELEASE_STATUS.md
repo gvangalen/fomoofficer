@@ -1,3 +1,9 @@
+# Frozen observation-only successor — independent source review pending
+
+The active user goal remains complete content measurement then whole ordinary live12, without answer rewriting. A five-backend-file observation successor is frozen in [source manifest](../operations/cfo-coach-content-measurement-20261227/frozen-observation-source.json): typed public portfolio generation capture, independent owner terminal observation on incomplete capture, and exact executed premodel server-output witness. Existing guard/answer/provider arguments/actions are unchanged. Build reports78focusedPASS/diffcheck; [first source review blockers](../operations/cfo-coach-content-measurement-20261227/retained-source-reviews.md) were retained and corrected coherently, not deployed. Independent exact successor review/full applicable backend and real-provider observation gates remain pending; no new candidate/push/deploy/livequestion. Main/live1d65 with captureoff remains available, reservation held.
+
+---
+
 # Live12 round1 terminal — capture7/12 BLOCKED; observation-gap diagnosis active
 
 Independent QA completed all twelve fixed questions once, four ordinary UI leases stopped and four successful ciphertext exports privately downloaded/hash-verified/decrypted. [Sanitized independent report](../operations/cfo-coach-content-measurement-20261227/independent-live12-round1.md), SHA25699c43795feb8c6d5361939ac99e67d929089a17eda5142c009ce4df2afeb0097: **measurement BLOCKED, coaching NOT_ACCEPTED**. Strict grid27PASS/21UNKNOWN/0FAIL across48; C3's visible DOM refusal is separately FAIL, not originalMain evidence. A1/A2/C2/C3/D1 captures are incomplete; B3 lacks a fresh sibling-source fact. No result or unknown is waived.

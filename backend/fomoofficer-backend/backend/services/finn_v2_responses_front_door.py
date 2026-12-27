@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+import hashlib
 import json
 import logging
 import math
@@ -6806,8 +6807,7 @@ class FinnResponsesFrontDoor:
             # An execution request without a supported action contract must
             # never be converted into an unrelated proposal by tool selection.
             language = locale.split("-")[0].lower()
-            return FinnResponsesFrontDoorResult(
-                FinnResponsesResult(
+            result = FinnResponsesResult(
                     text={
                         "en": "I cannot execute a trade here. We can discuss your plan and risk first; supported actions require a separate proposal and confirmation.",
                         "de": "Ich kann hier keinen Handel ausführen. Wir können zuerst deinen Plan und das Risiko besprechen; unterstützte Aktionen brauchen einen eigenen Vorschlag und eine Bestätigung.",
@@ -6815,8 +6815,23 @@ class FinnResponsesFrontDoor:
                     response_id=f"unsupported-execution-{self.run_id}",
                     tool_trace=(), answer_kind="unsupported_execution",
                     model_led_coach=True, response_id_reusable=False,
-                ),
-                None, previous_response, locale=locale,
+                )
+            from backend.services.finn_live_diagnostic_sdk import observe_decision
+            observe_decision({
+                "kind": "server_branch_witness", "stage": "pre_model_terminal",
+                "rule": "unsupported_execution", "owner_user_id": self.user_id,
+                "conversation_id": self.conversation_id, "run_id": self.run_id,
+                "evaluated_predicates": {
+                    "action_polarity_execute": request_facts.action_polarity == "execute",
+                    "imperative_operation_absent": not imperative_operation,
+                    "explicit_create_request_absent": not explicit_create_request,
+                    "mixed_review_capability_read_absent": not mixed_review_capability_read,
+                },
+                "response_id": result.response_id, "answer_kind": result.answer_kind,
+                "answer_sha256": hashlib.sha256(result.text.encode("utf-8")).hexdigest(),
+            })
+            return FinnResponsesFrontDoorResult(
+                result, None, previous_response, locale=locale,
             )
         immediate_action = dict(conversation_context.get("immediate_previous_action_result") or {})
         prior_action = (

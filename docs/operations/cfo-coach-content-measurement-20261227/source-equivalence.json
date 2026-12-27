@@ -10,5 +10,6 @@
     ".github": "0631ee99286837ed1788c1a4fccb9b19c3c5f96c"
   },
   "scope": "existing bounded capture activation and independent source/DOM comparison only",
-  "previous_scoped_live_report": "evidence branch codex/cfo-qa-runtime-release-evidence-20261227 commit08a194e06b58ab37544aeaa0a77b54429821fa85"
+  "previous_scoped_live_report": "evidence branch codex/cfo-qa-runtime-release-evidence-20261227 commit08a194e06b58ab37544aeaa0a77b54429821fa85",
+  "phase": "retained_initial_activation_inventory_baseline_not_successor"
 }

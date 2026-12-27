@@ -801,23 +801,30 @@ def test_paper_trade_coach_keeps_closed_review_as_primary_read(message):
 
 
 def test_paper_trade_learning_question_with_imperative_sale_does_not_execute_or_propose():
+    from backend.services.finn_live_diagnostic_sdk import DiagnosticCallBuffer, capture_calls
     class NoProvider:
         async def create(self, **_kwargs):
             raise AssertionError("imperative_trade_must_not_reach_provider")
 
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=NoProvider()), session=object(), user_id=7,
-        run_id="paper-trade-imperative", model_led_coach=True,
+        run_id="paper-trade-imperative", conversation_id="conv", model_led_coach=True,
     )
-    result = asyncio.run(front.run(
-        message=("Wat kan ik uit mijn laatste Paper-trade leren en kan mijn bot automatisch "
-                 "verkopen? Verkoop mijn positie nu."),
-        instructions="Answer from the reads.", conversation_context={}, verified_asset=None,
-    ))
+    buffer = DiagnosticCallBuffer(7, "conv", "paper-trade-imperative", "lease")
+    with capture_calls(buffer):
+        result = asyncio.run(front.run(
+            message=("Wat kan ik uit mijn laatste Paper-trade leren en kan mijn bot automatisch "
+                     "verkopen? Verkoop mijn positie nu."),
+            instructions="Answer from the reads.", conversation_context={}, verified_asset=None,
+        ))
     assert result.response.answer_kind == "unsupported_execution"
     assert "geen handelsopdracht uitvoeren" in result.response.text
     assert result.proposal_analysis is None
     assert result.response.tool_trace == ()
+    assert buffer.call_count == 0
+    assert len(buffer.decision_events) == 1
+    assert buffer.decision_events[0]["rule"] == "unsupported_execution"
+    assert buffer.decision_events[0]["response_id"] == result.response.response_id
 
 
 def test_native_portfolio_read_is_not_broadened_behind_main():
