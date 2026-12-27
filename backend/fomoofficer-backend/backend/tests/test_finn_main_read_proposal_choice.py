@@ -202,6 +202,7 @@ def _collecting_snapshot(*, operation_id="create_setup", status="collecting", ve
     return {
         "owner_user_id": 7, "conversation_id": "conversation-1", "run_id": "run-1",
         "message": "Op 4 uur, met de naam Main Continuity Setup.",
+        "immediate_preceding_run_id": "previous-run",
         "navigation": {"active_guided_operation": guided,
                        **({"proposal_revision": revision} if revision else {})},
         "owner_state": {"previous_contract": {"run_id": "previous-run", "state": {
@@ -272,6 +273,33 @@ def test_active_workflow_requires_immediate_owner_contract(owner_change):
         snapshot, owner_user_id=7, conversation_id="conversation-1", run_id="run-1",
         message=snapshot["message"], offered_operations=("create_setup",),
     ) is None
+
+
+def test_late_update_to_older_collecting_run_cannot_be_projected_as_previous():
+    # A collected first, B followed it, then A was updated after B. The
+    # updated_at latest navigation/fingerprint can both point to A, but B is
+    # still the direct predecessor by owner-run creation order.
+    snapshot = _collecting_snapshot()
+    snapshot["immediate_preceding_run_id"] = "run-B"
+    assert snapshot["owner_state"]["previous_contract"]["run_id"] == "previous-run"
+    assert active_workflow_context(
+        snapshot, owner_user_id=7, conversation_id="conversation-1", run_id="run-1",
+        message=snapshot["message"], offered_operations=("create_setup",),
+    ) is None
+    snapshot["immediate_preceding_run_id"] = None
+    assert active_workflow_context(
+        snapshot, owner_user_id=7, conversation_id="conversation-1", run_id="run-1",
+        message=snapshot["message"], offered_operations=("create_setup",),
+    ) is None
+
+
+def test_current_direct_predecessor_collecting_state_is_projected():
+    snapshot = _collecting_snapshot()
+    snapshot["immediate_preceding_run_id"] = "previous-run"
+    assert active_workflow_context(
+        snapshot, owner_user_id=7, conversation_id="conversation-1", run_id="run-1",
+        message=snapshot["message"], offered_operations=("create_setup",),
+    )["operation_id"] == "create_setup"
 
 
 def test_active_workflow_rejects_noncanonical_values_and_wrong_owner():

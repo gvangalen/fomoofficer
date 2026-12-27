@@ -7641,7 +7641,14 @@ class FinnV2RunService:
             snapshot = {"owner_user_id": user_id, "conversation_id": conversation_id,
                         "run_id": run_id, "message": run.message,
                         "context": deepcopy(dict(owner_row.context_json or {})),
-                        "navigation": deepcopy(context)}
+                        "navigation": deepcopy(context),
+                        "immediate_preceding_run_id": (
+                            preceding.run_id
+                            if preceding is not None
+                            and preceding.user_id == user_id
+                            and preceding.conversation_id == conversation_id
+                            and preceding.run_id != run_id else None
+                        )}
             from backend.services.finn_v2_canonical_entry_state import canonical_entry_state
             snapshot["owner_state"] = await canonical_entry_state(
                 session, user_id=user_id, conversation_id=conversation_id, run_id=run_id,

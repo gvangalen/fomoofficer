@@ -237,7 +237,10 @@ def test_visible_worker_enters_main_before_legacy_semantic_terminals(monkeypatch
                                   "missing_required_inputs": ["name"]}},
 ])
 @pytest.mark.parametrize("feature_mode", ["visible", "visible_readonly"])
-def test_canonical_prepare_passes_original_question_and_preserves_draft(monkeypatch, context, feature_mode):
+@pytest.mark.parametrize("preceding_run_id", [None, "run-B"])
+def test_canonical_prepare_passes_original_question_and_preserves_draft(
+    monkeypatch, context, feature_mode, preceding_run_id,
+):
     from backend.services import finn_v2_run_service as service_module
     from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
     from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
@@ -292,7 +295,10 @@ def test_canonical_prepare_passes_original_question_and_preserves_draft(monkeypa
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "get_latest_for_conversation",
                         AsyncMock(return_value=None))
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "get_preceding_read_turn",
-                        AsyncMock(return_value=None))
+                        AsyncMock(return_value=(
+                            SimpleNamespace(run_id=preceding_run_id, user_id=7,
+                                            conversation_id="owner-chat")
+                            if preceding_run_id else None)))
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_phase_timestamp", AsyncMock())
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_responses_exchange", AsyncMock())
     monkeypatch.setattr(FinnV2RuntimeContractRepository, "carry_guided_draft_through_read", AsyncMock())
@@ -308,6 +314,7 @@ def test_canonical_prepare_passes_original_question_and_preserves_draft(monkeypa
         "owner_user_id": 7, "conversation_id": "owner-chat", "run_id": "current-run",
         "message": READ_ONLY_PLAN_QUESTION,
         "context": context, "navigation": context, "owner_state": OWNER_STATE,
+        "immediate_preceding_run_id": preceding_run_id,
     }
     assert row.context_json == context
     FinnV2RuntimeContractRepository.carry_guided_draft_through_read.assert_not_awaited()

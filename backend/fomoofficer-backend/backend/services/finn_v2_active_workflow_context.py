@@ -68,7 +68,8 @@ def active_workflow_context(
     if (not isinstance(previous_contract, dict)
             or not isinstance(previous_contract.get("run_id"), str)
             or not previous_contract["run_id"]
-            or previous_contract["run_id"] == run_id):
+            or previous_contract["run_id"] == run_id
+            or snapshot.get("immediate_preceding_run_id") != previous_contract["run_id"]):
         return None
     previous_state = previous_contract.get("state")
     if (not isinstance(previous_state, dict)
