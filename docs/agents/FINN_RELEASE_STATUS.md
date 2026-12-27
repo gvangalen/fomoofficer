@@ -1,3 +1,13 @@
+# Observation-only repair — local gates complete, candidate CI next
+
+Application source `dde7ae97ec4fb79c278e29623521e1009e1de767`; [validated manifest](../operations/cfo-coach-content-measurement-20261227/validated-observation-dde.json). Independent QA: [NO_BLOCKER_LOCAL_SCOPE](../operations/cfo-coach-content-measurement-20261227/independent-local-dde-qa.md). Full canonical backend **11,240 passed / 0 failed / 2 existing skips**, exit0; 1,313 affected tests passed. Skips are the Sunday boundary and separate trade-review owner PG opt-in; no new execution of the unchanged owner/action/client contracts is claimed.
+
+Actual isolated API/worker/provider measurement: **4/4 complete**. Three natural READ tools each recorded two SDK rounds, including typed public metadata in the second input and server trace. The fourth recorded the existing premodel server route with zero SDK calls. This proves observation boundaries, not coaching quality or browser DOM. Broker egress was denied by harness/flags; the result's literal broker counter is not treated as an independent measurement. API/worker/own Postgres/Redis stopped; queue/unacked0. Earlier source717 full-suite three failures and first local capture DNS startup failure (zero questions/provider calls) remain retained.
+
+Only diagnostic serialization, terminal observation, passive witness emission and owning tests changed. Coach/model/action publication, confirmation rights, clients and workflows remain unchanged. Exact candidate CI/main CI/default deployment/public SHA and a new whole fixed live12 remain required. Main/live1d65, captureoff; main/deploy reservation held. No content improvement inferred.
+
+---
+
 # Frozen observation-only successor — independent source review pending
 
 The active user goal remains complete content measurement then whole ordinary live12, without answer rewriting. A five-backend-file observation successor is frozen in [source manifest](../operations/cfo-coach-content-measurement-20261227/frozen-observation-source.json): typed public portfolio generation capture, independent owner terminal observation on incomplete capture, and exact executed premodel server-output witness. Existing guard/answer/provider arguments/actions are unchanged. Build reports78focusedPASS/diffcheck; [first source review blockers](../operations/cfo-coach-content-measurement-20261227/retained-source-reviews.md) were retained and corrected coherently, not deployed. Independent exact successor review/full applicable backend and real-provider observation gates remain pending; no new candidate/push/deploy/livequestion. Main/live1d65 with captureoff remains available, reservation held.
