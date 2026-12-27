@@ -11,6 +11,12 @@
   "public_recipient": "du10f4K3py1jOtI/UNVCsZL1YOMQMl4zMdIbZpCl4Bk=",
   "recipient_fingerprint": "8075d478e20563df789233fad65ce9e50abcb663f6c18a6fe0a0f3181922e4d0",
   "private_key": "QA_only",
-  "phase": "activation_success_independent_full_live12_assigned",
-  "activation_conclusion": "success"
+  "phase": "consent_barrier_zero_questions_user_cancelled_repetition_capture_off",
+  "activation_conclusion": "success",
+  "asked_once": 0,
+  "lease_created": false,
+  "first_consent_status": "UI_unavailable_HTTP_reason_unknown",
+  "planned_expiry_bound_consent": "cancelled_before_execution_by_user_steering",
+  "capture_off_run": 52149095567,
+  "capture_off_conclusion": "success"
 }

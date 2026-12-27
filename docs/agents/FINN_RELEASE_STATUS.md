@@ -1,3 +1,11 @@
+# Measurement continuation stopped per user steering — architecture gaps diagnosed
+
+User prioritizes agreed model-first coaching over further measurement engineering. Round3 consentbarrier remains0/12/no lease; planned18:03consent CANCELLED and neverexecuted. CaptureOFF52149095567SUCCESS, normalTLS18:03:32Z both200/exact5f271e9a94b324eb0b39151745fbaf3534fa2f63/build18:01:57Z. No newquestions/actions. Prior actualround2 twelvequestions/ninecaptures/34P4F10U remain measurementBLOCKED/contentNOT_ACCEPTED.
+
+[Independent offline B3/C3 diagnosis](../operations/cfo-coach-content-measurement-20261227/independent-b3-c3-diagnosis.md), SHAc7f68ccd: corrected B3 attribution — server selected restrictedcapabilityprompt/toolsnone beforeordinaryMain, notMainvoluntarilychoosingnoREAD. FreshREAD notuniversallyrequired; personalcontext/sourceomission iscase-specific. C3 executedpremodelunsupported_execution/0SDK isproven. Native newrouteexistsbutlegacysemanticentrybypasses remain; this isnot generalizedOpenAIfailure. Root now scopes onecanonicalmodel-first structuralimplementation in separateisolatedbranch codex/cfo-canonical-model-entry-20261227 from5f271; no coachcodefix/releaseclaim yet. Fourstep checks remainQA-only, no postanswerrewrites.
+
+---
+
 # Round3 consent refused before questions — one expiry-bound preflight scheduled
 
 Current5f271 activation remains immutable. Initial ordinaryUIconsent refused; no lease,0/12questions, HTTP reasonUNKNOWN. No bypass/retry/question. Independent Security checked unchanged quotaTTL contract: priorownerwindow naturallyexpires no later than18:01:44Z from the earlier publicactivationproof. [Explicit scheduling addendum](../operations/cfo-coach-content-measurement-20261227/live12-round3-goal.md) permits exactlyone normalconsent after18:03UTC, underalreadyactivecapture and normalguards. Arm→wholeunchanged12; deny→stop. No counterdelete/reset/newactivation/accountswitch/sourcechange. Earlier refusalcause remainsUNKNOWN, not assumedquota. Root retains main/deploy/profile reservation.
