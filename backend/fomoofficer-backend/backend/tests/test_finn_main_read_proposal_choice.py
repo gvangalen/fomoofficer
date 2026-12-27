@@ -494,11 +494,11 @@ def test_prior_completed_read_may_precede_later_sole_operation_choice(monkeypatc
     {"proposal_revision": {"proposal_id": "proposal-1"}},
     {"active_guided_operation": {"operation_id": "update_bot", "missing_required_inputs": ["name"]}},
 ])
-def test_pending_or_guided_journey_does_not_offer_fresh_choice(context):
+def test_pending_or_guided_journey_keeps_main_read_choice(context):
     from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
 
     facts = FinnV2RequestPreprocessorService().preprocess(message="ja")
-    assert not FinnResponsesFrontDoor.native_read_server_capability(
+    assert FinnResponsesFrontDoor.native_read_server_capability(
         message="ja", context=context, facts=facts, model_led_coach=True,
     )
 
@@ -558,11 +558,11 @@ def test_legacy_early_answer_cannot_complete_selected_action(monkeypatch):
     "Deactiveer mijn bot Rust.",
     "Maak een nieuwe BTC-setup.",
 ])
-def test_direct_actions_keep_existing_legacy_route(message):
+def test_direct_actions_reach_main_existing_workflow_choice(message):
     from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
 
     facts = FinnV2RequestPreprocessorService().preprocess(message=message)
-    assert not FinnResponsesFrontDoor.native_read_server_capability(
+    assert FinnResponsesFrontDoor.native_read_server_capability(
         message=message, context={}, facts=facts, model_led_coach=True,
     )
 

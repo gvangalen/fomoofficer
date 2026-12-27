@@ -208,6 +208,10 @@ class FinnResponsesToolCatalog:
                     "Choose the existing FINN proposal workflow for one change the user wants. "
                     "This selects only a registered operation; FINN collects and validates all "
                     "targets and values separately, then requires user confirmation. "
+                    "For an explicit request to cancel the current unsaved guided draft, "
+                    "select that draft's existing operation. FINN checks the current "
+                    "owner-bound draft and applies its existing cancel contract; "
+                    "a persisted proposal card is cancelled only through its separate UI contract. "
                     "Use a READ or EVALUATE tool for questions and discussion."
                 ),
                 "strict": True,

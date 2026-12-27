@@ -135,7 +135,7 @@ def test_profile_slot_followup_keeps_the_registered_guided_tool(monkeypatch):
         "collected_inputs": {}, "missing_required_inputs": ["profile_fields"],
         "next_missing_input": "profile_fields",
     }
-    result = asyncio.run(front.run(
+    result = asyncio.run(front._run(
         message=message, instructions="FINN", verified_asset=None,
         conversation_context={"active_guided_operation": guided}, locale="nl",
     ))
@@ -304,15 +304,15 @@ def test_completed_owner_read_can_precede_one_later_operation_choice():
     {"active_guided_operation": {"operation_id": "create_setup"}},
     {"proposal_revision": {"operation_id": "update_bot"}},
 ])
-def test_short_confirmation_keeps_server_owned_journey_priority(context):
+def test_short_text_reply_does_not_confirm_or_bypass_main(context):
     message = "ja"
     facts = FinnV2RequestPreprocessorService().preprocess(message=message)
     assert FinnResponsesFrontDoor.native_read_server_capability(
         message=message, context=context, facts=facts, model_led_coach=True,
-    ) is False
+    ) is True
 
 
-def test_verified_immediate_action_parent_keeps_existing_journey_before_main():
+def test_verified_immediate_action_parent_is_context_for_main_and_existing_collector():
     context = {
         "strict_immediate_action_lineage": True,
         "immediate_previous_action_result": {
@@ -326,7 +326,7 @@ def test_verified_immediate_action_parent_keeps_existing_journey_before_main():
     facts = FinnV2RequestPreprocessorService().preprocess(message="ja")
     assert FinnResponsesFrontDoor.native_read_server_capability(
         message="ja", context=context, facts=facts, model_led_coach=True, user_id=7,
-    ) is False
+    ) is True
     assert FinnResponsesFrontDoor._verified_journey_continuation(context, 7) == (
         "create_strategy", "setup_id", 17,
     )
@@ -342,7 +342,7 @@ def test_verified_immediate_action_parent_keeps_existing_journey_before_main():
         ) is None
 
 
-def test_verified_feed_parent_keeps_existing_journey_before_main():
+def test_verified_feed_parent_is_context_for_main_and_existing_collector():
     context = {
         "responses_cursor": {"run_id": "previous-run"},
         "feed_event": {"event_type": "strategy_next_step", "subject_type": "setup",
@@ -355,7 +355,7 @@ def test_verified_feed_parent_keeps_existing_journey_before_main():
     facts = FinnV2RequestPreprocessorService().preprocess(message="ja")
     assert FinnResponsesFrontDoor.native_read_server_capability(
         message="ja", context=context, facts=facts, model_led_coach=True, user_id=7,
-    ) is False
+    ) is True
     assert FinnResponsesFrontDoor._verified_feed_continuation(context) == 11
     assert FinnResponsesFrontDoor._verified_feed_continuation({
         **context, "responses_cursor": {"run_id": "older-run"},

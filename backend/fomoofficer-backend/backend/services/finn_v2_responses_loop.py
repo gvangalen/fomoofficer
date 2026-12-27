@@ -768,6 +768,7 @@ class FinnResponsesLoop:
                     item for item in definitions
                     if item["name"] in self.catalog.read_tools
                     or item["name"] in self.catalog.evaluation_contracts
+                    or item["name"] in {"get_open_dca_draft", "get_open_plan_draft"}
                 ]
             if native_proposal_choice:
                 # Main selects an operation only. The existing action route
@@ -776,6 +777,7 @@ class FinnResponsesLoop:
                     item for item in definitions
                     if item["name"] in self.catalog.read_tools
                     or item["name"] in self.catalog.evaluation_contracts
+                    or item["name"] in {"get_open_dca_draft", "get_open_plan_draft"}
                     or item["name"] == "begin_existing_proposal"
                 ]
             if previous_answer_only or (

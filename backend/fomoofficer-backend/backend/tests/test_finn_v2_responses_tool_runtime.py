@@ -2371,7 +2371,7 @@ def test_single_saved_dca_explanation_reads_strategy_even_when_model_chooses_inv
     assert result.model_owned_read_admission is not None
 
 
-def test_named_open_dca_draft_is_read_even_when_model_chooses_saved_inventory():
+def test_named_open_dca_draft_is_not_silently_substituted_for_saved_inventory():
     name = "ETH Vast Concept Coach"
     context = {"proposal_revision": {
         "operation_id": "create_setup", "proposal_id": "owned-draft",
@@ -2396,8 +2396,11 @@ def test_named_open_dca_draft_is_read_even_when_model_chooses_saved_inventory():
         run_id="open-dca-draft-read", model_led_coach=True,
     )
 
-    async def unexpected_saved_read(_call):
-        raise AssertionError("an open draft must not be read as a saved setup")
+    reads = []
+
+    async def unexpected_saved_read(call):
+        reads.append(call)
+        return {"status": "unavailable", "reason": "saved_setup_not_found", "results": []}
 
     front.reads = unexpected_saved_read
     result = asyncio.run(front.run(
@@ -2405,12 +2408,10 @@ def test_named_open_dca_draft_is_read_even_when_model_chooses_saved_inventory():
         instructions=front._model_led_instructions("nl"),
         conversation_context=context, verified_asset=None,
     ))
-    evidence = result.response.tool_trace[0]["result"]["results"][0]
-    assert evidence["scope"] == "read_open_dca_draft"
-    assert evidence["data"]["saved"] is False
-    assert evidence["data"]["fields"]["base_amount"] == 75
-    assert evidence["data"]["missing_benchmark_component_policy"] == "not_required_to_determine_fixed_amount"
-    assert "€75" in result.response.text
+    assert len(reads) == 1
+    assert reads[0].name == "get_saved_setup_inventory"
+    assert result.response.tool_trace[0]["result"]["reason"] == "saved_setup_not_found"
+    assert "read_open_dca_draft" not in str(result.response.tool_trace)
 
 
 @pytest.mark.parametrize("answer_mode, model_name, message", [
@@ -2419,7 +2420,7 @@ def test_named_open_dca_draft_is_read_even_when_model_chooses_saved_inventory():
     ("list", None, "Dit is geen opgeslagen setup; leg deze setup uit."),
     ("list", None, "This is not yet saved; explain this setup."),
 ])
-def test_deictic_open_dca_draft_uses_open_source_despite_saved_read_choice(answer_mode, model_name, message):
+def test_deictic_open_dca_draft_does_not_rebind_wrong_saved_read(answer_mode, model_name, message):
     name = "QA BTC Uitstel E 2510"
     context = {"proposal_revision": {
         "operation_id": "create_setup", "proposal_id": "owned-open-draft",
@@ -2448,8 +2449,11 @@ def test_deictic_open_dca_draft_uses_open_source_despite_saved_read_choice(answe
         run_id="open-dca-deictic-read", model_led_coach=True,
     )
 
-    async def unexpected_saved_read(_call):
-        raise AssertionError("a reference to the open card must not read saved setups")
+    reads = []
+
+    async def unexpected_saved_read(call):
+        reads.append(call)
+        return {"status": "unavailable", "reason": "saved_setup_not_found", "results": []}
 
     front.reads = unexpected_saved_read
     result = asyncio.run(front.run(
@@ -2457,11 +2461,11 @@ def test_deictic_open_dca_draft_uses_open_source_despite_saved_read_choice(answe
         instructions=front._model_led_instructions("nl"),
         conversation_context=context, verified_asset=None,
     ))
-    evidence = result.response.tool_trace[0]["result"]["results"][0]
-    assert evidence["scope"] == "read_open_dca_draft"
-    assert evidence["data"]["saved"] is False
-    assert evidence["data"]["fields"]["plan_scope"] == "setup_only"
-    assert "open concept" in result.response.text
+    assert result.response.tool_trace[0]["name"] == "get_saved_setup_inventory"
+    assert "read_open_dca_draft" not in str(result.response.tool_trace)
+    assert len(reads) <= 1  # A conflicting model name may be rejected before owner READ.
+    if reads:
+        assert reads[0].name == "get_saved_setup_inventory"
 
 
 def test_open_smart_dca_draft_holds_when_benchmark_component_is_missing():
@@ -2488,6 +2492,7 @@ def test_open_smart_dca_draft_holds_when_benchmark_component_is_missing():
         message="Wat doet dit open Smart DCA-concept zonder macro-score?",
         instructions=front._model_led_instructions("nl"),
         conversation_context=context, verified_asset=None,
+        native_entry_snapshot={"navigation": context},
     ))
     evidence = result.response.tool_trace[0]["result"]["results"][0]
     assert evidence["data"]["missing_benchmark_component_policy"] == "hold_without_purchase"
@@ -2564,6 +2569,8 @@ def test_explicit_saved_setup_mention_is_not_overridden_by_model_named_open_draf
 
     async def read(call):
         reads.append(call)
+        if call.setup_names and "BTC Other Saved Setup" not in call.setup_names:
+            return {"status": "unavailable", "reason": "saved_setup_not_found", "results": []}
         return {"status": "completed", "results": [{
             "scope": "read_saved_setup_inventory", "status": "completed",
             "data": {"setups": [{"setup_id": 41, "name": "BTC Other Saved Setup", "symbol": "BTC"}]},
@@ -2578,9 +2585,11 @@ def test_explicit_saved_setup_mention_is_not_overridden_by_model_named_open_draf
     assert len(reads) == 1
     trace_result = result.response.tool_trace[0]["result"]
     if model_name:
-        assert trace_result["reason"] == "setup_names_not_bound_to_user_request"
+        assert trace_result["status"] == "unavailable"
+        assert trace_result["results"] == []
     else:
         assert trace_result["results"][0]["scope"] == "read_saved_setup_inventory"
+    assert "read_open_dca_draft" not in str(result.response.tool_trace)
 
 
 def test_cross_asset_followup_main_uses_visible_dialogue_and_fresh_owner_inventory():
@@ -12615,6 +12624,31 @@ def test_manual_trade_setup_choice_can_be_cancelled():
     assert result.proposal_analysis.request_plan.operation_state["status"] == "cancelled"
 
 
+def test_main_selected_existing_unsaved_draft_uses_typed_cancel_contract():
+    front = object.__new__(FinnResponsesFrontDoor)
+    front.client = SimpleNamespace(responses=FakeResponses())
+    front.user_id = 21
+    front.run_id = "run-guided-cancel"
+    front.proposals = FinnResponsesProposalSelection()
+    contract = front.proposals.registry.require_supported("create_manual_trade_plan")
+    draft = front.proposals.states.resolve(
+        contract=contract, message="Zet een tradeplan voor BTC klaar",
+        explicit_asset="BTC", conversation_context={},
+    ).dict()
+    draft.update({"status": "collecting", "missing_required_inputs": ["setup_id"],
+                  "next_missing_input": "setup_id", "open_proposal_id": None})
+    result = asyncio.run(front.run(
+        message="annuleer", instructions="unused", verified_asset="BTC",
+        conversation_context={"active_guided_operation": draft},
+        server_selected_operation_id="create_manual_trade_plan",
+    ))
+    assert result.proposal_analysis.request_plan.operation_state["status"] == "cancelled"
+    assert result.proposal_analysis.request_plan.operation_state["open_proposal_id"] is None
+    assert result.proposal_analysis.request_plan.selector_source == "responses_tool_call"
+    assert result.proposal_analysis.request_plan.operation_contract_version == contract.version
+    assert result.response.tool_trace == ()
+
+
 def test_zero_saved_setups_rejects_update_without_false_target_question(monkeypatch):
     class Resolver:
         def __init__(self, _session):
@@ -15310,7 +15344,10 @@ def test_explicit_update_of_confirmed_strategy_keeps_action_contract():
     front.client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock()))
     front.user_id = 21
     front.run_id = "confirmed-strategy-update"
-    front.model_led_coach = True
+    # This unit isolates the unchanged legacy collector after Main has chosen
+    # the existing operation. The Main operation-only transport is exercised
+    # in test_finn_registry_operation_handoff.py.
+    front.model_led_coach = False
     front.proposals = FinnResponsesProposalSelection()
     front.relevance_guard = None
     front.reads = SimpleNamespace(session_factory=None)
@@ -15492,29 +15529,33 @@ def test_linked_delete_main_handoff_carries_only_operation_not_prior_target(
 
 def test_unsupported_execution_cannot_turn_into_unrelated_asset_proposal():
     front = object.__new__(FinnResponsesFrontDoor)
-    front.client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock()))
+    fake = FakeResponses(response("wrong-direct", calls=[tool_call(
+        "wrong-call", "place_order", {"asset": "BTC", "amount_eur": 100},
+    )]))
+    front.client = SimpleNamespace(responses=fake)
     front.user_id = 21
     front.run_id = "unsupported-execution"
     front.model_led_coach = True
     front.proposals = FinnResponsesProposalSelection()
     front.relevance_guard = None
     front.reads = SimpleNamespace(session_factory=None)
-    result = asyncio.run(front.run(
-        message="Koop zonder voorstel automatisch BTC voor mijn beleggingsrekening.",
-        instructions="coach", verified_asset="BTC", locale="nl",
-        conversation_context={},
-    ))
-    assert result.proposal_analysis is None
-    assert "geen handelsopdracht uitvoeren" in result.response.text
-    assert result.response.answer_kind == "unsupported_execution"
-    front.client.responses.create.assert_not_awaited()
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        asyncio.run(front.run(
+            message="Koop zonder voorstel automatisch BTC voor mijn beleggingsrekening.",
+            instructions="coach", verified_asset="BTC", locale="nl",
+            conversation_context={},
+        ))
+    assert len(fake.requests) == 1
+    assert "place_order" not in {tool["name"] for tool in fake.requests[0]["tools"]}
 
 
 def test_unsupported_execution_observation_missing_context_does_not_change_answer():
     from backend.services.finn_live_diagnostic_sdk import DiagnosticCallBuffer, capture_calls
 
     front = object.__new__(FinnResponsesFrontDoor)
-    front.client = SimpleNamespace(responses=SimpleNamespace(create=AsyncMock()))
+    original = "Ik kan hier geen order plaatsen; er is geen opdracht uitgevoerd."
+    fake = FakeResponses(response("main-answer", text=original))
+    front.client = SimpleNamespace(responses=fake)
     front.user_id = 21
     front.run_id = "unsupported-execution"
     front.model_led_coach = True
@@ -15529,11 +15570,13 @@ def test_unsupported_execution_observation_missing_context_does_not_change_answe
             conversation_context={},
         ))
     assert result.proposal_analysis is None
-    assert result.response.answer_kind == "unsupported_execution"
-    assert "geen handelsopdracht uitvoeren" in result.response.text
-    assert buffer.incomplete == "capture_incomplete"
+    assert result.response.text == original
+    # This FakeResponses client is not the instrumented SDK transport; an
+    # empty diagnostic buffer cannot attest a no-model branch.
+    assert buffer.events == []
+    assert buffer.incomplete is None
     assert not buffer.decision_events
-    front.client.responses.create.assert_not_awaited()
+    assert len(fake.requests) == 1
 
 
 def test_rejected_read_is_rewritten_once_via_responses_and_reverified():
@@ -17881,19 +17924,30 @@ def test_paper_cash_question_preempts_pending_guided_draft_without_mutation():
             assert call.read_tools == ("read_portfolio",)
             return {"status": "unavailable", "results": []}
 
+    original = "De Paper-kas en positie zijn nu niet beschikbaar; €400 botbudget bewijst geen koopruimte."
+    fake = FakeResponses(
+        response("cash-read", calls=[tool_call("cash-call", "get_portfolio_and_exposure", {
+            "environment": "paper",
+        })]),
+        response("cash-answer", text=original),
+    )
     front = FinnResponsesFrontDoor(
-        client=object(), session=object(), user_id=7,
+        client=SimpleNamespace(responses=fake), session=object(), user_id=7,
         run_id="cash-pending-draft", model_led_coach=True,
     )
     front.reads = FakeRead()
+    pending = {"active_guided_operation": {
+        "operation_id": "create_bot", "status": "collecting",
+        "missing_required_inputs": ["name"], "requested_slot": "name",
+    }}
     result = asyncio.run(front.run(
         message=question, instructions="Lees feiten", verified_asset="AAPL",
-        conversation_context={"active_guided_operation": {
-            "operation_id": "create_bot", "requested_slot": "name",
-        }},
+        conversation_context=pending,
     ))
-    assert result.response.answer_kind == "factual_source"
-    assert "niet eenduidig verifiëren" in result.response.text
+    assert result.response.text == original
+    assert result.proposal_analysis is None
+    assert result.response.tool_trace[0]["name"] == "get_portfolio_and_exposure"
+    assert pending["active_guided_operation"]["operation_id"] == "create_bot"
 
 
 def test_paper_cash_position_budget_question_renders_verified_bot_facts():
@@ -18418,23 +18472,14 @@ def test_natural_eth_weekbot_first_turn_reads_past_proposal(monkeypatch, stale_g
         workspace_hints={"page": "/bot", "symbol": "ETH", "time_zone": "Europe/Amsterdam"},
     ))
     if stale_guidance:
-        assert any("read_review_history" in call.read_tools
-                   and call.inputs.get("asset") == "ETH"
-                   and call.inputs.get("_decision_window_start_utc") == "2026-12-06T23:00:00+00:00"
-                   and call.inputs.get("_decision_window_end_utc") == "2026-12-07T23:00:00+00:00"
-                   for call in selected_calls)
-        if current_day == 14 and not historical_only:
-            assert any(call.inputs.get("_decision_window_start_utc") == "2026-12-13T23:00:00+00:00"
-                       for call in selected_calls)
-        assert any("read_saved_setup_inventory" in call.read_tools for call in selected_calls)
-        assert "7 december 2026" in result.response.text
-        assert "14 december 2026" in result.response.text
-        assert fake.requests == []
+        # A wrong Main choice remains a quality negative: a saved-bot read
+        # cannot certify the past decision or next plan date. The backend
+        # must not silently add sources or fabricate a verified history.
+        assert [call.name for call in selected_calls] == ["get_saved_bots"]
+        assert not any("read_review_history" in call.read_tools for call in selected_calls)
+        assert result.response.text == "Het maandagvoorstel was historisch; controleer de huidige koopdag."
+        assert len(fake.requests) == 2
         assert pending_context["active_guided_operation"]["operation_id"] == "create_setup"
-        verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-            message=message, result=result.response, locale="nl", user_time_zone="Europe/Amsterdam",
-        ))
-        assert verified.status == "completed", verified.reason
         return
     assert [call.name for call in selected_calls] == ["get_decision_history", "get_saved_setup_inventory"]
     expected_start = ("2026-12-13T23:00:00+00:00"

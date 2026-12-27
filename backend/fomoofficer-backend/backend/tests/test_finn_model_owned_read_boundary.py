@@ -186,10 +186,10 @@ def test_native_read_capability_does_not_take_discourse_polarity_as_action_autho
     assert facts.financial_execution_intent is False
     assert FinnResponsesFrontDoor.native_read_server_capability(
         message=message, context={}, facts=facts, model_led_coach=True)
-    assert not FinnResponsesFrontDoor.native_read_server_capability(
+    assert FinnResponsesFrontDoor.native_read_server_capability(
         message=message, context={"open_proposal_id": "owner-proposal"},
         facts=facts, model_led_coach=True)
-    assert not FinnResponsesFrontDoor.native_read_server_capability(
+    assert FinnResponsesFrontDoor.native_read_server_capability(
         message=message, context={"active_guided_operation": {
             "status": "collecting", "operation_id": "create_setup",
             "missing_required_inputs": ["name"]}},
@@ -452,34 +452,38 @@ def test_main_selected_secondary_asset_remains_available_for_comparison(selectio
     assert bound.call.inputs["quote_currency"] == "EUR"
 
 
-def test_early_native_read_keeps_open_proposal_on_legacy_route():
+def test_early_native_read_keeps_open_proposal_as_context():
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=object()), session=object(),
         user_id=7, run_id="run-1", model_led_coach=True,
     )
     front._run = AsyncMock(return_value="legacy")
+    front._run_native_read = AsyncMock(return_value="main")
     result = asyncio.run(front.run(
         message="Wat betekent mijn SPY/USD-positie? Lees alleen.",
         instructions="", conversation_context={"open_proposal_id": "proposal-1"},
         verified_asset="SPY", locale="nl",
     ))
-    assert result == "legacy"
-    front._run.assert_awaited_once()
+    assert result == "main"
+    front._run_native_read.assert_awaited_once()
+    front._run.assert_not_awaited()
 
 
-def test_early_native_read_keeps_nonempty_guided_state_on_legacy_route():
+def test_early_native_read_keeps_nonempty_guided_state_as_context():
     front = FinnResponsesFrontDoor(
         client=SimpleNamespace(responses=object()), session=object(),
         user_id=7, run_id="run-1", model_led_coach=True,
     )
     front._run = AsyncMock(return_value="legacy")
+    front._run_native_read = AsyncMock(return_value="main")
     result = asyncio.run(front.run(
         message="Wat zegt mijn AAPL-plan?", instructions="",
         conversation_context={"active_guided_operation": {"status": "unexpected"}},
         verified_asset="AAPL", locale="nl",
     ))
-    assert result == "legacy"
-    front._run.assert_awaited_once()
+    assert result == "main"
+    front._run_native_read.assert_awaited_once()
+    front._run.assert_not_awaited()
 
 
 def test_wrong_score_is_shadow_flagged_without_changing_or_verifying_main_text():
@@ -1138,7 +1142,7 @@ def test_native_read_keeps_visible_citation_text_for_quality_measurement():
     assert _native_read_public_text(text) == text
 
 
-def test_open_proposal_blocks_native_read_even_when_pending_operation_is_none(monkeypatch):
+def test_open_proposal_allows_read_without_selecting_an_action(monkeypatch):
     class Responses:
         def __init__(self):
             self.calls = []
@@ -1169,7 +1173,9 @@ def test_open_proposal_blocks_native_read_even_when_pending_operation_is_none(mo
         conversation_context={"open_proposal_id": "proposal-1"},
         verified_asset="AAPL", locale="nl",
     ))
-    assert prepared.model_owned_read_admission is None
+    assert prepared.model_owned_read_admission is not None
+    assert prepared.proposal_analysis is None
+    assert prepared.response.text == "Een gelezen plan."
 
 
 def test_source_free_ordinary_read_keeps_main_text_without_forcing_a_tool():

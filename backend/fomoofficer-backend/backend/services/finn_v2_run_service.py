@@ -8,6 +8,7 @@ from contextlib import suppress
 from datetime import date, datetime, timedelta, timezone
 import asyncio
 import hashlib
+from copy import deepcopy
 from dataclasses import is_dataclass, replace
 from decimal import Decimal
 from time import monotonic
@@ -5626,6 +5627,7 @@ class FinnV2RunService:
         reasoning_source: str = "responses_tool_loop",
         nominated_memory: MemoryNomination | None = None,
         model_owned_read_admission: Any | None = None,
+        native_entry_snapshot: dict[str, Any] | None = None,
     ) -> None:
         """Publish a verified free-chat read through the same polling/SSE model."""
         run = await self.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
@@ -5650,14 +5652,34 @@ class FinnV2RunService:
         if model_owned_read:
             conversation = await self.conversations.get_by_id_for_user(
                 conversation_id=run.conversation_id, user_id=user_id, for_update=True,
+                populate_existing=True,
             )
             current_context = dict((conversation.context_json if conversation else None) or {})
-            guided = current_context.get("active_guided_operation") or {}
+            clear_legacy_state = not (
+                current_context.get("open_proposal_id")
+                or current_context.get("proposal_revision")
+                or current_context.get("active_guided_operation")
+                or FinnV2OperationStateService.pending_operation_id(current_context)
+            )
+            snapshot_matches = (
+                isinstance(native_entry_snapshot, dict)
+                and native_entry_snapshot.get("owner_user_id") == user_id
+                and native_entry_snapshot.get("conversation_id") == run.conversation_id
+                and native_entry_snapshot.get("run_id") == run_id
+                and native_entry_snapshot.get("message") == run.message
+                and current_context == native_entry_snapshot.get("context")
+            )
+            if snapshot_matches:
+                from backend.services.finn_v2_canonical_entry_state import canonical_entry_state
+                snapshot_matches = (
+                    await canonical_entry_state(
+                        self.session, user_id=user_id,
+                        conversation_id=run.conversation_id, run_id=run_id, lock=True,
+                    ) == native_entry_snapshot.get("owner_state")
+                )
             if (conversation is None or conversation.last_run_id != run_id
-                    or current_context.get("open_proposal_id")
-                    or current_context.get("proposal_revision")
-                    or guided
-                    or FinnV2OperationStateService.pending_operation_id(current_context)):
+                    or not (snapshot_matches if native_entry_snapshot is not None
+                            else clear_legacy_state)):
                 raise RuntimeContractConflictError("model_owned_read_conversation_state_changed")
         status = answer.status
         if status not in {"completed", "unavailable", "clarification_required"}:
@@ -6672,9 +6694,8 @@ class FinnV2RunService:
             latest_contract = await orchestrator.runtime_contracts.get_latest_for_conversation(
                 conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
             ) if conversation_id else None
-            read_facts = FinnV2RequestPreprocessorService().preprocess(message=message)
             ordinary_read = FinnResponsesFrontDoor.native_read_server_capability(
-                message=message, context=context, facts=read_facts,
+                message=message, context=context, facts=None,
                 model_led_coach=True, force_read_repair=force_read_repair,
                 user_id=user_id,
             )
@@ -6808,10 +6829,10 @@ class FinnV2RunService:
         # Financial execution is a policy boundary, not a candidate proposal.
         # Use the existing request fact and registry contract before any model
         # tool can turn an autonomous order into an unrelated clarification.
-        if cls._requests_unconfirmed_financial_execution(message):
+        if (not ordinary_read and cls._requests_unconfirmed_financial_execution(message)):
             FinnV2OperationRegistry().require_supported("unsupported_financial_operation")
             raise FinnResponsesError("financial_execution_not_available")
-        if cls._requests_live_bot_activation(message):
+        if not ordinary_read and cls._requests_live_bot_activation(message):
             raise FinnResponsesError("live_bot_activation_disabled")
         client = openai_client.async_client
         if client is None:
@@ -7100,7 +7121,19 @@ class FinnV2RunService:
                 previous_response = None
                 verified_asset = None
         selector_started.set()
+        native_entry_snapshot = None
         async with async_session_factory() as session:
+            if ordinary_read and conversation_id:
+                row = await FinnV2ConversationRepository(session).get_by_id_for_user(
+                    conversation_id=conversation_id, user_id=user_id,
+                    populate_existing=True,
+                )
+                if row is None or row.last_run_id != run_id:
+                    raise RuntimeContractConflictError("model_entry_conversation_stale")
+                native_entry_snapshot = {
+                    "owner_user_id": user_id, "conversation_id": conversation_id,
+                    "run_id": run_id, "context": deepcopy(dict(row.context_json or {})),
+                }
             await FinnV2RuntimeContractRepository(session).record_phase_timestamp(
                 run_id=run_id, phase="selector_started",
             )
@@ -7415,6 +7448,7 @@ class FinnV2RunService:
                 )
             ),
             conversation_context=context,
+            native_entry_snapshot=native_entry_snapshot,
             feed_evidence=feed_prompt_facts,
             verified_asset=verified_asset,
             previous_response_id=(
@@ -7442,7 +7476,7 @@ class FinnV2RunService:
                 monotonic() - exchange_started,
             )
             contracts = FinnV2RuntimeContractRepository(session)
-            if design_focus_changed or design_focus_superseded_strategy:
+            if (design_focus_changed or design_focus_superseded_strategy) and result.model_owned_read_admission is None:
                 conversations = FinnV2ConversationRepository(session)
                 saved_context = await conversations.get_context(
                     conversation_id=conversation_id, user_id=user_id,
@@ -7488,15 +7522,16 @@ class FinnV2RunService:
                 await contracts.carry_guided_draft_through_read(
                     run_id=run_id, user_id=user_id, guided_state=guided,
                 )
-                conversations = FinnV2ConversationRepository(session)
-                saved_context = await conversations.get_context(
-                    conversation_id=conversation_id, user_id=user_id,
-                )
-                saved_context["active_guided_operation"] = guided
-                await conversations.update_context(
-                    conversation_id=conversation_id, user_id=user_id,
-                    context=saved_context,
-                )
+                if result.model_owned_read_admission is None:
+                    conversations = FinnV2ConversationRepository(session)
+                    saved_context = await conversations.get_context(
+                        conversation_id=conversation_id, user_id=user_id,
+                    )
+                    saved_context["active_guided_operation"] = guided
+                    await conversations.update_context(
+                        conversation_id=conversation_id, user_id=user_id,
+                        context=saved_context,
+                    )
             if (
                 guided.get("status") == "collecting"
                 and "name" in set(guided.get("missing_required_inputs") or ())
@@ -7533,6 +7568,126 @@ class FinnV2RunService:
             message=message, locale=result.locale,
         )
         return result, verification_message
+
+    @classmethod
+    async def prepare_canonical_model_turn(
+        cls, *, run_id: str, user_id: int,
+        selector_started: asyncio.Event, selection_ready: asyncio.Event,
+    ) -> FinnResponsesFrontDoorResult:
+        """Offer ordinary chat to Main without running legacy semantic selectors."""
+        from backend.services.finn_v2_data_only_read import workspace_navigation_hint
+
+        async with async_session_factory() as session:
+            service = cls(session)
+            run = await service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
+            if run is None or run.status != "planned" or not service._is_visible_run(run):
+                raise RuntimeContractConflictError("canonical_model_run_unavailable")
+            conversation_id = run.conversation_id
+            if not conversation_id:
+                raise RuntimeContractConflictError("canonical_model_conversation_missing")
+            orchestrator = FinnV2OrchestratorService(session)
+            context = await orchestrator._load_continuation_context(
+                conversation_id=conversation_id, user_id=user_id, run_id=run_id,
+                message=run.message,
+                has_prior_run=(run.client_context_json or {}).get("_conversation_has_prior_run"),
+            )
+            latest = await service.runtime_contracts.get_latest_for_conversation(
+                conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
+            )
+            previous_guided = dict((getattr(latest, "state_json", None) or {}).get("guided_state") or {})
+            if (not context.get("active_guided_operation")
+                    and previous_guided.get("status") == "collecting"
+                    and previous_guided.get("missing_required_inputs")):
+                context["active_guided_operation"] = previous_guided
+            preceding = (await service.runtime_contracts.get_preceding_read_turn(
+                conversation_id=conversation_id, user_id=user_id,
+                before_created_at=run.created_at, before_run_id=run_id,
+            ) if isinstance(getattr(run, "created_at", None), datetime) else None)
+            confirmed_strategy_reference = _confirmed_strategy_read_reference(
+                context=context, preceding_contract=preceding,
+                user_id=user_id, conversation_id=conversation_id,
+                current_created_at=getattr(run, "created_at", None),
+            )
+            prior_visible_turns = (await _owner_visible_turns(
+                orchestrator, run, user_id=user_id,
+            ))[0]
+            previous = (_trusted_noncompleted_previous_response(
+                latest, user_id=user_id, conversation_id=conversation_id,
+            ) or _trusted_latest_factual_response(
+                latest, user_id=user_id, conversation_id=conversation_id,
+            ))
+            user = await session.get(User, user_id)
+            locale = _capability_turn_locale(
+                run, context, (user.ai_preferences or {}).get("locale") if user else None,
+            )
+            owner_row = await FinnV2ConversationRepository(session).get_by_id_for_user(
+                conversation_id=conversation_id, user_id=user_id,
+                populate_existing=True,
+            )
+            if owner_row is None or owner_row.last_run_id != run_id:
+                raise RuntimeContractConflictError("canonical_model_conversation_stale")
+            snapshot = {"owner_user_id": user_id, "conversation_id": conversation_id,
+                        "run_id": run_id, "message": run.message,
+                        "context": deepcopy(dict(owner_row.context_json or {})),
+                        "navigation": deepcopy(context)}
+            from backend.services.finn_v2_canonical_entry_state import canonical_entry_state
+            snapshot["owner_state"] = await canonical_entry_state(
+                session, user_id=user_id, conversation_id=conversation_id, run_id=run_id,
+            )
+            message = run.message
+            workspace_hints = dict(run.workspace_hints_json or {})
+            proposal_capability = (
+                getattr(run, "feature_mode", None) != "visible_readonly"
+                and service.tools.flags.is_proposals_enabled()
+                and service.tools.flags.is_visible_proposals_enabled()
+            )
+            selector_started.set()
+            await service.runtime_contracts.record_phase_timestamp(
+                run_id=run_id, phase="selector_started",
+            )
+            await session.commit()
+        if openai_client.async_client is None:
+            raise FinnResponsesError("responses_provider_unconfigured")
+        result = await FinnResponsesFrontDoor(
+            client=openai_client.async_client, session_factory=async_session_factory,
+            user_id=user_id, run_id=run_id, model_led_coach=True,
+            conversation_id=conversation_id,
+        ).run(
+            message=message, conversation_context=context,
+            native_entry_snapshot=snapshot,
+            previous_response=previous, prior_visible_turns=prior_visible_turns,
+            workspace_hints=workspace_hints,
+            workspace_context=workspace_navigation_hint(workspace_hints),
+            confirmed_strategy_reference=confirmed_strategy_reference,
+            proposal_capability=proposal_capability,
+            locale=locale,
+        )
+        if result.proposal_analysis is None and result.model_owned_read_admission is None:
+            raise RuntimeContractConflictError("canonical_model_selection_unverified")
+        async with async_session_factory() as session:
+            contracts = FinnV2RuntimeContractRepository(session)
+            await contracts.record_responses_exchange(
+                run_id=run_id, user_id=user_id,
+                response_id=result.response.response_id,
+                tool_trace=list(result.response.tool_trace), answer=result.response.text,
+                answer_kind=result.response.answer_kind,
+                uses_previous_response=result.response.uses_previous_response,
+                response_id_reusable=result.response.response_id_reusable,
+                turn_contract=result.response.turn_contract,
+                read_subject_scope=result.response.read_subject_scope,
+                model_owned_read_measurement=(
+                    result.model_owned_read_admission.private_measurement()
+                    if result.model_owned_read_admission is not None else None
+                ),
+            )
+            if previous_guided.get("status") == "collecting" and result.proposal_analysis is None:
+                await contracts.carry_guided_draft_through_read(
+                    run_id=run_id, user_id=user_id, guided_state=previous_guided,
+                )
+            await contracts.record_phase_timestamp(run_id=run_id, phase="selector_completed")
+            await session.commit()
+        selection_ready.set()
+        return result
 
     @classmethod
     async def prepare_data_only_read_turn(
@@ -8556,6 +8711,86 @@ class FinnV2RunService:
                         await session.commit()
                     return
 
+                # This is the ordinary coaching entry. It precedes the
+                # legacy topic, capability, correction and answer terminals
+                # below. Main chooses a READ/EVALUATE or one existing proposal;
+                # the selected branch still uses its owner-bound publisher.
+                async with async_session_factory() as session:
+                    candidate = await cls(session).runs.get_by_id_for_user(
+                        run_id=run_id, user_id=user_id,
+                    )
+                    if candidate is None:
+                        raise LookupError("FINN V2 run not found")
+                    canonical_visible = cls._is_visible_run(candidate)
+                if canonical_visible:
+                    from backend.services.ai_usage_observability_service import ai_usage_context
+                    with ai_usage_context(entry_point="finn_v2_responses", user_id=user_id):
+                        prepared = await cls.prepare_canonical_model_turn(
+                            run_id=run_id, user_id=user_id,
+                            selector_started=selector_started,
+                            selection_ready=selection_ready,
+                        )
+                    if prepared.proposal_analysis is None:
+                        admission = prepared.model_owned_read_admission
+                        if admission is None or not admission.matches(
+                            run_id=run_id, user_id=user_id, response=prepared.response,
+                        ) or cls._unanalysed_proposal_selected(prepared.response.tool_trace):
+                            raise RuntimeContractConflictError("canonical_model_read_unverified")
+                        async with async_session_factory() as session:
+                            await cls(session).complete_responses_read(
+                                run_id=run_id, user_id=user_id,
+                                response_id=prepared.response.response_id,
+                                answer=FinnResponsesVerifiedAnswer(
+                                    "completed", prepared.response.text, None, (),
+                                ),
+                                previous_response=prepared.previous_response,
+                                locale=prepared.locale,
+                                verifier_ran=False,
+                                model_owned_read_admission=admission,
+                                native_entry_snapshot=prepared.native_entry_snapshot,
+                            )
+                            await session.commit()
+                        return
+                    async with async_session_factory() as session:
+                        run = await cls(session).runs.get_by_id_for_user(
+                            run_id=run_id, user_id=user_id,
+                        )
+                        if run is None:
+                            raise LookupError("FINN V2 run not found")
+
+                        async def transition_phase(**kwargs) -> None:
+                            async with async_session_factory() as transition_session:
+                                await cls(transition_session).persist_transition(**kwargs)
+
+                        async def selection_persisted() -> None:
+                            selection_ready.set()
+
+                        async def selector_phase_started() -> None:
+                            selector_started.set()
+
+                        orchestrator = FinnV2OrchestratorService(
+                            session, phase_transition=transition_phase,
+                            selector_started=selector_phase_started,
+                            selection_persisted=selection_persisted,
+                        )
+                        await orchestrator.execute_run(
+                            run_id=run_id, user_id=user_id, trace_id=run.trace_id,
+                            analysis_override=prepared.proposal_analysis,
+                            shared_main_proposal_handoff=prepared.shared_main_proposal_handoff,
+                            native_entry_snapshot=prepared.native_entry_snapshot,
+                        )
+                        if is_terminal_status(run.status):
+                            return
+                        phase_outcome = orchestrator.consume_phase_outcome()
+                    async with async_session_factory() as session:
+                        await cls(session).complete_run(
+                            run_id=run_id, user_id=user_id,
+                            phase_outcome=phase_outcome,
+                            responses_response_id=prepared.response.response_id,
+                            responses_locale=prepared.locale,
+                        )
+                    return
+
                 async with async_session_factory() as session:
                     service = cls(session)
                     run = await service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
@@ -9052,7 +9287,10 @@ class FinnV2RunService:
                         await session.commit()
                     return
 
-                if visible and (guided_entry_question or requests_execution_capability_question(run_message, context)):
+                if (visible and (guided_entry_question or requests_execution_capability_question(run_message, context))
+                        and not FinnResponsesFrontDoor.native_read_server_capability(
+                            message=run_message, context=context, facts=None,
+                            model_led_coach=True, user_id=user_id)):
                     # Compare the proposed rule with the executable contracts
                     # before any action selection can produce a card.
                     focus_changed = False
@@ -9962,6 +10200,7 @@ class FinnV2RunService:
                                 nominated_memory=nominated_memory,
                                 verifier_ran=read_admission is None,
                                 model_owned_read_admission=read_admission,
+                                native_entry_snapshot=getattr(prepared, "native_entry_snapshot", None),
                             )
                         return
 
@@ -9995,6 +10234,7 @@ class FinnV2RunService:
                             shared_main_proposal_handoff=bool(
                                 prepared and prepared.shared_main_proposal_handoff
                             ),
+                            native_entry_snapshot=(prepared.native_entry_snapshot if prepared else None),
                         )
                         # The orchestrator has committed every persistence
                         # boundary it owns. Do not refresh the original ORM
