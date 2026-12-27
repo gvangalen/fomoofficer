@@ -185,8 +185,10 @@ def test_handoff_catalog_has_only_a_registered_operation():
     catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
     definition = next(item for item in catalog.definitions(include_handoff=True)
                       if item["name"] == "begin_existing_proposal")
-    assert definition["parameters"]["required"] == ["operation_id"]
-    assert set(definition["parameters"]["properties"]) == {"operation_id"}
+    assert definition["parameters"]["required"] == ["operation_id", "reference_source"]
+    assert set(definition["parameters"]["properties"]) == {
+        "operation_id", "reference_source",
+    }
     for operation in ("save_trader_profile", "select_asset", "watchlist_add",
                       "watchlist_remove", "create_indicator_configuration",
                       "create_setup", "create_strategy", "update_bot"):

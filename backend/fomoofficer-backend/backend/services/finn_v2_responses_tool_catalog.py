@@ -94,6 +94,7 @@ class FinnResponsesToolCall:
     field_evidence: tuple[dict[str, str], ...] = ()
     # Server-only source restriction; not a model argument or action right.
     excluded_read_environments: tuple[str, ...] = ()
+    reference_source: str = "user_request"
 
 
 class FinnResponsesToolCatalog:
@@ -213,12 +214,17 @@ class FinnResponsesToolCatalog:
                     "owner-bound draft and applies its existing cancel contract; "
                     "a persisted proposal card is cancelled only through its separate UI contract. "
                     "Use a READ or EVALUATE tool for questions and discussion."
+                    " Choose reference_source=user_request for the current user's own target "
+                    "or available_followup only when they select the verified available next step "
+                    "after the immediately preceding saved action. This supplies no target ID."
                 ),
                 "strict": True,
                 "parameters": {"type": "object", "properties": {
                     "operation_id": {"type": "string", "enum": list(self.handoff_operations()),
                                      "description": "One supported existing proposal operation."},
-                }, "required": ["operation_id"], "additionalProperties": False},
+                    "reference_source": {"type": "string",
+                                         "enum": ["user_request", "available_followup"]},
+                }, "required": ["operation_id", "reference_source"], "additionalProperties": False},
             })
         definitions.append({
             "type": "function",
@@ -826,13 +832,20 @@ class FinnResponsesToolCatalog:
             return FinnResponsesToolCall(name, None, {}, self.read_tools[name], (), (),
                                          selection_scope="single_subject")
         if name == "begin_existing_proposal":
-            if (not self.allow_handoff or not self.individual_proposals or set(arguments) != {"operation_id"}
+            if (not self.allow_handoff or not self.individual_proposals
+                    or set(arguments).difference({"operation_id", "reference_source"})
+                    or "operation_id" not in arguments
                     or type(arguments["operation_id"]) is not str
                     or arguments["operation_id"] not in self.handoff_operations()):
                 raise FinnResponsesToolError("proposal_handoff_operation_invalid")
+            reference_source = arguments.get("reference_source", "user_request")
+            if (type(reference_source) is not str
+                    or reference_source not in {"user_request", "available_followup"}):
+                raise FinnResponsesToolError("proposal_handoff_reference_invalid")
             contract = self.registry.require_supported(arguments["operation_id"])
             return FinnResponsesToolCall(name, contract.operation_id, {}, (),
-                                         contract.required_inputs, ())
+                                         contract.required_inputs, (),
+                                         reference_source=reference_source)
         if name == "answer_directly":
             if set(arguments).difference({"uses_previous_response"}) or any(
                 not isinstance(value, bool) for value in arguments.values()

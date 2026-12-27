@@ -47,10 +47,3 @@ export function journeyNextStepAfterConfirmedWrite(operationId, nextStep, locale
   }
   return null;
 }
-
-export function affirmativeJourneyReply(input, messages) {
-  if (!/^(?:ja|ja graag|graag|yes|yes please|sure|ok|okay|ja bitte)$/i.test(String(input || '').trim())) return null;
-  const latest = Array.isArray(messages) ? messages.at(-1) : null;
-  return latest?.role === 'assistant' && latest?.journeyGuidance
-    ? latest.watchlistGuidance?.choices?.[0]?.reply || null : null;
-}

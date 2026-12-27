@@ -4171,6 +4171,7 @@ class FinnResponsesFrontDoor:
             raise FinnResponsesError("proposal_handoff_state_unavailable")
         from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
         from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
+        server_verified_target_inputs: dict[str, int] = {}
         async with session_factory() as session:
             if snapshot is not None:
                 owner_run = await FinnV2RunRepository(session).get_by_id_for_user(
@@ -4237,15 +4238,69 @@ class FinnResponsesFrontDoor:
                         or action_context.get("proposal_revision")
                         or snapshot.get("owner_state", {}).get("open_proposals")):
                     raise FinnResponsesError("guided_draft_cancel_unavailable")
+            if handoff.reference_source == "available_followup":
+                if snapshot is None or owner_run is None or not isinstance(
+                    getattr(owner_run, "created_at", None), datetime
+                ):
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                preceding = await FinnV2RuntimeContractRepository(session).get_preceding_read_turn(
+                    conversation_id=self.conversation_id, user_id=self.user_id,
+                    before_created_at=owner_run.created_at, before_run_id=self.run_id,
+                )
+                if (preceding is None or snapshot.get("immediate_preceding_run_id") != preceding.run_id):
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                from backend.services.finn_v2_run_service import _confirmed_action_next_step_reference
+                reference = await _confirmed_action_next_step_reference(
+                    session, context=action_context, preceding_contract=preceding,
+                    user_id=self.user_id, conversation_id=self.conversation_id,
+                    current_created_at=owner_run.created_at,
+                )
+                facts = original_kwargs.get("confirmed_action_next_step")
+                next_operation = {"strategy": "create_strategy", "paper": "create_bot"}
+                if (reference is None or not isinstance(facts, dict)
+                        or reference["facts"] != facts
+                        or next_operation.get(facts.get("available_next_step")) != operation_id
+                        or (operation_id == "create_strategy"
+                            and facts.get("succeeded_operation") != "create_setup")
+                        or (operation_id == "create_bot"
+                            and facts.get("succeeded_operation") not in {"create_setup", "create_strategy"})):
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                parent_kind = "setup" if operation_id == "create_strategy" else "strategy"
+                parent_id = (reference["setup_id"] if parent_kind == "setup"
+                             else reference["strategy_id"])
+                if type(parent_id) is not int or parent_id <= 0:
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                named_assets = mentioned_catalog_symbols(original_kwargs["message"])
+                named_pairs = positive_trading_pair_mentions(original_kwargs["message"])
+                pair = facts["saved_pair"]
+                if (named_assets and named_assets != {pair.split("/")[0]}
+                        or named_pairs and named_pairs != {tuple(pair.split("/"))}):
+                    raise FinnResponsesError("proposal_handoff_followup_target_conflict")
+                resolver = FinnV2EntityResolutionService(session)
+                for kind in ("setup", "strategy", "bot"):
+                    target = await resolver.resolve_canonical_target(
+                        user_id=self.user_id, entity_type=kind,
+                        selector={"require_explicit_name": True},
+                        message=original_kwargs["message"],
+                    )
+                    if (target.source == "explicit_name"
+                            and (kind != parent_kind
+                                 or target.resolution_status != "resolved"
+                                 or target.entity_id != parent_id)):
+                        raise FinnResponsesError("proposal_handoff_followup_target_conflict")
+                server_verified_target_inputs[f"{parent_kind}_id"] = parent_id
+            elif handoff.reference_source != "user_request":
+                raise FinnResponsesError("proposal_handoff_reference_invalid")
         result = await self._run(
             **{"instructions": "", "verified_asset": None,
                **{key: value for key, value in original_kwargs.items()
-                  if key not in {"confirmed_strategy_reference", "native_entry_snapshot",
+                  if key not in {"confirmed_strategy_reference", "confirmed_action_next_step", "native_entry_snapshot",
                                  "proposal_capability"}},
                "conversation_context": action_context,
                "server_selected_operation_id": operation_id,
                "server_selected_remaining_tool_rounds": handoff.remaining_tool_rounds,
-               "server_selected_remaining_tool_calls": handoff.remaining_tool_calls},
+               "server_selected_remaining_tool_calls": handoff.remaining_tool_calls,
+               "server_verified_target_inputs": server_verified_target_inputs},
         )
         proposal = result.proposal_analysis
         if (proposal is None or proposal.request_plan.operation_id != operation_id
@@ -4620,6 +4675,7 @@ class FinnResponsesFrontDoor:
                  "name": confirmed_strategy_reference["strategy_name"],
                  "read_tool": "get_previous_confirmed_strategy"}
                 if confirmed_strategy_reference is not None else None),
+            confirmed_action_next_step=kwargs.get("confirmed_action_next_step"),
             active_workflow_context=active_workflow_context(
                 snapshot, owner_user_id=self.user_id,
                 conversation_id=getattr(self, "conversation_id", None), run_id=self.run_id,
@@ -4690,6 +4746,7 @@ class FinnResponsesFrontDoor:
         server_selected_operation_id: str | None = None,
         server_selected_remaining_tool_rounds: int | None = None,
         server_selected_remaining_tool_calls: int | None = None,
+        server_verified_target_inputs: Mapping[str, int] | None = None,
         feed_evidence: list[dict[str, Any]] | None = None,
         workspace_hints: Mapping[str, object] | None = None,
         prior_visible_turns: tuple[dict[str, str], ...] = (),
@@ -10822,6 +10879,10 @@ class FinnResponsesFrontDoor:
                     await self._verified_strategy_parent(
                         message=message, conversation_context=conversation_context,
                     ) if call.operation_id == "create_strategy" else {}
+                ),
+                verified_target_inputs=(
+                    server_verified_target_inputs
+                    if server_selected_operation_id == call.operation_id else None
                 ),
             )
             try:

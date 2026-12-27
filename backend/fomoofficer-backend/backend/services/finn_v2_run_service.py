@@ -143,6 +143,98 @@ def _confirmed_strategy_read_reference(
     }
 
 
+async def _confirmed_action_next_step_reference(
+    session: AsyncSession, *, context: dict, preceding_contract: Any,
+    user_id: int, conversation_id: str | None,
+    current_created_at: datetime | None,
+) -> dict[str, Any] | None:
+    """Project an eligible next step from the immediately preceding owner action.
+
+    The action IDs are private lookup inputs. This is informational context for
+    Main, not evidence that a local UI question was displayed or accepted.
+    """
+    if (context.get("strict_immediate_action_lineage") is not True
+            or preceding_contract is None or not conversation_id
+            or preceding_contract.user_id != user_id
+            or preceding_contract.conversation_id != conversation_id):
+        return None
+    state = getattr(preceding_contract, "state_json", None)
+    action = state.get("action_result") if isinstance(state, dict) else None
+    navigation_action = context.get("immediate_previous_action_result")
+    if not isinstance(action, dict) or not isinstance(navigation_action, dict):
+        return None
+    operation = action.get("operation_id")
+    if (action.get("run_id") != preceding_contract.run_id
+            or action.get("owner_user_id") != user_id
+            or action.get("result_status") != "succeeded"
+            or operation not in {"create_setup", "create_strategy"}
+            or action.get("entity_type") != ("setup" if operation == "create_setup" else "strategy")
+            or any(navigation_action.get(key) != action.get(key) for key in (
+                "run_id", "owner_user_id", "result_status", "operation_id",
+                "entity_type", "entity_id", "parent_entity_id", "proposal_id", "execution_id",
+            ))
+            or not action.get("execution_id") or not action.get("proposal_id")):
+        return None
+    def positive_id(value: object) -> int | None:
+        if type(value) is int and value > 0:
+            return value
+        if isinstance(value, str) and value.isascii() and value.isdigit():
+            parsed = int(value)
+            return parsed if parsed > 0 else None
+        return None
+
+    try:
+        canonical = action.get("canonical_entity") or {}
+        if not isinstance(canonical, dict):
+            return None
+        setup_id = positive_id(action["entity_id"] if operation == "create_setup" else
+                               action.get("parent_entity_id") or canonical["setup_id"])
+        strategy_id = (positive_id(action["entity_id"]) if operation == "create_strategy" else None)
+        if setup_id is None or (operation == "create_strategy" and strategy_id is None):
+            return None
+        completed_at = datetime.fromisoformat(str(action["created_at"]).replace("Z", "+00:00"))
+        if (not isinstance(current_created_at, datetime)
+                or completed_at.tzinfo is None or current_created_at.tzinfo is None
+                or completed_at > current_created_at):
+            return None
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    from backend.services.finn_v2_execution_service import FinnV2ExecutionService
+
+    result = {"setup_id": setup_id}
+    if strategy_id is not None:
+        result["strategy_id"] = strategy_id
+    next_step = await FinnV2ExecutionService(session)._journey_next_step(
+        user_id, operation, result,
+    )
+    if not isinstance(next_step, dict) or next_step.get("setup_id") != setup_id:
+        return None
+    if (next_step.get("step") not in ({"strategy"} if operation == "create_setup" else {"paper"})
+            or (strategy_id is not None and next_step.get("strategy_id") != strategy_id)):
+        return None
+    pair = next_step.get("pair")
+    if (not isinstance(pair, str) or not re.fullmatch(r"[A-Z0-9][A-Z0-9._/-]{0,30}", pair)):
+        return None
+    return {
+        "facts": {"succeeded_operation": operation, "saved_subject_kind": action["entity_type"],
+                  "available_next_step": next_step["step"], "saved_pair": pair},
+        "setup_id": setup_id, "strategy_id": next_step.get("strategy_id"),
+    }
+
+
+async def _confirmed_action_next_step_context(
+    session: AsyncSession, *, context: dict, preceding_contract: Any,
+    user_id: int, conversation_id: str | None,
+    current_created_at: datetime | None,
+) -> dict[str, str] | None:
+    reference = await _confirmed_action_next_step_reference(
+        session, context=context, preceding_contract=preceding_contract,
+        user_id=user_id, conversation_id=conversation_id,
+        current_created_at=current_created_at,
+    )
+    return reference["facts"] if reference is not None else None
+
+
 async def _verified_feed_strategy_affirmative_message(
     session: AsyncSession, *, context: dict, message: str, user_id: int,
     conversation_id: str,
@@ -7620,6 +7712,11 @@ class FinnV2RunService:
                 user_id=user_id, conversation_id=conversation_id,
                 current_created_at=getattr(run, "created_at", None),
             )
+            confirmed_action_next_step = await _confirmed_action_next_step_context(
+                session, context=context, preceding_contract=preceding,
+                user_id=user_id, conversation_id=conversation_id,
+                current_created_at=getattr(run, "created_at", None),
+            )
             prior_visible_turns = (await _owner_visible_turns(
                 orchestrator, run, user_id=user_id,
             ))[0]
@@ -7678,6 +7775,7 @@ class FinnV2RunService:
             workspace_hints=workspace_hints,
             workspace_context=workspace_navigation_hint(workspace_hints),
             confirmed_strategy_reference=confirmed_strategy_reference,
+            confirmed_action_next_step=confirmed_action_next_step,
             proposal_capability=proposal_capability,
             locale=locale,
         )

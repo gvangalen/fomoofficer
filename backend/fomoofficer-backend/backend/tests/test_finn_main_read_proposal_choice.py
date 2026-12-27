@@ -27,6 +27,7 @@ Coverage migration from the old per-field first-Main proposal protocol:
 
 import asyncio
 import json
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -35,7 +36,8 @@ import pytest
 from backend.services import finn_v2_responses_front_door as front_module
 from backend.services.finn_v2_entity_resolution_service import CanonicalEntityTarget
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
-from backend.services.finn_v2_responses_loop import FinnResponsesError
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoorResult
+from backend.services.finn_v2_responses_loop import FinnResponsesError, FinnResponsesResult, FinnResponsesProposalHandoff
 from backend.services.finn_v2_active_workflow_context import active_workflow_context
 from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry
 
@@ -155,7 +157,7 @@ def _front(monkeypatch, provider):
 
 
 def _choice(operation="update_bot", *, call_id="choose", extra=None):
-    args = {"operation_id": operation}
+    args = {"operation_id": operation, "reference_source": "user_request"}
     if extra:
         args.update(extra)
     return _function(call_id, "begin_existing_proposal", args)
@@ -185,6 +187,157 @@ def test_main_can_publish_original_read_without_handoff(monkeypatch):
     assert result.model_owned_read_admission is not None
     assert result.response.text == "Mijn oorspronkelijke READ-antwoord."
     assert "begin_existing_proposal" in {item["name"] for item in provider.requests[0]["tools"]}
+
+
+def test_original_short_reply_and_bounded_next_step_reach_main_sdk(monkeypatch):
+    provider = _Provider(_response("main", text="Ik kan de volgende stap toelichten."))
+    front = _front(monkeypatch, provider)
+    facts = {"succeeded_operation": "create_strategy", "saved_subject_kind": "strategy",
+             "available_next_step": "paper", "saved_pair": "BTC/USDT"}
+    result = asyncio.run(front._run_native_read(
+        message="ja", conversation_context={}, locale="nl",
+        confirmed_action_next_step=facts,
+    ))
+    assert result.response.text == "Ik kan de volgende stap toelichten."
+    request = provider.requests[0]
+    assert request["input"][-1] == {"role": "user", "content": "ja"}
+    supplied = [item["content"] for item in request["input"]
+                if '"confirmed_action_next_step"' in item.get("content", "")]
+    assert len(supplied) == 1
+    assert json.loads(supplied[0].split(": ", 1)[1]) == {"confirmed_action_next_step": facts}
+    assert "strategy_id" not in supplied[0] and "setup_id" not in supplied[0]
+    assert "UI question was displayed" in supplied[0]
+
+
+def test_handoff_reference_source_is_only_a_bounded_enum():
+    from backend.services.finn_v2_responses_tool_catalog import (
+        FinnResponsesToolCatalog, FinnResponsesToolError,
+    )
+    catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
+    assert catalog.validate("begin_existing_proposal", {
+        "operation_id": "create_bot", "reference_source": "available_followup",
+    }).reference_source == "available_followup"
+    assert catalog.validate("begin_existing_proposal", {
+        "operation_id": "create_bot",
+    }).reference_source == "user_request"
+    for bad in (None, "older_action", 7):
+        with pytest.raises(FinnResponsesToolError, match="proposal_handoff_reference_invalid"):
+            catalog.validate("begin_existing_proposal", {
+                "operation_id": "create_bot", "reference_source": bad,
+            })
+    with pytest.raises(FinnResponsesToolError, match="proposal_handoff_operation_invalid"):
+        catalog.validate("begin_existing_proposal", {
+            "operation_id": "create_bot", "reference_source": "available_followup",
+            "strategy_id": 91,
+        })
+
+
+def test_main_can_choose_available_followup_without_sending_a_parent_id(monkeypatch):
+    provider = _Provider(_response("main", calls=(_choice(
+        "create_bot", extra={"reference_source": "available_followup"},
+    ),)))
+    front = _front(monkeypatch, provider)
+    front._run_existing_proposal_handoff = AsyncMock(return_value="selected")
+    facts = {"succeeded_operation": "create_strategy", "saved_subject_kind": "strategy",
+             "available_next_step": "paper", "saved_pair": "BTC/USDT"}
+    assert asyncio.run(front.run(
+        message="ja", conversation_context={}, locale="nl",
+        confirmed_action_next_step=facts,
+    )) == "selected"
+    handoff = front._run_existing_proposal_handoff.await_args.kwargs["handoff"]
+    assert handoff.operation_id == "create_bot"
+    assert handoff.reference_source == "available_followup"
+    assert provider.requests[0]["input"][-1] == {"role": "user", "content": "ja"}
+    assert "strategy_id" not in provider.requests[0]["input"][-2]["content"]
+
+
+def test_available_followup_rebinds_only_fresh_confirmed_owner_parent(monkeypatch):
+    from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
+    from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
+    from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import FinnV2RuntimeContractRepository
+    from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+    from backend.services.finn_v2_execution_service import FinnV2ExecutionService
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+    from backend.services import finn_v2_canonical_entry_state as state_module
+
+    now = datetime(2026, 12, 26, 12, tzinfo=timezone.utc)
+    action = {"run_id": "previous", "owner_user_id": 7, "result_status": "succeeded",
+              "operation_id": "create_strategy", "entity_type": "strategy",
+              "entity_id": 91, "parent_entity_id": 42,
+              "proposal_id": "proposal", "execution_id": "execution",
+              "created_at": (now - timedelta(minutes=1)).isoformat()}
+    preceding = SimpleNamespace(run_id="previous", user_id=7,
+                                conversation_id="conversation-1", state_json={"action_result": action})
+    navigation = {"strict_immediate_action_lineage": True,
+                  "immediate_previous_action_result": action}
+    snapshot = {"owner_user_id": 7, "conversation_id": "conversation-1",
+                "run_id": "run-1", "message": "ja", "context": {},
+                "navigation": navigation, "owner_state": {"previous_contract": None,
+                                                     "open_proposals": []},
+                "immediate_preceding_run_id": "previous"}
+    facts = {"succeeded_operation": "create_strategy", "saved_subject_kind": "strategy",
+             "available_next_step": "paper", "saved_pair": "BTC/USDT"}
+    front = _front(monkeypatch, _Provider())
+    monkeypatch.setattr(FinnV2RunRepository, "get_by_id_for_user", AsyncMock(
+        return_value=SimpleNamespace(feature_mode="visible", created_at=now)))
+    monkeypatch.setattr(FinnV2ConversationRepository, "get_by_id_for_user", AsyncMock(
+        return_value=SimpleNamespace(last_run_id="run-1", context_json={})))
+    monkeypatch.setattr(_Progress, "get_latest_for_conversation",
+                        AsyncMock(return_value=None), raising=False)
+    monkeypatch.setattr(_Progress, "get_preceding_read_turn",
+                        AsyncMock(return_value=preceding), raising=False)
+    monkeypatch.setattr(FinnV2OrchestratorService, "_load_continuation_context",
+                        AsyncMock(return_value=navigation.copy()))
+    monkeypatch.setattr(state_module, "canonical_entry_state",
+                        AsyncMock(return_value=snapshot["owner_state"]))
+    fresh = AsyncMock(return_value={"step": "paper", "setup_id": 42,
+                                  "strategy_id": 91, "pair": "BTC/USDT"})
+    monkeypatch.setattr(FinnV2ExecutionService, "_journey_next_step", fresh)
+    _Resolver.selected_domain = "none"
+    contract = front.proposals.registry.require_supported("create_bot")
+    selected = FinnResponsesFrontDoorResult(
+        FinnResponsesResult(text="review", response_id="legacy", tool_trace=()),
+        SimpleNamespace(request_plan=SimpleNamespace(
+            operation_id="create_bot", selector_source="responses_tool_call",
+            operation_contract_version=contract.version)),
+    )
+    front._run = AsyncMock(return_value=selected)
+
+    def choose(reference_source="available_followup", message="ja"):
+        return front._run_existing_proposal_handoff(
+            handoff=FinnResponsesProposalHandoff("create_bot", "main", (), 2, 2,
+                                                 reference_source),
+            original_kwargs={"message": message, "conversation_context": navigation,
+                             "native_entry_snapshot": {**snapshot, "message": message},
+                             "confirmed_action_next_step": facts,
+                             "proposal_capability": True},
+        )
+
+    result = asyncio.run(choose())
+    assert result.shared_main_proposal_handoff is True
+    passed = front._run.await_args.kwargs
+    assert passed["message"] == "ja"
+    assert passed["server_verified_target_inputs"] == {"strategy_id": 91}
+    assert "confirmed_action_next_step" not in passed
+    assert fresh.await_args.args[1:] == ("create_strategy", {"setup_id": 42,
+                                                             "strategy_id": 91})
+
+    front._run.reset_mock()
+    asyncio.run(choose("user_request", "Controleer mijn Andere Strategie"))
+    assert front._run.await_args.kwargs["server_verified_target_inputs"] == {}
+    front._run.reset_mock()
+    _Resolver.selected_domain = "strategy"
+    with pytest.raises(FinnResponsesError, match="proposal_handoff_followup_target_conflict"):
+        asyncio.run(choose(message="Bereid een bot voor Andere Strategie"))
+    front._run.assert_not_awaited()
+    _Resolver.selected_domain = "none"
+    with pytest.raises(FinnResponsesError, match="proposal_handoff_followup_target_conflict"):
+        asyncio.run(choose(message="Bereid een bot voor ETH/USDT"))
+    front._run.assert_not_awaited()
+    action["result_status"] = "failed"
+    with pytest.raises(FinnResponsesError, match="proposal_handoff_followup_unavailable"):
+        asyncio.run(choose())
+    front._run.assert_not_awaited()
 
 
 def _collecting_snapshot(*, operation_id="create_setup", status="collecting", version=None,
@@ -371,6 +524,33 @@ def test_existing_legacy_collector_keeps_partial_name_and_timeframe(monkeypatch)
     assert state["missing_required_inputs"] == ["setup_type"]
     assert provider.requests[0]["tool_choice"] == {
         "type": "function", "name": "create_or_update_trade_plan_proposal",
+    }
+
+
+def test_server_bound_followup_parent_enters_existing_collector_without_budget_or_execution(monkeypatch):
+    provider = _Provider(
+        _response("legacy-proposal", calls=(_function(
+            "prepare", "manage_paper_bot_proposal", {
+                "operation_id": "create_bot", "draft_intent": "new", "inputs": {},
+                "target_reference": "unspecified",
+            },
+        ),)),
+        _response("legacy-final", text="Welke naam en welk budget wil je?"),
+    )
+    front = _front(monkeypatch, provider)
+    result = asyncio.run(front._run(
+        message="ja", instructions="FINN", verified_asset=None,
+        conversation_context={}, server_selected_operation_id="create_bot",
+        server_verified_target_inputs={"strategy_id": 91}, locale="nl",
+    ))
+    state = result.proposal_analysis.request_plan.operation_state
+    assert state["collected_inputs"].get("strategy_id") == 91
+    assert "budget_total_eur" not in state["collected_inputs"]
+    assert "name" not in state["collected_inputs"]
+    assert state["collected_inputs"].get("is_live") in (None, False)
+    assert result.proposal_analysis.request_plan.operation_id == "create_bot"
+    assert provider.requests[0]["tool_choice"] == {
+        "type": "function", "name": "manage_paper_bot_proposal",
     }
 
 
@@ -565,6 +745,7 @@ def test_mixed_handoff_frame_fails_before_any_read_or_action(monkeypatch, other)
     {"operation_id": "activate_bot"},
     {"operation_id": "update_bot", "bot_id": 17},
     {"operation_id": "update_bot", "changed_fields": {"name": "Kalm"}},
+    {"operation_id": "create_bot", "reference_source": "older_action"},
     {"operation_id": 17},
 ])
 def test_handoff_cannot_carry_authority_or_unoffered_operation(monkeypatch, bad):

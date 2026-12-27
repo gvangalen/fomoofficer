@@ -30,15 +30,15 @@ import { MARKET_CONDITIONS } from "@/lib/setup/scoreConditions.mjs";
 import { indicatorDisplayName } from "@/lib/indicators/configuredIndicatorRows.mjs";
 import { formatDraftCardValue, formatExecutionMode } from "@/lib/contractValueFormatter.mjs";
 import { buildFinnTaskContinuationPrompt } from "@/lib/ai/finnTaskContinuation.mjs";
-import { affirmativeJourneyReply, journeyNextStepAfterConfirmedWrite } from "@/lib/finnJourneyNextStep.mjs";
+import { journeyNextStepAfterConfirmedWrite } from "@/lib/finnJourneyNextStep.mjs";
 import { clearActiveFinnConversation, readActiveFinnConversation, writeActiveFinnConversation } from "@/lib/finnActiveConversation.mjs";
 import { parseFinnChatText } from "@/lib/finnChatText.mjs";
 import { finnSubmissionLocale } from "@/lib/finnChatLocale.mjs";
 import { finnProjectionDraft, inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
 import { conversationQuestionChoices, draftConversationCopy, hasConfirmableDraft, isCollectingDraft, isOpenClarification } from "@/lib/finnDraftConversation.mjs";
-import { matchAssetsInText, fetchTradingMarkets } from "@/lib/api/assets";
+import { fetchTradingMarkets } from "@/lib/api/assets";
 import { fetchWatchlist } from "@/lib/api/watchlist";
-import { watchlistIntent, watchlistChoices, watchlistScopeChoices, needsWatchlistListingChoice, replacementAfterConfirmedAdd, watchlistNextStepAfterConfirmedAdd } from "@/lib/finnWatchlistConversation.mjs";
+import { watchlistScopeChoices, replacementAfterConfirmedAdd, watchlistNextStepAfterConfirmedAdd } from "@/lib/finnWatchlistConversation.mjs";
 
 const INDICATOR_MODAL_OPEN_EVENT = "finn-indicator-config:open";
 const INDICATOR_MODAL_COMPLETED_EVENT = "finn-indicator-config:completed";
@@ -1724,41 +1724,12 @@ function AIAssistantContent({
   async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null) {
     if (loading || activeStreamIdRef.current || restoringSessionRef.current) return;
     const enteredQuery = directQuery !== undefined ? directQuery : activeQuery;
-    const nextQuery = !isSilent ? affirmativeJourneyReply(enteredQuery, messagesRef.current) || enteredQuery : enteredQuery;
+    const nextQuery = enteredQuery;
     if (!nextQuery.trim()) return;
     if (!skipWatchlistGuidance) pendingWatchlistReplacementRef.current = null;
     if (shouldBlockFinnSubmission({ isAuthenticated: Boolean(user?.id), assetStatus })) {
       showSnackbar("CFO wacht nog op je accountcontext. Probeer het zo opnieuw.", "warning");
       return;
-    }
-
-    // Resolve explicit watchlist choices from catalog assets and market pairs.
-    // A selected pair still goes through the FINN V2 proposal confirmation.
-    if (!isSilent && !skipWatchlistGuidance && /watchlist|wachtlist|wachtlijst|volglijst|marktenlijst|volgen|aandeel.*(?:aanpassen|wijzigen|veranderen)|(?:haal|verwijder|remove).*?(?:voeg|add)|(?:voeg|add).*?(?:haal|verwijder|remove)/i.test(nextQuery)) {
-      setLoading(true);
-      try {
-        const resolved = await matchAssetsInText(nextQuery);
-        const ownedRows = await fetchWatchlist();
-        const intent = watchlistIntent(nextQuery, resolved?.mentions || [], ownedRows || []);
-        if (needsWatchlistListingChoice(intent, ownedRows || [])) {
-          let markets = [];
-          if (["add", "replace"].includes(intent.kind) && intent.target?.asset_class === "crypto") {
-            const result = await fetchTradingMarkets(intent.target.symbol);
-            markets = result?.markets || [];
-          }
-          const guidance = watchlistChoices(intent, ownedRows || [], markets, locale);
-          updateQuery("");
-          setMessages((current) => [...current,
-            { role: "user", text: nextQuery },
-            { role: "assistant", text: guidance.question, watchlistGuidance: guidance, isComplete: true },
-          ]);
-          setLoading(false);
-          return;
-        }
-      } catch (error) {
-        console.warn("Watchlist guidance unavailable; continuing with FINN", error);
-      }
-      setLoading(false);
     }
 
     setLoading(true);

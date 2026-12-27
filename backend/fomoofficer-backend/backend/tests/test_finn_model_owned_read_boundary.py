@@ -322,7 +322,9 @@ def test_native_read_reuses_registered_owner_bound_evaluation_as_a_source():
     proposal_tools = [item for item in front.client.responses.calls[0]["tools"]
                       if item["name"].endswith("_proposal")]
     assert [item["name"] for item in proposal_tools] == ["begin_existing_proposal"]
-    assert set(proposal_tools[0]["parameters"]["properties"]) == {"operation_id"}
+    assert set(proposal_tools[0]["parameters"]["properties"]) == {
+        "operation_id", "reference_source",
+    }
 
 
 @pytest.mark.parametrize("name,output", [
