@@ -28,7 +28,8 @@ function streamHarness({ refreshSuccess }) {
       return { success: refreshSuccess };
     },
     fetch: async (_url, options) => {
-      calls.push({ token: options.headers.authorization, trace: options.headers["x-trace-id"] });
+      calls.push({ token: options.headers.authorization, trace: options.headers["x-trace-id"],
+        body: JSON.parse(options.body) });
       if (token === "expired") return { status: 401, ok: false };
       const data = new TextEncoder().encode('event: envelope\ndata: {"ok":true}\n\n');
       let read = false;
@@ -62,4 +63,17 @@ test("FINN exposes a safe auth code when session refresh fails", async () => {
   await harness.stream("Analyseer BTC", {}, [], () => {}, () => {}, value => harness.errors.push(value));
   assert.deepEqual(harness.calls.map(call => typeof call === "string" ? call : call.token), ["Bearer expired", "refresh"]);
   assert.deepEqual(harness.errors.map(value => value.code), ["auth_required"]);
+});
+
+test("literal short and watchlist chat questions are the submitted API payload", async () => {
+  for (const question of ["ja", "Welke BTC/USDT-notering staat op mijn watchlist?"]) {
+    const harness = streamHarness({ refreshSuccess: true });
+    await harness.stream(question, {}, [{ role: "user", text: question }],
+      () => {}, () => {}, value => harness.errors.push(value));
+    const requests = harness.calls.filter(call => typeof call !== "string");
+    assert.equal(requests.length, 2);
+    assert.ok(requests.every(call => call.body.query === question));
+    assert.ok(requests.every(call => call.body.history[0].text === question));
+    assert.deepEqual(harness.errors, []);
+  }
 });

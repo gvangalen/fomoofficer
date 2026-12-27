@@ -351,6 +351,10 @@ def test_normal_prepare_uses_created_predecessor_clarification_in_first_sdk_inpu
             return False
         async def get(self, *_args):
             return SimpleNamespace(ai_preferences={"locale": "nl"})
+        async def execute(self, *_args):
+            return SimpleNamespace(scalars=lambda: SimpleNamespace(first=lambda: SimpleNamespace(
+                last_run_id="q3", context_json={},
+            )))
         async def commit(self):
             return None
 

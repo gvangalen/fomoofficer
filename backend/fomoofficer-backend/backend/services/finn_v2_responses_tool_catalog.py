@@ -94,6 +94,7 @@ class FinnResponsesToolCall:
     field_evidence: tuple[dict[str, str], ...] = ()
     # Server-only source restriction; not a model argument or action right.
     excluded_read_environments: tuple[str, ...] = ()
+    reference_source: str = "user_request"
 
 
 class FinnResponsesToolCatalog:
@@ -114,10 +115,16 @@ class FinnResponsesToolCatalog:
     def __init__(
         self, registry: FinnV2OperationRegistry | None = None, *, individual_proposals: bool = False,
         allow_handoff: bool = False,
+        verified_parent_ids: dict[str, int] | None = None,
+        available_followup_operation_id: str | None = None,
     ) -> None:
         self.registry = registry or FinnV2OperationRegistry()
         self.individual_proposals = individual_proposals
         self.allow_handoff = allow_handoff
+        if available_followup_operation_id not in {None, "create_strategy", "create_bot"}:
+            raise FinnResponsesToolError("proposal_handoff_reference_invalid")
+        self.available_followup_operation_id = available_followup_operation_id
+        self.verified_parent_ids = dict(verified_parent_ids or {})
         self.proposal_operations = (
             {f"propose_{operation_id}": (operation_id,)
              for operations in _PROPOSAL_OPERATIONS.values() for operation_id in operations}
@@ -208,14 +215,35 @@ class FinnResponsesToolCatalog:
                     "Choose the existing FINN proposal workflow for one change the user wants. "
                     "This selects only a registered operation; FINN collects and validates all "
                     "targets and values separately, then requires user confirmation. "
+                    "For an explicit request to cancel the current unsaved guided draft, "
+                    "select that draft's existing operation. FINN checks the current "
+                    "owner-bound draft and applies its existing cancel contract; "
+                    "a persisted proposal card is cancelled only through its separate UI contract. "
                     "Use a READ or EVALUATE tool for questions and discussion."
+                    " This tool uses the current user's request as its source; "
+                    "it supplies no target ID."
                 ),
                 "strict": True,
                 "parameters": {"type": "object", "properties": {
                     "operation_id": {"type": "string", "enum": list(self.handoff_operations()),
                                      "description": "One supported existing proposal operation."},
-                }, "required": ["operation_id"], "additionalProperties": False},
+                    "reference_source": {"type": "string",
+                                         "enum": ["user_request"]},
+                }, "required": ["operation_id", "reference_source"], "additionalProperties": False},
             })
+            if self.available_followup_operation_id is not None:
+                definitions.append({
+                    "type": "function", "name": "begin_available_proposal",
+                    "description": (
+                        "Select the verified available next proposal step after the immediately "
+                        "preceding saved action. FINN binds its operation and current owner target "
+                        "server-side, then uses the existing draft and confirmation workflow. "
+                        "Use a READ or EVALUATE tool for questions and discussion."
+                    ),
+                    "strict": True,
+                    "parameters": {"type": "object", "properties": {},
+                                   "required": [], "additionalProperties": False},
+                })
         definitions.append({
             "type": "function",
             "name": "ask_for_clarification",
@@ -811,7 +839,8 @@ class FinnResponsesToolCatalog:
         return definitions
 
     def is_proposal_tool(self, name: str) -> bool:
-        return (name == "begin_existing_proposal" and self.allow_handoff) or name in self.proposal_operations
+        return (name in {"begin_existing_proposal", "begin_available_proposal"}
+                and self.allow_handoff) or name in self.proposal_operations
 
     def validate(self, name: str, arguments: dict[str, Any]) -> FinnResponsesToolCall:
         if not isinstance(arguments, dict):
@@ -822,13 +851,28 @@ class FinnResponsesToolCatalog:
             return FinnResponsesToolCall(name, None, {}, self.read_tools[name], (), (),
                                          selection_scope="single_subject")
         if name == "begin_existing_proposal":
-            if (not self.allow_handoff or not self.individual_proposals or set(arguments) != {"operation_id"}
+            if (not self.allow_handoff or not self.individual_proposals
+                    or set(arguments).difference({"operation_id", "reference_source"})
+                    or "operation_id" not in arguments
                     or type(arguments["operation_id"]) is not str
                     or arguments["operation_id"] not in self.handoff_operations()):
                 raise FinnResponsesToolError("proposal_handoff_operation_invalid")
+            reference_source = arguments.get("reference_source", "user_request")
+            if (type(reference_source) is not str
+                    or reference_source != "user_request"):
+                raise FinnResponsesToolError("proposal_handoff_reference_invalid")
             contract = self.registry.require_supported(arguments["operation_id"])
             return FinnResponsesToolCall(name, contract.operation_id, {}, (),
-                                         contract.required_inputs, ())
+                                         contract.required_inputs, (),
+                                         reference_source=reference_source)
+        if name == "begin_available_proposal":
+            if (not self.allow_handoff or not self.individual_proposals
+                    or self.available_followup_operation_id is None or arguments):
+                raise FinnResponsesToolError("proposal_handoff_reference_invalid")
+            contract = self.registry.require_supported(self.available_followup_operation_id)
+            return FinnResponsesToolCall(name, contract.operation_id, {}, (),
+                                         contract.required_inputs, (),
+                                         reference_source="available_followup")
         if name == "answer_directly":
             if set(arguments).difference({"uses_previous_response"}) or any(
                 not isinstance(value, bool) for value in arguments.values()
@@ -1016,6 +1060,13 @@ class FinnResponsesToolCatalog:
             raise FinnResponsesToolError("server_resolved_input_in_model_arguments")
         if (_FORBIDDEN_MODEL_FIELDS - _SERVER_RESOLVED_ENTITY_FIELDS).intersection(supplied):
             raise FinnResponsesToolError("server_owned_identity_in_model_arguments")
+        if self.verified_parent_ids and any(
+            key not in self.verified_parent_ids
+            or type(supplied[key]) is not int
+            or supplied[key] != self.verified_parent_ids[key]
+            for key in set(supplied).intersection(_SERVER_RESOLVED_ENTITY_FIELDS)
+        ):
+            raise FinnResponsesToolError("proposal_handoff_followup_target_conflict")
         # A model may echo an ID returned by a read tool, but it cannot select
         # the write target. The existing owner-scoped resolver chooses it anew.
         supplied = {field: value for field, value in supplied.items() if field not in _SERVER_RESOLVED_ENTITY_FIELDS}

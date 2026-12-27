@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 import httpx
 import pytest
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 pytestmark = pytest.mark.skipif(
@@ -39,15 +40,20 @@ def test_populated_review_list_and_detail_are_owner_scoped(monkeypatch):
     ):
         raise RuntimeError("review owner integration requires an explicitly marked disposable local database")
     monkeypatch.setenv("FINN_TRADE_REVIEW_ROLLOUT", "all")
-    asyncio.run(_exercise_owner_isolation())
+    asyncio.run(_exercise_owner_isolation(monkeypatch))
 
 
-async def _exercise_owner_isolation():
-    from backend.infrastructure.database import async_session_factory, engine
+async def _exercise_owner_isolation(monkeypatch):
+    from backend.infrastructure import database
     from backend.main import app
     from backend.services.finn_trade_review_service import completed_reflection_week
     from backend.utils.auth_utils import create_token
 
+    # A test-local pool belongs to this asyncio.run loop. The app resolves
+    # database.async_session_factory at request time, including SID checks.
+    engine = create_async_engine(database.engine.url)
+    async_session_factory = async_sessionmaker(engine, expire_on_commit=False, autoflush=False)
+    monkeypatch.setattr(database, "async_session_factory", async_session_factory)
     marker = uuid.uuid4().hex
     _, _, week_start, _ = completed_reflection_week()
     exit_at = week_start + timedelta(days=1)

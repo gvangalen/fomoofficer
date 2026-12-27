@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from dataclasses import replace
+from copy import deepcopy
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 import hashlib
@@ -41,12 +42,14 @@ from backend.domain.finn_trader_profile_action_contract import (
     chat_preference_candidate, explicit_profile_note_addition,
 )
 from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
+from backend.services.finn_v2_flag_service import FinnV2FlagService
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCall
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolError
 from backend.services.finn_v2_responses_tool_relevance import FinnResponsesToolRelevanceGuard
 from backend.services.finn_v2_verified_turn_context import project_verified_turn
 from backend.services.finn_v2_bot_subject_claims import focused_bot_id, factual_named_latest_bot_decision, positive_bot_ids
+from backend.services.finn_v2_entity_id_claims import explicit_entity_id_claims
 from backend.services.finn_v2_historical_paper_portfolio import (
     requested_historical_paper_day, render_historical_paper_portfolio, historical_time_zone,
 )
@@ -1334,6 +1337,7 @@ class FinnResponsesFrontDoorResult:
     locale: str = "nl"
     model_owned_read_admission: Any | None = None
     shared_main_proposal_handoff: bool = False
+    native_entry_snapshot: dict[str, Any] | None = None
 
 
 def _selected_plan_review(facts: list[dict[str, Any]] | None) -> bool:
@@ -3550,6 +3554,7 @@ class FinnResponsesFrontDoor:
         """
         data_only_read_authorized = kwargs.pop("data_only_read_authorized", False)
         confirmed_strategy_reference = kwargs.pop("confirmed_strategy_reference", None)
+        native_entry_snapshot = kwargs.pop("native_entry_snapshot", None)
         message = kwargs["message"]
         context = kwargs.get("conversation_context") or {}
         if data_only_read_authorized is True:
@@ -3559,14 +3564,17 @@ class FinnResponsesFrontDoor:
             return await self._run_data_only_read(**kwargs)
         previous = kwargs.get("previous_response")
         locale = kwargs.get("locale", "nl")
+        # A normal coaching turn reaches Main before a language classifier can
+        # decide whether it is a READ or an existing proposal request.
+        if self._native_read_entry_allowed(kwargs, facts=None):
+            return await self._run_native_read(
+                **kwargs, confirmed_strategy_reference=confirmed_strategy_reference,
+                native_entry_snapshot=native_entry_snapshot,
+            )
         facts = FinnV2RequestPreprocessorService().preprocess(message=message)
         read_only = (facts.action_polarity in {"read", "evaluate"}
                      and not conflicts_trade_action_with_read_only(message)
                      and not FinnV2OperationStateService.pending_operation_id(context))
-        if self._native_read_entry_allowed(kwargs, facts=facts):
-            return await self._run_native_read(
-                **kwargs, confirmed_strategy_reference=confirmed_strategy_reference,
-            )
         if not read_only:
             return await self._run(**kwargs)
         from backend.services.finn_v2_bot_read_continuity import (
@@ -3935,32 +3943,13 @@ class FinnResponsesFrontDoor:
                                       facts: Any, model_led_coach: bool,
                                       force_read_repair: bool = False,
                                       user_id: int | None = None) -> bool:
-        """Admit an owner READ capability before legacy answer-selection branches.
+        """Admit ordinary coaching before semantic answer-selection branches.
 
-        A discourse polarity is not a registered operation. Actual pending
-        state, execution intent and mutation requests remain on their typed
-        paths; model tool arguments grant no capability.
+        Draft and verified journey state are context, not a pre-Main answer
+        selector. An internal repair pass retains its dedicated route. Tool
+        arguments grant no action authority.
         """
-        guided = context.get("active_guided_operation") or {}
-        if not isinstance(guided, dict):
-            return False
-        if (FinnResponsesFrontDoor._verified_journey_continuation(context, user_id)
-                or FinnResponsesFrontDoor._verified_feed_continuation(context)):
-            return False
-        if (not model_led_coach
-                or facts.financial_execution_intent
-                or conflicts_trade_action_with_read_only(message)
-                or context.get("immediate_bot_pair_semantic_candidate")
-                or FinnV2OperationStateService.pending_operation_id(context)
-                or context.get("open_proposal_id") or context.get("proposal_revision")
-                or guided
-                or force_read_repair
-                or _explicit_create_operation_request(message)
-                or FinnV2OperationClassificationService._explicit_mutation_operation(
-                    message=message, facts=facts, workspace_hints=None,
-                    client_context=None, direct_only=True)):
-            return False
-        return True
+        return bool(model_led_coach and not force_read_repair)
 
     @staticmethod
     def _native_prior_subject_for_turn_contract(
@@ -4165,26 +4154,178 @@ class FinnResponsesFrontDoor:
         session_factory = getattr(self.reads, "session_factory", None)
         if session_factory is None or not self.conversation_id:
             raise FinnResponsesError("proposal_handoff_state_unavailable")
+        snapshot = original_kwargs.get("native_entry_snapshot")
+        if original_kwargs.get("proposal_capability") is False:
+            raise FinnResponsesError("proposal_handoff_capability_denied")
+        flags = FinnV2FlagService()
+        if not (flags.is_proposals_enabled() and flags.is_visible_proposals_enabled()):
+            raise FinnResponsesError("proposal_handoff_capability_denied")
+        if snapshot is not None and (
+            not isinstance(snapshot, dict)
+            or snapshot.get("owner_user_id") != self.user_id
+            or snapshot.get("conversation_id") != self.conversation_id
+            or snapshot.get("run_id") != self.run_id
+            or snapshot.get("message") != original_kwargs.get("message")
+            or not isinstance(snapshot.get("context"), dict)
+            or not isinstance(snapshot.get("navigation"), dict)
+        ):
+            raise FinnResponsesError("proposal_handoff_state_unavailable")
         from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
+        from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
+        server_verified_target_inputs: dict[str, int] = {}
+        verified_unsaved_guided_operation_id: str | None = None
         async with session_factory() as session:
+            if snapshot is not None:
+                owner_run = await FinnV2RunRepository(session).get_by_id_for_user(
+                    run_id=self.run_id, user_id=self.user_id,
+                )
+                if (owner_run is None
+                        or getattr(owner_run, "feature_mode", None) == "visible_readonly"):
+                    raise FinnResponsesError("proposal_handoff_capability_denied")
             row = await FinnV2ConversationRepository(session).get_by_id_for_user(
                 self.conversation_id, self.user_id, populate_existing=True,
             )
             current_context = dict((row.context_json if row else None) or {})
             if (row is None or row.last_run_id != self.run_id
-                    or current_context.get("open_proposal_id")
-                    or current_context.get("proposal_revision")
-                    or current_context.get("active_guided_operation")
-                    or FinnV2OperationStateService.pending_operation_id(current_context)):
+                    or (snapshot is not None and current_context != snapshot["context"])):
                 raise FinnResponsesError("proposal_handoff_state_changed")
+            if snapshot is not None:
+                from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
+                action_context = await FinnV2OrchestratorService(session)._load_continuation_context(
+                    conversation_id=self.conversation_id, user_id=self.user_id,
+                    run_id=self.run_id, message=original_kwargs["message"],
+                )
+                latest = await FinnV2RuntimeContractRepository(session).get_latest_for_conversation(
+                    conversation_id=self.conversation_id, user_id=self.user_id,
+                    exclude_run_id=self.run_id,
+                )
+                previous_guided = dict((getattr(latest, "state_json", None) or {}).get("guided_state") or {})
+                if (not action_context.get("active_guided_operation")
+                        and previous_guided.get("status") == "collecting"
+                        and previous_guided.get("missing_required_inputs")):
+                    action_context["active_guided_operation"] = previous_guided
+                if action_context != snapshot.get("navigation"):
+                    raise FinnResponsesError("proposal_handoff_state_changed")
+                from backend.services.finn_v2_canonical_entry_state import canonical_entry_state
+                if await canonical_entry_state(
+                    session, user_id=self.user_id, conversation_id=self.conversation_id,
+                    run_id=self.run_id,
+                ) != snapshot.get("owner_state"):
+                    raise FinnResponsesError("proposal_handoff_state_changed")
+            else:
+                action_context = current_context
+            pending = FinnV2OperationStateService.pending_operation_id(action_context)
+            revision = action_context.get("proposal_revision")
+            revision_op = (revision.get("operation_id") if isinstance(revision, dict) else None)
+            guided = action_context.get("active_guided_operation")
+            guided_op = (guided.get("operation_id") if isinstance(guided, dict) else None)
+            active_operation = pending or revision_op or guided_op
+            if ((snapshot is None and (action_context.get("open_proposal_id")
+                        or revision or guided or pending))
+                    or (active_operation and active_operation != operation_id)
+                    or (action_context.get("open_proposal_id") and not active_operation)):
+                raise FinnResponsesError("proposal_handoff_state_changed")
+            if (snapshot is not None and guided_op == operation_id
+                    and isinstance(guided, dict)
+                    and guided.get("status") == "collecting"
+                    and guided.get("contract_version") ==
+                    self.proposals.registry.require_supported(operation_id).version
+                    and bool(guided.get("missing_required_inputs"))
+                    and not guided.get("open_proposal_id")
+                    and not action_context.get("open_proposal_id")
+                    and not action_context.get("proposal_revision")
+                    and not snapshot.get("owner_state", {}).get("open_proposals")):
+                verified_unsaved_guided_operation_id = operation_id
+            if (snapshot is not None
+                    and FinnV2OperationStateService.is_cancel_intent(
+                        str(original_kwargs.get("message") or ""))):
+                # The chat control only cancels one unsaved collecting state.
+                # A persisted card belongs to the owner/CSRF confirmation API;
+                # cancelling only its guided projection would leave it live.
+                current_guided = action_context.get("active_guided_operation")
+                if (not isinstance(current_guided, dict)
+                        or current_guided.get("status") != "collecting"
+                        or current_guided.get("operation_id") != operation_id
+                        or current_guided.get("open_proposal_id")
+                        or action_context.get("open_proposal_id")
+                        or action_context.get("proposal_revision")
+                        or snapshot.get("owner_state", {}).get("open_proposals")):
+                    raise FinnResponsesError("guided_draft_cancel_unavailable")
+            if handoff.reference_source == "available_followup":
+                if snapshot is None or owner_run is None or not isinstance(
+                    getattr(owner_run, "created_at", None), datetime
+                ):
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                preceding = await FinnV2RuntimeContractRepository(session).get_preceding_read_turn(
+                    conversation_id=self.conversation_id, user_id=self.user_id,
+                    before_created_at=owner_run.created_at, before_run_id=self.run_id,
+                )
+                if (preceding is None or snapshot.get("immediate_preceding_run_id") != preceding.run_id):
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                from backend.services.finn_v2_run_service import _confirmed_action_next_step_reference
+                reference = await _confirmed_action_next_step_reference(
+                    session, context=action_context, preceding_contract=preceding,
+                    user_id=self.user_id, conversation_id=self.conversation_id,
+                    current_created_at=owner_run.created_at,
+                )
+                facts = original_kwargs.get("confirmed_action_next_step")
+                next_operation = {"strategy": "create_strategy", "paper": "create_bot"}
+                if (reference is None or not isinstance(facts, dict)
+                        or reference["facts"] != facts
+                        or next_operation.get(facts.get("available_next_step")) != operation_id
+                        or (operation_id == "create_strategy"
+                            and facts.get("succeeded_operation") != "create_setup")
+                        or (operation_id == "create_bot"
+                            and facts.get("succeeded_operation") not in {"create_setup", "create_strategy"})):
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                parent_kind = "setup" if operation_id == "create_strategy" else "strategy"
+                parent_id = (reference["setup_id"] if parent_kind == "setup"
+                             else reference["strategy_id"])
+                if type(parent_id) is not int or parent_id <= 0:
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
+                # The selected prior action is context, not a license to
+                # replace a different entity ID typed in this user turn.
+                current_ids = explicit_entity_id_claims(original_kwargs["message"])
+                fresh_graph = {"setup": reference["setup_id"],
+                               "strategy": reference["strategy_id"]}
+                if (current_ids is None or any(
+                    kind not in fresh_graph or fresh_graph[kind] is None
+                    or values != frozenset({fresh_graph[kind]})
+                    for kind, values in current_ids.items()
+                )):
+                    raise FinnResponsesError("proposal_handoff_followup_target_conflict")
+                named_assets = mentioned_catalog_symbols(original_kwargs["message"])
+                named_pairs = positive_trading_pair_mentions(original_kwargs["message"])
+                pair = facts["saved_pair"]
+                if (named_assets and named_assets != {pair.split("/")[0]}
+                        or named_pairs and named_pairs != {tuple(pair.split("/"))}):
+                    raise FinnResponsesError("proposal_handoff_followup_target_conflict")
+                resolver = FinnV2EntityResolutionService(session)
+                for kind in ("setup", "strategy", "bot"):
+                    target = await resolver.resolve_canonical_target(
+                        user_id=self.user_id, entity_type=kind,
+                        selector={"require_explicit_name": True},
+                        message=original_kwargs["message"],
+                    )
+                    if (target.source == "explicit_name"
+                            and (kind != parent_kind
+                                 or target.resolution_status != "resolved"
+                                 or target.entity_id != parent_id)):
+                        raise FinnResponsesError("proposal_handoff_followup_target_conflict")
+                server_verified_target_inputs[f"{parent_kind}_id"] = parent_id
+            elif handoff.reference_source != "user_request":
+                raise FinnResponsesError("proposal_handoff_reference_invalid")
         result = await self._run(
             **{"instructions": "", "verified_asset": None,
                **{key: value for key, value in original_kwargs.items()
-                  if key != "confirmed_strategy_reference"},
-               "conversation_context": current_context,
+                  if key not in {"confirmed_strategy_reference", "confirmed_action_next_step", "native_entry_snapshot",
+                                 "proposal_capability"}},
+               "conversation_context": action_context,
                "server_selected_operation_id": operation_id,
                "server_selected_remaining_tool_rounds": handoff.remaining_tool_rounds,
-               "server_selected_remaining_tool_calls": handoff.remaining_tool_calls},
+               "server_selected_remaining_tool_calls": handoff.remaining_tool_calls,
+               "server_verified_target_inputs": server_verified_target_inputs,
+               "server_verified_unsaved_guided_operation_id": verified_unsaved_guided_operation_id},
         )
         proposal = result.proposal_analysis
         if (proposal is None or proposal.request_plan.operation_id != operation_id
@@ -4192,7 +4333,8 @@ class FinnResponsesFrontDoor:
                 or proposal.request_plan.operation_contract_version !=
                 self.proposals.registry.require_supported(operation_id).version):
             raise FinnResponsesError("proposal_handoff_action_route_unverified")
-        return replace(result, shared_main_proposal_handoff=True)
+        return replace(result, shared_main_proposal_handoff=True,
+                       native_entry_snapshot=deepcopy(snapshot))
 
     async def _run_native_read(self, **kwargs: Any) -> FinnResponsesFrontDoorResult:
         """Let Main choose an owner READ or one registry-backed proposal.
@@ -4202,6 +4344,7 @@ class FinnResponsesFrontDoor:
         """
         message = kwargs["message"]
         context = kwargs.get("conversation_context") or {}
+        snapshot = kwargs.get("native_entry_snapshot")
         previous = kwargs.get("previous_response")
         locale = kwargs.get("locale", "nl")
         hints = kwargs.get("workspace_hints") or {}
@@ -4266,7 +4409,20 @@ class FinnResponsesFrontDoor:
             )
             self.reads.account_plan_question = message
             self.reads.position_plan_request = None
-        catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
+        next_step_facts = kwargs.get("confirmed_action_next_step")
+        available_followup_operation_id = None
+        if isinstance(next_step_facts, dict):
+            next_step = (next_step_facts.get("succeeded_operation"),
+                         next_step_facts.get("saved_subject_kind"),
+                         next_step_facts.get("available_next_step"))
+            available_followup_operation_id = {
+                ("create_setup", "setup", "strategy"): "create_strategy",
+                ("create_strategy", "strategy", "paper"): "create_bot",
+            }.get(next_step)
+        catalog = FinnResponsesToolCatalog(
+            individual_proposals=True, allow_handoff=True,
+            available_followup_operation_id=available_followup_operation_id,
+        )
         from backend.services.finn_v2_read_source_binding import ReadSourceScope, bind_current_read_source, excluded_read_environments
         source_scope = ReadSourceScope(
             frozenset(named_assets), frozenset(named_pairs), frozenset(named_environments),
@@ -4277,17 +4433,70 @@ class FinnResponsesFrontDoor:
         # on question understanding. Explicit no-change/read-only directives
         # remove that capability before the provider call.
         proposal_choice = not (
-            _explicit_discussion_only(message)
+            kwargs.get("proposal_capability") is False
+            or not FinnV2FlagService().is_proposals_enabled()
+            or not FinnV2FlagService().is_visible_proposals_enabled()
+            or _explicit_discussion_only(message)
             or _proposal_explicitly_excluded(message)
             or explicit_no_write_directive(message)
         )
         read_context: list[dict[str, Any]] = []
 
+        def native_draft_read(name: str) -> dict[str, Any]:
+            # Only the server's owner/run-bound navigation snapshot can supply
+            # an unsaved draft. A model tool argument or page hint cannot.
+            navigation = (snapshot.get("navigation") if isinstance(snapshot, dict) else None)
+            if not isinstance(navigation, dict):
+                return {"status": "unavailable", "reason": "open_draft_source_unavailable", "results": []}
+            revision = navigation.get("proposal_revision")
+            revision = revision if isinstance(revision, dict) else {}
+            guided = navigation.get("active_guided_operation")
+            guided = guided if isinstance(guided, dict) else {}
+            if name == "get_open_dca_draft":
+                draft = revision.get("guided_state")
+                draft = draft if isinstance(draft, dict) else {}
+                fields = draft.get("collected_inputs")
+                fields = fields if isinstance(fields, dict) else {}
+                if (revision.get("operation_id") != "create_setup"
+                        or not revision.get("proposal_id")
+                        or draft.get("open_proposal_id") != revision.get("proposal_id")
+                        or str(fields.get("setup_type") or "").lower() != "dca"):
+                    return {"status": "unavailable", "reason": "open_dca_draft_not_found", "results": []}
+                data = {
+                    "confirmed": False, "saved": False,
+                    "fields": {key: value for key, value in fields.items() if not key.endswith("_id")},
+                    "missing_benchmark_component_policy": (
+                        "hold_without_purchase"
+                        if str(fields.get("dca_amount_mode") or "").lower() == "score_bands"
+                        else "not_required_to_determine_fixed_amount"),
+                }
+                scope = "read_open_dca_draft"
+            else:
+                draft = guided if guided.get("status") == "collecting" else revision.get("guided_state")
+                if not isinstance(draft, dict) or not draft:
+                    return {"status": "unavailable", "reason": "open_plan_draft_not_found", "results": []}
+                fields = draft.get("collected_inputs")
+                fields = fields if isinstance(fields, dict) else {}
+                data = {
+                    "confirmed": False, "saved": False,
+                    "operation_id": draft.get("operation_id"),
+                    "fields": {key: value for key, value in fields.items() if not key.endswith("_id")},
+                    "missing_fields": draft.get("missing_required_inputs") or [],
+                }
+                scope = "read_open_plan_draft"
+            result = {"status": "completed", "results": [{
+                "scope": scope, "status": "completed", "data": data,
+            }]}
+            read_context.append(result)
+            return result
+
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
-            if call.name == "begin_existing_proposal":
+            if call.name in {"begin_existing_proposal", "begin_available_proposal"}:
                 if not proposal_choice or call.operation_id not in catalog.handoff_operations():
                     return {"status": "unavailable", "reason": "native_read_capability_denied"}
                 return {"status": "handoff", "operation_id": call.operation_id}
+            if call.name in {"get_open_dca_draft", "get_open_plan_draft"}:
+                return native_draft_read(call.name)
             confirmed_action_tool = call.name == "get_previous_confirmed_strategy"
             if confirmed_action_tool:
                 # The model can select this source, never its target identity.
@@ -4478,10 +4687,18 @@ class FinnResponsesFrontDoor:
             clarification_model=os.getenv("FINN_RESPONSES_CLARIFICATION_MODEL", "gpt-6-luna"),
             reasoning_effort=os.getenv("FINN_RESPONSES_REASONING_EFFORT", "none"),
         )
+        from backend.domain.finn_dca_plan_contract import dca_automation_capabilities
+        from backend.domain.entry_signal import entry_signal_capabilities
+        from backend.services.finn_v2_active_workflow_context import active_workflow_context
         result = await loop.run(
             message=kwargs.get("model_message") or message,
             instructions=(
                 self._model_led_instructions(locale, feed_evidence=kwargs.get("feed_evidence"))
+                + " FINN's saved DCA automation capabilities are typed platform data: "
+                + json.dumps(dca_automation_capabilities(), ensure_ascii=False)
+                + ". FINN's closed-candle entry capabilities are typed platform data: "
+                + json.dumps(entry_signal_capabilities(), ensure_ascii=False)
+                + ". "
                 + " Choose READ or a registered proposal from the latest user's request. "
                   "A READ or explanation does not create a proposal. A proposal tool is only "
                   "for a requested saved-object change; its result still requires server "
@@ -4496,7 +4713,19 @@ class FinnResponsesFrontDoor:
                  "name": confirmed_strategy_reference["strategy_name"],
                  "read_tool": "get_previous_confirmed_strategy"}
                 if confirmed_strategy_reference is not None else None),
+            confirmed_action_next_step=kwargs.get("confirmed_action_next_step"),
+            active_workflow_context=active_workflow_context(
+                snapshot, owner_user_id=self.user_id,
+                conversation_id=getattr(self, "conversation_id", None), run_id=self.run_id,
+                message=message, offered_operations=catalog.handoff_operations(),
+            ),
             locale=locale, model_led_coach=True, read_only_turn=True,
+            open_draft_available=bool(
+                isinstance(snapshot, dict)
+                and isinstance(snapshot.get("navigation"), dict)
+                and (snapshot["navigation"].get("active_guided_operation")
+                     or snapshot["navigation"].get("proposal_revision"))
+            ),
             native_read_turn=True, native_proposal_choice=proposal_choice,
         )
         if isinstance(result, FinnResponsesProposalHandoff):
@@ -4530,6 +4759,7 @@ class FinnResponsesFrontDoor:
                     extra={"run_id": self.run_id})
         return FinnResponsesFrontDoorResult(
             result, None, previous, locale=locale, model_owned_read_admission=admission,
+            native_entry_snapshot=deepcopy(snapshot),
         )
 
     async def _run(
@@ -4554,6 +4784,8 @@ class FinnResponsesFrontDoor:
         server_selected_operation_id: str | None = None,
         server_selected_remaining_tool_rounds: int | None = None,
         server_selected_remaining_tool_calls: int | None = None,
+        server_verified_target_inputs: Mapping[str, int] | None = None,
+        server_verified_unsaved_guided_operation_id: str | None = None,
         feed_evidence: list[dict[str, Any]] | None = None,
         workspace_hints: Mapping[str, object] | None = None,
         prior_visible_turns: tuple[dict[str, str], ...] = (),
@@ -4795,7 +5027,11 @@ class FinnResponsesFrontDoor:
             os.getenv("APP_ENV") == "local_finn"
             and os.getenv("FINN_PER_OPERATION_TOOLS_EXPERIMENT") == "1"
         )
-        catalog = FinnResponsesToolCatalog(individual_proposals=individual_proposals)
+        catalog = FinnResponsesToolCatalog(
+            individual_proposals=individual_proposals,
+            verified_parent_ids=(dict(server_verified_target_inputs or {})
+                                 if server_selected_operation_id is not None else None),
+        )
         selected_plan_review = (
             workspace_hints.get("feed_draft_edited") is not True
             and _selected_plan_review(feed_evidence)
@@ -6288,6 +6524,46 @@ class FinnResponsesFrontDoor:
         )
         requested_slot = str(guided_state.get("next_missing_input") or "")
         pending_clarification = dict(conversation_context.get("responses_clarification") or {})
+        if (server_selected_operation_id is not None
+                and server_selected_operation_id == pending_operation
+                and guided_state.get("status") == "collecting"
+                and not guided_state.get("open_proposal_id")
+                and not conversation_context.get("open_proposal_id")
+                and not conversation_context.get("proposal_revision")
+                and FinnV2OperationStateService.is_cancel_intent(message)):
+            # Main selected this existing guided workflow. The server alone
+            # resolves its current operation and applies the pre-existing
+            # literal cancel contract; model arguments cannot name a draft,
+            # proposal, target or confirmation token. Persisted cards use
+            # the separate owner/CSRF confirmation cancellation API.
+            contract = self.proposals.registry.require_supported(pending_operation)
+            selected = self.proposals.from_call(
+                call=FinnResponsesToolCall(
+                    name=catalog.proposal_tool_for_operation(pending_operation),
+                    operation_id=pending_operation, inputs={}, read_tools=(),
+                    required_inputs=contract.required_inputs, missing_inputs=(),
+                    draft_intent="new",
+                ),
+                message=message, conversation_context=conversation_context,
+                verified_asset=verified_asset,
+            )
+            cancelled = self.proposals.states.cancel(
+                operation_id=pending_operation, conversation_context=conversation_context,
+            )
+            if cancelled is not None:
+                selected.request_plan.operation_state = cancelled.dict()
+                selected.request_plan.missing_information = []
+                selected.request_plan.clarification_required = True
+                return FinnResponsesFrontDoorResult(
+                    FinnResponsesResult(
+                        text={"en": "The open draft was cancelled. Nothing was saved.",
+                              "de": "Der offene Entwurf wurde abgebrochen. Nichts wurde gespeichert."}.get(
+                                  str(locale or "nl").split("-")[0].lower(),
+                                  "Het open concept is geannuleerd. Er is niets opgeslagen."),
+                        response_id=f"guided-draft-cancelled-{self.run_id}",
+                        tool_trace=(), response_id_reusable=False,
+                    ), selected, previous_response, locale=locale,
+                )
         if (pending_operation == "save_trader_profile"
                 and requested_slot == "profile_fields"
                 and guided_state.get("onboarding_profile_discovery") is True
@@ -10636,6 +10912,14 @@ class FinnResponsesFrontDoor:
                     read_context.append(await self.reads(watchlist_call))
                 except Exception:
                     logger.warning("FINN setup watchlist pair read failed", exc_info=True)
+            if (server_verified_target_inputs
+                    and server_selected_operation_id == call.operation_id
+                    and any(key in call.inputs and
+                            (type(call.inputs[key]) is not int or call.inputs[key] != value)
+                            for key, value in server_verified_target_inputs.items())):
+                # No model candidate may be silently overwritten by the
+                # verified parent in the existing operation-state merge.
+                raise FinnResponsesError("proposal_handoff_followup_target_conflict")
             analysis = self.proposals.from_call(
                 call=call,
                 message=message,
@@ -10646,6 +10930,14 @@ class FinnResponsesFrontDoor:
                     await self._verified_strategy_parent(
                         message=message, conversation_context=conversation_context,
                     ) if call.operation_id == "create_strategy" else {}
+                ),
+                verified_target_inputs=(
+                    server_verified_target_inputs
+                    if server_selected_operation_id == call.operation_id else None
+                ),
+                verified_unsaved_guided_continuation=(
+                    server_selected_operation_id == call.operation_id
+                    and server_verified_unsaved_guided_operation_id == call.operation_id
                 ),
             )
             try:

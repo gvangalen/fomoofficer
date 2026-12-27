@@ -45,6 +45,8 @@ logger = logging.getLogger(__name__)
 class FinnV2OrchestratorService:
     async def _lock_responses_proposal_handoff(
         self, *, conversation_id: str | None, user_id: int, run_id: str,
+        native_entry_snapshot: dict[str, Any] | None = None,
+        message: str | None = None,
     ) -> None:
         """Keep the owner conversation locked until selected state commits."""
         conversation = await self.conversations.get_by_id_for_user(
@@ -58,11 +60,42 @@ class FinnV2OrchestratorService:
             or legacy_state.get("status") not in {"completed", "cancelled"}
         )
         from backend.services.finn_v2_operation_state_service import FinnV2OperationStateService
+        snapshot_matches = (
+            isinstance(native_entry_snapshot, dict)
+            and native_entry_snapshot.get("owner_user_id") == user_id
+            and native_entry_snapshot.get("conversation_id") == conversation_id
+            and native_entry_snapshot.get("run_id") == run_id
+            and native_entry_snapshot.get("message") == message
+            and context == native_entry_snapshot.get("context")
+        )
+        if snapshot_matches and native_entry_snapshot is not None:
+            from backend.services.finn_v2_canonical_entry_state import canonical_entry_state
+            snapshot_matches = (
+                await canonical_entry_state(
+                    self.session, user_id=user_id, conversation_id=conversation_id,
+                    run_id=run_id, lock=True,
+                ) == native_entry_snapshot.get("owner_state")
+            )
+            navigation = await self._load_continuation_context(
+                conversation_id=conversation_id, user_id=user_id,
+                run_id=run_id, message=message or "",
+            )
+            latest = await self.runtime_contracts.get_latest_for_conversation(
+                conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
+            )
+            prior_guided = dict((getattr(latest, "state_json", None) or {}).get("guided_state") or {})
+            if (not navigation.get("active_guided_operation")
+                    and prior_guided.get("status") == "collecting"
+                    and prior_guided.get("missing_required_inputs")):
+                navigation["active_guided_operation"] = prior_guided
+            snapshot_matches = snapshot_matches and navigation == native_entry_snapshot.get("navigation")
+        clear_state = not (
+            context.get("open_proposal_id") or context.get("proposal_revision")
+            or context.get("active_guided_operation") or unresolved_legacy_state
+            or FinnV2OperationStateService.pending_operation_id(context)
+        )
         if (conversation is None or conversation.last_run_id != run_id
-                or context.get("open_proposal_id") or context.get("proposal_revision")
-                or context.get("active_guided_operation")
-                or unresolved_legacy_state
-                or FinnV2OperationStateService.pending_operation_id(context)):
+                or not (snapshot_matches if native_entry_snapshot is not None else clear_state)):
             raise RuntimeContractConflictError("responses_proposal_conversation_state_changed")
 
     @staticmethod
@@ -638,6 +671,7 @@ class FinnV2OrchestratorService:
         trace_id: str,
         analysis_override: RequestAnalysisResult | None = None,
         shared_main_proposal_handoff: bool = False,
+        native_entry_snapshot: dict[str, Any] | None = None,
     ):
         started = monotonic()
         run = await self.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
@@ -737,6 +771,8 @@ class FinnV2OrchestratorService:
             if shared_main_proposal_handoff:
                 await self._lock_responses_proposal_handoff(
                     conversation_id=conversation_id, user_id=user_id, run_id=run_id,
+                    native_entry_snapshot=native_entry_snapshot,
+                    message=run.message,
                 )
             if self.selector_started:
                 await self.selector_started()

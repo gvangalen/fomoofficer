@@ -72,7 +72,8 @@ def admit_model_owned_read(*, run_id: str, user_id: int, response: Any,
         if not isinstance(item, dict):
             return None
         name = item.get("name")
-        read_source = name in catalog.read_tools
+        read_source = name in catalog.read_tools or name in {
+            "get_open_dca_draft", "get_open_plan_draft"}
         evaluation_source = name in catalog.evaluation_contracts
         if catalog.is_proposal_tool(name):
             # A rejected proposal is diagnostic trace, never a draft or an
@@ -112,7 +113,9 @@ def admit_model_owned_read(*, run_id: str, user_id: int, response: Any,
             validated = catalog.validate(name, item["arguments"])
         except (FinnResponsesToolError, ValueError, TypeError):
             return None
-        if (validated.operation_id is not None or not validated.read_tools
+        if (validated.operation_id is not None
+                or (not validated.read_tools and name not in {
+                    "get_open_dca_draft", "get_open_plan_draft"})
                 or item.get("status") not in {
                     "completed", "unavailable", "partial", "error", "unsupported",
                 }):

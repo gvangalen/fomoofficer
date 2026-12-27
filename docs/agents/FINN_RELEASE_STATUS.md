@@ -1,3 +1,19 @@
+# Canonical Main local gates complete — candidate CI pending
+
+The [active goal](../operations/cfo-canonical-model-entry-20261227/goal.md) now has measured local implementation and validation. Tested application source `37e2e2b8f78678da012ed9f607a2d3e9422ab059`: **11,328 backend passed / one existing Sunday skip**, **18/18 real-provider worker-driven action contracts**, explicit draft READ/update continuity, web gates and independent source/action reviews. [Measured evidence and limits](../operations/cfo-canonical-model-entry-20261227/local-validation-37e.md). The release metadata delta is documentation only; application component trees remain identical to the tested source.
+
+Ordinary typed questions reach Main unchanged. Main chooses READ/EVAL, a current-user registered proposal, or a separately offered verified saved-action next step. Backend owner, typed target, draft/revision, confirmation and execution controls remain. READ coaching publishes the original Main answer without later semantic rewriting.
+
+Main/live remains `5f271e9a94b324eb0b39151745fbaf3534fa2f63`, capture off. No candidate CI, new deployment or live verdict is claimed yet. Root retains the coordinated main/deploy reservation. Earlier red/unknown evidence is preserved; local action acceptance is not broad coach acceptance.
+
+---
+
+# Canonical model-first entry — structural implementation starting
+
+Latest user explicitly requires OpenAI question/context/source/proposal choice and original coaching publication; four-step checks QA-only. [Active goal](../operations/cfo-canonical-model-entry-20261227/goal.md). Independent live/source evidence proves two pre-Main legacy bypasses (C3 serverrefusal; B3 restrictedcapabilityprompt). Native Main/proposal loop and sealed publication already exist; migrate ordinary coaching into that canonicalentry rather than adding phrases or rewrites. Isolatedbranch codex/cfo-canonical-model-entry-20261227 on definitive5f271; no otherWIP. No newcoachcode/candidate/deploy yet. CaptureOFF52149095567/public18:03:32Z exact5f271; round3continuation cancelled/no questions, oldnegatives retained. Root reserves coordination for this user-prioritized structural batch.
+
+---
+
 # Generic export-argument repair — new exact candidate next
 
 Source97dedfb on e680 changes only existing exportworkflow argvbinding and an offline parser regression. Local25/25, independent5/5, actionlint/diffcheck and QA/Security/Architecture sourceclear. [Repair scope and retained evidence](../operations/cfo-coach-content-measurement-20261227/export-argv-repair.md). All round2 questions actually ran live; measurement9/12BLOCKED/contentNOT_ACCEPTED34P4F10U. C3's server-authored refusal is now proven, not attributed to OpenAI. Captureoff52143246921SUCCESS/exacte680. New candidateCI/mainCI/defaultdeploy/newwholelive12 still required; Root retains main/deploy/profile reservation. No coaching edits.
@@ -30983,3 +30999,8 @@ All prior failure and scope limits remain unchanged.
 
 The requested diagnostic chain is being built on the isolated `codex/cfo-live-diagnostic-chain-20261224` branch from backend baseline `20539c33345bed57cce20f1d008d968e206531d1`. It records at most three owner-consented ordinary USER turns from a reserved test-domain account, only during a default-off Ops window. The owner, active SID, conversation, run and recipient are rechecked before encrypted private evidence is written. Visible SDK requests and responses, source/tool trace, terminal state, rendered answer and feedback subject are distinct observations; opaque provider reasoning, credentials and auth SID are excluded. Capture failures mark the evidence incomplete and do not rewrite FINN answers. No production activation, protected export, provider run or content acceptance has been performed on this branch. Root owns integration, release and independent live QA after source review and full gates.
 
+## Canonical model-first entry — local successor under review
+
+The active scope is [canonical model-first coaching entry](../operations/cfo-canonical-model-entry-20261227/goal.md). Ordinary typed web chat reaches the API without the former automatic affirmative or watchlist question substitution. Main chooses a READ or the existing operation-only proposal handoff. The server exposes only bounded facts for an immediately preceding succeeded owner action and verifies a selected available follow-up against the fresh parent graph before the existing collector. Explicit current setup, strategy and bot ID claims cannot silently be replaced by that prior parent. Original Main READ text remains on the existing sealed publication path. No new confirmation or execution right is added.
+
+This is an isolated local Build candidate. The earlier real-provider R4 matrix remains **14/18 failed** and is not acceptance evidence for the successor. The affected backend set passed **1611/1611** offline tests. Web commands passed **193/193**, i18n **61/61**, and i18n lint, typecheck, production build and export passed. These are local Build checks only; independent source reviews, the complete backend suite, a new full action matrix, CI, deployment and independent authenticated live QA remain pending. No production writes or broker orders were performed by Build for this candidate.

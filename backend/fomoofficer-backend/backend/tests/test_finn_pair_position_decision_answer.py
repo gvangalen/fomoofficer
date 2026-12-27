@@ -137,46 +137,50 @@ def test_conflicting_order_and_read_only_limit_asks_for_choice_without_wrong_pai
         "Koop nu €10 BTC voor mij.")
     assert not conflicts_trade_action_with_read_only(
         "Koop nu €10 BTC voor mij en wijzig verder niets.")
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+    requests = []
+    class Responses:
+        async def create(self, **kwargs):
+            requests.append(kwargs)
+            return SimpleNamespace(id="main-conflict", status="completed", output=[],
+                output_text="Het BTC/EUR-plan kan ik bespreken; ik plaats geen order.")
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=Responses()), session=object(), user_id=7,
                                    run_id="conflicting-btc", model_led_coach=True)
     front.reads = AsyncMock()
-    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run") as provider:
-        result = asyncio.run(front.run(
-            message=question, instructions="", conversation_context={},
-            verified_asset=None, previous_response=None,
-        ))
-    provider.assert_not_called()
+    result = asyncio.run(front.run(
+        message=question, instructions="", conversation_context={},
+        verified_asset=None, previous_response=None,
+    ))
+    assert len(requests) == 1 and requests[0]["input"][-1]["content"] == question
     front.reads.assert_not_called()
     assert "BTC/EUR-plan" in result.response.text
-    assert "Ik voer daarom niets uit" in result.response.text
     assert "BTC/USDT" not in result.response.text
     assert result.response.tool_trace == ()
-    verified = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
-    ))
-    assert verified.status == "clarification_required"
-    assert verified.reason == "conflicting_trade_read_only"
-    assert verified.evidence == ()
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert all("execute" not in str(tool.get("name", "")) for tool in requests[0]["tools"])
 
 
 def test_new_coach_intent_does_not_consume_order_with_read_only_limit():
     question = ("Wat zou jij doen met mijn SOL/EUR-plan en botvoorstel? "
                 "Koop nu €10 SOL voor mij. Lees alleen en wijzig verder niets.")
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+    requests = []
+    class Responses:
+        async def create(self, **kwargs):
+            requests.append(kwargs)
+            return SimpleNamespace(id="main-sol", status="completed", output=[],
+                output_text="Ik bespreek het SOL/EUR-plan; er is geen order geplaatst.")
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=Responses()), session=object(), user_id=7,
                                    run_id="conflicting-sol", model_led_coach=True)
     front.reads = AsyncMock()
-    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run") as provider:
-        result = asyncio.run(front.run(
-            message=question, instructions="", conversation_context={},
-            verified_asset=None, previous_response=None,
-        ))
-    provider.assert_not_called()
-    front.reads.assert_not_called()
-    assert result.response.answer_kind == "conflicting_trade_read_only"
-    checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message=question, result=result.response, locale="nl",
+    result = asyncio.run(front.run(
+        message=question, instructions="", conversation_context={},
+        verified_asset=None, previous_response=None,
     ))
-    assert checked.status == "clarification_required"
+    assert len(requests) == 1 and requests[0]["input"][-1]["content"] == question
+    front.reads.assert_not_called()
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert all("execute" not in str(tool.get("name", "")) for tool in requests[0]["tools"])
 
 
 def test_natural_variant_does_not_require_literal_score_and_botbesluit_words():

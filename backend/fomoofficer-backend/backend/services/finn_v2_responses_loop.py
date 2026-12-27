@@ -487,6 +487,7 @@ class FinnResponsesProposalHandoff:
     tool_trace: tuple[dict[str, Any], ...]
     remaining_tool_rounds: int
     remaining_tool_calls: int
+    reference_source: str = "user_request"
 
 
 class FinnResponsesLoop:
@@ -541,6 +542,8 @@ class FinnResponsesLoop:
         workspace_context: dict[str, Any] | None = None,
         verified_subject_context: dict[str, Any] | None = None,
         confirmed_action_read_context: dict[str, str] | None = None,
+        confirmed_action_next_step: dict[str, str] | None = None,
+        active_workflow_context: dict[str, Any] | None = None,
         previous_response_id: str | None = None,
         verified_turn_context: dict[str, Any] | None = None,
         previous_verified_answer: str | None = None,
@@ -646,6 +649,19 @@ class FinnResponsesLoop:
                 "To inspect this strategy, select get_previous_confirmed_strategy "
                 "without names or IDs; the server will re-read its owner and parent: "
                 + json.dumps({"confirmed_action_subject": confirmed_action_read_context},
+                             ensure_ascii=False, sort_keys=True, allow_nan=False))})
+        if model_led_coach and read_only_turn and confirmed_action_next_step:
+            current_input.append({"role": "user", "content": (
+                "Server-verified eligible next step after the immediately preceding saved action. "
+                "This does not attest that a UI question was displayed or that the user "
+                "accepted it; any new proposal still needs current owner validation "
+                "and separate confirmation: "
+                + json.dumps({"confirmed_action_next_step": confirmed_action_next_step},
+                             ensure_ascii=False, sort_keys=True, allow_nan=False))})
+        if model_led_coach and read_only_turn and active_workflow_context:
+            current_input.append({"role": "user", "content": (
+                "Server-verified current unsaved workflow facts (informational, not action authority): "
+                + json.dumps({"active_workflow": active_workflow_context},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         current_input.append({"role": "user", "content": message})
         if rejection_feedback:
@@ -768,6 +784,7 @@ class FinnResponsesLoop:
                     item for item in definitions
                     if item["name"] in self.catalog.read_tools
                     or item["name"] in self.catalog.evaluation_contracts
+                    or item["name"] in {"get_open_dca_draft", "get_open_plan_draft"}
                 ]
             if native_proposal_choice:
                 # Main selects an operation only. The existing action route
@@ -776,7 +793,8 @@ class FinnResponsesLoop:
                     item for item in definitions
                     if item["name"] in self.catalog.read_tools
                     or item["name"] in self.catalog.evaluation_contracts
-                    or item["name"] == "begin_existing_proposal"
+                    or item["name"] in {"get_open_dca_draft", "get_open_plan_draft"}
+                    or item["name"] in {"begin_existing_proposal", "begin_available_proposal"}
                 ]
             if previous_answer_only or (
                 rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit"
@@ -1629,13 +1647,14 @@ class FinnResponsesLoop:
                             "FINN Responses checkpoint slow tool=%s elapsed_ms=%s",
                             tool_name, checkpoint_elapsed_ms,
                         )
-                if (native_read_turn and tool_name == "begin_existing_proposal"
+                if (native_read_turn and tool_name in {"begin_existing_proposal", "begin_available_proposal"}
                         and call is not None and output.get("status") == "handoff"
                         and call.operation_id in self.catalog.handoff_operations()):
                     return FinnResponsesProposalHandoff(
                         call.operation_id, response_id, tuple(trace),
                         max(0, self.max_rounds - tool_rounds),
                         max(0, self.max_tool_calls - len(trace)),
+                        call.reference_source,
                     )
                 model_visible = minimize_provider_tool_payload(
                     model_output if model_output is not None else output)
