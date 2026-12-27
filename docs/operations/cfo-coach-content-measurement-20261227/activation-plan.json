@@ -1,0 +1,33 @@
+{
+  "source_sha": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
+  "mode": "existing_owner_manual_Auto_Deploy",
+  "read_coach_qa_canary": false,
+  "diagnostic_capture": true,
+  "owner_window_max_runs": 12,
+  "lease_max_runs": 3,
+  "lease_count_max": 4,
+  "public_recipient_base64": "CY0au7Z4o+79l0IlseRHcN3Edb4kPONU2kD4+rJkyTw=",
+  "recipient_fingerprint": "8f87aaaf1f678f25ee831a5478974970c054e9aca71571aa448d5e368a09e9da",
+  "private_key": "QA_only_not_exported",
+  "phase": "capture_off_success_qa_grading_seven_complete",
+  "runtime_source_change": false,
+  "expiry": "existing_one_hour_activation_twenty_minute_lease_no_extensions",
+  "ordinary_account_writes": "none_except_bounded_consent_stop_and_chat_records",
+  "activation_workflow_id": 52125819005,
+  "activation_run_number": 6154,
+  "workflow_conclusion": "success",
+  "capture_off_workflow_id": 52127710417,
+  "asked_once": 12,
+  "ui_leases_stopped": 4,
+  "exports_succeeded": 4,
+  "artifact_downloads_verified_by_qa": true,
+  "capture_off_conclusion": "success",
+  "capture_complete_reported_by_qa": 7,
+  "capture_incomplete_case_labels": [
+    "A1",
+    "A2",
+    "C2",
+    "C3",
+    "D1"
+  ]
+}

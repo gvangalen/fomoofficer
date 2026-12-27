@@ -454,7 +454,8 @@ def test_decision_batch_uses_existing_owner_bound_private_flush(batch_store_ok, 
         assert seen[-1]["recorded_decision_events"] == 1
     else:
         assert [event["kind"] for event in seen] == [
-            "sdk_request", "source_moment_decisions", "capture_summary"]
+            "sdk_request", "source_moment_decisions", "server_result", "capture_summary"]
+        assert seen[2]["terminal"]["run_status"] == "completed"
         assert seen[-1]["status"] == "incomplete"
         assert seen[-1]["reason"] == "capture_store_incomplete"
 

@@ -1,3 +1,29 @@
+# Observation-only repair — local gates complete, candidate CI next
+
+Application source `dde7ae97ec4fb79c278e29623521e1009e1de767`; [validated manifest](../operations/cfo-coach-content-measurement-20261227/validated-observation-dde.json). Independent QA: [NO_BLOCKER_LOCAL_SCOPE](../operations/cfo-coach-content-measurement-20261227/independent-local-dde-qa.md). Full canonical backend **11,240 passed / 0 failed / 2 existing skips**, exit0; 1,313 affected tests passed. Skips are the Sunday boundary and separate trade-review owner PG opt-in; no new execution of the unchanged owner/action/client contracts is claimed.
+
+Actual isolated API/worker/provider measurement: **4/4 complete**. Three natural READ tools each recorded two SDK rounds, including typed public metadata in the second input and server trace. The fourth recorded the existing premodel server route with zero SDK calls. This proves observation boundaries, not coaching quality or browser DOM. Broker egress was denied by harness/flags; the result's literal broker counter is not treated as an independent measurement. API/worker/own Postgres/Redis stopped; queue/unacked0. Earlier source717 full-suite three failures and first local capture DNS startup failure (zero questions/provider calls) remain retained.
+
+Only diagnostic serialization, terminal observation, passive witness emission and owning tests changed. Coach/model/action publication, confirmation rights, clients and workflows remain unchanged. Exact candidate CI/main CI/default deployment/public SHA and a new whole fixed live12 remain required. Main/live1d65, captureoff; main/deploy reservation held. No content improvement inferred.
+
+---
+
+# Frozen observation-only successor — independent source review pending
+
+The active user goal remains complete content measurement then whole ordinary live12, without answer rewriting. A five-backend-file observation successor is frozen in [source manifest](../operations/cfo-coach-content-measurement-20261227/frozen-observation-source.json): typed public portfolio generation capture, independent owner terminal observation on incomplete capture, and exact executed premodel server-output witness. Existing guard/answer/provider arguments/actions are unchanged. Build reports78focusedPASS/diffcheck; [first source review blockers](../operations/cfo-coach-content-measurement-20261227/retained-source-reviews.md) were retained and corrected coherently, not deployed. Independent exact successor review/full applicable backend and real-provider observation gates remain pending; no new candidate/push/deploy/livequestion. Main/live1d65 with captureoff remains available, reservation held.
+
+---
+
+# Live12 round1 terminal — capture7/12 BLOCKED; observation-gap diagnosis active
+
+Independent QA completed all twelve fixed questions once, four ordinary UI leases stopped and four successful ciphertext exports privately downloaded/hash-verified/decrypted. [Sanitized independent report](../operations/cfo-coach-content-measurement-20261227/independent-live12-round1.md), SHA25699c43795feb8c6d5361939ac99e67d929089a17eda5142c009ce4df2afeb0097: **measurement BLOCKED, coaching NOT_ACCEPTED**. Strict grid27PASS/21UNKNOWN/0FAIL across48; C3's visible DOM refusal is separately FAIL, not originalMain evidence. A1/A2/C2/C3/D1 captures are incomplete; B3 lacks a fresh sibling-source fact. No result or unknown is waived.
+
+Four incomplete turns captured the first tool-call response but not the next SDK input/tool output/finalMain/server projection; C3 has0SDKcalls and no server_result. This proves an observation gap, not its precise cause or a model refusal. Build is assigned read-only generic serializer/early-terminal coverage diagnosis from the sanitized case batch; no coach/prompt/source/action change, new provider/live question, selected retry or answer rewrite. The current [user goal](../operations/cfo-coach-content-measurement-20261227/goal.md) remains complete observation, then honest broader QA; any source repair must stay measurement-only and pass canonical gates before a new complete retest.
+
+Capture was activated by52125819005 and is now off via last same-source manualAutoDeploy52127710417SUCCESS, canaryfalse/capturefalse/defaultcap3/keyempty. NormalTLS15:10:52Z bothHTTP200/exact1d65fcfff0f0244acc65ffde61e37155339ae26b/backendok production/build15:08:44Z. No runtime source was changed in round1. QA is terminal/no more questions; main/deploy reservation remains with Root for the authorized observation-gap work. Ordinary account remains logged in; no profile/plan/strategy/settings/feedback/confirm/order action submitted. Backend side effects are not independently certified for missing traces. All old evidence retained.
+
+---
+
 # Current complete local repair batch — candidate CI pending
 
 Validated application source: `187d242e50f4a747e629aee69729e737d0ae66cc`. Release branch: `codex/cfo-qa-runtime-release-20261227`. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) and [measured local manifest](../operations/cfo-qa-runtime-contract-20261227/local-validation-187.json) preserve the earlier failed runs separately.

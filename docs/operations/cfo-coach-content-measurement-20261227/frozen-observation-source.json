@@ -1,0 +1,11 @@
+{
+  "baseline": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
+  "phase": "successor_source_review_freeze_not_release_candidate",
+  "files_sha256": {
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_sdk.py": "7373d1cbd3ea71ed1f0b960b321e5a9b64b66bc27aaced1a9a4ade4bad8d893e",
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_worker.py": "7576279bc1aa42c952bdbd4ec3f1ec470383b1fd58c3a04b37fca2ec37916fee",
+    "backend/fomoofficer-backend/backend/services/finn_v2_responses_front_door.py": "539597b30defe0f98f74c12dc22747097625a447b921045dfb93f9969042a8ca",
+    "backend/fomoofficer-backend/backend/tests/test_finn_personal_coaching_context.py": "d05d21f48d07b4b10f4eb5e19a7fb49bf656e92d573b5c6456416141ea9e3cbd",
+    "backend/fomoofficer-backend/backend/tests/test_finn_live_diagnostic_observation_repair.py": "775f0b4281e7115f6ce5f4c4883cb72a04cbfc99675a4934602f7a7cd3b2c564"
+  }
+}

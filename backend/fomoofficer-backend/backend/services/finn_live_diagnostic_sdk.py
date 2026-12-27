@@ -133,9 +133,66 @@ def _private_assignment_in_text(value: str) -> bool:
     return scan_text(value, 0, 0)
 
 
+def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...]) -> None:
+    """Validate the two public portfolio generation fields in a tool JSON string.
+
+    This only admits a capture copy. The original string is returned to the
+    provider unchanged and no field is promoted into an auth credential.
+    """
+    if len(value.encode("utf-8")) > MAX_EVENT_BYTES:
+        raise ValueError("diagnostic_event_over_budget")
+    def unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        result = {}
+        for key, child in pairs:
+            if key in result:
+                raise ValueError("diagnostic_duplicate_json_key")
+            result[key] = child
+        return result
+    def reject_constant(_value: str) -> Any:
+        raise ValueError("diagnostic_nonjson_value")
+    parsed = json.loads(
+        value, object_pairs_hook=unique_pairs, parse_constant=reject_constant,
+    )
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("results"), list):
+        raise ValueError("diagnostic_tool_output_shape_invalid")
+    visited = 0
+    def check(node: Any, path: tuple[Any, ...], depth: int) -> None:
+        nonlocal visited
+        visited += 1
+        if visited > 16384 or depth > 64:
+            raise ValueError("diagnostic_nested_json_over_budget")
+        if isinstance(node, dict):
+            for key, child in node.items():
+                public_generation = (
+                    key == "broker_credential_version" and len(path) == 5
+                    and path[0] == "results" and type(path[1]) is int
+                    and path[2] == "data" and path[3] in {"bots", "broker_accounts"}
+                    and type(path[4]) is int
+                    and isinstance(parsed["results"][path[1]], dict)
+                    and parsed["results"][path[1]].get("scope") == "read_portfolio"
+                )
+                if public_generation:
+                    if child is not None and (type(child) is not int or not 0 < child <= 2**31 - 1):
+                        raise ValueError("diagnostic_public_generation_invalid")
+                elif not isinstance(key, str) or _private_key(key):
+                    raise ValueError("diagnostic_private_field_excluded")
+                check(child, (*path, key), depth + 1)
+        elif isinstance(node, list):
+            for index, child in enumerate(node):
+                check(child, (*path, index), depth + 1)
+        elif isinstance(node, str):
+            if (_CREDENTIAL.search(node) or _private_assignment_in_text(node)
+                    or any(secret and len(secret) >= 12 and secret in node
+                           for secret in (os.getenv("OPENAI_API_KEY"), os.getenv("JWT_SECRET_KEY"),
+                                          os.getenv("SECRET_KEY"), os.getenv("DATABASE_URL")))
+                    or any(secret and secret in node for secret in forbidden_values)):
+                raise ValueError("diagnostic_credential_excluded")
+    check(parsed, (), 0)
+
+
 def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
     copy = deepcopy(value)
-    def project(node: Any) -> Any:
+    def project(node: Any, path: tuple[Any, ...] = ()) -> Any:
         if not isinstance(node, dict) and getattr(node, "type", None) == "reasoning":
             return {"type": "reasoning", "omitted": "opaque_provider_context"}
         if isinstance(node, dict):
@@ -145,12 +202,39 @@ def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
                 return {"type": "reasoning", "omitted": "opaque_provider_context"}
             result = {}
             for key, child in node.items():
-                if not isinstance(key, str) or _private_key(key):
+                public_generation = (
+                    key == "broker_credential_version" and len(path) == 9
+                    and path[:2] == ("responses_exchange", "tool_trace")
+                    and type(path[2]) is int and path[3:5] == ("result", "results")
+                    and type(path[5]) is int and path[6] == "data"
+                    and path[7] in {"bots", "broker_accounts"}
+                    and type(path[8]) is int
+                    and isinstance(copy, dict) and copy.get("kind") == "server_result"
+                    and copy["responses_exchange"]["tool_trace"][path[2]]["result"]
+                        ["results"][path[5]].get("scope") == "read_portfolio"
+                )
+                if public_generation:
+                    if child is not None and (type(child) is not int or not 0 < child <= 2**31 - 1):
+                        raise ValueError("diagnostic_public_generation_invalid")
+                elif not isinstance(key, str) or _private_key(key):
                     raise ValueError("diagnostic_private_field_excluded")
-                result[key] = project(child)
+                if (key == "output" and node.get("type") == "function_call_output"
+                        and isinstance(child, str) and "broker_credential_version" in child
+                        and len(path) == 3 and path[:2] == ("request", "input")
+                        and type(path[2]) is int and isinstance(copy, dict)
+                        and copy.get("kind") == "sdk_request"):
+                    if any(secret and len(secret) >= 12 and secret in child
+                           for secret in (os.getenv("OPENAI_API_KEY"), os.getenv("JWT_SECRET_KEY"),
+                                          os.getenv("SECRET_KEY"), os.getenv("DATABASE_URL"))) or any(
+                                              secret and secret in child for secret in forbidden_values):
+                        raise ValueError("diagnostic_credential_excluded")
+                    _public_portfolio_output(child, forbidden_values=forbidden_values)
+                    result[key] = child
+                else:
+                    result[key] = project(child, (*path, key))
             return result
         elif isinstance(node, (list, tuple)):
-            return [project(child) for child in node]
+            return [project(child, (*path, index)) for index, child in enumerate(node)]
         elif isinstance(node, str):
             if _CREDENTIAL.search(node) or _private_assignment_in_text(node) or any(
                 secret and len(secret) >= 12 and secret in node

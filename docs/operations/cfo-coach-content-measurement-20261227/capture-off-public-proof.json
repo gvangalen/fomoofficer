@@ -1,0 +1,29 @@
+{
+  "measured_at": "2026-12-27T15:10:52.983399+00:00",
+  "source_sha": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
+  "capture_off_workflow_id": 52127710417,
+  "tls": "default_verified_no_bypass",
+  "surfaces": {
+    "backend": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
+          "build_time": "2026-12-27T15:08:44Z"
+        }
+      }
+    },
+    "frontend": {
+      "status": 200,
+      "body": {
+        "service": "frontend",
+        "commit_sha": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
+        "build_time": "2026-12-27T15:08:44Z"
+      }
+    }
+  }
+}

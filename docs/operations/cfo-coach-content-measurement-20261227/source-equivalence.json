@@ -1,0 +1,15 @@
+{
+  "baseline": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
+  "implementation_change": false,
+  "fixed_twelve_question_block_sha256": "4141fadd788cf667d7cf34eda10c0f547d4b872a6976654ece1650040f7ffbb8",
+  "runtime_trees": {
+    "backend": "aa638a5bb0c3885fbdd71f2cd0e37bf3091c4818",
+    "frontend": "510dced2d9df337a5680c74b8bce5b88ef814f42",
+    "mobile": "552dde2d62c488eddc51731223834039fe5357f1",
+    "ops": "0958b614593927a153faae9f2536109cc8e82d04",
+    ".github": "0631ee99286837ed1788c1a4fccb9b19c3c5f96c"
+  },
+  "scope": "existing bounded capture activation and independent source/DOM comparison only",
+  "previous_scoped_live_report": "evidence branch codex/cfo-qa-runtime-release-evidence-20261227 commit08a194e06b58ab37544aeaa0a77b54429821fa85",
+  "phase": "retained_initial_activation_inventory_baseline_not_successor"
+}

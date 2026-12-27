@@ -1,0 +1,5 @@
+# Retained first observation-source review blockers
+
+The first source freeze was NOT_ACCEPTED and was never deployed. Independent Security proved a JSON-escaped synthetic known-secret scalar could pass the new public-generation path, because decoded values did not share the existing known-secret/forbidden-value checks. It also proved a matching zero-call witness could be accepted with a nonempty persisted tool trace. Independent QA used actual terminal_projection and proved the comparator incorrectly expected status instead of canonical terminal_status; the handwritten test failed to catch that producer contract.
+
+One coherent successor applies existing secret checks to decoded scalar strings while retaining the original SDK bytes, requires empty and correctly bound persisted exchange provenance, and tests the actual terminal projection producer. Build reports78focusedPASS and diffcheck on the updated manifest; independent exact review, complete backend and real-provider observation gates remain pending. Earlier red source findings and live12 remain retained; none was relabeled a successful test. No coach/intent/action/answer logic is repaired in this batch.

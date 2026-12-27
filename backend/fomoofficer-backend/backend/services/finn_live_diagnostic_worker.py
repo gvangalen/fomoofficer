@@ -35,7 +35,7 @@ def _server_projection(run: Any, contract: Any) -> dict[str, Any]:
         "responses_exchange": {key: exchange.get(key) for key in (
             "response_id", "tool_trace", "answer", "answer_kind",
             "uses_previous_response", "response_id_reusable",
-            "supersedes_response_id", "turn_contract",
+            "supersedes_response_id", "turn_contract", "conversation_id", "run_id",
         )},
         "terminal": {
             "run_status": getattr(run, "status", None),
@@ -134,6 +134,53 @@ def _source_moment_output_observed(projection: dict[str, Any],
     return False
 
 
+def _server_authored_no_model(buffer: DiagnosticCallBuffer,
+                              projection: dict[str, Any]) -> bool:
+    """Attest one exact persisted pre-model return, never infer from zero calls."""
+    if (buffer.call_count != 0 or buffer.events or buffer.incomplete is not None
+            or len(buffer.decision_events) != 1):
+        return False
+    witness = buffer.decision_events[0]
+    if (witness.get("kind") != "server_branch_witness"
+            or witness.get("stage") != "pre_model_terminal"
+            or witness.get("rule") != "unsupported_execution"
+            or witness.get("decision_order") != 1
+            or witness.get("owner_user_id") != buffer.owner_id
+            or witness.get("conversation_id") != buffer.conversation_id
+            or witness.get("run_id") != buffer.run_id
+            or witness.get("answer_kind") != "unsupported_execution"
+            or witness.get("response_id") != f"unsupported-execution-{buffer.run_id}"
+            or witness.get("evaluated_predicates") != {
+                "action_polarity_execute": True,
+                "imperative_operation_absent": True,
+                "explicit_create_request_absent": True,
+                "mixed_review_capability_read_absent": True,
+            }):
+        return False
+    terminal = projection.get("terminal") or {}
+    run_response = terminal.get("response_json") or {}
+    contract_projection = terminal.get("projection") or {}
+    published = contract_projection.get("response") or {}
+    exchange = projection.get("responses_exchange") or {}
+    answer = published.get("content")
+    return (
+        terminal.get("run_status") == "completed"
+        and contract_projection.get("terminal_status") == "completed"
+        and isinstance(answer, str)
+        and run_response.get("content") == answer
+        and exchange.get("answer") == answer
+        and exchange.get("response_id") == witness["response_id"]
+        and exchange.get("answer_kind") == witness["answer_kind"]
+        and exchange.get("tool_trace") == []
+        and exchange.get("run_id") == buffer.run_id
+        and exchange.get("conversation_id") == buffer.conversation_id
+        and exchange.get("uses_previous_response") is False
+        and exchange.get("response_id_reusable") is False
+        and exchange.get("supersedes_response_id") is None
+        and hashlib.sha256(answer.encode("utf-8")).hexdigest() == witness.get("answer_sha256")
+    )
+
+
 async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) -> None:
     """Best effort capture only; a missing summary means incomplete evidence."""
     from backend.infrastructure.database import async_session_factory
@@ -143,11 +190,6 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
     recorded = 0
     recorded_decisions = 0
     incomplete = buffer.incomplete
-    if buffer.call_count == 0 and incomplete is None:
-        # A missing SDK event cannot prove that the coach was not invoked.
-        # A server-owned pre-model clarification remains visible in terminal
-        # state, but its model-call coverage is conservatively incomplete.
-        incomplete = "model_invocation_unverified"
     if not lifecycle_done:
         incomplete = "lifecycle_not_released"
     for event in tuple(buffer.events):
@@ -161,6 +203,26 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
             incomplete = "capture_store_incomplete"
             break
         recorded += 1
+    projection = None
+    try:
+        async with async_session_factory() as session:
+            service = FinnV2RunService(session)
+            run = await service.runs.get_by_id_for_user(
+                run_id=buffer.run_id, user_id=buffer.owner_id)
+            contract = await service.runtime_contracts.get_for_run(run_id=buffer.run_id)
+            if (run is None or contract is None
+                    or contract.user_id != buffer.owner_id
+                    or run.conversation_id != buffer.conversation_id
+                    or contract.conversation_id != buffer.conversation_id):
+                raise ValueError("diagnostic_owner_join_invalid")
+            projection = _server_projection(run, contract)
+    except Exception:
+        if incomplete is None and buffer.call_count > 0:
+            incomplete = "server_projection_incomplete"
+    server_no_model = (lifecycle_done and incomplete is None and projection is not None
+                       and _server_authored_no_model(buffer, projection))
+    if buffer.call_count == 0 and not server_no_model and incomplete is None:
+        incomplete = "model_invocation_unverified"
     if buffer.decision_events and incomplete is None:
         try:
             okay = await append_event({
@@ -174,22 +236,11 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
             incomplete = "capture_store_incomplete"
         else:
             recorded_decisions = len(buffer.decision_events)
-    if incomplete is None:
+    if projection is not None:
         try:
-            async with async_session_factory() as session:
-                service = FinnV2RunService(session)
-                run = await service.runs.get_by_id_for_user(
-                    run_id=buffer.run_id, user_id=buffer.owner_id)
-                contract = await service.runtime_contracts.get_for_run(run_id=buffer.run_id)
-                if (run is None or contract is None
-                        or contract.user_id != buffer.owner_id
-                        or run.conversation_id != buffer.conversation_id
-                        or contract.conversation_id != buffer.conversation_id):
-                    raise ValueError("diagnostic_owner_join_invalid")
-                projection = _server_projection(run, contract)
-            if not _source_moment_output_observed(projection, buffer.decision_events):
+            if incomplete is None and not server_no_model and not _source_moment_output_observed(
+                    projection, buffer.decision_events):
                 incomplete = "source_moment_decision_unobserved"
-                raise ValueError("diagnostic_source_moment_decision_unobserved")
             okay = await append_event(projection, owner_id=buffer.owner_id,
                                       conversation_id=buffer.conversation_id,
                                       run_id=buffer.run_id, lease_id=buffer.lease_id)
@@ -207,6 +258,7 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
             "recorded_decision_events": recorded_decisions,
             "status": "complete" if incomplete is None else "incomplete",
             "reason": incomplete,
+            "measurement_route": "server_authored_no_model" if server_no_model and incomplete is None else None,
         }, owner_id=buffer.owner_id, conversation_id=buffer.conversation_id,
             run_id=buffer.run_id, lease_id=buffer.lease_id)
         if summary_written:

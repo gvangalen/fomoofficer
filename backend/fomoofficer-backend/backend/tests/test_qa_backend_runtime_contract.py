@@ -200,14 +200,18 @@ def test_source_guard_allows_selected_runtime_and_regular_generated_pycache(tmp_
     assert result.stdout == ''
 
 
-def test_fresh_cache_prefix_ignores_unchecked_hash_payload_without_removing_app_cache(tmp_path):
+def test_fresh_cache_prefix_ignores_unchecked_hash_payload_without_removing_app_cache(tmp_path, monkeypatch):
     import importlib.util
     import py_compile
     source = tmp_path / 'tracked_source.py'
     source.write_text('MARKER="tracked_source"\n')
     payload = tmp_path / 'payload.py'
     payload.write_text('MARKER="cache_payload"\n')
-    cache = Path(importlib.util.cache_from_source(str(source)))
+    # The control child has no cache prefix. Build its unchecked-hash payload
+    # at that exact import path even when this test runner has a private prefix.
+    with monkeypatch.context() as control_context:
+        control_context.setattr(sys, 'pycache_prefix', None)
+        cache = Path(importlib.util.cache_from_source(str(source)))
     cache.parent.mkdir()
     py_compile.compile(str(payload), cfile=str(cache), doraise=True,
                        invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
