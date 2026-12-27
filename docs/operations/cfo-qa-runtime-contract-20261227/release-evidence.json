@@ -1,5 +1,5 @@
 {
-  "phase": "immutable_live_qa_handoff",
+  "phase": "terminal_scoped_release",
   "main_sha": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
   "candidate_sha": "423522fce1d6b6758067bb2f32a1345bdc4b9428",
   "whole_tree": "127f9c222f45f13145675a79aaaca0548ef9b0e9",
@@ -29,9 +29,28 @@
   },
   "public_proof": "public-proof.json",
   "independent_live_qa": {
-    "status": "assigned_pending_independent_preflight",
-    "goal": "profile_strategy_repair_journey",
-    "plan_sha256": "342254998120f2c0fc117a8b2d0baefaf9042d9d8c757f977abcd2d96215dbd9"
+    "status": "ACCEPTED_SCOPED_PROFILE_STRATEGY_JOURNEY",
+    "run_id": 52104661374,
+    "run_attempt": 1,
+    "workflow_conclusion": "success",
+    "model_turns": 4,
+    "confirmations": 2,
+    "executions": 2,
+    "idempotent_replays": "pass",
+    "fresh_owner_parent_saved_amount_read": "pass",
+    "auth_http": 200,
+    "qa_sid_created_revoked": true,
+    "revoked_reuse_http": 401,
+    "handler_polling_sse_parity": "pass",
+    "child_cleanup": "cleaned",
+    "live_orders": 0,
+    "guided_pending_slot": "not_observed",
+    "original_sdk_input": "unknown",
+    "raw_main_answer_quality_and_text_parity": "unknown",
+    "authenticated_http_celery_dom": "unmeasured",
+    "report_sha256": "23a9e9ff443968f24323c7c069a7f9f3dcbff0205972ec41170433325257c8ad",
+    "zip_sha256": "b50191b02ba67a71bef67e700019317e19c489f0d8896e20d57b7022eabaf88b",
+    "fixed_check_json_sha256": "09e158ae48f846cbdf3e16b1e28fcef6bad1d9408378038e00a3699872b5026a"
   },
   "pilot": "retired_no_reactivation"
 }
