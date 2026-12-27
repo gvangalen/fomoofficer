@@ -1,0 +1,147 @@
+{
+  "candidate_sha": "a54815b4e6ddac1cffbf78f65f3a7e74e8184623",
+  "pr": 1819,
+  "local_full_backend": {
+    "sha": "fd1f968f81f251a759149ed3b0546d9043ac3380",
+    "exit_code": 0,
+    "log_sha256": "70196c2dd7bf7ad8fb50dd3b9a3e3acbbd226890fa1eb3a616fd3749c456da16",
+    "explicit_pg_optins": [
+      "MULTI_BROKER_TEST_PG_DSN",
+      "BROKER_PERFORMANCE_TEST_DATABASE_URL",
+      "ADMIN_DELETE_TEST_DATABASE_URL",
+      "LOCAL_POSTGRES_TEST_DSN",
+      "FINN_TEST_POSTGRES_URL",
+      "TRADAMIND_TEST_POSTGRES_DSN",
+      "FINN_SQL_PG_INTEGRATION",
+      "FINN_V2_PG_INTEGRATION"
+    ],
+    "own_pg_port": 55440,
+    "passed": 11174,
+    "skipped": 1,
+    "elapsed_seconds": 388.75,
+    "skip_reason": "Existing opt-in trade-review-owner PG test requires a separate disposable finn_local database"
+  },
+  "actual_provider18_source": "97d06aeddf33fdd3728fa7b62f7a3e64971ad0e1",
+  "provider18_result": {
+    "passed": 18,
+    "total": 18,
+    "complete_attempts": 1,
+    "issued_own_sessions": 55,
+    "revoked": 55,
+    "reuse_http": 401
+  },
+  "read3_source": "2b8118fd61780807b3bafb04aed2480a4bd829b8",
+  "read3": {
+    "completed": 3,
+    "independent_content_passed": 3,
+    "main_publication_equal": true,
+    "owned_business_hashes_unchanged": true
+  },
+  "clients": {
+    "web": [
+      {
+        "command": "typecheck",
+        "exit_code": 0,
+        "elapsed_seconds": 8.97,
+        "log_sha256": "c8517da43a6c9d02243802f8a95ea6010c3d245a66d62d2550beeefba23e3e68"
+      },
+      {
+        "command": "lint:i18n",
+        "exit_code": 0,
+        "elapsed_seconds": 0.51,
+        "log_sha256": "0a31ede993eceb1685ad60720c74be2be25e163ed844df324811ebef863b0ac1"
+      },
+      {
+        "command": "test:i18n",
+        "exit_code": 0,
+        "elapsed_seconds": 0.54,
+        "log_sha256": "4790b7a30c297efc7f11a23cdbfffb4c917b1823d8a3dcbdf956814dc6a34290"
+      },
+      {
+        "command": "test:commands",
+        "exit_code": 0,
+        "elapsed_seconds": 0.93,
+        "log_sha256": "6a511b012b91275ffad5492bc4a9ac19e29740d1d355db1f8b267b651d484a93"
+      },
+      {
+        "command": "test:proposals",
+        "exit_code": 0,
+        "elapsed_seconds": 0.15,
+        "log_sha256": "82746e316eda4d0835c48ce7a5364f5cf90bb7d60451102d2816aa66e4062ad1"
+      },
+      {
+        "command": "audit:high",
+        "exit_code": 0,
+        "elapsed_seconds": 0.65,
+        "log_sha256": "e0aa0a700da18e43ebd446e4a7f3e66791bbc568839a8bb72204619b8f9f004e"
+      },
+      {
+        "command": "build",
+        "exit_code": 0,
+        "elapsed_seconds": 30.87,
+        "log_sha256": "e415483ab29fefbabf59dc672d6b1700a2de4d355093ad5322023df8cf3136bf"
+      }
+    ],
+    "mobile": [
+      {
+        "command": "typecheck",
+        "exit_code": 0,
+        "elapsed_seconds": 3.87,
+        "log_sha256": "943650e1585832d390af0a1d0b31d785b4e8c19db387734a95d946934fe3ab01"
+      },
+      {
+        "command": "test:chat",
+        "exit_code": 0,
+        "elapsed_seconds": 1.32,
+        "log_sha256": "d186b24f166e466693269aa848a6b5b67080c2603c664cd028b45cd4ef86f448"
+      },
+      {
+        "command": "lint",
+        "exit_code": 0,
+        "elapsed_seconds": 4.05,
+        "log_sha256": "50741fe0a9648335e1132bd3eb0f18c6261e685510eceb0e0eb281312e774124"
+      },
+      {
+        "command": "smoke:web",
+        "exit_code": 0,
+        "elapsed_seconds": 11.17,
+        "log_sha256": "ee8f255294b4c67c8e7086910b9141cc60ba5491e3aba7ae585ea0af4a70be48"
+      },
+      {
+        "command": "smoke:ios",
+        "exit_code": 0,
+        "elapsed_seconds": 11.4,
+        "log_sha256": "30931099ec6af9ff6a70b7c55d2980d4a0ca240d37ee1b2efb860183bf0464a0"
+      },
+      {
+        "command": "smoke:android",
+        "exit_code": 0,
+        "elapsed_seconds": 10.22,
+        "log_sha256": "40e8fc9fd6fbd380c41835d3bf868c6413c942a7c9b9d73744c2ee1a883525e7"
+      }
+    ]
+  },
+  "app_code_equivalence": "97d..a548 only five test files and documentation; no product/client/ops/workflow delta",
+  "ci": {
+    "pr_run_id": 52019707814,
+    "pr_state": "all5success",
+    "pr_backend": {
+      "passed": 11091,
+      "skipped": 84,
+      "elapsed_seconds": 928.38,
+      "retry": "skipped"
+    },
+    "main_run_id": 52021692585,
+    "main_state": "4/5success;firstbackendrunning"
+  },
+  "production": "Main CI pending; no new public live SHA claimed",
+  "scope_limits": [
+    "Local broker execution uses explicit synthetic client doubles, not real EU provider or order proof",
+    "The protected QA profile is a backend journey, not by itself HTTP/Celery/DOM proof",
+    "Old LIVE12/D1/C3 and paired-profile quality negatives remain separate",
+    "Exact READ3 SDK input bytes were not separately retained"
+  ],
+  "main_sha": "6ced60b766819511e2ffe62e9c37d0058f5f86cf",
+  "main_tree": "f8cf7d5319e30e6c629dc8d470909709ed6fbb14",
+  "main_tree_equals_candidate": true
+}

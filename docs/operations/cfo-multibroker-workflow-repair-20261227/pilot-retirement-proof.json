@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-27T07:45:50.853644+00:00",
+  "user_authorized_exact_pilot_retirement": true,
+  "script_sha256": "645aae9ca00fc86d20de0ca6f4ecec0604c2a16d58b21aed75d13cfb04da0a73",
+  "local_tests": 12,
+  "security_architecture_preexec": "NO_BLOCKER_SCOPED",
+  "remote_preflight": {
+    "checkout": "4111ba28a47ed20306bc55e18e3b8435e54453b4",
+    "tracked_clean": true,
+    "diagnostic_off": true,
+    "canary_off": true,
+    "qa_identity_not_forwarded": true,
+    "protected_private_mode": true
+  },
+  "apply": {
+    "exit_code": 0,
+    "changed": true,
+    "protected_effectively_empty": true,
+    "unrelated_bytes_preserved": true,
+    "no_grant_backup_written": true
+  },
+  "runtime_refresh": "exit0 same4111",
+  "postchecks": {
+    "protected_empty": true,
+    "pm2_process_count": 10,
+    "all_pm2_env_and_metadata_empty": true,
+    "all_processes_online": true,
+    "dump_pm2_and_bak_private_and_all_empty": true,
+    "runtime_policy": true,
+    "deep_health": true,
+    "queues": true,
+    "no_grant_restored": true
+  },
+  "postcheck_at": "2026-12-27T07:47:02.994966+00:00"
+}

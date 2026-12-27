@@ -1,0 +1,41 @@
+{
+  "application": "7477cde3ef4979ee0068edc9540440d6bad3823f",
+  "candidate": "81a97860ff8256adf8c45baf6df2f3afd09aa5bf",
+  "pr": 1820,
+  "pr_ci": 52078621522,
+  "change_scope": [
+    "QA runner parent SID path",
+    "owning tests",
+    "goal/status docs"
+  ],
+  "unchanged": [
+    "API auth guards",
+    "coaching/model/tools",
+    "actions/broker",
+    "ops/workflows",
+    "web/mobile"
+  ],
+  "build_targeted": {
+    "passed": 196,
+    "skipped": 1
+  },
+  "independent_qa_targeted": {
+    "passed": 201,
+    "skipped": 1
+  },
+  "independent_security_architecture": "NO_BLOCKER_SOURCE on7477;81a docs-only composition",
+  "independent_http_postgres_witness": {
+    "legacy_sidless_http": 401,
+    "active_owner_sid_http": 200,
+    "finally_revoked_reuse_http": 401,
+    "ttl_minutes": 20,
+    "child_business_objects_created": false,
+    "provider_calls": 0,
+    "production_calls": 0,
+    "witness_sha256": "95b9fd2c75d80446bae1512369fe8670ed3a73eb5f97963549cc726f03adadd3"
+  },
+  "retained_local_preparation_failure": "synthetic .test email caused /me404 after validSID; fresh valid .example testowner passed, no product change",
+  "own_pg55440": "stopped after independent witness; data preserved",
+  "live733": "BLOCKED_AUTH_PREFLIGHT/0cases retained",
+  "fresh_live_run": "not yet started; requires exactCI/merge/deploy/publicproof"
+}

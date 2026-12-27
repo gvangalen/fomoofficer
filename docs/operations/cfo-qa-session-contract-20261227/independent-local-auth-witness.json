@@ -1,0 +1,24 @@
+{
+  "source_sha": "7477cde3ef4979ee0068edc9540440d6bad3823f",
+  "local_only": true,
+  "schema_only_fresh_database": true,
+  "checks": {
+    "legacy_without_sid_denied": true,
+    "normal_sid_authenticated": true,
+    "owner_bound": true,
+    "active_during_request": true,
+    "ttl_sufficient": true,
+    "own_run_absent": true,
+    "session_revoked": true,
+    "reuse_denied": true,
+    "no_business_objects": true
+  },
+  "passed": true,
+  "http_statuses": {
+    "sidless": 401,
+    "active_sid": 200,
+    "revoked_sid": 401
+  },
+  "production_calls": 0,
+  "provider_calls": 0
+}

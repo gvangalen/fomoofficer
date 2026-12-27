@@ -1,0 +1,11 @@
+# Independent QA result — protected profile/strategy journey
+
+- Release: `6ced60b766819511e2ffe62e9c37d0058f5f86cf`
+- GitHub Actions run: `52077613228`, attempt 1, profile `profile_strategy_repair_journey`, origin `https://fomoofficer.com`, manifest `none`.
+- Workflow result: failed; sanitized artifact ZIP SHA256 `bea41a29cad167718bad770f02bb9fea8f782571101716adc6fc162bec414392`.
+- Release identity: checkout, release marker, public backend, and public frontend all match the expected SHA; public endpoints HTTP 200.
+- First measured deviation: the sole `GET /api/auth/me` fixture preflight returned HTTP 401 (`server_http_response`, 6.74 ms). `fixture_authenticated=false`; `qa_status=NOT_STARTED`; planned, attempted, and completed journey cases all zero. The artifact does not retain the 401 response body.
+- Source contract at this SHA: `run_finn_production_qa.py` uses `issue_fixture_token()` for this profile, which invokes `qa_issue_finn_token.py`. That issuer signs an ordinary access bearer without `sid`. `get_current_user()` calls `_validate_access_session()` for that token family; it rejects a missing/non-active `sid` with HTTP 401. This is the supported source-level explanation, not a separately observed server response detail.
+- The existing `_qa_read_auth_session()` helper demonstrates the narrow same-owner solution: validate the designated protected QA parent, create a bounded owner-bound SID, sign the bearer with that SID, and revoke the session in `finally`, checking reuse is denied. Applying it to this protected profile needs Build implementation and independent Security/QA review, including a TTL covering the 600-second journey and cleanup/quarantine on all exits. No identity reset, different owner, wider fixture flags, or auth guard relaxation is needed.
+- Four-step status: source availability and model input UNKNOWN; model tool choice and answer UNKNOWN; server publication UNKNOWN; client/DOM UNKNOWN. No provider turn, child journey, proposal, confirmation, execution, order, Live or broker call was measured. `fixture_namespace_present=true` proves a namespace was allocated, not child creation or child cleanup. No QA retry was made.
+- Verdict: `BLOCKED_AUTH_PREFLIGHT`, protected journey unmeasured. Previous local and live evidence remains scoped separately.

@@ -1,0 +1,22 @@
+{
+  "candidate": "81a97860ff8256adf8c45baf6df2f3afd09aa5bf",
+  "application": "7477cde3ef4979ee0068edc9540440d6bad3823f",
+  "main": "921b7c3cbab4e9e799b1b9d1ec40381acd1396e7",
+  "fulltree": "eb0999f6ad04c345d89c610b8477e036173a00b9",
+  "exact_candidate_main_tree_equal": true,
+  "pr": 1820,
+  "pr_ci": 52078621522,
+  "pr_ci_jobs": "5/5 success",
+  "first_backend": {
+    "passed": 11094,
+    "skipped": 85,
+    "seconds": 682.85,
+    "controlled_retry": "skipped"
+  },
+  "main_ci": 52080120392,
+  "main_ci_status": "queued/running",
+  "auto_deploy": "not yet observed",
+  "public_current": "6ced last proven; no921liveclaim",
+  "independent_new_journey": "not started",
+  "auth733_negative": "retained"
+}
