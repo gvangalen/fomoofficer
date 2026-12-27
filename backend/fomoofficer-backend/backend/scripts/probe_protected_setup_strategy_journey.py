@@ -140,7 +140,6 @@ async def _turn(user_id: int, message: str, *, conversation_id: str | None = Non
 
 async def _terminal_transport_parity(user_id: int, run_id: str) -> bool:
     """Compare owner-bound API projections without issuing an inactive-user token."""
-    from fastapi.encoders import jsonable_encoder
     from backend.api.finn_v2_api import get_finn_v2_run, stream_finn_v2_run
 
     class _Request:
@@ -170,7 +169,7 @@ async def _terminal_transport_parity(user_id: int, run_id: str) -> bool:
     if len(lines) != 2 or lines[0] != f"event: run.{polling.status}" or not lines[1].startswith("data: "):
         return False
     try:
-        return json.loads(lines[1][6:]) == jsonable_encoder(polling.dict())
+        return json.loads(lines[1][6:]) == polling.model_dump(mode="json")
     except json.JSONDecodeError:
         return False
 

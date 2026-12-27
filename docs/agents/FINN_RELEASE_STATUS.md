@@ -1,3 +1,33 @@
+# Current complete local repair batch — candidate CI pending
+
+Validated application source: `187d242e50f4a747e629aee69729e737d0ae66cc`. Release branch: `codex/cfo-qa-runtime-release-20261227`. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) and [measured local manifest](../operations/cfo-qa-runtime-contract-20261227/local-validation-187.json) preserve the earlier failed runs separately.
+
+- Complete canonical backend: **11214 passed / 0 failed / 3 skipped**, exit0. Two skipped PostgreSQL opt-ins subsequently passed unchanged (**1/1 transaction, 1/1 owner review**); only the Sunday pre-fixture boundary remains intentionally unexecuted.
+- Actual owner-PG sparse custom-strategy update preserves the saved curve/owner/parent; explicit null remains400 with unchanged row.
+- Whole real-provider profile/strategy journey: **PASS**, four turns, two explicit confirmations and executions, both replays, fresh saved-strategy read, strict transport equality, fixture cleaned and Live0. Discovery used the valid READ route; the guided pending-slot branch was not observed. Its transport proof is in-process API projection, not HTTP/Celery/DOM.
+- Fresh complete canonical real-provider HTTP/API+worker action matrix R4: **18/18 PASS**, one dispatch/attempt per case, broker orders/Live/production0; **55/55 sessions revoked, reuse401**. R1/R2 and R3 15/18 remain RED evidence; R4 supplies valid canonical reference configuration before questions, without changing model, questions, assertions or product validators.
+- Independent source QA/Security/Architecture cleared the scoped changes. [Final independent local QA](../operations/cfo-qa-runtime-contract-20261227/final-local-qa.md) is **PASS within the stated local scope**; no candidate CI, deploy or live result is inferred. Frontend/mobile bytes remain identical to live921.
+
+Main/backend/frontend remain `921b7c3cbab4e9e799b1b9d1ec40381acd1396e7`; pilot retirement remains in effect. Candidate CI/main CI/Auto Deploy/new public identity and independent bounded live journey are still required. Main/deploy/profile freeze remains reserved. No general CFO coaching acceptance or native-device result is claimed.
+
+# Latest backend gate — full repeat required before candidate
+
+Complete source4a backend gate ended **11202 passed / 13 failed / 2 skipped**, retained. Eleven failures are the isolated driver using a nonempty queue prefix against default-policy tests; two are old exact workflow assertions. The test-only successor retains both one-shot restart guards and explicitly checks no --resume; three owning/runtime modules pass **68/68**. No product, model, action right or workflow code changed in this delta. Next whole suite uses the canonical empty prefix on the NEW isolated Redis cluster. Separate marked owner-review PostgreSQL proof remains required; no skip or assertion is waived. No new PR/deploy/live QA has started; main/live921 and retired pilot remain unchanged.
+
+# Current coherent QA-runtime and sparse-strategy-update repair — local gates pending
+
+Main/live remains `921b7c3cbab4e9e799b1b9d1ec40381acd1396e7`; the Live pilot is retired. No new PR, main merge, deployment or protected live QA has been started for this batch. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) now records two additional defects proven by full own-local journeys.
+
+- Source936 real-provider journey: profile saved; first strategy execution failed HTTP400 because the generic sparse update omitted the saved decision_curve column. Negative retained; child quarantined.
+- Source131 minimal curve fix: independent QA/Security/Architecture source clear and 51 focused tests passed. Its whole real-provider journey reached four turns, two confirmations, both executions/replays and fresh strategy evidence, then failed transport.
+- SELECT-only diagnosis of all four saved131 runs proved only legacy QA helper timestamp serialization differed. Actual FastAPI response-model wire and SSE agree; the helper successor keeps strict equality but uses that wire representation. A real FastAPI response-model regression was RED before the fix; 32 owning journey/profile tests passed after it, including changed-content rejection. Independent helper review and final full backend/action18/whole journey remain pending.
+
+All prior733/734 and local negatives, unknowns, source reviews and retired-pilot evidence remain preserved. Model prompts, coach answer publication and confirmation/Live rights are unchanged. The main/deploy slot remains reserved until the final independent live verdict and explicit handoff.
+
+## Current QA infrastructure repair — local/source validation, no candidate
+
+Explicit user goal remains deployment and independentQA completion. Main/live921 is available with retiredpilot/currentbrokerschema. QA734 auth200/revoke401PASS but 0recordedturns/importpreludefailure UNKNOWN,childquarantined/serverattemptcountUNKNOWN. [Current coherentgoal](../operations/cfo-qa-runtime-contract-20261227/goal.md). Independent source findings: bare3.10 vs backendlocked>=3.11, and non-resumableprofile allowedauto-resume. Local proposedfix selects existingcompleteproductionvenv/noinstallfallback, one-shotbothsupervisorbranches/no--resume, fixed importclasspreflight beforechildseed. Application/APIauth/model/coaching/action/broker/client contracts unchanged. Meaningfulselector/supervisor/launch/preseedtests underway; ownfullprobe/providerfence independentreview pending. No newPR/push/mainmerge/deploy/prodQA. Localdrivernegatives and733/734/priorCFO quality negatives retained; no causeoruniversalqualityclaim. Main/deployslot remains reserved.
+
 ## Active narrow QA session contract repair — local/source gates pending
 
 User-authorized releasecontinuation:6ced islive after controlledpilotretirement; independentQA733/run52077613228 BLOCKED_AUTH_PREFLIGHT/401/0cases, no CFO/providerbehavior measured. QA+Security confirmed newprofileusedlegacySID-lesstoken. [Current narrowgoal](../operations/cfo-qa-session-contract-20261227/goal.md). Source7477 reusesexistingnormalSIDcontext/20minTTL/finallyrevoke/reuse401 onlyfornewprofile; APIauthguards/coach/broker/Ops/workflows/clientsunchanged. Build196pass/1skip; independentexactreview/ownHTTP+PGwitness/exactCI pending. Main/deployslot remains reserved; no newmain/deploy/prodQA yet. Alloldnegativeandsuccessful6cedevidence retained; no incompatiblelegacyrollback.

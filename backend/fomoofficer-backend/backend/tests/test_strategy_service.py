@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from backend.schemas.trading_schema import StrategyCreateSchema
 from backend.infrastructure.repositories.strategy_repository import StrategyRepository
 from backend.services.strategy_service import StrategyService
+from backend.domain.finn_dca_plan_contract import split_confirmed_dca_plan
 
 
 def test_normalize_strategy_payload_promotes_nested_alias_fields():
@@ -119,6 +120,63 @@ class _MultipleStrategyRepository:
 class _Session:
     async def commit(self):
         return None
+
+
+def test_sparse_custom_strategy_update_keeps_saved_column_curve():
+    plan = {
+        "setup_type": "dca", "name": "ETH DCA", "base_amount": 10,
+        "dca_amount_mode": "score_bands", "score_source": "benchmark_score",
+        "low_threshold": 40, "high_threshold": 70,
+        "low_score_percent": 50, "mid_score_percent": 100,
+        "high_score_percent": 150,
+    }
+    _, saved = split_confirmed_dca_plan(plan)
+    _, replacement = split_confirmed_dca_plan({**plan, "high_score_percent": 125})
+
+    class _Repository:
+        updated = None
+
+        async def get_raw_strategy_with_setup(self, strategy_id, user_id):
+            assert (strategy_id, user_id) == (17, 9)
+            return {
+                "id": 17, "user_id": 9, "setup_id": 23,
+                "name": "ETH DCA", "symbol": "ETH", "timeframe": "1D",
+                "execution_mode": "custom", "base_amount": 10,
+                "decision_curve": saved["decision_curve"],
+                "data": {"dca_amount_semantics": "planned_exact"},
+                "existing_setup_type": "dca", "setup_symbol": "ETH",
+                "setup_timeframe": "1D", "setup_market_id": None,
+            }
+
+        async def check_strategy_name_exists(self, setup_id, user_id, canonical_name, *, exclude_strategy_id):
+            assert (setup_id, user_id, exclude_strategy_id) == (23, 9, 17)
+            return False
+
+        async def update_strategy(self, strategy_id, user_id, payload, setup_type, raw_data):
+            self.updated = (strategy_id, user_id, payload, setup_type, raw_data)
+            return 1
+
+    async def run(fields):
+        service = StrategyService(_Session())
+        repository = _Repository()
+        service.repository = repository
+        result = await service.update_strategy(17, fields, 9)
+        return result, repository.updated
+
+    result, updated = asyncio.run(run({"base_amount": 120}))
+    assert result["strategy_id"] == 17
+    assert updated[0:2] == (17, 9)
+    assert updated[3] == "dca"
+    assert updated[4]["base_amount"] == 120
+    assert updated[4]["decision_curve"] == saved["decision_curve"]
+
+    _, updated = asyncio.run(run({"base_amount": 120, "decision_curve": replacement["decision_curve"]}))
+    assert updated[4]["decision_curve"] == replacement["decision_curve"]
+
+    with pytest.raises(HTTPException) as exc_info:
+        asyncio.run(run({"base_amount": 120, "decision_curve": None}))
+    assert exc_info.value.status_code == 400
+    assert exc_info.value.detail == "decision_curve verplicht"
 
 
 def test_strategy_inherits_exact_setup_quote_and_rejects_mixed_price_currency():

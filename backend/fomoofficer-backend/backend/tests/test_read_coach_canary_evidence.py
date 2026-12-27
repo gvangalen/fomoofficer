@@ -493,7 +493,11 @@ def test_profile_is_opt_in_and_workflow_transfers_only_ciphertext():
     assert 'remote_evidence="${remote_report%.json}.enc"' in workflow
     assert 'if [ "$QA_PROFILE" = read_coach_canary ]; then' in workflow
     assert 'test -s "qa-artifacts/${evidence_name}"' in workflow
-    assert '[ $(printf \'%q\' "$qa_profile") = read_coach_canary ]; then' in workflow
+    no_resume_guard = 'if [[ $(printf \'%q\' "$qa_profile") = read_coach_canary || $(printf \'%q\' "$qa_profile") = profile_strategy_repair_journey ]]; then'
+    assert no_resume_guard in workflow
+    one_shot_launch, boundary, _ = workflow.split(no_resume_guard, 1)[1].partition("\n          else\n")
+    assert boundary and "--matrix-deadline-seconds 4800" in one_shot_launch
+    assert "--resume" not in one_shot_launch
     assert '--matrix-deadline-seconds 4800 --resume >"$state_dir/runner.log"' in workflow
 
 

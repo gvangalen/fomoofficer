@@ -67,6 +67,7 @@ def test_no_profile_write_before_valid_candidate(monkeypatch):
     }
     initial["counts"].update(setups=1, strategies=1, bot_configs=1)
     calls = []
+    monkeypatch.setattr(probe, "_runtime_preflight", lambda trace: None)
     monkeypatch.setattr(probe.fixture, "_seed", lambda *a, **k: (3, 4, "date"))
     monkeypatch.setattr(probe, "_snapshot", lambda *a: initial)
     monkeypatch.setattr(probe.fixture, "_quarantine", lambda *a: calls.append("quarantine"))
@@ -89,3 +90,60 @@ def test_no_profile_write_before_valid_candidate(monkeypatch):
                                 {"stage": "seed", "turns": 0, "confirmations": 0,
                                  "executions": 0, "fixture_state": "not_created"}))
     assert calls == ["quarantine"]
+
+
+def test_runtime_preflight_loads_only_declared_symbols_without_invoking_them(monkeypatch):
+    from types import SimpleNamespace
+    calls = []
+
+    def forbidden():
+        raise AssertionError('preflight must not construct or invoke runtime objects')
+
+    def load(module):
+        calls.append(module)
+        symbol = next(symbol for _, name, symbol in probe.RUNTIME_IMPORTS if name == module)
+        return SimpleNamespace(**{symbol: forbidden})
+
+    monkeypatch.setattr(probe, 'import_module', load)
+    trace = {}
+    probe._runtime_preflight(trace)
+    assert calls == [module for _, module, _ in probe.RUNTIME_IMPORTS]
+    assert trace == {'runtime_import_preflight': {'passed': True}}
+
+
+@pytest.mark.parametrize('error,expected', [(ImportError, 'ImportError'),
+    (ModuleNotFoundError, 'ModuleNotFoundError'), (ValueError, 'ValueError'),
+    (KeyError, 'OtherException'), (SystemExit, 'SystemExit')])
+def test_runtime_preflight_never_exports_exception_text(monkeypatch, error, expected):
+    secret = 'synthetic-value-must-not-be-exported'
+
+    def fail(_module):
+        raise error(secret)
+
+    monkeypatch.setattr(probe, 'import_module', fail)
+    trace = {}
+    with pytest.raises(RuntimeError, match='^repair_runtime_import_failed$') as result:
+        probe._runtime_preflight(trace)
+    assert trace == {'runtime_import_preflight': {
+        'passed': False, 'module': 'finn_task', 'exception_class': expected}}
+    assert secret not in repr(trace) + str(result.value)
+
+
+def test_runtime_import_failure_precedes_every_fixture_write(monkeypatch):
+    def fail(_module):
+        raise ImportError('synthetic private detail')
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError('must not seed or clean any fixture before runtime import readiness')
+
+    monkeypatch.setattr(probe, 'import_module', fail)
+    monkeypatch.setattr(probe.fixture, '_seed', forbidden)
+    monkeypatch.setattr(probe.fixture, '_quarantine', forbidden)
+    monkeypatch.setattr(probe.fixture, '_cleanup', forbidden)
+    trace = {'stage': 'seed', 'turns': 0, 'confirmations': 0,
+             'executions': 0, 'fixture_state': 'not_created'}
+    with pytest.raises(RuntimeError, match='^repair_runtime_import_failed$'):
+        asyncio.run(probe._case('unused', 17, trace))
+    assert trace['stage'] == 'runtime_preflight'
+    assert trace['fixture_state'] == 'not_created'
+    assert trace['turns'] == trace['confirmations'] == trace['executions'] == 0

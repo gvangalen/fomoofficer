@@ -420,7 +420,7 @@ class StrategyService:
             **existing_data,
             **{
                 key: existing.get(key)
-                for key in ("name", "symbol", "timeframe", "execution_mode", "base_amount", "entry", "targets", "stop_loss", "explanation", "risk_profile", "decision_curve_id")
+                for key in ("name", "symbol", "timeframe", "execution_mode", "base_amount", "decision_curve", "entry", "targets", "stop_loss", "explanation", "risk_profile", "decision_curve_id")
                 if existing.get(key) is not None
             },
             **raw_data,
