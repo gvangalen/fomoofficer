@@ -4692,8 +4692,12 @@ def main() -> int:
             )
             report["outcome"] = "passed"
         else:
-            if args.profile == "read_coach_canary":
-                ttl_minutes = math.ceil((args.matrix_deadline_seconds + 600) / 60)
+            if args.profile in {"read_coach_canary", "profile_strategy_repair_journey"}:
+                if args.profile == "read_coach_canary":
+                    ttl_minutes = math.ceil((args.matrix_deadline_seconds + 600) / 60)
+                else:
+                    from backend.scripts.probe_protected_profile_strategy_repair import JOURNEY_TIMEOUT_SECONDS
+                    ttl_minutes = math.ceil((JOURNEY_TIMEOUT_SECONDS + 600) / 60)
                 started = time.monotonic()
                 token, _ = read_auth_stack.enter_context(
                     _qa_read_auth_session(ttl_minutes=ttl_minutes))
