@@ -6816,20 +6816,27 @@ class FinnResponsesFrontDoor:
                     tool_trace=(), answer_kind="unsupported_execution",
                     model_led_coach=True, response_id_reusable=False,
                 )
-            from backend.services.finn_live_diagnostic_sdk import observe_decision
-            observe_decision({
-                "kind": "server_branch_witness", "stage": "pre_model_terminal",
-                "rule": "unsupported_execution", "owner_user_id": self.user_id,
-                "conversation_id": self.conversation_id, "run_id": self.run_id,
-                "evaluated_predicates": {
-                    "action_polarity_execute": request_facts.action_polarity == "execute",
-                    "imperative_operation_absent": not imperative_operation,
-                    "explicit_create_request_absent": not explicit_create_request,
-                    "mixed_review_capability_read_absent": not mixed_review_capability_read,
-                },
-                "response_id": result.response_id, "answer_kind": result.answer_kind,
-                "answer_sha256": hashlib.sha256(result.text.encode("utf-8")).hexdigest(),
-            })
+            from backend.services.finn_live_diagnostic_sdk import (
+                decision_capture_active, mark_decision_capture_incomplete, observe_decision,
+            )
+            if decision_capture_active():
+                conversation_id = getattr(self, "conversation_id", None)
+                if isinstance(conversation_id, str) and conversation_id:
+                    observe_decision({
+                        "kind": "server_branch_witness", "stage": "pre_model_terminal",
+                        "rule": "unsupported_execution", "owner_user_id": self.user_id,
+                        "conversation_id": conversation_id, "run_id": self.run_id,
+                        "evaluated_predicates": {
+                            "action_polarity_execute": request_facts.action_polarity == "execute",
+                            "imperative_operation_absent": not imperative_operation,
+                            "explicit_create_request_absent": not explicit_create_request,
+                            "mixed_review_capability_read_absent": not mixed_review_capability_read,
+                        },
+                        "response_id": result.response_id, "answer_kind": result.answer_kind,
+                        "answer_sha256": hashlib.sha256(result.text.encode("utf-8")).hexdigest(),
+                    })
+                else:
+                    mark_decision_capture_incomplete()
             return FinnResponsesFrontDoorResult(
                 result, None, previous_response, locale=locale,
             )
