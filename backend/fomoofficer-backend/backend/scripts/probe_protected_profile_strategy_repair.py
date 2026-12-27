@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from decimal import Decimal, InvalidOperation
+from importlib import import_module
 import os
 import re
 import uuid
@@ -25,6 +26,7 @@ FAILURES = frozenset({
     "repair_strategy_execution_failed", "repair_followup_failed",
     "repair_source_unverified", "repair_transport_failed", "repair_replay_failed",
     "repair_effects_unsafe", "repair_cleanup_failed", "repair_runtime_failed",
+    "repair_runtime_import_failed",
 })
 MAX_TURNS = 8
 MAX_EXECUTIONS = 2
@@ -98,6 +100,34 @@ def _snapshot(owner: int, namespace: str) -> dict:
                     "counts": counts}
     finally:
         connection.close()
+
+
+RUNTIME_IMPORTS = (
+    ("finn_task", "backend.celery_task.finn_v2_task", "_process_finn_v2_run"),
+    ("database", "backend.infrastructure.database", "async_session_factory"),
+    ("run_schema", "backend.schemas.finn_v2_schema", "AgentRunRequest"),
+    ("gateway", "backend.services.finn_v2_gateway_service", "FinnV2GatewayService"),
+    ("sqlalchemy", "sqlalchemy", "text"),
+)
+RUNTIME_EXCEPTION_CLASSES = frozenset({
+    "ModuleNotFoundError", "ImportError", "SyntaxError", "TypeError",
+    "AttributeError", "ValueError", "RuntimeError", "OSError", "PermissionError",
+})
+
+
+def _runtime_preflight(trace: dict) -> None:
+    """Load exactly the turn prelude before seeding; never export error text."""
+    for code, module_name, symbol_name in RUNTIME_IMPORTS:
+        try:
+            getattr(import_module(module_name), symbol_name)
+        except Exception as error:
+            name = type(error).__name__
+            trace["runtime_import_preflight"] = {
+                "passed": False, "module": code,
+                "exception_class": name if name in RUNTIME_EXCEPTION_CLASSES else "OtherException",
+            }
+            raise RuntimeError("repair_runtime_import_failed") from None
+    trace["runtime_import_preflight"] = {"passed": True}
 
 
 async def _turn(owner: int, message: str, trace: dict, *, conversation_id: str | None = None) -> dict:
@@ -265,6 +295,8 @@ async def _case(namespace: str, bound: int, trace: dict) -> dict:
     owner = bot_id = None
     passed = False
     try:
+        trace["stage"] = "runtime_preflight"
+        _runtime_preflight(trace)
         trace["stage"] = "seed"
         owner, bot_id, _ = fixture._seed(namespace, bound, bot_active=False)
         initial = _snapshot(owner, namespace)
@@ -402,6 +434,8 @@ def run(namespace: str, release_sha: str, workflow_run_id: str) -> dict:
                 result = {"result": "FAIL", "reason": code if code in FAILURES else "repair_runtime_failed",
                           "failure_stage": trace.get("stage_before_cleanup", trace["stage"]),
                           "fixture_state": trace["fixture_state"]}
+            if "runtime_import_preflight" in trace:
+                result["runtime_import_preflight"] = dict(trace["runtime_import_preflight"])
             result["live_calls"] = len(live_attempts)
             result["fixture_confirmations"] = trace["confirmations"]
             result["fixture_executions"] = trace["executions"]

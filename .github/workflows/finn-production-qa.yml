@@ -622,6 +622,7 @@ jobs:
           }
           cd "$remote_dir" || fail_preflight qa_checkout_unavailable
           test "$(git rev-parse HEAD 2>/dev/null)" = "$release_sha" || fail_preflight qa_checkout_mismatch
+          git diff --quiet && git diff --cached --quiet || fail_preflight qa_checkout_dirty
           test "$(sha256sum "$runner_path" | awk '{print $1}')" = "$runner_sha256" || fail_preflight qa_runner_checksum_mismatch
           if [ "$qa_profile" = "trader_strategy_schema_audit" ]; then
             test "$(sha256sum "$schema_probe_path" | awk '{print $1}')" = "$schema_probe_sha256" || fail_preflight qa_runner_checksum_mismatch
@@ -636,6 +637,7 @@ jobs:
           set -a
           source "$HOME/.secrets/trading.env" >/dev/null 2>&1 || fail_preflight qa_secrets_load_failed
           set +a
+          qa_python_bin="$(bash "$remote_dir/ops/qa/select_backend_runtime.sh" "$remote_dir" 2>"$state_dir/runtime.log")" || fail_preflight qa_backend_runtime_unavailable
           # These are scoped to this QA subprocess, never the application processes.
           export FINN_QA_ALLOW_FIXTURE_ACTIONS=0
           export FINN_QA_ALLOW_FIXTURE_EXECUTION=0
@@ -839,6 +841,11 @@ jobs:
           set -a
           source "\$HOME/.secrets/trading.env"
           set +a
+          # Runtime identity belongs to the validated deployment, not legacy secrets.
+          export APP_ENV=production
+          export PYTHONNOUSERSITE=1
+          unset PYTHONHOME
+          export PATH=$(printf '%q' "$(dirname "$qa_python_bin")"):\$PATH
           # Protected QA is a standalone process, not a concurrency-one
           # interactive worker. Provider helpers use isolated DB sessions.
           export TRADAMIND_BUILD_SERVICE=finn-protected-qa
@@ -916,10 +923,10 @@ jobs:
             printf '%s\n' "\$lock_status" > "$state_dir/runner.exit"
             exit "\$lock_status"
           fi
-          if [ $(printf '%q' "$qa_profile") = read_coach_canary ]; then
-            PYTHONPATH=backend/fomoofficer-backend python3 $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 >"$state_dir/runner.log" 2>&1 &
+          if [[ $(printf '%q' "$qa_profile") = read_coach_canary || $(printf '%q' "$qa_profile") = profile_strategy_repair_journey ]]; then
+            PYTHONPATH=backend/fomoofficer-backend $(printf '%q' "$qa_python_bin") $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 >"$state_dir/runner.log" 2>&1 &
           else
-            PYTHONPATH=backend/fomoofficer-backend python3 $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 --resume >"$state_dir/runner.log" 2>&1 &
+            PYTHONPATH=backend/fomoofficer-backend $(printf '%q' "$qa_python_bin") $(printf '%q' "$runner_path") $(printf '%q ' "${runner_args[@]}") --matrix-deadline-seconds 4800 --resume >"$state_dir/runner.log" 2>&1 &
           fi
           runner_child="\$!"
           printf '%s\n' "\$runner_child" > "$state_dir/runner.child.pid"
@@ -954,7 +961,7 @@ jobs:
                 fi
                 # Temporary-owner operations are one-shot. A restart can
                 # overwrite the first report or replay a protected write.
-                if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]] || [ "$QA_PROFILE" = read_coach_canary ]; then
+                if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]] || [ "$QA_PROFILE" = read_coach_canary ] || [ "$QA_PROFILE" = profile_strategy_repair_journey ]; then
                   completed=1
                   break
                 fi
@@ -977,7 +984,7 @@ jobs:
                 fi
                 ;;
               interrupted)
-                if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]] || [ "$QA_PROFILE" = read_coach_canary ]; then
+                if [[ "$QA_PROFILE" =~ ^manual_trade_temporary_(matrix|cleanup|diagnose)$ ]] || [ "$QA_PROFILE" = read_coach_canary ] || [ "$QA_PROFILE" = profile_strategy_repair_journey ]; then
                   break
                 fi
                 if [ "$restarted" -eq 1 ]; then break; fi
