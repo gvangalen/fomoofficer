@@ -1,0 +1,84 @@
+{
+  "validated_application_source": "187d242e50f4a747e629aee69729e737d0ae66cc",
+  "production_before_release": "921b7c3cbab4e9e799b1b9d1ec40381acd1396e7",
+  "pilot_retired": true,
+  "canonical_backend": {
+    "passed": 11214,
+    "failed": 0,
+    "skipped": 3,
+    "seconds": 403.61,
+    "log_sha256": "746013942724940bd8a0be53d4690d2729802e6c9d3608853802647280447025",
+    "exit_proof_sha256": "7d13a5860e5549e8034221061cb008ff950398429b6911806959e437df2dfce6"
+  },
+  "separate_pg_optins": {
+    "transaction": {
+      "passed": 1,
+      "skipped": 0,
+      "result_sha256": "038e4a98d5e3e32da9add139315406e31b2fd193f77f819e8a7abb61c90ec6c7"
+    },
+    "owner_review": {
+      "passed": 1,
+      "skipped": 0,
+      "result_sha256": "e7ee64bd7a5b23a25596f8e0e251a61dcf8d2594bda0e970da61966f08ce1e15"
+    }
+  },
+  "remaining_intentionally_unexecuted": "Sunday pre-fixture boundary",
+  "curve_pg": {
+    "column_only_curve_preserved": true,
+    "explicit_null_denied": true,
+    "owner_parent_unchanged": true,
+    "result_sha256": "8713c6ecb7f8ba7f6cacc910cafd01c8a716893be34cfcd3522ec535267939e9"
+  },
+  "profile_journey": {
+    "passed": true,
+    "turns": 4,
+    "confirmations": 2,
+    "executions": 2,
+    "replays_verified": true,
+    "fresh_owner_parent_amount_read": true,
+    "transport_parity": true,
+    "fixture_state": "cleaned",
+    "guided_pending_slot_observed": false,
+    "transport_scope": "in-process owner-bound API handler projection; not HTTP/Celery/DOM",
+    "result_sha256": "4db2778fd1d075be9c6c8ca6451a2c0ab056b5b2fef0f644954c45da98531444"
+  },
+  "action18": {
+    "complete": true,
+    "contracts_passed": 18,
+    "contracts_failed": 0,
+    "contracts_total": 18,
+    "broker_orders": 0,
+    "live_bot_count": 0,
+    "live_trading_calls": 0,
+    "production_connections": 0,
+    "synthetic_local_only": true
+  },
+  "action18_matrix_sha256": "dc97ae31775f8f345e7917856a9e07a7fa5269186c0798d482d99c3beb23617e",
+  "action18_session_cleanup": {
+    "issued": 55,
+    "revoked": 55,
+    "reuse_status": 401,
+    "errors": []
+  },
+  "action18_session_cleanup_sha256": "596d61dd5fcb4857d74d1de56018706ce800a8a5e54f59ef55c2c8c056452fa1",
+  "prior_negatives_retained": [
+    "QA733 authentication",
+    "QA734 pre-first-turn runtime unknown",
+    "source936 missing curve",
+    "source131 legacy parity serialization",
+    "first source4a canonical13fail",
+    "action18r1 catalog FK",
+    "action18r2 httpx2 fence",
+    "action18r3 incomplete references15of18",
+    "owner-review-v1 default database conflict"
+  ],
+  "model_prompt_or_coach_publication_changed": false,
+  "frontend_mobile_changed": false,
+  "ci_deployment_live_qa": "not yet measured for the new candidate",
+  "independent_local_qa": {
+    "verdict": "PASS_SCOPED_LOCAL",
+    "report_sha256": "ee8271ed603b021aec6e393bdad3824456df0f150561f89780b5f7dd8d297411",
+    "general_coaching_or_live_acceptance": false
+  },
+  "canonical_action_matrix_source_sha256": "6fdc63642e670a4c0880decb2e33ec1c099b995fd35bf2ed07e3b7ff5906a299"
+}

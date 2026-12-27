@@ -1,3 +1,15 @@
+# Current complete local repair batch — candidate CI pending
+
+Validated application source: `187d242e50f4a747e629aee69729e737d0ae66cc`. Release branch: `codex/cfo-qa-runtime-release-20261227`. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) and [measured local manifest](../operations/cfo-qa-runtime-contract-20261227/local-validation-187.json) preserve the earlier failed runs separately.
+
+- Complete canonical backend: **11214 passed / 0 failed / 3 skipped**, exit0. Two skipped PostgreSQL opt-ins subsequently passed unchanged (**1/1 transaction, 1/1 owner review**); only the Sunday pre-fixture boundary remains intentionally unexecuted.
+- Actual owner-PG sparse custom-strategy update preserves the saved curve/owner/parent; explicit null remains400 with unchanged row.
+- Whole real-provider profile/strategy journey: **PASS**, four turns, two explicit confirmations and executions, both replays, fresh saved-strategy read, strict transport equality, fixture cleaned and Live0. Discovery used the valid READ route; the guided pending-slot branch was not observed. Its transport proof is in-process API projection, not HTTP/Celery/DOM.
+- Fresh complete canonical real-provider HTTP/API+worker action matrix R4: **18/18 PASS**, one dispatch/attempt per case, broker orders/Live/production0; **55/55 sessions revoked, reuse401**. R1/R2 and R3 15/18 remain RED evidence; R4 supplies valid canonical reference configuration before questions, without changing model, questions, assertions or product validators.
+- Independent source QA/Security/Architecture cleared the scoped changes. [Final independent local QA](../operations/cfo-qa-runtime-contract-20261227/final-local-qa.md) is **PASS within the stated local scope**; no candidate CI, deploy or live result is inferred. Frontend/mobile bytes remain identical to live921.
+
+Main/backend/frontend remain `921b7c3cbab4e9e799b1b9d1ec40381acd1396e7`; pilot retirement remains in effect. Candidate CI/main CI/Auto Deploy/new public identity and independent bounded live journey are still required. Main/deploy/profile freeze remains reserved. No general CFO coaching acceptance or native-device result is claimed.
+
 # Latest backend gate — full repeat required before candidate
 
 Complete source4a backend gate ended **11202 passed / 13 failed / 2 skipped**, retained. Eleven failures are the isolated driver using a nonempty queue prefix against default-policy tests; two are old exact workflow assertions. The test-only successor retains both one-shot restart guards and explicitly checks no --resume; three owning/runtime modules pass **68/68**. No product, model, action right or workflow code changed in this delta. Next whole suite uses the canonical empty prefix on the NEW isolated Redis cluster. Separate marked owner-review PostgreSQL proof remains required; no skip or assertion is waived. No new PR/deploy/live QA has started; main/live921 and retired pilot remain unchanged.
