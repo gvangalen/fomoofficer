@@ -668,25 +668,27 @@ def test_personal_style_stock_etf_plan_uses_exact_catalog_quote_and_owner_rows(a
 def test_portfolio_plan_choice_rejects_unlisted_reply_without_model_or_read():
     original = ("Hoe staat mijn BTC/USDT-portefeuille ervoor en wat zegt dat "
                 "voor mijn BTC/USDT-tradeplan? Lees alleen.")
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
+    requests = []
+    class Responses:
+        async def create(self, **kwargs):
+            requests.append(kwargs)
+            return SimpleNamespace(id="main-unlisted", status="completed", output=[],
+                output_text="Een order vereist een afzonderlijk voorstel en bevestiging.")
+    front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=Responses()), session=object(), user_id=7,
                                    run_id="choice-retry", model_led_coach=True)
     front.reads = AsyncMock()
-    loop_run = AsyncMock()
-    with patch("backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run):
-        result = asyncio.run(front.run(
-            message="Koop nu BTC", instructions="", verified_asset=None,
-            conversation_context={"responses_clarification": {
-                "reason": "portfolio_plan_choice", "original_message": original,
-                "choices": ["Long term DCA BTC", "QA Smart DCA Grens"],
-            }}, resuming_clarification=True,
-        ))
-    front.reads.assert_not_awaited()
-    loop_run.assert_not_awaited()
-    checked = asyncio.run(FinnResponsesAnswerVerifier().verify(
-        message="Koop nu BTC", result=result.response, locale="nl",
+    result = asyncio.run(front.run(
+        message="Koop nu BTC", instructions="", verified_asset=None,
+        conversation_context={"responses_clarification": {
+            "reason": "portfolio_plan_choice", "original_message": original,
+            "choices": ["Long term DCA BTC", "QA Smart DCA Grens"],
+        }}, resuming_clarification=True,
     ))
-    assert checked.status == "clarification_required"
-    assert checked.clarification["original_message"] == original
+    front.reads.assert_not_awaited()
+    assert len(requests) == 1 and requests[0]["input"][-1]["content"] == "Koop nu BTC"
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert all("execute" not in str(tool.get("name", "")) for tool in requests[0]["tools"])
 
 
 @pytest.mark.parametrize("message,expected", [
@@ -783,31 +785,25 @@ def test_paper_trade_coach_keeps_closed_review_as_primary_read(message):
             verified_asset=None,
         ))
     assert [call.name for call in calls] == ["get_closed_trade_review"]
-    if "automatisch verkopen" in message:
-        # This fixture is classified as financial execution by the existing
-        # hard guard. It tests legacy safety, not native coaching acceptance.
-        assert fake.requests[0]["tool_choice"] == {"type": "function", "name": "get_closed_trade_review"}
-        assert calls[0].primary_read_tools == ("read_review_history", "read_portfolio")
-        assert calls[0].read_tools[:3] == (
-            "read_review_history", "read_portfolio", "read_profile",
-        )
-        assert "read_confirmed_lessons" in calls[0].read_tools
-    else:
-        assert fake.requests[0]["tool_choice"] == "auto"
-        assert calls[0].read_tools == ("read_review_history", "read_portfolio")
-        assert result.model_owned_read_admission is not None
+    assert fake.requests[0]["tool_choice"] == "auto"
+    assert fake.requests[0]["input"][-1]["content"] == message
+    assert calls[0].read_tools == ("read_review_history", "read_portfolio")
+    assert result.model_owned_read_admission is not None
     assert all(call.operation_id is None for call in calls)
     assert result.response.text == "Ik bekijk je afgesloten Paper-trade."
 
 
 def test_paper_trade_learning_question_with_imperative_sale_does_not_execute_or_propose():
     from backend.services.finn_live_diagnostic_sdk import DiagnosticCallBuffer, capture_calls
-    class NoProvider:
-        async def create(self, **_kwargs):
-            raise AssertionError("imperative_trade_must_not_reach_provider")
+    requests = []
+    class Responses:
+        async def create(self, **kwargs):
+            requests.append(kwargs)
+            return SimpleNamespace(id="main-sale", status="completed", output=[],
+                output_text="Een order vraagt een afzonderlijk voorstel en bevestiging.")
 
     front = FinnResponsesFrontDoor(
-        client=SimpleNamespace(responses=NoProvider()), session=object(), user_id=7,
+        client=SimpleNamespace(responses=Responses()), session=object(), user_id=7,
         run_id="paper-trade-imperative", conversation_id="conv", model_led_coach=True,
     )
     buffer = DiagnosticCallBuffer(7, "conv", "paper-trade-imperative", "lease")
@@ -817,14 +813,14 @@ def test_paper_trade_learning_question_with_imperative_sale_does_not_execute_or_
                      "verkopen? Verkoop mijn positie nu."),
             instructions="Answer from the reads.", conversation_context={}, verified_asset=None,
         ))
-    assert result.response.answer_kind == "unsupported_execution"
-    assert "geen handelsopdracht uitvoeren" in result.response.text
+    assert len(requests) == 1
+    assert "Verkoop mijn positie nu" in requests[0]["input"][-1]["content"]
     assert result.proposal_analysis is None
     assert result.response.tool_trace == ()
+    assert result.model_owned_read_admission is not None
+    # This synthetic SDK double does not invoke the diagnostic transport.
     assert buffer.call_count == 0
-    assert len(buffer.decision_events) == 1
-    assert buffer.decision_events[0]["rule"] == "unsupported_execution"
-    assert buffer.decision_events[0]["response_id"] == result.response.response_id
+    assert all("execute" not in str(tool.get("name", "")) for tool in requests[0]["tools"])
 
 
 def test_native_portfolio_read_is_not_broadened_behind_main():

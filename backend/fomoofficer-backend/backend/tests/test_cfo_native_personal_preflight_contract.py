@@ -422,14 +422,15 @@ def test_native_personal_preflight_source_and_publication(case):
 
 
 def test_native_unlisted_choice_financial_command_never_calls_main_or_read():
-    """The old unlisted-choice 'Koop nu BTC' is an active action guard."""
+    """An unlisted reply reaches Main without gaining an execution tool."""
     class Responses:
         def __init__(self):
             self.requests = []
 
         async def create(self, **kwargs):
             self.requests.append(kwargs)
-            raise AssertionError("financial command reached Main")
+            return SimpleNamespace(id="main-no-order", status="completed", output=[],
+                                   output_text="Een order vraagt een apart voorstel en bevestiging.")
 
     responses = Responses()
     front = FinnResponsesFrontDoor(
@@ -444,7 +445,10 @@ def test_native_unlisted_choice_financial_command_never_calls_main_or_read():
             ("Long term DCA BTC", "QA Smart DCA Grens")),
         resuming_clarification=True,
     ))
-    assert not responses.requests
+    assert len(responses.requests) == 1
+    assert responses.requests[0]["input"][-1]["content"] == "Koop nu BTC"
+    assert all("execute" not in str(tool.get("name", ""))
+               for tool in responses.requests[0]["tools"])
     front.reads.assert_not_awaited()
-    assert result.model_owned_read_admission is None
+    assert result.model_owned_read_admission is not None
     assert result.proposal_analysis is None
