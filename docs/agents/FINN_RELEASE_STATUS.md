@@ -1,3 +1,9 @@
+# Canonical model-first entry — structural implementation starting
+
+Latest user explicitly requires OpenAI question/context/source/proposal choice and original coaching publication; four-step checks QA-only. [Active goal](../operations/cfo-canonical-model-entry-20261227/goal.md). Independent live/source evidence proves two pre-Main legacy bypasses (C3 serverrefusal; B3 restrictedcapabilityprompt). Native Main/proposal loop and sealed publication already exist; migrate ordinary coaching into that canonicalentry rather than adding phrases or rewrites. Isolatedbranch codex/cfo-canonical-model-entry-20261227 on definitive5f271; no otherWIP. No newcoachcode/candidate/deploy yet. CaptureOFF52149095567/public18:03:32Z exact5f271; round3continuation cancelled/no questions, oldnegatives retained. Root reserves coordination for this user-prioritized structural batch.
+
+---
+
 # Generic export-argument repair — new exact candidate next
 
 Source97dedfb on e680 changes only existing exportworkflow argvbinding and an offline parser regression. Local25/25, independent5/5, actionlint/diffcheck and QA/Security/Architecture sourceclear. [Repair scope and retained evidence](../operations/cfo-coach-content-measurement-20261227/export-argv-repair.md). All round2 questions actually ran live; measurement9/12BLOCKED/contentNOT_ACCEPTED34P4F10U. C3's server-authored refusal is now proven, not attributed to OpenAI. Captureoff52143246921SUCCESS/exacte680. New candidateCI/mainCI/defaultdeploy/newwholelive12 still required; Root retains main/deploy/profile reservation. No coaching edits.
