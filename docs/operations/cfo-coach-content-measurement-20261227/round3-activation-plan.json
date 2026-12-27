@@ -1,0 +1,16 @@
+{
+  "source_sha": "5f271e9a94b324eb0b39151745fbaf3534fa2f63",
+  "default_deploy": 52147490371,
+  "main_ci": 52145679941,
+  "activation_run": 52147863370,
+  "read_canary": false,
+  "capture": true,
+  "owner_window_cap": 12,
+  "lease_cap": 3,
+  "lease_count_max": 4,
+  "public_recipient": "du10f4K3py1jOtI/UNVCsZL1YOMQMl4zMdIbZpCl4Bk=",
+  "recipient_fingerprint": "8075d478e20563df789233fad65ce9e50abcb663f6c18a6fe0a0f3181922e4d0",
+  "private_key": "QA_only",
+  "phase": "activation_success_independent_full_live12_assigned",
+  "activation_conclusion": "success"
+}
