@@ -2,6 +2,9 @@
 # Read-only selection of the already deployed, locked production interpreter.
 set +x
 set -euo pipefail
+# Interpreter selection must not import user-site or a stale Python home/path.
+export PYTHONNOUSERSITE=1
+unset PYTHONHOME PYTHONPATH
 
 root="${1:?repository root required}"
 root="$(cd "$root" && pwd -P)"

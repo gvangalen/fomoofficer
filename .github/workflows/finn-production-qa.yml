@@ -642,6 +642,9 @@ jobs:
           qa_untracked_imports="$(git ls-files --others --exclude-standard -- "${qa_import_specs[@]}" && git ls-files --others --ignored --exclude-standard -- "${qa_import_specs[@]}")" || fail_preflight qa_source_inventory_unavailable
           test -z "$qa_untracked_imports" || fail_preflight qa_untracked_import_source
           unset qa_untracked_imports qa_import_specs
+          qa_pycache_dir="$(mktemp -d "$state_dir/pycache.XXXXXXXX")" || fail_preflight qa_bytecode_cache_unavailable
+          readonly qa_pycache_dir
+          chmod 700 "$qa_pycache_dir" || fail_preflight qa_bytecode_cache_unavailable
           test "$(sha256sum "$runner_path" | awk '{print $1}')" = "$runner_sha256" || fail_preflight qa_runner_checksum_mismatch
           if [ "$qa_profile" = "trader_strategy_schema_audit" ]; then
             test "$(sha256sum "$schema_probe_path" | awk '{print $1}')" = "$schema_probe_sha256" || fail_preflight qa_runner_checksum_mismatch
@@ -656,7 +659,7 @@ jobs:
           set -a
           source "$HOME/.secrets/trading.env" >/dev/null 2>&1 || fail_preflight qa_secrets_load_failed
           set +a
-          qa_python_bin="$(bash "$remote_dir/ops/qa/select_backend_runtime.sh" "$remote_dir" 2>"$state_dir/runtime.log")" || fail_preflight qa_backend_runtime_unavailable
+          qa_python_bin="$(PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX="$qa_pycache_dir" bash "$remote_dir/ops/qa/select_backend_runtime.sh" "$remote_dir" 2>"$state_dir/runtime.log")" || fail_preflight qa_backend_runtime_unavailable
           # These are scoped to this QA subprocess, never the application processes.
           export FINN_QA_ALLOW_FIXTURE_ACTIONS=0
           export FINN_QA_ALLOW_FIXTURE_EXECUTION=0
@@ -863,6 +866,8 @@ jobs:
           # Runtime identity belongs to the validated deployment, not legacy secrets.
           export APP_ENV=production
           export PYTHONNOUSERSITE=1
+          export PYTHONDONTWRITEBYTECODE=1
+          export PYTHONPYCACHEPREFIX=$(printf '%q' "$qa_pycache_dir")
           unset PYTHONHOME
           export PATH=$(printf '%q' "$(dirname "$qa_python_bin")"):\$PATH
           # Protected QA is a standalone process, not a concurrency-one

@@ -198,3 +198,42 @@ def test_source_guard_allows_selected_runtime_and_regular_generated_pycache(tmp_
                             capture_output=True, text=True)
     assert result.returncode == 0
     assert result.stdout == ''
+
+
+def test_fresh_cache_prefix_ignores_unchecked_hash_payload_without_removing_app_cache(tmp_path):
+    import importlib.util
+    import py_compile
+    source = tmp_path / 'tracked_source.py'
+    source.write_text('MARKER="tracked_source"\n')
+    payload = tmp_path / 'payload.py'
+    payload.write_text('MARKER="cache_payload"\n')
+    cache = Path(importlib.util.cache_from_source(str(source)))
+    cache.parent.mkdir()
+    py_compile.compile(str(payload), cfile=str(cache), doraise=True,
+                       invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+    original_cache = cache.read_bytes()
+    env = _environment(); env['PYTHONDONTWRITEBYTECODE'] = '1'
+    command = [sys.executable, '-c', 'import tracked_source;print(tracked_source.MARKER)']
+    control = subprocess.run(command, cwd=tmp_path, env=env, capture_output=True, text=True, check=True)
+    assert control.stdout.strip() == 'cache_payload'
+    fresh = tmp_path / 'private_empty_cache'; fresh.mkdir(mode=0o700)
+    env['PYTHONPYCACHEPREFIX'] = str(fresh)
+    proof = subprocess.run(command, cwd=tmp_path, env=env, capture_output=True, text=True, check=True)
+    assert proof.stdout.strip() == 'tracked_source'
+    assert source.read_text() == 'MARKER="tracked_source"\n'
+    assert cache.read_bytes() == original_cache
+    assert list(fresh.iterdir()) == []
+
+
+def test_workflow_binds_new_private_cache_before_runtime_and_after_secret_reload():
+    raw = WORKFLOW.read_text()
+    creation = raw.index('qa_pycache_dir="$(mktemp -d "$state_dir/pycache.XXXXXXXX")"')
+    first_secret = raw.index('source "$HOME/.secrets/trading.env"')
+    selection = raw.index('qa_python_bin="$(PYTHONDONTWRITEBYTECODE=1 PYTHONPYCACHEPREFIX="$qa_pycache_dir"')
+    assert creation < raw.index('readonly qa_pycache_dir') < first_secret < selection
+    assert 'chmod 700 "$qa_pycache_dir" || fail_preflight qa_bytecode_cache_unavailable' in raw
+    generated = raw.split('cat > "$state_dir/run.sh" <<RUNNER', 1)[1].split('\n          RUNNER', 1)[0]
+    assert generated.index('source "\\$HOME/.secrets/trading.env"') < generated.index('export PYTHONPYCACHEPREFIX=')
+    assert 'export PYTHONDONTWRITEBYTECODE=1' in generated
+    assert 'export PYTHONPYCACHEPREFIX=$(printf \'%q\' "$qa_pycache_dir")' in generated
+    assert generated.index('export PYTHONPYCACHEPREFIX=') < generated.index('flock -n -E 75 9')
