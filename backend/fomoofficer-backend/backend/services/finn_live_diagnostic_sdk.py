@@ -43,6 +43,41 @@ _CURRENT: ContextVar["DiagnosticCallBuffer | None"] = ContextVar(
     "finn_live_diagnostic_sdk_buffer", default=None)
 _PURPOSE: ContextVar[str] = ContextVar("finn_live_diagnostic_sdk_purpose", default="unclassified")
 
+_CAPTURE_ERROR_CLASSES = {
+    "diagnostic_private_field_excluded": "private_field_denied",
+    "diagnostic_credential_excluded": "private_value_denied",
+    "diagnostic_public_generation_invalid": "public_metadata_invalid",
+    "diagnostic_duplicate_json_key": "duplicate_json_denied",
+    "diagnostic_tool_output_shape_invalid": "tool_output_shape_denied",
+    "diagnostic_nonjson_value": "nonjson_value_denied",
+    "diagnostic_nested_json_over_budget": "nested_json_budget",
+    "diagnostic_event_over_budget": "event_byte_budget",
+    "diagnostic_buffer_over_budget": "buffer_byte_budget",
+    "diagnostic_decision_over_budget": "decision_budget",
+    "diagnostic_decision_stage_invalid": "decision_contract_denied",
+    "diagnostic_decision_outcome_invalid": "decision_contract_denied",
+    "diagnostic_decision_candidates_invalid": "decision_contract_denied",
+}
+
+
+def _capture_error_class(exc: Exception) -> str:
+    # Compare against fixed internal codes. Never retain exception text or a field path.
+    return (_CAPTURE_ERROR_CLASSES.get(str(exc), "serialization_unavailable")
+            if type(exc) is ValueError else "serialization_unavailable")
+
+
+@dataclass
+class _CaptureWorkBudget:
+    # Parsing up to eight encoded JSON layers remains bounded by the event
+    # byte ceiling. A count of tiny nodes cannot reject an otherwise bounded
+    # public READ frame merely because it has many indicator rows.
+    remaining: int = MAX_EVENT_BYTES * 8
+
+    def charge(self, units: int = 1) -> None:
+        self.remaining -= units
+        if self.remaining < 0:
+            raise ValueError("diagnostic_nested_json_over_budget")
+
 
 def _private_key(key: str) -> bool:
     normalized = re.sub(r"[^a-z0-9]", "", key.casefold())
@@ -75,16 +110,13 @@ _PRIVATE_TEXT_LABEL = re.compile(
 )
 
 
-def _private_assignment_in_text(value: str) -> bool:
+def _private_assignment_in_text(value: str, *, work: _CaptureWorkBudget | None = None) -> bool:
     # Tool arguments and tool results are often JSON *strings*. Check that
     # capture copy as data without altering the provider's original string.
-    visited = 0
+    work = work or _CaptureWorkBudget()
 
     def bounded_node() -> None:
-        nonlocal visited
-        visited += 1
-        if visited > 16384:
-            raise ValueError("diagnostic_nested_json_over_budget")
+        work.charge()
 
     def contains_private_key(node: Any, encoding_depth: int, structural_depth: int) -> bool:
         bounded_node()
@@ -103,8 +135,10 @@ def _private_assignment_in_text(value: str) -> bool:
 
     def scan_text(current: str, encoding_depth: int, structural_depth: int) -> bool:
         bounded_node()
-        if len(current.encode("utf-8")) > MAX_EVENT_BYTES:
+        byte_count = len(current.encode("utf-8"))
+        if byte_count > MAX_EVENT_BYTES:
             raise ValueError("diagnostic_event_over_budget")
+        work.charge(byte_count * 2)
         if _PRIVATE_TEXT_LABEL.search(current):
             return True
         # A malformed or prefixed tool-result string may still contain JSON
@@ -113,6 +147,7 @@ def _private_assignment_in_text(value: str) -> bool:
         for _ in range(8):
             if '\\"' not in marker_view:
                 break
+            work.charge(len(marker_view.encode("utf-8")))
             marker_view = marker_view.replace('\\"', '"')
         if '\\"' in marker_view:
             raise ValueError("diagnostic_nested_json_over_budget")
@@ -122,6 +157,7 @@ def _private_assignment_in_text(value: str) -> bool:
             return False
         if encoding_depth >= 8:
             raise ValueError("diagnostic_nested_json_over_budget")
+        work.charge(byte_count)
         try:
             parsed = json.loads(current)
         except (ValueError, TypeError):
@@ -133,7 +169,8 @@ def _private_assignment_in_text(value: str) -> bool:
     return scan_text(value, 0, 0)
 
 
-def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...]) -> None:
+def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...],
+                             work: _CaptureWorkBudget | None = None) -> None:
     """Validate the two public portfolio generation fields in a tool JSON string.
 
     This only admits a capture copy. The original string is returned to the
@@ -141,6 +178,8 @@ def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...]) -
     """
     if len(value.encode("utf-8")) > MAX_EVENT_BYTES:
         raise ValueError("diagnostic_event_over_budget")
+    work = work or _CaptureWorkBudget()
+    work.charge(len(value.encode("utf-8")) * 2)
     def unique_pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
         result = {}
         for key, child in pairs:
@@ -155,11 +194,9 @@ def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...]) -
     )
     if not isinstance(parsed, dict) or not isinstance(parsed.get("results"), list):
         raise ValueError("diagnostic_tool_output_shape_invalid")
-    visited = 0
     def check(node: Any, path: tuple[Any, ...], depth: int) -> None:
-        nonlocal visited
-        visited += 1
-        if visited > 16384 or depth > 64:
+        work.charge()
+        if depth > 64:
             raise ValueError("diagnostic_nested_json_over_budget")
         if isinstance(node, dict):
             for key, child in node.items():
@@ -181,7 +218,7 @@ def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...]) -
             for index, child in enumerate(node):
                 check(child, (*path, index), depth + 1)
         elif isinstance(node, str):
-            if (_CREDENTIAL.search(node) or _private_assignment_in_text(node)
+            if (_CREDENTIAL.search(node) or _private_assignment_in_text(node, work=work)
                     or any(secret and len(secret) >= 12 and secret in node
                            for secret in (os.getenv("OPENAI_API_KEY"), os.getenv("JWT_SECRET_KEY"),
                                           os.getenv("SECRET_KEY"), os.getenv("DATABASE_URL")))
@@ -192,7 +229,9 @@ def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...]) -
 
 def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
     copy = deepcopy(value)
+    work = _CaptureWorkBudget()
     def project(node: Any, path: tuple[Any, ...] = ()) -> Any:
+        work.charge()
         if not isinstance(node, dict) and getattr(node, "type", None) == "reasoning":
             return {"type": "reasoning", "omitted": "opaque_provider_context"}
         if isinstance(node, dict):
@@ -228,7 +267,7 @@ def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
                                           os.getenv("SECRET_KEY"), os.getenv("DATABASE_URL"))) or any(
                                               secret and secret in child for secret in forbidden_values):
                         raise ValueError("diagnostic_credential_excluded")
-                    _public_portfolio_output(child, forbidden_values=forbidden_values)
+                    _public_portfolio_output(child, forbidden_values=forbidden_values, work=work)
                     result[key] = child
                 else:
                     result[key] = project(child, (*path, key))
@@ -236,7 +275,7 @@ def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
         elif isinstance(node, (list, tuple)):
             return [project(child, (*path, index)) for index, child in enumerate(node)]
         elif isinstance(node, str):
-            if _CREDENTIAL.search(node) or _private_assignment_in_text(node) or any(
+            if _CREDENTIAL.search(node) or _private_assignment_in_text(node, work=work) or any(
                 secret and len(secret) >= 12 and secret in node
                 for secret in (os.getenv("OPENAI_API_KEY"), os.getenv("JWT_SECRET_KEY"),
                                os.getenv("SECRET_KEY"), os.getenv("DATABASE_URL"))
@@ -285,10 +324,18 @@ class DiagnosticCallBuffer:
     lease_id: str
     events: list[dict[str, Any]] = field(default_factory=list)
     incomplete: str | None = None
+    incomplete_stage: str | None = None
+    incomplete_class: str | None = None
     byte_count: int = 0
     call_count: int = 0
     decision_events: list[dict[str, Any]] = field(default_factory=list)
     decision_bytes: int = 0
+
+    def mark_incomplete(self, stage: str, classification: str) -> None:
+        if self.incomplete is None:
+            self.incomplete = "capture_incomplete"
+            self.incomplete_stage = stage
+            self.incomplete_class = classification
 
     def _add(self, event: dict[str, Any]) -> None:
         if self.incomplete is not None:
@@ -301,14 +348,18 @@ class DiagnosticCallBuffer:
                 raise ValueError("diagnostic_buffer_over_budget")
             self.events.append(copy)
             self.byte_count += size
-        except Exception:
-            self.incomplete = "capture_incomplete"
+        except Exception as exc:
+            self.mark_incomplete(
+                event.get("kind") if event.get("kind") in {
+                    "sdk_request", "sdk_response", "sdk_failure"} else "observation",
+                _capture_error_class(exc))
 
     def request(self, kwargs: dict[str, Any]) -> int:
         self.call_count += 1
         index = self.call_count
         if index > MAX_CALLS or not set(kwargs).issubset(REQUEST_KEYS):
-            self.incomplete = "capture_incomplete"
+            self.mark_incomplete("sdk_request", "call_count_budget" if index > MAX_CALLS
+                                 else "request_key_denied")
             return index
         self._add({"kind": "sdk_request", "call_index": index,
                    "purpose": _PURPOSE.get(), "request": kwargs})
@@ -318,7 +369,7 @@ class DiagnosticCallBuffer:
         try:
             value = _visible_response(response)
         except Exception:
-            self.incomplete = "capture_incomplete"
+            self.mark_incomplete("sdk_response", "response_projection_unavailable")
             return
         self._add({"kind": "sdk_response", "call_index": index, "response": value})
 
@@ -341,8 +392,8 @@ class DiagnosticCallBuffer:
             self.decision_events.append(copy)
             self.decision_bytes += size
             self.byte_count += size
-        except Exception:
-            self.incomplete = "capture_incomplete"
+        except Exception as exc:
+            self.mark_incomplete("source_decision", _capture_error_class(exc))
 
 
 def observe_decision(event: dict[str, Any]) -> None:
@@ -352,7 +403,7 @@ def observe_decision(event: dict[str, Any]) -> None:
         try:
             buffer.decision(event)
         except Exception:
-            buffer.incomplete = "capture_incomplete"
+            buffer.mark_incomplete("source_decision", "observation_unavailable")
 
 
 def decision_capture_active() -> bool:
@@ -362,7 +413,7 @@ def decision_capture_active() -> bool:
 def mark_decision_capture_incomplete() -> None:
     buffer = _CURRENT.get()
     if buffer is not None:
-        buffer.incomplete = "capture_incomplete"
+        buffer.mark_incomplete("source_decision", "observation_unavailable")
 
 
 def decision_checkpoint() -> int | None:
@@ -410,7 +461,7 @@ def paper_policy_order_since(checkpoint: int | None, *, output_answer: str) -> i
                        and event["source_decision_order"] < event["decision_order"])
         return matches[0] if len(matches) == 1 else None
     except Exception:
-        buffer.incomplete = "capture_incomplete"
+        buffer.mark_incomplete("source_decision", "observation_unavailable")
         return None
 
 
@@ -429,7 +480,7 @@ def verifier_return_order_since(checkpoint: int | None, *, output_answer: str) -
                        in (event.get("evaluated_predicates") or [])]
         return matches[0] if len(matches) == 1 else None
     except Exception:
-        buffer.incomplete = "capture_incomplete"
+        buffer.mark_incomplete("source_decision", "observation_unavailable")
         return None
 
 
@@ -486,7 +537,7 @@ def observe_source_moment(*, stage: str, rule: str, outcome: str,
             "evaluated_predicates": evaluated_predicates,
         })
     except Exception:
-        buffer.incomplete = "capture_incomplete"
+        buffer.mark_incomplete("source_decision", "observation_unavailable")
 
 
 @contextmanager

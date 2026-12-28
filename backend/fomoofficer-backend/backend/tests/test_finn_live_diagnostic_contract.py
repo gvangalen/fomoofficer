@@ -608,12 +608,37 @@ def test_string_encoded_tool_arguments_and_outputs_reject_private_assignments():
         deeply_wrapped = json.dumps(deeply_wrapped)
     with pytest.raises(ValueError):
         _safe_json({"arguments": deeply_wrapped})
-    with pytest.raises(ValueError):
-        _safe_json({"arguments": json.dumps(["safe"] * 17000)})
+    bounded_many_nodes = json.dumps(["safe"] * 17000)
+    assert len(bounded_many_nodes.encode("utf-8")) < 512 * 1024
+    assert _safe_json({"arguments": bounded_many_nodes})["arguments"] == bounded_many_nodes
+    work_exhaustion = json.dumps("x" * 400000)
+    for _ in range(5):
+        work_exhaustion = json.dumps(work_exhaustion)
+    assert len(work_exhaustion.encode("utf-8")) < 512 * 1024
+    with pytest.raises(ValueError, match="diagnostic_nested_json_over_budget"):
+        _safe_json({"arguments": work_exhaustion})
     benign_nested = {"session_id": "ordinary-chat", "token_count": 8}
     for _ in range(24):
         benign_nested = {"rows": [benign_nested]}
     assert _safe_json({"arguments": json.dumps(benign_nested)})["arguments"] == json.dumps(benign_nested)
+
+
+def test_byte_bounded_capture_keeps_depth_event_and_aggregate_limits():
+    near_limit = "x" * (480 * 1024)
+    assert _safe_json({"input": near_limit})["input"] == near_limit
+    nested = "safe"
+    for _ in range(65):
+        nested = [nested]
+    with pytest.raises(ValueError, match="diagnostic_nested_json_over_budget"):
+        _safe_json({"arguments": json.dumps(nested)})
+
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    for _ in range(8):
+        buffer.request({"model": "synthetic", "input": "x" * (300 * 1024)})
+    assert buffer.incomplete == "capture_incomplete"
+    assert buffer.incomplete_stage == "sdk_request"
+    assert buffer.incomplete_class == "buffer_byte_budget"
+    assert buffer.byte_count <= 2 * 1024 * 1024
 
 
 def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch):

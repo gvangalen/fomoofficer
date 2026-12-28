@@ -259,7 +259,7 @@ def test_incomplete_sdk_capture_can_store_owner_projection_but_never_complete(mo
     from backend.services import finn_v2_run_service as run_service
     buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
     buffer.call_count = 2
-    buffer.incomplete = "capture_incomplete"
+    buffer.mark_incomplete("sdk_request", "private_value_denied")
     projection = _projection(buffer)
     contract = SimpleNamespace(user_id=7, conversation_id="conv", state_json={
         "responses_exchange": projection["responses_exchange"],
@@ -293,6 +293,123 @@ def test_incomplete_sdk_capture_can_store_owner_projection_but_never_complete(mo
     asyncio.run(flush_buffer(buffer, lifecycle_done=True))
     assert [event["kind"] for event in events] == ["server_result", "capture_summary"]
     assert events[-1]["reason"] == "capture_incomplete"
+    assert events[-1]["capture_failure_stage"] == "sdk_request"
+    assert events[-1]["capture_failure_class"] == "private_value_denied"
+    assert events[-1]["server_result_status"] == "stored"
+
+
+def test_synthetic_decision_history_second_round_is_captured_without_sdk_mutation():
+    from backend.schemas.finn_v2_evidence_schema import ReviewHistoryData, LatestReportData
+    result = {"status": "completed", "results": [
+        {"scope": "read_review_history", "status": "completed", "data": to_json_safe(
+            ReviewHistoryData(latest_bot_decisions=[{
+                "decision_id": 9, "decision_clock": {"recorded_date": "2026-12-27",
+                    "recorded_time": "22:45:18", "source_zone": "unknown",
+                    "zone_verified": False, "instant": None},
+                "action": "hold", "reason": "market_price_stale",
+                "reasons": ["market_price_stale", "no_current_quote"],
+                "scores": {"technical": {"rsi": 40}, "market": None},
+            }]))},
+        {"scope": "read_latest_report", "status": "completed", "data": to_json_safe(
+            LatestReportData(report_type="daily_reports", score_source_snapshot={
+                "report_v2": {"sections": {"automation": "Earlier saved assessment."},
+                    "automation": {"bots": [{
+                    "decision_in_saved_report": {"reason": "older hold", "clock": {
+                        "source_zone": "unknown", "zone_verified": False, "instant": None}},
+                }]}}, "assets": [{"symbol": "AAPL", "market_snapshot": {
+                    "source_clock": {"recorded_date": "2026-12-27", "source_zone": "unknown",
+                                     "instant": None}},
+                    "verified_indicator_evidence": {"technical": {"rsi": {
+                        "value": 40, "source_status": "fresh"}}}}]}))},
+    ]}
+    encoded = json.dumps(result, ensure_ascii=False, separators=(",", ":"))
+    response = SimpleNamespace(id="provider-response", status="completed", output=(),
+                               output_text="visible", incomplete_details=None)
+    class Responses:
+        def __init__(self):
+            self.kwargs = []
+        async def create(self, **kwargs):
+            self.kwargs.append(kwargs)
+            return response
+    raw = SimpleNamespace(responses=Responses())
+    wrapped = instrument_client(raw, asynchronous=True)
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    first = {"model": "synthetic", "input": "question"}
+    second_input = [{"type": "function_call_output", "call_id": "c", "output": encoded}]
+    second = {"model": "synthetic", "input": second_input}
+    async def perform():
+        with capture_calls(buffer):
+            assert await wrapped.responses.create(**first) is response
+            assert await wrapped.responses.create(**second) is response
+    asyncio.run(perform())
+    assert raw.responses.kwargs == [first, second]
+    assert raw.responses.kwargs[1]["input"] is second_input
+    assert len(buffer.events) == 4 and buffer.incomplete is None
+    assert buffer.events[2]["request"]["input"][0]["output"] == encoded
+
+
+@pytest.mark.parametrize("second,expected", [
+    ({"type": "function_call_output", "call_id": "c", "output": '{"authorization":"synthetic-private"}'},
+     "private_value_denied"),
+    ({"type": "function_call_output", "call_id": "c", "output": '{"safe":"' + "x" * (512 * 1024) + '"}'},
+     "event_byte_budget"),
+])
+def test_second_round_failure_is_typed_without_value_or_path(second, expected):
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    response = SimpleNamespace(id="r1", status="completed", output=(),
+                               output_text="visible", incomplete_details=None)
+    class Responses:
+        def __init__(self):
+            self.kwargs = []
+        async def create(self, **kwargs):
+            self.kwargs.append(kwargs)
+            return response
+    raw = SimpleNamespace(responses=Responses())
+    wrapped = instrument_client(raw, asynchronous=True)
+    first = {"model": "synthetic", "input": "question"}
+    second_kwargs = {"model": "synthetic", "input": [second]}
+    async def perform():
+        with capture_calls(buffer):
+            assert await wrapped.responses.create(**first) is response
+            assert await wrapped.responses.create(**second_kwargs) is response
+    asyncio.run(perform())
+    assert raw.responses.kwargs == [first, second_kwargs]
+    assert raw.responses.kwargs[1]["input"][0] is second
+    assert buffer.call_count == 2 and len(buffer.events) == 2
+    assert buffer.incomplete == "capture_incomplete"
+    assert buffer.incomplete_stage == "sdk_request"
+    assert buffer.incomplete_class == expected
+    assert "synthetic-private" not in repr((buffer.incomplete_stage, buffer.incomplete_class))
+
+
+def test_full_bounded_report_shape_survives_without_count_only_node_denial():
+    def report_output(indicators_per_asset):
+        assets = [{"symbol": f"ASSET{index}",
+                   "configured_indicators": {"technical": [
+                       f"indicator{number}" for number in range(indicators_per_asset)]},
+                   "verified_indicator_evidence": {"technical": {
+                       f"indicator{number}": {"value": 40, "source_status": "fresh",
+                           "source_clock": {"recorded_date": "2026-12-27",
+                                            "source_zone": "unknown", "instant": None}}
+                       for number in range(indicators_per_asset)}},
+                   "market_snapshot": {"source_clock": {"recorded_date": "2026-12-27",
+                                                        "source_zone": "unknown", "instant": None}}}
+                  for index in range(30)]
+        return json.dumps({"results": [{"scope": "read_latest_report", "status": "completed",
+            "data": {"score_source_snapshot": {"assets": assets,
+                "report_v2": {"automation": {"bots": []}}}}}]}, separators=(",", ":"))
+
+    for count in (40, 60):
+        encoded = report_output(count)
+        assert len(encoded.encode("utf-8")) < 512 * 1024
+        buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+        buffer.request({"model": "synthetic", "input": "question"})
+        buffer.response(1, SimpleNamespace(id="r1", status="completed", output=(),
+                                           output_text="tool", incomplete_details=None))
+        buffer.request({"model": "synthetic", "input": [{
+            "type": "function_call_output", "call_id": "c", "output": encoded}]})
+        assert buffer.incomplete_class is None
+        assert len(buffer.events) == 3
 
 
 def test_complete_second_round_and_owner_projection_share_public_dto_boundary(monkeypatch):
