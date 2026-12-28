@@ -194,7 +194,7 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
     _, engine, _ = two_accounts
     with engine.begin() as conn:
         conn.execute(text("""CREATE TABLE bot_configs (
-            id INTEGER, user_id INTEGER, name TEXT, is_active BOOLEAN, is_live BOOLEAN,
+            id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, is_active BOOLEAN, is_live BOOLEAN,
             mode TEXT, cadence TEXT, risk_profile TEXT, budget_total_eur NUMERIC,
             paper_initial_cash_eur NUMERIC, budget_daily_limit_eur NUMERIC,
             budget_min_order_eur NUMERIC, budget_max_order_eur NUMERIC,
@@ -210,7 +210,7 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
             timeframe TEXT, dca_frequency TEXT, dca_trigger_mode TEXT,
             dca_day TEXT, dca_month_day INTEGER)"""))
         conn.execute(text("""CREATE TABLE trading_markets (
-            id INTEGER, asset_symbol TEXT, quote_currency TEXT, is_active BOOLEAN,
+            id INTEGER, asset_symbol TEXT, quote_currency TEXT, venue TEXT, is_active BOOLEAN,
             provider_symbol TEXT, tradingview_symbol TEXT)"""))
         conn.execute(text("""CREATE TABLE bot_orders (
             id INTEGER, user_id INTEGER, bot_id INTEGER, decision_id INTEGER,

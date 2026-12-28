@@ -1231,6 +1231,10 @@ class FinnV2ToolExecutionService:
         if attested is None:
             # No stored market: only owner/base plan identity is known. A
             # catalog price unit cannot accept or reject a trading quote.
+            # An explicit saved pair without its market provenance is a
+            # conflicting source claim, not a marketless base-only record.
+            if any(setup.get(field) is not None for field in ("pair", "trading_pair")):
+                raise LookupError("setup_pair_conflict")
             symbol = str(setup.get("symbol") or "").upper()
             stored_quote = str(setup.get("quote_currency") or "").upper() or None
             claims = [*selected_assets]
@@ -1240,7 +1244,10 @@ class FinnV2ToolExecutionService:
                               for part in [claim.split("/", 1)[1]]}
             if selector.get("quote_currency"):
                 claimed_quotes.add(str(selector["quote_currency"]).upper())
+            selected_subject = bool(claims) or any(selector.get(key) for key in (
+                "setup_id", "setup_name", "strategy_id", "strategy_name", "bot_id", "bot_name"))
             if (setup.get("market_id") is None
+                    and selected_subject
                     and re.fullmatch(r"[A-Z0-9][A-Z0-9._-]*", symbol)
                     and all(claim.split("/", 1)[0] == symbol for claim in claims)
                     and len(claimed_quotes) <= 1

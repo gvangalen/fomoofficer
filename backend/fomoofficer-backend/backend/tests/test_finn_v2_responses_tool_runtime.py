@@ -1435,6 +1435,7 @@ def test_owner_inventory_exposes_linked_strategy_mode_without_execution_prices()
         "strategy_id": 21, "name": "Strategy A",
         "execution_mode": "fixed", "risk_profile": "conservative",
         "base_amount": 10, "currency": "EUR",
+        "market_id": None, "pair_identity": "unknown", "own_market_pair": None,
     }
 
 
