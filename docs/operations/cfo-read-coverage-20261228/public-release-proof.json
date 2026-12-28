@@ -1,0 +1,86 @@
+{
+  "default_deploy": {
+    "measured_at": "2026-12-28T15:33:23.524234+00:00",
+    "source_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+    "tls": "default_verified_no_bypass",
+    "surfaces": {
+      "backend": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message": "API is running",
+          "app_env": "production",
+          "build": {
+            "service": "backend",
+            "commit_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+            "build_time": "2026-12-28T15:31:31Z"
+          }
+        }
+      },
+      "frontend": {
+        "status": 200,
+        "body": {
+          "service": "frontend",
+          "commit_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+          "build_time": "2026-12-28T15:31:31Z"
+        }
+      }
+    }
+  },
+  "ordinary_capture_activation": {
+    "measured_at": "2026-12-28T15:35:56.096671+00:00",
+    "source_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+    "tls": "default_verified_no_bypass",
+    "surfaces": {
+      "backend": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message": "API is running",
+          "app_env": "production",
+          "build": {
+            "service": "backend",
+            "commit_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+            "build_time": "2026-12-28T15:34:23Z"
+          }
+        }
+      },
+      "frontend": {
+        "status": 200,
+        "body": {
+          "service": "frontend",
+          "commit_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+          "build_time": "2026-12-28T15:34:23Z"
+        }
+      }
+    }
+  },
+  "ordinary_capture_off": {
+    "measured_at": "2026-12-28T15:50:33.480100+00:00",
+    "source_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+    "tls": "default_verified_no_bypass",
+    "surfaces": {
+      "backend": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message": "API is running",
+          "app_env": "production",
+          "build": {
+            "service": "backend",
+            "commit_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+            "build_time": "2026-12-28T15:48:51Z"
+          }
+        }
+      },
+      "frontend": {
+        "status": 200,
+        "body": {
+          "service": "frontend",
+          "commit_sha": "7262150a428c4654d64e8cb75251420492d66acd",
+          "build_time": "2026-12-28T15:48:51Z"
+        }
+      }
+    }
+  }
+}
