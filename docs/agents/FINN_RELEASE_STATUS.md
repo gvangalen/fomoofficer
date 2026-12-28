@@ -1,3 +1,7 @@
+<!-- PLAN_SCORE_CONTEXT_USER_LIVE_PRIORITY -->
+User now prioritizes ordinary live coaching with real data over more local coaching experiments. Planned Q2A/B and extra local provider8 rounds STOPPED before calls. Existing R2NOT_ACCEPTED/helperRED retained, Q2Main clock inference open; no retrospective green. Q1 selected-parent READ repair in progress; necessary targeted/source/full/action/CI release checks remain. No candidate/deploy yet; main/live67f unchanged. Exact deploy followed by unchanged LIVE12 is the primary coaching evaluation. See active goal user-steering section; no clock/prompt/post-answer patch.
+<!-- /PLAN_SCORE_CONTEXT_USER_LIVE_PRIORITY -->
+
 <!-- PLAN_SCORE_CONTEXT_PROVIDER8_NEGATIVE -->
 Provider8R2 exact e7 executed once, all8originals archived/4leasesSTOP/ownresourcesstopped. Automatic measurementRED (separate non-exported private model-view event expectation), retained; actualSDK and original final answer identity8/8 complete. Independent QA/Build confirmed new related Q1 producer-route defect: already selected owner setup not propagated to match target, aggregate per_asset returns no benchmark/asof. Full8content assessment pending; no source patch/candidate CI/deploy/new live QA. Prior full11437 and primary18 gates are scoped to e7, not acceptance of this newly proven defect. Main/live67f and historical verdicts unchanged. See provider8-r2-sanitized-triage.md.
 <!-- /PLAN_SCORE_CONTEXT_PROVIDER8_NEGATIVE -->
