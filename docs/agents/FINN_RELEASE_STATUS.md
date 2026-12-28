@@ -1,3 +1,15 @@
+# Score provenance source9f8 cleared; local gates pending
+
+Exact frozen source9f8ba9b70630fb6e01127f4287f30cc3d2b7ff82 passed427 owning tests with fresh isolated cache; independent QA29passed/sourceNO_BLOCKER and Security/Architecture scopedNO_BLOCKER. The prior6d/c1 source was blocked before runtime, with both alias-count and unavailable-benchmark range issues now closed in the successor.
+
+13 explicit code/schema helper files are prepared only, manifest gate-preexec-9f8-r2.json SHAb5c2e47d3694248865ee916ee749063c7678daf567b80d2de73ca5b4e752b84a; independent PREEXEC review pending. No new resource, full/provider gate, PR/CI, merge/deploy or ordinary QA yet. New local model generalization questions are separately being prepared; no new instructions or post-answer controls. Main/live e444 with captureOFF remains unchanged and Root retains main/deploy reservation.
+
+# Score provenance source review: retained blockers
+
+Active user goal docs/operations/cfo-score-provenance-20261228/goal.md. Baseline/live e444 remains captureOFF; no new candidate/runtime/CI/merge/deploy or QA. Source6d62356 (appc1ccc4d) passed426 owning regressions but is independently BLOCKED: duplicate scored aliases can doublecount one attested indicator date, and available benchmark binding must govern score-support attestation. Build is closing both in one successor. Old source and the code-only13file helper manifest gate-preexec-6d-r1.json are NOT_EXECUTED; no peer55439handoff has been requested.
+
+Independent retained-capture diagnosis proves exact server legacy oldest instant was absent from actual SDK input; dates are only source registrations with unknown physical clock. The observer expectation is not an authoritative Main-quality oracle. New acceptance distinguishes general conceptual coaching from time-sensitive evidence, and adds local generalization variants without altering the fixed LIVE12. No promptpatch/post-answer rewrite or exceptions.
+
 # Score provenance input repair
 
 Status: ACTIVE explicit user goal, baseline main/live e4447955bd888b31984be115c23d9941f2689a3e; previous capture OFF52351745602. Previous ordinary LIVE12 measurement12/12 accepted, content42PASS/6FAIL, C2fourPASS, retained unchanged.
