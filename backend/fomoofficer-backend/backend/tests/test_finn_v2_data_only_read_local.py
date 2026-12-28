@@ -732,7 +732,9 @@ def test_model_lookup_id_becomes_exact_owner_setup_selector_in_real_executor(mon
     selectors = []
 
     async def execute_tool(self, *, run_id, user_id, tool_name, selector,
-                           verified_coach_read_pair, shared_state, timeout_seconds):
+                           verified_coach_read_pair, shared_state, timeout_seconds,
+                           completed_owner_setup_read=None):
+        assert completed_owner_setup_read is None
         selectors.append((run_id, user_id, tool_name, selector))
         return SimpleNamespace(
             success=True, result={"setups": [

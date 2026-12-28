@@ -1,3 +1,51 @@
+<!-- PLAN_SCORE_CONTEXT_DRAFT_CODE_CANDIDATE -->
+One frozen code candidate: product bytes01dd, test-only sourcec621. Independent source QA/Security clear and testmodule50/50PASS. Corrected whole fullR3 RUNNING; primary worker/provider action18 at byte-identical application01dd18/18PASS (independent audit); optional profile follow-up negative retained. Draft candidate CI may run in parallel; NO MERGE/DEPLOY until both fullR3 and exact-head CI green. Main/live67f unchanged. Ordinary LIVE12 is user-requested primary coaching acceptance after exact deployREADY; logged-in session/public recipient ready, no production questions/consent started. Prior provider8 NOT_ACCEPTED/helperRED and separate Q2Main clock inference open, not overwritten. See final-code-validation.md and active goal.
+<!-- /PLAN_SCORE_CONTEXT_DRAFT_CODE_CANDIDATE -->
+
+<!-- PLAN_SCORE_CONTEXT_FINAL_LOCAL_GATES_RUNNING -->
+Exact final source01ddc31c890d293939c195690bb9c364f02b1a48 clean. Q1 same-bundle owner certificate/fresh single-setup match plus timeframe/type snapshot consistency independently cleared; QA65/65 owning PASS. Source+R2helper13hashes independently clear (manifestc6fbdc0f5e09fb4fa5a0d5773d4f5e658a7a8c0c2056e438daaf2065fe814b36). Fresh peer55439 handoff21:22:58Z received; own full-r2 and primary action18-r2 RUNNING, no result inferred. No extra local coach calls. Existing ordinary browser is logged in and its previous public recipient fingerprint is verified; no questions/consent started on old67f. No candidate CI, merge or deployment; main/live67f unchanged. R2 eight-turn NOT_ACCEPTED/helperRED and Q2clock inference open, not relabeled.
+<!-- /PLAN_SCORE_CONTEXT_FINAL_LOCAL_GATES_RUNNING -->
+
+<!-- PLAN_SCORE_CONTEXT_SELECTED_PARENT_FREEZE -->
+Active goal docs/operations/cfo-plan-score-context-20261228/goal.md. Application1f8dc04ce3e7e2723bbd134743e3876648ae2230 clean: generic completed owner-setup target now reaches single-setup match producer;1464 owning PASS. Independent exact source review/new full+action gates PENDING. User prioritizes unchanged ordinary LIVE12 as main coaching evaluation; extra local coach experiments STOPPED. E7/R2NOT_ACCEPTED/helperRED and Q2Main clock inference negative retained; no clock/model/prompt/post-answer patch. No candidate CI, merge, deployment or new live QA; definitive main/live67f unchanged. This source/docs commit is not a live identity claim.
+<!-- /PLAN_SCORE_CONTEXT_SELECTED_PARENT_FREEZE -->
+
+<!-- PLAN_SCORE_CONTEXT_USER_LIVE_PRIORITY -->
+User now prioritizes ordinary live coaching with real data over more local coaching experiments. Planned Q2A/B and extra local provider8 rounds STOPPED before calls. Existing R2NOT_ACCEPTED/helperRED retained, Q2Main clock inference open; no retrospective green. Q1 selected-parent READ repair in progress; necessary targeted/source/full/action/CI release checks remain. No candidate/deploy yet; main/live67f unchanged. Exact deploy followed by unchanged LIVE12 is the primary coaching evaluation. See active goal user-steering section; no clock/prompt/post-answer patch.
+<!-- /PLAN_SCORE_CONTEXT_USER_LIVE_PRIORITY -->
+
+<!-- PLAN_SCORE_CONTEXT_PROVIDER8_NEGATIVE -->
+Provider8R2 exact e7 executed once, all8originals archived/4leasesSTOP/ownresourcesstopped. Automatic measurementRED (separate non-exported private model-view event expectation), retained; actualSDK and original final answer identity8/8 complete. Independent QA/Build confirmed new related Q1 producer-route defect: already selected owner setup not propagated to match target, aggregate per_asset returns no benchmark/asof. Full8content assessment pending; no source patch/candidate CI/deploy/new live QA. Prior full11437 and primary18 gates are scoped to e7, not acceptance of this newly proven defect. Main/live67f and historical verdicts unchanged. See provider8-r2-sanitized-triage.md.
+<!-- /PLAN_SCORE_CONTEXT_PROVIDER8_NEGATIVE -->
+
+<!-- PLAN_SCORE_CONTEXT_LOCAL_GATES_TERMINAL -->
+Exact application e7b5a65347a53ec17117a4d75291180090724104: full canonical11437PASS/0failed/0skip/464.41s/exit0; independent artifact auditPASS. Primary action18/18PASS; independent parity/owner/confirmation/replay/session55revoked/reuse401 auditPASS; optional profile follow-up negative retained (17/18 optional). Own full/action API/worker/PG/Redis stopped, peer55439 restored. Provider8 R1 remained NOT_EXECUTED; corrected code-only R2 PREEXEC pending. No candidate CI, merge, deployment or new live QA; main/live67f and historical LIVE12 content NOT_ACCEPTED unchanged. Scope details in local-provider-acceptance.md and local-gates-status.md. Evidence-only branch, no main/docs deployment.
+<!-- /PLAN_SCORE_CONTEXT_LOCAL_GATES_TERMINAL -->
+
+<!-- PLAN_SCORE_CONTEXT_GATES_RUNNING -->
+Active goal docs/operations/cfo-plan-score-context-20261228/goal.md. Exact local source e7b5a65347a53ec17117a4d75291180090724104 is clean; successor closes the two independently found 0d0 inconsistencies (contradictory status/band and linked graph conflict). Build owning/adjacent 1729 PASS; independent QA31 PASS/sourceNO_BLOCKER; Security/Architecture sourceNO_BLOCKER. Exact helper manifest168ec4a8d40da4f773643340b4dc2e00ae8d2892365b01d49db60c79f70bc815 independently statically cleared.
+
+Own schema-only full-r1 resources prepared after explicit peer55439 handoff; full canonical suite RUNNING. Separate own provider-base-r1 prepared; offline action network fence7PASS/10subtests; actual worker action18 RUNNING. Local provider8 code-only preparation remains PENDING review/execution. No candidate CI, merge, deployment or new live QA. Definitive main/live remains67f; previous LIVE12 measurement12/12 and content42P/6F NOT_ACCEPTED unchanged. Evidence branch only, no main/docs deployment.
+<!-- /PLAN_SCORE_CONTEXT_GATES_RUNNING -->
+
+<!-- PLAN_SCORE_CONTEXT_LOCAL_FREEZE -->
+Active goal docs/operations/cfo-plan-score-context-20261228/goal.md. Product aa9d5d61092bf7e75dc4a9af72d8551da522d3d4; 1726 owning/adjacent PASS and 25 focused module PASS (Build). Independent source review and full/provider gates PENDING. No candidate, deployment or new live QA. Definitive main/live remains 67f6f6e8f8b7696fcf44dea29ae592fdc000bbca; its historical LIVE12 content NOT_ACCEPTED remains unchanged. This source/document commit is not a live identity claim.
+<!-- /PLAN_SCORE_CONTEXT_LOCAL_FREEZE -->
+
+# Plan-score attribution and evidence-age repair
+
+Status: ACTIVE explicit user goal. Definitive baseline main/live67f6f6e8f8b7696fcf44dea29ae592fdc000bbca; captureOFF52370324633. Previous ordinaryLIVE12 measurement12/12PASS, content42PASS/6FAIL/0UNKNOWN, A1/A2/C3 failed coaching/finalanswer; copied minimal declassified report supplies diagnosis, not a new task.
+
+Investigate actual source/model interfaces and persistently linked plan/strategy/bot/market facts. Structurally make verified score applicability, saved decision cause and relevant source age available together before coaching; do not infer missing owner market identity from a chart/catalog/assistant utterance. Verify actual stock and crypto persistence semantics, not an assumed quote requirement. Do not repair the failure with asset/question exceptions, post-answer rewriting, a new runtime language checker, model-force prompts, or production profile/plan/bot/data edits. General conceptual coaching need not list dates; time-sensitive score-dependent decisions need clear age/uncertainty and its effect. Preserve date-only registration roles, unknown physical clocks, per-bot cash scope, exact pair/mode/owner links and all proposal/confirmation/execution guards.
+
+First diagnose minimum structural contract delta against exact declassified A1/A2/C3 actualSDK and source data. Add generic positive/unknown/conflicting/sibling/owner/pair/mode/historical-cause/time/retained-context regressions, plus new local question variants and counterfactual data rather than only fixed twelve. Verify original Main answer/publication unchanged. Independently review source (QA/Security/Architecture), then one coherent fullcanonical backend, real-provider worker action matrix and relevant local model comparison/generation evidence. Real source evidence and original answers matter; no selected green retry, lower thresholds or hidden omitted cases. Helper oracles must distinguish collection/instrumentation from independent content assessment; preserve prior known helper measurement errors and avoid repeating them.
+
+One exact release candidate/CI, merge/mainCI/latestAutoDeploy/publicSHA proof. Only after explicitREADY, existing independentQA repeats same fixed ordinary twelve questions once in four new three-turn UI conversations under bounded capture12. No protectedrunner/holdout/fixture/accountswitch or production business/profile/plan/strategy/settings/feedback/action/orderwrites. All48stages/sourceuse/measurement/publication separately scored; fullmatrixcontinues safe remaining cases after contentfailure. Four privateexports+STOP beforeRootcaptureOFF/publicproof and terminalverdict/handoff. A verdict does not start a new repair cycle.
+
+Isolated source worktree codex/cfo-plan-score-context-20261228. Rootmain/deployreservation active, peerconfirmedno competingwork. All earlierlocal resources stopped and peer55439 restored: new controlled transfer is required for any future fullsuite window. No sourceimplementation/newruntime/candidateCI/deploy/liveQA yet.
+
+# Retained previous release history
+
 # Score provenance input repair: local gates complete, candidate preparation
 
 Tested application/source9f8ba9b70630fb6e01127f4287f30cc3d2b7ff82. Existing time projector now presents one bound score-support registration range with explicit returned-row coverage, report/score identity, calendar-only precision and unknown physical observation zone/instant. Duplicate scored aliases and unavailable/invalid score cannot obtain a positive range. No prompt, question/asset exception, post-answer verifier/publication or action authority changes. Historical report clocks remain separate, not invented.
