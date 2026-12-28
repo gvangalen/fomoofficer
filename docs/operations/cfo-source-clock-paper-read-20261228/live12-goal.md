@@ -1,6 +1,6 @@
 # Independent ordinary LIVE12 — source-clock/Paper-read retest
 
-Status: READY — independent ordinary LIVE12 is authorized on the exact immutable release below. No new source or deployment during the test.
+Status: TERMINAL — measurement9/12 complete, BLOCKED_MEASUREMENT/contentNOT_ACCEPTED,39PASS/9UNKNOWN/0FAIL. All12 fixed questions asked once, all four leases stopped and exports secured; captureOFF52258343318 SUCCESS. No further question is authorized by this completed goal.
 
 The current user explicitly authorizes this same twelve-question retest after the coherent structural source repair. Tested source00e; final immutable main `0e4eeedc284c0accd7ab6271a29b25bc46564df0`, fulltree445ed88c36d2448f796e9f0eb90764e2850d523c matches tested candidate78e. PR CI52251273374 all5 SUCCESS; main CI52253578139 all5 SUCCESS. Default Auto Deploy52255245006 SUCCESS; bounded capture activation52255798296 SUCCESS with cap12/protectedcanaryfalse/existing QA public recipient. Verified normal TLS2026-12-28T08:23:41Z bothHTTP200/exact0e4/productionok/build08:21:55Z. Remote main exact0e4; no newer applicable deployment pending at handoff. Use exactly the unchanged four conversations/three questions each in ../cfo-strategy-read-subject-20261226/broader-qa-plan.md, question block SHA2564141fadd788cf667d7cf34eda10c0f547d4b872a6976654ece1650040f7ffbb8. No substituted question, selected retry, extra probe or account switch.
 
