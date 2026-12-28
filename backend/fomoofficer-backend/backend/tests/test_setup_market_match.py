@@ -15,6 +15,7 @@ from backend.services.report_service import ReportService
 from backend.services.finn_v2_tool_adapters.setup_tool_adapter import SetupToolAdapter
 from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
 from backend.services.finn_v2_tool_adapters.market_tool_adapter import MarketToolAdapter
+from backend.services.finn_v2_responses_read_executor import _completed_owner_setup_certificate
 
 
 def setup(setup_id, symbol="BTC", **conditions):
@@ -864,6 +865,170 @@ def test_finn_match_tool_preserves_selected_market_identity(monkeypatch):
         assert payload["data"].pair == "BTC/EUR"
 
     asyncio.run(run())
+
+
+def test_finn_match_tool_rechecks_completed_owner_setup_before_single_plan_score(monkeypatch):
+    async def run():
+        prior = setup(42, symbol="MSFT", min_benchmark_score=61,
+                      max_benchmark_score=75, market_id=None)
+        fresh = dict(prior)
+        owner_read = AsyncMock(return_value=fresh)
+        service = object.__new__(execution_module.FinnV2ToolExecutionService)
+        service.session = object()
+        service.resolver = SimpleNamespace(
+            _coerce_int=lambda value: int(value) if value else None,
+            _normalized_name=lambda value: str(value or "").strip().casefold(),
+            setups=SimpleNamespace(get_setup_by_id=owner_read),
+        )
+        service._ensure_asset = AsyncMock(return_value={"asset": "MSFT"})
+        service._resolve_read_market_scope = AsyncMock(return_value={
+            "market_id": None, "quote_currency": "USD"})
+        producer = SetupMarketMatchService(object(), daily_rows={"MSFT": {
+            "report_date": date.today(), "macro_score": 60.5,
+            "market_score": 60.5, "technical_score": 60.5,
+            "indicator_evidence": {},
+        }})
+        producer._benchmark_weights = AsyncMock(return_value={
+            "macro_score": 1 / 3, "market_score": 1 / 3,
+            "technical_score": 1 / 3,
+        })
+        producer._source_is_fresh = AsyncMock(return_value=True)
+        benchmark = AsyncMock(side_effect=producer.for_asset)
+        aggregate = AsyncMock(side_effect=AssertionError("owner plan lost"))
+        producer.for_all_assets = aggregate
+        monkeypatch.setattr(execution_module, "FinnSharedContextService",
+                            lambda _session: SimpleNamespace(
+                                benchmark_for_asset=benchmark,
+                                matches=producer))
+        state = {"asset": "MSFT"}
+        result = await service._dispatch_tool(
+            tool_name="read_setup_market_matches", user_id=7,
+            selector={"asset": "MSFT"}, run=SimpleNamespace(), shared_state=state,
+            completed_owner_setup_read=prior)
+        owner_read.assert_awaited_once_with(42, 7)
+        benchmark.assert_awaited_once_with(7, "MSFT", setups=[fresh])
+        assert result["data"].matches[0]["setup_id"] == 42
+        assert result["data"].matches[0]["components"]["benchmark"]["score"] == 61
+        assert result["data"].matches[0]["status"] == "matches"
+        assert result["data"].pair is None
+
+    asyncio.run(run())
+
+
+def test_finn_match_tool_keeps_selected_exact_market_and_partial_source(monkeypatch):
+    async def run():
+        prior = setup(42, symbol="BTC", market_id=73, quote_currency="EUR",
+                      market_asset_symbol="BTC", venue="BINANCE", market_active=True,
+                      min_benchmark_score=61, max_benchmark_score=75)
+        owner_read = AsyncMock(return_value=dict(prior))
+        service = object.__new__(execution_module.FinnV2ToolExecutionService)
+        service.session = object()
+        service.resolver = SimpleNamespace(
+            _coerce_int=lambda value: int(value) if value else None,
+            _normalized_name=lambda value: str(value or "").strip().casefold(),
+            setups=SimpleNamespace(get_setup_by_id=owner_read),
+        )
+        service._ensure_asset = AsyncMock(return_value={"asset": "BTC"})
+        service._resolve_read_market_scope = AsyncMock(return_value={
+            "market_id": 73, "quote_currency": "EUR"})
+        benchmark = AsyncMock(return_value={
+            "symbol": "BTC", "market_id": 73, "as_of": None,
+            "source_status": "partial_sources", "matches": [match_setup(prior, None)],
+        })
+        monkeypatch.setattr(execution_module, "FinnSharedContextService",
+                            lambda _session: SimpleNamespace(benchmark_for_asset=benchmark))
+        result = await service._dispatch_tool(
+            tool_name="read_setup_market_matches", user_id=7,
+            selector={"asset": "BTC", "quote_currency": "EUR"},
+            run=SimpleNamespace(), shared_state={"asset": "BTC"},
+            completed_owner_setup_read=prior)
+        owner_read.assert_awaited_once_with(42, 7)
+        benchmark.assert_awaited_once_with(7, "BTC", setups=[prior], market_id=73)
+        assert result["data"].pair == "BTC/EUR"
+        assert result["data"].matches[0]["status"] == "insufficient_data"
+        assert result["data"].matches[0]["components"] == {}
+        benchmark.reset_mock()
+        with pytest.raises(LookupError, match="setup_pair_conflict"):
+            await service._dispatch_tool(
+                tool_name="read_setup_market_matches", user_id=7,
+                selector={"asset": "BTC", "quote_currency": "USDT"},
+                run=SimpleNamespace(), shared_state={"asset": "BTC"},
+                completed_owner_setup_read=prior)
+        benchmark.assert_not_awaited()
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("change", ["deleted", "foreign", "band", "market", "name", "explicit_id", "explicit_name", "explicit_market", "wrong_child", "scope_market"])
+def test_finn_match_tool_rejects_stale_or_conflicting_selected_setup(monkeypatch, change):
+    async def run():
+        prior = setup(42, symbol="MSFT", min_benchmark_score=61,
+                      max_benchmark_score=75, market_id=None)
+        fresh = dict(prior)
+        if change == "band":
+            fresh["min_benchmark_score"] = 70
+        elif change == "market":
+            fresh["market_id"] = 91
+        elif change == "name":
+            fresh["name"] = "Other"
+        owner_read = AsyncMock(return_value=None if change in {"deleted", "foreign"} else fresh)
+        service = object.__new__(execution_module.FinnV2ToolExecutionService)
+        service.session = object()
+        service.resolver = SimpleNamespace(
+            _coerce_int=lambda value: int(value) if value else None,
+            _normalized_name=lambda value: str(value or "").strip().casefold(),
+            setups=SimpleNamespace(get_setup_by_id=owner_read),
+            resolve_setup=AsyncMock(return_value={"setup": {"id": 99}}),
+        )
+        service._ensure_asset = AsyncMock(return_value={"asset": "MSFT"})
+        service._resolve_read_market_scope = AsyncMock(return_value={
+            "market_id": 99 if change == "scope_market" else None,
+            "quote_currency": "USD"})
+        benchmark = AsyncMock(side_effect=AssertionError("unverified plan scored"))
+        monkeypatch.setattr(execution_module, "FinnSharedContextService",
+                            lambda _session: SimpleNamespace(benchmark_for_asset=benchmark))
+        selector = {"asset": "MSFT"}
+        if change == "explicit_id":
+            selector["setup_id"] = 43
+        if change == "explicit_name":
+            selector["setup_name"] = "Other"
+        if change == "explicit_market":
+            selector["market_id"] = 91
+        if change == "wrong_child":
+            selector["strategy_id"] = 91
+        with pytest.raises(LookupError):
+            await service._dispatch_tool(
+                tool_name="read_setup_market_matches", user_id=7,
+                selector=selector, run=SimpleNamespace(),
+                shared_state={"asset": "MSFT"}, completed_owner_setup_read=prior)
+        owner_read.assert_awaited_once_with(42, 7)
+        benchmark.assert_not_awaited()
+
+    asyncio.run(run())
+
+
+def test_selected_owner_setup_is_not_stored_in_relation_cache():
+    prior = setup(42, symbol="MSFT", market_id=None)
+    state = {"asset": "MSFT", "setup": prior,
+             "_relation_selector_identity": ("msft", "", "", "", "", "", "", "", "")}
+    execution_module.FinnV2ToolExecutionService._reset_relation_cache_for_selector(
+        {"environment": "paper"}, state)
+    assert "setup" not in state
+    assert state == {"_relation_selector_identity": ("", "", "", "", "", "", "", "", "")}
+
+
+def test_only_completed_matching_setup_read_can_select_later_score_target():
+    raw = setup(42, symbol="MSFT", market_id=None)
+    evidence = {"status": "completed", "data": {"setup_id": 42}}
+    assert _completed_owner_setup_certificate(evidence, {"setup": raw}) == raw
+    for rejected in (
+            {"status": "unavailable", "data": {"setup_id": 42}},
+            {"status": "completed", "data": {"setup_id": 43}},
+            {"status": "completed", "data": {"setup_id": True}},
+            {"status": "completed", "data": None},
+    ):
+        assert _completed_owner_setup_certificate(rejected, {"setup": raw}) is None
+    assert _completed_owner_setup_certificate(evidence, {}) is None
 
 
 def test_finn_asset_match_read_keeps_both_owned_pairs_separate(monkeypatch):

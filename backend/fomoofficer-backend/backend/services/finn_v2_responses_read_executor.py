@@ -25,6 +25,19 @@ from backend.services.finn_v2_tool_adapters.display_source_moment import (
 )
 
 
+def _completed_owner_setup_certificate(evidence: dict[str, Any],
+                                       shared_state: dict[str, Any]) -> dict[str, Any] | None:
+    """Keep only the raw owner setup behind a completed setup read in this bundle."""
+    data = evidence.get("data")
+    owner_setup = shared_state.get("setup")
+    if (evidence.get("status") != "completed" or not isinstance(data, dict)
+            or not isinstance(owner_setup, dict)):
+        return None
+    setup_id = data.get("setup_id")
+    raw_id = owner_setup.get("id") or owner_setup.get("setup_id")
+    return dict(owner_setup) if type(setup_id) is int and setup_id > 0 and type(raw_id) is int and setup_id == raw_id else None
+
+
 class FinnResponsesReadExecutor:
     @staticmethod
     def _personal_lesson_projection(data: dict[str, Any]) -> dict[str, Any]:
@@ -147,6 +160,7 @@ class FinnResponsesReadExecutor:
         started = monotonic()
         results: list[dict[str, Any]] = []
         shared_state: dict[str, Any] = {}
+        completed_owner_setup_read: dict[str, Any] | None = None
         from backend.services.finn_v2_bot_position_coach_answer import (
             current_position_plan_request, position_plan_inventory_target, position_plan_read_target,
         )
@@ -222,6 +236,8 @@ class FinnResponsesReadExecutor:
             primary_reads.update(position_bound_reads.intersection(call.read_tools))
         supplemental_reads = set(call.personal_context_reads) - primary_reads
         for read_tool in call.read_tools:
+            if read_tool == "read_active_setup":
+                completed_owner_setup_read = None
             if call.excluded_read_environments and read_tool in UNPARTITIONED_ENVIRONMENT_READS:
                 # These aggregate/historical sources do not attest each row's
                 # execution environment. Do not fetch them and then filter free
@@ -332,6 +348,8 @@ class FinnResponsesReadExecutor:
                         run_id=self.run_id, user_id=self.user_id, tool_name=read_tool,
                         selector={k: v for k, v in selector.items() if k != "_verified_coach_read_pair"},
                         verified_coach_read_pair=selector.get("_verified_coach_read_pair"),
+                        completed_owner_setup_read=(completed_owner_setup_read
+                                                    if read_tool == "read_setup_market_matches" else None),
                         shared_state=shared_state, timeout_seconds=read_timeout,
                     )
                     data = to_json_safe(result.result) if result.success else None
@@ -341,6 +359,8 @@ class FinnResponsesReadExecutor:
                     run_id=self.run_id, user_id=self.user_id, tool_name=read_tool,
                     selector={k: v for k, v in selector.items() if k != "_verified_coach_read_pair"},
                     verified_coach_read_pair=selector.get("_verified_coach_read_pair"),
+                    completed_owner_setup_read=(completed_owner_setup_read
+                                                if read_tool == "read_setup_market_matches" else None),
                     shared_state=shared_state, timeout_seconds=read_timeout,
                 )
                 data = to_json_safe(result.result) if result.success else None
@@ -449,6 +469,8 @@ class FinnResponsesReadExecutor:
             if read_tool == "read_active_asset" and result.success:
                 evidence["resolution_source"] = shared_state.get("resolution_source")
             results.append(evidence)
+            if read_tool == "read_active_setup":
+                completed_owner_setup_read = _completed_owner_setup_certificate(evidence, shared_state)
             if position_scope and implicit_position_quote and read_tool == "read_active_asset":
                 position_attempted = True
                 quote = data.get("quote_currency") if result.success and isinstance(data, dict) else None
