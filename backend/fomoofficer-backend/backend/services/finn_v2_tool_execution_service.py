@@ -183,6 +183,7 @@ class FinnV2ToolExecutionService:
         operation_id: Optional[str] = None,
         operation_contract_version: Optional[str] = None,
         verified_coach_read_pair: Optional[str] = None,
+        completed_owner_setup_read: Optional[Dict[str, Any]] = None,
     ) -> ToolExecutionResult:
         if not self.flags.is_tool_registry_enabled():
             return ToolExecutionResult(tool_name=tool_name, status="failed", success=False, error_codes=["tool_feature_disabled"])
@@ -272,6 +273,8 @@ class FinnV2ToolExecutionService:
                     selector=selector,
                     run=run_context,
                     shared_state=shared_state if shared_state is not None else {},
+                    completed_owner_setup_read=(completed_owner_setup_read
+                                                if tool_name == "read_setup_market_matches" else None),
                 ),
                 timeout=timeout_seconds,
             )
@@ -576,7 +579,9 @@ class FinnV2ToolExecutionService:
             "validation_payloads_redacted": validation_redacted,
         }
 
-    async def _dispatch_tool(self, *, tool_name: str, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:
+    async def _dispatch_tool(self, *, tool_name: str, user_id: int, selector: Dict[str, Any], run,
+                             shared_state: Dict[str, Any],
+                             completed_owner_setup_read: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         # ``run`` is the immutable context loaded by execute_tool for this
         # owner/run. Direct legacy callers need the same boundary even when
         # they never passed through the model tool-call binder.
@@ -622,16 +627,61 @@ class FinnV2ToolExecutionService:
         if tool_name == "read_setup_market_matches":
             context_service = FinnSharedContextService(self.session)
             requested_asset = (selector.get("asset") if isinstance(selector, dict) else None) or shared_state.get("asset")
+            selected_setup = None
+            prior_setup = completed_owner_setup_read
+            if prior_setup is not None and requested_asset:
+                prior_id = self.resolver._coerce_int(prior_setup.get("id") or prior_setup.get("setup_id"))
+                if prior_id is None:
+                    raise LookupError("setup_not_resolved")
+                fresh_row = await self.resolver.setups.get_setup_by_id(prior_id, user_id)
+                if fresh_row is None:
+                    raise LookupError("setup_not_resolved")
+                selected_setup = dict(fresh_row)
+                # The earlier successful owner read selects a target, but does
+                # not attest that its saved conditions are still current.
+                saved_fields = (
+                    "id", "name", "symbol", "timeframe", "setup_type",
+                    "market_id", "market_asset_symbol",
+                    "quote_currency", "venue", "market_active", "pair", "trading_pair",
+                    "min_benchmark_score", "max_benchmark_score",
+                    *(f"{bound}_{part}_score" for bound in ("min", "max")
+                      for part in ("macro", "market", "technical")),
+                )
+                if any(prior_setup.get(key) != selected_setup.get(key) for key in saved_fields):
+                    raise LookupError("setup_not_resolved")
+                if (selector.get("setup_id") is not None
+                        and self.resolver._coerce_int(selector["setup_id"]) != prior_id):
+                    raise LookupError("setup_not_resolved")
+                if (selector.get("setup_name") is not None
+                        and self.resolver._normalized_name(selector["setup_name"])
+                        != self.resolver._normalized_name(selected_setup.get("name"))):
+                    raise LookupError("setup_not_resolved")
+                if (selector.get("market_id") is not None
+                        and self.resolver._coerce_int(selector["market_id"])
+                        != selected_setup.get("market_id")):
+                    raise LookupError("market_pair_not_supported")
+                if any(selector.get(key) is not None for key in (
+                        "strategy_id", "strategy_name", "bot_id", "bot_name")):
+                    child_parent = await self.resolver.resolve_setup(
+                        user_id=user_id, selector=selector, asset=None)
+                    if self.resolver._coerce_int(
+                            (child_parent.get("setup") or {}).get("id")) != prior_id:
+                        raise LookupError("setup_not_resolved")
+                self._verify_setup_pair(selected_setup, selector)
+                shared_state["setup"] = selected_setup
             exact_target = bool(
-                selector.get("setup_id") or selector.get("setup_name")
+                selected_setup or selector.get("setup_id") or selector.get("setup_name")
                 or selector.get("quote_currency")
                 or (isinstance(requested_asset, str) and "/" in requested_asset)
             )
             if exact_target:
                 asset_state = await self._ensure_asset(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
                 scope = await self._resolve_read_market_scope(user_id=user_id, asset=asset_state["asset"], selector=selector, run=run, shared_state=shared_state)
+                if selected_setup is not None and scope["market_id"] != selected_setup.get("market_id"):
+                    raise LookupError("market_pair_not_supported")
                 assessment = await context_service.benchmark_for_asset(
                     user_id, asset_state["asset"],
+                    **({"setups": [selected_setup]} if selected_setup is not None else {}),
                     **({"market_id": scope["market_id"]} if scope["market_id"] is not None else {}))
             else:
                 # An asset name can have several independently scored markets.
@@ -647,7 +697,8 @@ class FinnV2ToolExecutionService:
                     ]}
             selected_setup_id = (
                 self.resolver._coerce_int(selector.get("setup_id"))
-                if selector.get("setup_id") is not None else None
+                if selector.get("setup_id") is not None else
+                self.resolver._coerce_int(selected_setup.get("id")) if selected_setup else None
             )
             if selected_setup_id:
                 selected_matches = [
