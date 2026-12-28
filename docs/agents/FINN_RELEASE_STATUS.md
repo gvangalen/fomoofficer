@@ -1,3 +1,13 @@
+# Official C2 LIVE12 READY on immutable e4447955
+
+Exact remote main/backend/frontend e4447955bd888b31984be115c23d9941f2689a3e. PRCI52338809176/mainCI52346163640 all5SUCCESS; defaultdeploy52348397015 and latestboundedactivation52348817431SUCCESS. VerifiedTLS17:37:15Z bothHTTP200/exactSHA/productionok/build17:35:22Z; no newer pending deploy. [Explicit ordinary LIVE12 goal](../operations/cfo-paper-fact-scope-20261228/live12-goal.md) READY/assigned existing independent coach_intent_qa. Same fixed12/fournewconversations, original publication unchanged, separate source coverage/measurement/content verdicts. Ordinarycap12/protectedcanaryFALSE. No protected runner/fixture/holdout/business/profile/plan/strategy/settings/feedback/action writes. Root holds immutable release reservation through private exports/STOP/captureOFF and terminal handoff. Previous liveC2negative and local comparison limits remain retained.
+
+# C2 fact scope deployed e4447955; bounded ordinary capture activation pending
+
+Exact remote main/backend/frontend e4447955bd888b31984be115c23d9941f2689a3e, whole treea2e64b352dbc613a2494361fb6049853563ef615. PRCI52338809176/mainCI52346163640 all5SUCCESS, first backend attempts (main11312passed/85 opt-in skips/692.26s). DefaultAutoDeploy52348397015SUCCESS. Normal verifiedTLS2026-12-28T17:34:28.803666Z bothHTTP200/exactSHA/productionok/build17:32:42Z. Other WIP unchanged; all local resources stopped.
+
+Owner-dispatched ordinary capture activation52348817431 is in progress on the sameSHA: protectedcanaryFALSE, ordinaryTRUE, cap12, existing independentQA recipient public fingerprintc0fcbc7d1525e40cdd3f7b1495253732794b73eb1ff4b75a035d82bfe009139d. No official LIVE12 question or consent before latestactivationSUCCESS/publicproof and explicitREADY. User's fixed twelve questions/four three-turn conversations remain unchanged. Root retains immutable main/deploy/profile reservation through exports/STOP/captureOFF and terminal separate verdicts.
+
 # C2 fact scope: PR1829 merged e4447955; main CI pending
 
 Definitive remote main e4447955bd888b31984be115c23d9941f2689a3e, whole treea2e64b352dbc613a2494361fb6049853563ef615 exactly matches the tested releasehead e54641f9d6de3853110d03c269d13b21aa949ffa/applicationc826. ExactPRCI52338809176 all5SUCCESS; full local11397/0skip, action18/18 and independent A/B candidate8/8 versus baseline5/8 accepted within their documented scope. MainCI52346163640 is active; no new public e444 identity, deployment or ordinaryLIVE12 acceptance yet. Last measured production remains726/captureOFF52329688064.
