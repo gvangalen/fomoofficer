@@ -1,3 +1,7 @@
+## PR1826 merged; immutable main CI pending — passive capture continuation
+
+Active goal: `docs/operations/cfo-capture-continuation-20261228/goal.md`; live goal PREPARING. Definitive main `1610765b367e963d3bb06c559a94f3f8337d4f85` equals tested candidate fulltree023f3915. Local11341/0skips, focused125, real-provider capture3/3 and independent scoped reviews pass; PR-CI52268751237 all5SUCCESS. Main-CI52270541740 and latest default Auto Deploy/public identity are pending. No live QA assignment yet; main/deploy/profile/plan/strategy freeze retained. Measurement and coach-content acceptance remain unproven for new ordinaryLIVE12. Evidence changes stay on separate branch only, never a docs-only main deployment.
+
 # Passive capture continuation repair active
 
 Active goal docs/operations/cfo-capture-continuation-20261228/goal.md. Definitive main/live0e4/captureOFF, prior ordinaryLIVE12 measurement9/12/contentBLOCKED39PASS9UNKNOWN preserved on evidencee99609b19. New local diagnosis only; no candidate/runtime/deploy/QA yet. Coach/provider/source/publication/action/client contracts frozen; Root reserves main/deploy/profile slot through this explicitly authorized repair and unchanged live12. Main status below is historical; terminal source proof is on previous evidence branch, not inferred green.

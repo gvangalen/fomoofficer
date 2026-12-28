@@ -1,0 +1,9 @@
+# Independent QA source review — passive capture continuation
+
+Exact clean source: `53dbca2c3ec6d8efec086c7972fb7f3fdce4aa6c`, compared with deployed base `0e4eeedc284c0accd7ab6271a29b25bc46564df0`. Scope: only `finn_live_diagnostic_sdk.py`, `finn_live_diagnostic_worker.py`, two owning test files and documentation differ. Main coach, source selection, action and client implementation files are byte-identical.
+
+**Scoped verdict: NO_BLOCKER_SOURCE.** The old node-count-only scanner rejects a synthetic producer-shaped 30-asset/60-indicator READ output of 275900 bytes with `diagnostic_nested_json_over_budget`; the same shape on the new pin survives `_safe_json` as an equal, separate copy. Independent targeted regression run: 4 passed. Build focused run: 125 passed, log SHA-256 `f3e81576399cdf46298009c1c4bb88e1947e09be860d11c53e00c6bc52782884`.
+
+The new shared work budget remains bounded; encoded JSON depth, UTF-8 event limit, aggregate buffer limit, decision budget, private-field and private-value checks remain fail-closed. Failure stage/class fields are fixed enums derived from internal codes, without exception text or field path. A synthetic second SDK round verifies original keyword arguments and returned object identity. Complete/incomplete status logic is not relaxed; a failure label does not make an incomplete run complete. The server result status records storage state separately from capture completeness.
+
+The previous ordinary LIVE12 result remains 9/12 complete and 39 PASS/9 UNKNOWN/0 FAIL. The synthetic node-budget mismatch is a valid structural regression but does **not** prove it caused production A1/A2/C3. Full backend, actual provider continuation and the unchanged twelve-question independent live retest remain pending acceptance gates. No production question or private export was used for this review.

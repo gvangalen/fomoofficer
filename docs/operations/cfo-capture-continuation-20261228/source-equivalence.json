@@ -1,0 +1,36 @@
+{
+  "base": "0e4eeedc284c0accd7ab6271a29b25bc46564df0",
+  "candidate": "53dbca2c3ec6d8efec086c7972fb7f3fdce4aa6c",
+  "full_tree": "023f3915464f72ee218db51757c328a6fe8d87b7",
+  "changed_paths": [
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_sdk.py",
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_worker.py",
+    "backend/fomoofficer-backend/backend/tests/test_finn_live_diagnostic_contract.py",
+    "backend/fomoofficer-backend/backend/tests/test_finn_live_diagnostic_observation_repair.py",
+    "docs/agents/FINN_RELEASE_STATUS.md",
+    "docs/operations/cfo-capture-continuation-20261228/goal.md",
+    "docs/operations/cfo-capture-continuation-20261228/live-qa-goal.md"
+  ],
+  "unchanged_components": {
+    "frontend": {
+      "base": "83b3a6bde896df4f9c85cf616ed1ec448ed21cc2",
+      "candidate": "83b3a6bde896df4f9c85cf616ed1ec448ed21cc2"
+    },
+    "mobile": {
+      "base": "552dde2d62c488eddc51731223834039fe5357f1",
+      "candidate": "552dde2d62c488eddc51731223834039fe5357f1"
+    },
+    "ops": {
+      "base": "0958b614593927a153faae9f2536109cc8e82d04",
+      "candidate": "0958b614593927a153faae9f2536109cc8e82d04"
+    },
+    "workflows": {
+      "base": "2da646cfab43a8ae69d03443b7b329f8e087ce65",
+      "candidate": "2da646cfab43a8ae69d03443b7b329f8e087ce65"
+    }
+  },
+  "affected_action_contracts": [],
+  "prior_real_provider_action18_sha256": "59963f4b1977f23166c6c42da572347082745d540854b7fdf3140b4f4f1fb9cc",
+  "new_real_provider_observation_gate": "pending",
+  "privacy_bytes": "512KiB/event,2MiB/buffer unchanged; nested parser work now cumulative byte-derived"
+}
