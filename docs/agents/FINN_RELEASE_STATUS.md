@@ -1,3 +1,15 @@
+# Score provenance: draftPR1830 exactCI active
+
+Frozenreleasehead6c497b7dfcc378099c380952251d323e45654b15, tree04e2d62a9c5de8e94bd52e22d2bcbfbdea5eaef6, application components byte-identical tested9f8; onlyreleaseevidence docs differ. ExactPRCI52362028027queued. Full11409/0skip and primaryaction18/18 independently accepted, optionalfollowup16/18separate. Newlocalfour-question/source/relevance/publication sample independentlySCOPED_ACCEPTED oncompletecaptures; originalautomatedR3REDretained with explicit adjudication of two unsuitable measurementpredicates, no newcalls/retry/metricwaiver. No source/prompt/postanswer/action authoritydelta after9f8.
+
+No mainmerge/deploy or newordinaryLIVE12yet. Productionbaselinee444/captureOFFunchanged; prepared ordinary12goal isPENDING notREADY, actualSDKfacts/relevance acceptance explicitbeforeexecution. Rootmain/deployreservation retained; allownresources stopped andpeer55439restored.
+
+# Score provenance local full/action gates accepted; provider coaching pending
+
+Exact source9f8ba9b70630fb6e01127f4287f30cc3d2b7ff82: fullcanonical11409passed/0failed/0skipped/486.95s/exit0; independentfullauditACCEPTED. Complete fresh worker real-provider action18 primarycontracts18/18PASS, attempt/dispatch1 each, confirmation/execution/replay/pollSSE/ownerrejects scopedPASS;55issued/revoked/reuse401,0broker/Live/production. Optional incompletefollowup16/18 (save_trader_profile/delete_strategy negative) remains separate, no threshold change. QA/Security/Architecture sourceclear, owning427 and independent29 tests. All exact own full/action processes/PG/Redis stopped, peer55439 independently restored; no lease to that port remains.
+
+New generic provider4 coaching kitR1 is NOT_EXECUTED/HOLD: independent review found incomplete range/rawcertificate/same-call/originalSDKpublication oracles. Build is preparing one coherent helper successor, no productchanges or selectedretry. Runtime/content not certified by code shape tests. Frontend/mobile/Ops/workflow bytes equal e444; applicable frontend regression will also run in exactCI. No candidateCI/merge/deploy or newordinaryLIVE12 yet. Production e444/captureOFF unchanged; Rootmain/deployreservation retained.
+
 # Score provenance source9f8 cleared; local gates pending
 
 Exact frozen source9f8ba9b70630fb6e01127f4287f30cc3d2b7ff82 passed427 owning tests with fresh isolated cache; independent QA29passed/sourceNO_BLOCKER and Security/Architecture scopedNO_BLOCKER. The prior6d/c1 source was blocked before runtime, with both alias-count and unavailable-benchmark range issues now closed in the successor.

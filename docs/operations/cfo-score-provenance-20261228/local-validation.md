@@ -1,0 +1,6 @@
+# Score provenance local full/action gates accepted; provider coaching pending
+
+Exact source9f8ba9b70630fb6e01127f4287f30cc3d2b7ff82: fullcanonical11409passed/0failed/0skipped/486.95s/exit0; independentfullauditACCEPTED. Complete fresh worker real-provider action18 primarycontracts18/18PASS, attempt/dispatch1 each, confirmation/execution/replay/pollSSE/ownerrejects scopedPASS;55issued/revoked/reuse401,0broker/Live/production. Optional incompletefollowup16/18 (save_trader_profile/delete_strategy negative) remains separate, no threshold change. QA/Security/Architecture sourceclear, owning427 and independent29 tests. All exact own full/action processes/PG/Redis stopped, peer55439 independently restored; no lease to that port remains.
+
+New generic provider4 coaching kitR1 is NOT_EXECUTED/HOLD: independent review found incomplete range/rawcertificate/same-call/originalSDKpublication oracles. Build is preparing one coherent helper successor, no productchanges or selectedretry. Runtime/content not certified by code shape tests. Frontend/mobile/Ops/workflow bytes equal e444; applicable frontend regression will also run in exactCI. No candidateCI/merge/deploy or newordinaryLIVE12 yet. Production e444/captureOFF unchanged; Rootmain/deployreservation retained.
+
