@@ -1,3 +1,9 @@
+# PR1825 merged — main CI and deployment pending
+
+Definitive main0e4eeedc284c0accd7ab6271a29b25bc46564df0, fulltree445ed88c36d2448f796e9f0eb90764e2850d523c equals testedcandidate78e; backend/client/mobile/ops/workflow component trees equal tested00e. PRCI52251273374 all5 SUCCESS; backend11251passed85existing skips880.82s firstattempt/retryskipped, providersteps succeeded. MainCI52253578139 running, no new defaultdeploy/publicSHA or ordinarylive12 yet. Root holds main/deploy/profilefreeze. Evidence-only branch; no additional main/docs deploy.
+
+[Independent bounded local QA](../operations/cfo-source-clock-paper-read-20261228/independent-local-qa-scope.md) confirms18/18 artifact and55cleanup checks; fullcanonical11336/0skip and docscomposition are Build-verified, not independently rechecked in that audit. Nongating incomplete-profile diagnostic false and R2logoutRED/oldtokenUNKNOWN are retained. [Source QA](../operations/cfo-source-clock-paper-read-20261228/independent-source-qa.md) and [Security/Architecture](../operations/cfo-source-clock-paper-read-20261228/security-architecture-review.md) scopedclear. [Live12 goal NOTREADY](../operations/cfo-source-clock-paper-read-20261228/live12-goal.md).
+
 # Source-clock/Paper-read local gates complete — candidate next
 
 Active goal docs/operations/cfo-source-clock-paper-read-20261228/goal.md. Tested applicationf469; test-only successor00e5341230f206368dc8ae317be41216d239f352. Focused1337, targeted76, fullcanonical11336/0skip/exit0, real-provider whole18/18/55sessionsrevoked-reuse401, all7webcommands green. Independent source QA/Security/Architecture scoped clear; full/provider audit pending. [Measured evidence and retained failures](../operations/cfo-source-clock-paper-read-20261228/local-validation-00e.md). READ sources fixed before Main; original publication unchanged. Client/ops/workflowbytes remain67c.

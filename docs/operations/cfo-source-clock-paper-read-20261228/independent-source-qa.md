@@ -1,0 +1,10 @@
+# Independent scoped source QA — f4693ecff1f1ef0065e0d4c44c0aa0cb75aac6a6
+
+Verdict: **NO_BLOCKER_SOURCE**, limited to the reviewed backend source and existing focused evidence. This is not a provider, complete backend, deployment or live verdict.
+
+- Clean pin and diff checked against 67c: 13 backend/test/docs files; no frontend, mobile, ops or workflow change. Focused log hash `22ec572692fef9cb59a2730ce479689eb911c83a96b3fb9df32292dbc4918df7` reports 1337 passed.
+- `get_saved_bots` accepts exact `BTC/EUR` or base plus quote, rejects conflicting quote, and passes base `BTC` plus quote `EUR` through the selected READ contract. The owner repository derives `saved_pair` from the saved market ID, filters by owner before projection, and keeps Paper/Live separate. Unknown market identity becomes `saved_pair_identity_incomplete`, not an attested empty inventory. Paused Paper remains a saved bot.
+- Linked plan pair status is now typed `verified`, `conflict`, `base_asset_only`, `unknown` or `not_linked`. `verified` requires matching saved bot, setup and strategy market identities. The READ evidence boundary tells Main that conflict or base-only does not attest the plan's exact pair. Conflicting linked setup/strategy fixtures and valid slash-form setup symbol are tested.
+- Current decision and saved-report decision clocks are separated in the model projection. The old report `at_amsterdam` is removed because its producer can create that display using a naive-to-UTC convention; it is not an attested event instant. The raw source is not mutated. A loop test checks the actual second SDK request contains distinct clock roles and no old ambiguous display. No post-answer text rewrite appears in the diff.
+
+Remaining gates: fresh schema/owner pair fixture and local READ provider probe, canonical full backend and action18, independent release/public identity, then unchanged ordinary LIVE12. The earlier live failures remain negative until that measured retest. The local READ probe's final SDK request stays explicitly UNKNOWN unless captured by an existing authorized route; source tests do not substitute for provider or live answer quality.
