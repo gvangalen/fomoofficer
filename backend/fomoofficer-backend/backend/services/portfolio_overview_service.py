@@ -46,6 +46,32 @@ def project_portfolio(
         and not row.get("saved_pair")
         and (environment is None or bool(row.get("is_live")) == (environment == "live"))
         for row in payload.get("bots", [])))
+    pair_unverified_paper_facts = []
+    if quote is not None and symbol is not None and environment == "paper":
+        def nonnegative_finite(value):
+            if type(value) not in (int, float):
+                return None
+            try:
+                number = float(value)
+                return number if isfinite(number) and number >= 0 else None
+            except (TypeError, ValueError, OverflowError):
+                return None
+        for row in payload.get("bots", []):
+            if (str(row.get("symbol") or "").strip().upper() != symbol
+                    or row.get("is_live") is not False or row.get("saved_pair") is not None
+                    or row.get("portfolio_initialized") is not True
+                    or row.get("unverified_ledger") or row.get("asset_identity_conflict")
+                    or type(row.get("bot_id")) is not int or row["bot_id"] <= 0):
+                continue
+            cash = nonnegative_finite(row.get("cash"))
+            quantity = nonnegative_finite(row.get("qty"))
+            if cash is None or quantity is None:
+                continue
+            pair_unverified_paper_facts.append({
+                "bot_id": row["bot_id"], "base_asset": symbol,
+                "pair_identity": "unknown", "cash_eur": cash,
+                "position_qty": quantity,
+            })
     if environment == "live" and "broker_context" in payload:
         return _project_multi_broker(payload,asset=symbol,quote_currency=quote,
                                      pair_unknown=pair_unknown)
@@ -242,6 +268,7 @@ def project_portfolio(
     )
     return PortfolioData.parse_obj({
         "global": global_data.dict(), "bots": [bot.dict() for bot in bots],
+        "pair_unverified_paper_facts": pair_unverified_paper_facts,
         "broker_holdings": broker_holdings,
         "read_at": read_at, "valuation_as_of": valuation_as_of,
         "valuation_available": equity is not None,

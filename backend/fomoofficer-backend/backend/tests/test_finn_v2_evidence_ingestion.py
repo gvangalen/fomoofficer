@@ -101,3 +101,31 @@ def test_indicator_evidence_rejects_owner_or_asset_scope_mismatch(owner_user_id,
             )
         )
     assert service.artifacts.created == []
+
+
+def test_read_inventory_pair_scope_compares_base_and_attested_quote_separately():
+    service = FinnV2EvidenceIngestionService(session=object())
+    result = ToolExecutionEnvelope(
+        tool_name="read_saved_setup_inventory", status="completed", success=True,
+        selector={"asset": "ETH/EUR", "quote_currency": "EUR"}, asset="ETH",
+        result={"asset_filter": "ETH", "quote_currency_filter": "EUR",
+                "setups": [{"setup_id": 9, "symbol": "ETH", "market_id": 19,
+                            "quote_currency": "EUR", "pair": "ETH/EUR",
+                            "pair_identity": "verified"}],
+                "setup_count": 1, "complete": True},
+        schema_name="SavedSetupInventoryData",
+    )
+    service._validate_scope_provenance(user_id=7, result=result)
+    wrong = result.model_copy(update={"selector": {"asset": "ETH/USDT", "quote_currency": "USDT"}})
+    with pytest.raises(ValueError, match="evidence_scope_mismatch"):
+        service._validate_scope_provenance(user_id=7, result=wrong)
+    unverified_payload = result.result.model_dump()
+    unverified = result.model_copy(update={"result": {
+        **unverified_payload, "setups": [{**unverified_payload["setups"][0],
+                                    "pair_identity": "unknown"}]}})
+    with pytest.raises(ValueError, match="evidence_scope_mismatch"):
+        service._validate_scope_provenance(user_id=7, result=unverified)
+    # This read-only normalization must never become an action/effect bypass.
+    action_like = result.model_copy(update={"tool_name": "execute_trade"})
+    with pytest.raises(ValueError, match="evidence_scope_mismatch"):
+        service._validate_scope_provenance(user_id=7, result=action_like)

@@ -7,7 +7,8 @@ from typing import Any
 from backend.schemas.finn_v2_evidence_schema import LinkedStrategyData
 from backend.engine.curve_engine import calculate_position_size
 from backend.domain.entry_signal import validate_entry_signal
-from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair, setup_quote_currency
+from backend.services.finn_v2_tool_adapters.setup_market_identity import (
+    attested_saved_setup_pair, saved_symbol_matches_market)
 
 
 class StrategyToolAdapter:
@@ -41,15 +42,27 @@ class StrategyToolAdapter:
             saved_currency = None
         instrument = {"symbol": strategy.get("setup_symbol") or strategy.get("symbol") or raw_data.get("symbol"),
                       "market_id": strategy.get("setup_market_id"),
-                      "quote_currency": strategy.get("market_quote_currency")}
+                      "quote_currency": strategy.get("market_quote_currency"),
+                      "market_asset_symbol": strategy.get("market_asset_symbol"),
+                      "market_active": strategy.get("market_active"),
+                      "venue": strategy.get("market_venue")}
+        attested_pair = attested_saved_setup_pair(instrument)
+        if (strategy.get("market_id") != strategy.get("setup_market_id")
+                or not saved_symbol_matches_market(
+                    strategy.get("symbol") or raw_data.get("symbol") or instrument["symbol"],
+                    str(instrument.get("market_asset_symbol") or "").upper(),
+                    str(instrument.get("quote_currency") or "").upper())):
+            attested_pair = None
         payload = LinkedStrategyData(
             strategy_id=strategy.get("id"),
             setup_id=strategy.get("setup_id"),
             name=strategy.get("name"),
-            symbol=strategy.get("symbol") or raw_data.get("symbol") or strategy.get("setup_symbol"),
-            market_id=strategy.get("setup_market_id"),
-            quote_currency=setup_quote_currency(instrument),
-            pair=setup_pair(instrument),
+            symbol=(attested_pair or "/").split("/", 1)[0]
+                   or strategy.get("symbol") or raw_data.get("symbol") or strategy.get("setup_symbol"),
+            market_id=strategy.get("market_id"),
+            quote_currency=attested_pair.split("/", 1)[1] if attested_pair else None,
+            pair=attested_pair,
+            pair_identity="verified" if attested_pair else "unknown",
             timeframe=strategy.get("timeframe") or raw_data.get("timeframe") or strategy.get("setup_timeframe"),
             execution_mode=strategy.get("execution_mode"),
             risk_profile=strategy.get("risk_profile"),

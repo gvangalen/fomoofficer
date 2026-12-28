@@ -131,9 +131,12 @@ class StrategyRepository:
                 st.name AS setup_name,
                 st.setup_type AS existing_setup_type,
                 st.market_id AS setup_market_id,
-                tm.quote_currency AS market_quote_currency
+                tm.quote_currency AS market_quote_currency,
+                tm.asset_symbol AS market_asset_symbol,
+                tm.is_active AS market_active,
+                tm.venue AS market_venue
             FROM strategies s
-            JOIN setups st ON st.id = s.setup_id
+            JOIN setups st ON st.id = s.setup_id AND st.user_id = s.user_id
             LEFT JOIN trading_markets tm ON tm.id = st.market_id
             WHERE s.id = :strategy_id AND s.user_id = :user_id
         """)
@@ -149,6 +152,7 @@ class StrategyRepository:
                 s.name,
                 s.canonical_name,
                 s.symbol,
+                s.market_id,
                 s.timeframe,
                 s.user_id,
                 s.entry::text as entry,
@@ -167,7 +171,10 @@ class StrategyRepository:
                 st.timeframe AS setup_timeframe,
                 st.name AS setup_name,
                 st.market_id AS setup_market_id,
-                tm.quote_currency AS market_quote_currency
+                tm.quote_currency AS market_quote_currency,
+                tm.asset_symbol AS market_asset_symbol,
+                tm.is_active AS market_active,
+                tm.venue AS market_venue
             FROM strategies s
             LEFT JOIN setups st ON st.id = s.setup_id AND st.user_id = s.user_id
             LEFT JOIN trading_markets tm ON tm.id = st.market_id

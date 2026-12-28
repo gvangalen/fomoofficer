@@ -24,6 +24,151 @@ def test_relation_cache_never_reuses_a_monday_plan_for_selected_friday_bot():
     assert state["setup"]["id"] == 12
 
 
+def test_active_setup_caches_base_asset_and_preserves_requested_pair_scope():
+    service = object.__new__(FinnV2ToolExecutionService)
+    setup = {"id": 9, "setup_id": 9, "symbol": "BTC", "market_id": 19,
+             "quote_currency": "EUR", "trading_pair": "BTC/EUR",
+             "market_asset_symbol": "BTC", "market_active": True, "venue": "BINANCE"}
+    async def resolve_setup(**_kwargs):
+        assert _kwargs["asset"] == "BTC"
+        return {"setup": setup, "resolution_source": "owner_setup"}
+    async def project(**_kwargs):
+        return {"data": {"symbol": "BTC", "pair": "BTC/EUR"}}
+    service.resolver = SimpleNamespace(resolve_setup=resolve_setup)
+    service.setup_adapter = SimpleNamespace(execute=project)
+    shared = {}
+    asyncio.run(service._dispatch_tool(
+        tool_name="read_active_setup", user_id=7,
+        selector={"asset": "BTC/EUR", "quote_currency": "EUR"},
+        run=SimpleNamespace(workspace_hints_json={}, client_context_json={}),
+        shared_state=shared,
+    ))
+    assert shared["asset"] == "BTC" and shared["_read_quote_currency"] == "EUR"
+
+
+def test_inventory_exact_pair_keeps_marketless_parent_and_children_separately_unverified():
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+    service = object.__new__(FinnV2ToolExecutionService)
+    async def setups(_owner):
+        return [dict(id=9, user_id=7, name="Base AAPL plan", symbol="AAPL",
+                     market_id=None, timeframe="4H", quote_currency=None,
+                     market_asset_symbol=None, market_active=None, venue=None)]
+    async def strategies(_owner, _filters):
+        return [dict(id=11, user_id=7, setup_id=9, name="Base AAPL strategy")]
+    async def bots(_owner):
+        return [dict(id=13, user_id=7, strategy_id=11, name="Base Paper bot",
+                     is_live=False, mode="manual")]
+    service.resolver = SimpleNamespace(
+        setups=SimpleNamespace(get_user_setups=setups),
+        strategies=SimpleNamespace(query_strategies=strategies),
+        bots=SimpleNamespace(get_bot_configs=bots),
+    )
+    service.setup_inventory_adapter = SetupInventoryToolAdapter()
+    result = asyncio.run(service._dispatch_tool(
+        tool_name="read_saved_setup_inventory", user_id=7,
+        selector={"asset": "AAPL", "quote_currency": "USD"},
+        run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
+        shared_state={},
+    ))["data"]
+    assert result.setups == [] and result.setup_count == 0 and result.complete is False
+    assert result.pair_match_completeness == "unknown_marketless_owner_rows"
+    assert [(row["setup_id"], row["base_asset"], row["pair_identity"],
+             row["linked_strategies"][0]["strategy_id"], row["linked_bots"][0]["bot_id"])
+            for row in result.pair_unverified_setups] == [(9, "AAPL", "unknown", 11, 13)]
+    narrowed = asyncio.run(service._dispatch_tool(
+        tool_name="read_saved_setup_inventory", user_id=7,
+        selector={"asset": "AAPL", "quote_currency": "USD", "timeframe": "1D"},
+        run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
+        shared_state={},
+    ))["data"]
+    assert narrowed.pair_unverified_setups == []
+    assert narrowed.setups == [] and narrowed.complete is True
+
+
+def test_inventory_exact_pair_requires_stored_active_market_not_catalog_or_wrong_market():
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+    service = object.__new__(FinnV2ToolExecutionService)
+    rows = [
+        dict(id=9, user_id=7, name="EUR", symbol="ETH", market_id=19,
+             market_asset_symbol="ETH", quote_currency="EUR", market_active=True, venue="BINANCE"),
+        dict(id=10, user_id=7, name="USDT", symbol="ETH", market_id=20,
+             market_asset_symbol="ETH", quote_currency="USDT", market_active=True, venue="BINANCE"),
+        dict(id=11, user_id=7, name="Wrong asset", symbol="ETH", market_id=21,
+             market_asset_symbol="BTC", quote_currency="EUR", market_active=True, venue="BINANCE"),
+    ]
+    async def setups(_owner):
+        return rows
+    async def strategies(_owner, _filters):
+        return []
+    service.resolver = SimpleNamespace(
+        setups=SimpleNamespace(get_user_setups=setups),
+        strategies=SimpleNamespace(query_strategies=strategies),
+        bots=SimpleNamespace(get_bot_configs=None),
+    )
+    service.setup_inventory_adapter = SetupInventoryToolAdapter()
+    with pytest.raises(LookupError, match="inventory_market_identity_conflict"):
+        asyncio.run(service._dispatch_tool(
+            tool_name="read_saved_setup_inventory", user_id=7,
+            selector={"asset": "ETH/EUR", "quote_currency": "EUR"},
+            run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
+            shared_state={},
+        ))
+    rows.pop()
+    result = asyncio.run(service._dispatch_tool(
+        tool_name="read_saved_setup_inventory", user_id=7,
+        selector={"asset": "ETH/EUR", "quote_currency": "EUR"},
+        run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
+        shared_state={},
+    ))["data"]
+    assert [row["setup_id"] for row in result.setups] == [9]
+    assert result.pair_match_completeness == "attested"
+    assert result.pair_unverified_setups == []
+    rows[0]["symbol"] = "ETH/EUR"
+    slash = asyncio.run(service._dispatch_tool(
+        tool_name="read_saved_setup_inventory", user_id=7,
+        selector={"asset": "ETH/EUR", "quote_currency": "EUR"},
+        run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
+        shared_state={},
+    ))["data"]
+    assert slash.setups[0]["symbol"] == "ETH"
+    assert slash.setups[0]["pair"] == "ETH/EUR"
+
+
+def test_saved_inventory_uses_owner_market_quote_not_catalog_price_unit():
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+    service = object.__new__(FinnV2ToolExecutionService)
+    async def setups(_owner):
+        return [{"id": 9, "user_id": 7, "name": "AAPL EUR saved market", "symbol": "AAPL",
+                 "market_id": 19, "market_asset_symbol": "AAPL", "market_active": True,
+                 "quote_currency": "EUR", "venue": "BINANCE"}]
+    service.resolver = SimpleNamespace(
+        setups=SimpleNamespace(get_user_setups=setups),
+        strategies=SimpleNamespace(query_strategies=AsyncMock(return_value=[])),
+        bots=SimpleNamespace(get_bot_configs=AsyncMock(return_value=[])))
+    service.setup_inventory_adapter = SetupInventoryToolAdapter()
+    async def selected(quote):
+        return (await service._dispatch_tool(
+            tool_name="read_saved_setup_inventory", user_id=7,
+            selector={"asset": "AAPL", "quote_currency": quote},
+            run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
+            shared_state={}))['data']
+    eur = asyncio.run(selected("EUR"))
+    assert [row["pair"] for row in eur.setups] == ["AAPL/EUR"]
+    assert eur.pair_match_completeness == "attested"
+    usd = asyncio.run(selected("USD"))
+    assert usd.setups == [] and usd.pair_unverified_setups == []
+
+
+def test_inventory_adapter_without_coverage_never_calls_marketless_rows_complete():
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+    result = asyncio.run(SetupInventoryToolAdapter().execute(
+        setups=[], asset_filter="AAPL", quote_currency_filter="USD", complete=True,
+        pair_unverified_setups=[{"id": 9, "symbol": "AAPL", "name": "Base only"}],
+        pair_unverified_strategies=[], pair_unverified_bots=[]))['data']
+    assert result.complete is False
+    assert result.pair_match_completeness == "unknown_marketless_owner_rows"
+
+
 def test_selected_bot_context_outranks_a_stale_workspace_setup():
     run = SimpleNamespace(
         workspace_hints_json={"setup_id": 11, "bot_id": 171},
@@ -113,9 +258,12 @@ def test_resumed_setup_read_resolves_only_eur_plans_despite_usdt_page(monkeypatc
     scope, narrowed = selected_read_scope(original, "je opgeslagen setup", ["je opgeslagen setup"], "nl")
     assert scope == "read_active_setup" and "BTC/EUR" in narrowed
     rows = [
-        {"id": 11, "symbol": "BTC", "quote_currency": "USDT", "market_id": 2},
-        {"id": 12, "symbol": "BTC", "quote_currency": "EUR", "market_id": 1},
-        {"id": 13, "symbol": "BTC", "quote_currency": "EUR", "market_id": 1},
+            {"id": 11, "symbol": "BTC", "quote_currency": "USDT", "market_id": 2,
+             "market_asset_symbol": "BTC", "market_active": True, "venue": "BINANCE"},
+            {"id": 12, "symbol": "BTC", "quote_currency": "EUR", "market_id": 1,
+             "market_asset_symbol": "BTC", "market_active": True, "venue": "BINANCE"},
+            {"id": 13, "symbol": "BTC", "quote_currency": "EUR", "market_id": 1,
+             "market_asset_symbol": "BTC", "market_active": True, "venue": "BINANCE"},
     ]
     class Matches:
         def __init__(self, _session): pass
@@ -668,9 +816,11 @@ def test_setup_inventory_pair_selector_reads_base_asset_without_hiding_other_pai
     service = FinnV2ToolExecutionService(session=_FakeSession())
     service.resolver.setups.get_user_setups = AsyncMock(return_value=[
         {"id": 41, "name": "BTC EUR", "symbol": "BTC", "market_id": 1,
-         "quote_currency": "EUR", "timeframe": "4H"},
+         "quote_currency": "EUR", "timeframe": "4H", "market_asset_symbol": "BTC",
+         "market_active": True, "venue": "BINANCE"},
         {"id": 42, "name": "BTC USDT", "symbol": "BTC", "market_id": 2,
-         "quote_currency": "USDT", "timeframe": "4H"},
+         "quote_currency": "USDT", "timeframe": "4H", "market_asset_symbol": "BTC",
+         "market_active": True, "venue": "BINANCE"},
         {"id": 43, "name": "SPY", "symbol": "SPY", "timeframe": "1D"},
     ])
     service.resolver.strategies.query_strategies = AsyncMock(return_value=[])
@@ -683,8 +833,15 @@ def test_setup_inventory_pair_selector_reads_base_asset_without_hiding_other_pai
     ))
 
     assert result["data"].asset_filter == "BTC"
-    assert {row["name"] for row in result["data"].setups} == {"BTC EUR", "BTC USDT"}
+    assert {row["name"] for row in result["data"].setups} == {"BTC EUR"}
     assert result["data"].complete is True
+    broad = asyncio.run(service._dispatch_tool(
+        tool_name="read_saved_setup_inventory", user_id=7,
+        selector={"asset": "BTC"},
+        run=SimpleNamespace(workspace_hints_json={}, client_context_json={}),
+        shared_state={},
+    ))
+    assert {row["name"] for row in broad["data"].setups} == {"BTC EUR", "BTC USDT"}
 
 
 def test_setup_inventory_preserves_legacy_complete_and_bounds_typed_coverage():
@@ -707,14 +864,14 @@ def test_setup_inventory_preserves_legacy_complete_and_bounds_typed_coverage():
     assert typed.coverage.heads_complete is False
 
 
-def test_setup_inventory_rejects_non_crypto_pair_selector_before_owner_read():
+def test_setup_inventory_rejects_malformed_pair_selector_before_owner_read():
     service = FinnV2ToolExecutionService(session=_FakeSession())
     service.resolver.setups.get_user_setups = AsyncMock()
 
-    with pytest.raises(LookupError, match="market_quote_not_supported"):
+    with pytest.raises(LookupError, match="portfolio_pair_invalid"):
         asyncio.run(service._dispatch_tool(
             tool_name="read_saved_setup_inventory", user_id=7,
-            selector={"asset": "SPY/EUR"},
+            selector={"asset": "SPY/EUR/USD"},
             run=SimpleNamespace(workspace_hints_json={}, client_context_json={}),
             shared_state={},
         ))
@@ -995,3 +1152,125 @@ def test_selected_setup_score_scope_requires_canonical_market_identity(asset,quo
         assert asyncio.run(run())=={'market_id':43,'quote_currency':quote}
     else:
         with pytest.raises(LookupError,match='market_pair_not_supported'):asyncio.run(run())
+
+
+def test_direct_market_scope_decomposes_pair_and_rejects_conflicting_quote():
+    market = SimpleNamespace(id=43, asset_symbol="BTC", quote_currency="EUR")
+    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(
+        scalars=lambda: SimpleNamespace(first=lambda: market))))
+    service = FinnV2ToolExecutionService(session=session)
+    setup = {"symbol": "BTC", "market_id": 43, "quote_currency": "EUR"}
+    run = SimpleNamespace(workspace_hints_json={}, client_context_json={})
+    selected = asyncio.run(service._resolve_read_market_scope(
+        user_id=7, asset="BTC/EUR", selector={"asset": "BTC/EUR", "quote_currency": "EUR"},
+        run=run, shared_state={"setup": setup}))
+    assert selected == {"market_id": 43, "quote_currency": "EUR"}
+    with pytest.raises(LookupError, match="portfolio_pair_conflict"):
+        asyncio.run(service._resolve_read_market_scope(
+            user_id=7, asset="BTC/EUR", selector={"asset": "BTC/EUR", "quote_currency": "USDT"},
+            run=run, shared_state={"setup": setup}))
+    assert session.execute.await_count == 1
+
+
+def test_linked_bot_never_combines_bot_base_with_parent_or_catalog_quote():
+    from backend.services.finn_v2_tool_adapters.bot_tool_adapter import BotToolAdapter
+    adapter = BotToolAdapter()
+    row = {"id": 71, "symbol": "AAPL", "setup_symbol": "AAPL",
+           "setup_quote_currency": "USD", "strategy_id": 31, "setup_id": 21,
+           "is_active": False, "is_live": False, "market_id": None,
+           "strategy_market_id": None, "setup_market_id": None}
+    unknown = asyncio.run(adapter.execute_linked_bot(bot=row, resolution_source="owner"))["data"]
+    assert unknown.symbol == "AAPL" and unknown.pair is None
+    assert unknown.quote_currency is None and unknown.market_id is None
+    assert unknown.pair_identity == "unknown" and unknown.linked_plan_pair_status == "unknown"
+    row.update(symbol="BTC", bot_saved_symbol=None, setup_symbol="BTC")
+    missing_own_base = asyncio.run(adapter.execute_linked_bot(
+        bot=row, resolution_source="owner"))["data"]
+    assert missing_own_base.symbol is None and missing_own_base.pair is None
+    row.pop("bot_saved_symbol")
+    row.update(symbol="BTC", market_id=91, market_asset_symbol="BTC", quote_currency="EUR",
+               market_venue="BINANCE", market_active=True, setup_symbol="BTC",
+               strategy_market_id=91, setup_market_id=91)
+    matched = asyncio.run(adapter.execute_linked_bot(bot=row, resolution_source="owner"))["data"]
+    assert matched.pair == "BTC/EUR" and matched.linked_plan_pair_status == "verified"
+    row.update(bot_saved_symbol=None)
+    market_bound_without_redundant_symbol = asyncio.run(adapter.execute_linked_bot(
+        bot=row, resolution_source="owner"))["data"]
+    assert market_bound_without_redundant_symbol.symbol == "BTC"
+    assert market_bound_without_redundant_symbol.pair == "BTC/EUR"
+    row.pop("bot_saved_symbol")
+    row.update(bot_saved_symbol="BTCEUR", strategy_saved_symbol="BTC/EUR")
+    equivalent = asyncio.run(adapter.execute_linked_bot(bot=row, resolution_source="owner"))["data"]
+    assert equivalent.symbol == "BTC" and equivalent.pair == "BTC/EUR"
+    assert equivalent.linked_plan_pair_status == "verified"
+    row["strategy_saved_symbol"] = "ETH"
+    wrong_strategy = asyncio.run(adapter.execute_linked_bot(
+        bot=row, resolution_source="owner"))["data"]
+    assert wrong_strategy.pair == "BTC/EUR" and wrong_strategy.linked_plan_pair_status == "conflict"
+    row.pop("bot_saved_symbol")
+    row.pop("strategy_saved_symbol")
+    row["setup_market_id"] = 92
+    conflict = asyncio.run(adapter.execute_linked_bot(bot=row, resolution_source="owner"))["data"]
+    assert conflict.pair == "BTC/EUR" and conflict.linked_plan_pair_status == "conflict"
+    row["market_asset_symbol"] = "ETH"
+    wrong_market = asyncio.run(adapter.execute_linked_bot(bot=row, resolution_source="owner"))["data"]
+    assert wrong_market.pair is None and wrong_market.pair_identity == "unknown"
+
+
+def test_selected_setup_and_strategy_preserve_base_facts_without_catalog_trade_pair():
+    from backend.services.finn_v2_tool_adapters.setup_tool_adapter import SetupToolAdapter
+    from backend.services.finn_v2_tool_adapters.strategy_tool_adapter import StrategyToolAdapter
+    setup = {"id": 9, "symbol": "AAPL", "name": "Base plan", "market_id": None,
+             "setup_type": "custom", "timeframe": "4H"}
+    selected = asyncio.run(SetupToolAdapter().execute(
+        setup=setup, resolution_source="owner"))["data"]
+    assert selected.symbol == "AAPL" and selected.setup_type == "custom"
+    assert selected.pair is None and selected.quote_currency is None
+    assert selected.pair_identity == "unknown"
+    strategy = {"id": 11, "setup_id": 9, "setup_symbol": "AAPL", "symbol": "AAPL",
+                "setup_market_id": None, "market_id": None, "name": "Base strategy"}
+    linked = asyncio.run(StrategyToolAdapter().execute(
+        strategy=strategy, resolution_source="owner"))["data"]
+    assert linked.name == "Base strategy" and linked.symbol == "AAPL"
+    assert linked.pair is None and linked.quote_currency is None
+    assert linked.pair_identity == "unknown"
+    strategy.update(symbol="BTC", setup_symbol="BTC", market_id=72, setup_market_id=71,
+                    market_asset_symbol="BTC", market_quote_currency="EUR",
+                    market_active=True, market_venue="BINANCE")
+    conflicting = asyncio.run(StrategyToolAdapter().execute(
+        strategy=strategy, resolution_source="owner"))["data"]
+    assert conflicting.market_id == 72 and conflicting.pair is None
+    assert conflicting.quote_currency is None and conflicting.pair_identity == "unknown"
+
+
+def test_stored_slash_and_concatenated_symbols_project_canonical_base_only_with_market_proof():
+    from backend.services.finn_v2_tool_adapters.setup_tool_adapter import SetupToolAdapter
+    from backend.services.finn_v2_tool_adapters.strategy_tool_adapter import StrategyToolAdapter
+    setup = {"id": 9, "symbol": "BTC/EUR", "market_id": 19,
+             "market_asset_symbol": "BTC", "quote_currency": "EUR",
+             "market_active": True, "venue": "BINANCE"}
+    data = asyncio.run(SetupToolAdapter().execute(
+        setup=setup, resolution_source="owner"))["data"]
+    assert data.symbol == "BTC" and data.pair == "BTC/EUR"
+    strategy = {"id": 11, "setup_id": 9, "symbol": "BTCEUR", "setup_symbol": "BTC/EUR",
+                "market_id": 19, "setup_market_id": 19,
+                "market_asset_symbol": "BTC", "market_quote_currency": "EUR",
+                "market_active": True, "market_venue": "BINANCE"}
+    linked = asyncio.run(StrategyToolAdapter().execute(
+        strategy=strategy, resolution_source="owner"))["data"]
+    assert linked.symbol == "BTC" and linked.pair == "BTC/EUR"
+
+
+def test_marketless_selected_plan_does_not_use_catalog_price_unit_as_trade_quote():
+    setup = {"id": 9, "symbol": "AAPL", "market_id": None,
+             "quote_currency": None}
+    for quote in ("USD", "EUR"):
+        FinnV2ToolExecutionService._verify_setup_pair(
+            setup, {"asset": f"AAPL/{quote}", "quote_currency": quote})
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        FinnV2ToolExecutionService._verify_setup_pair(
+            setup, {"asset": "AAPL/USD", "quote_currency": "EUR"})
+    setup["quote_currency"] = "USD"
+    with pytest.raises(LookupError, match="setup_pair_conflict"):
+        FinnV2ToolExecutionService._verify_setup_pair(
+            setup, {"asset": "AAPL/EUR", "quote_currency": "EUR"})

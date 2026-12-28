@@ -201,6 +201,7 @@ class ActiveSetupData(BaseModel):
     market_id: Optional[int] = None
     quote_currency: Optional[str] = None
     pair: Optional[str] = None
+    pair_identity: Literal["verified", "unknown"] = "unknown"
     timeframe: Optional[str] = None
     setup_type: Optional[str] = None
     setup_style: Optional[str] = None
@@ -279,6 +280,10 @@ class InventoryReadCoverage(BaseModel):
 class SavedSetupInventoryData(BaseModel):
     """Complete owner-scoped setup list; never an active-setup selection."""
     setups: List[Dict[str, object]] = Field(default_factory=list)
+    pair_unverified_setups: List[Dict[str, object]] = Field(default_factory=list)
+    pair_match_completeness: Literal[
+        "not_applicable", "attested", "unknown_marketless_owner_rows",
+        "incomplete_source_coverage"] = "not_applicable"
     setup_count: int
     asset_filter: Optional[str] = None
     quote_currency_filter: Optional[str] = None
@@ -296,6 +301,7 @@ class LinkedStrategyData(BaseModel):
     market_id: Optional[int] = None
     quote_currency: Optional[str] = None
     pair: Optional[str] = None
+    pair_identity: Literal["verified", "unknown"] = "unknown"
     timeframe: Optional[str] = None
     execution_mode: Optional[str] = None
     risk_profile: Optional[str] = None
@@ -341,6 +347,8 @@ class LinkedBotData(BaseModel):
     market_id: Optional[int] = None
     quote_currency: Optional[str] = None
     pair: Optional[str] = None
+    pair_identity: Literal["verified", "unknown"] = "unknown"
+    linked_plan_pair_status: Literal["verified", "unknown", "conflict"] = "unknown"
     strategy_id: Optional[int] = None
     strategy_name: Optional[str] = None
     setup_id: Optional[int] = None
@@ -475,10 +483,20 @@ class PortfolioBrokerAccountData(BaseModel):
         return value
 
 
+class PairUnverifiedPaperBaseFact(BaseModel):
+    """Owner Paper ledger fact; never an attested bot trading pair or account total."""
+    bot_id: StrictInt = Field(gt=0)
+    base_asset: StrictStr = Field(min_length=1)
+    pair_identity: Literal["unknown"] = "unknown"
+    cash_eur: float = Field(ge=0, allow_inf_nan=False)
+    position_qty: float = Field(ge=0, allow_inf_nan=False)
+
+
 class PortfolioData(BaseModel):
     broker_accounts: List[PortfolioBrokerAccountData] = Field(default_factory=list)
     global_: PortfolioGlobalData = Field(default_factory=PortfolioGlobalData, alias="global")
     bots: List[PortfolioBotData] = Field(default_factory=list)
+    pair_unverified_paper_facts: List[PairUnverifiedPaperBaseFact] = Field(default_factory=list)
     broker_holdings: List[PortfolioBrokerHoldingData] = Field(default_factory=list)
     historical_snapshot: Optional[HistoricalPaperPortfolioSnapshotData] = None
     read_at: Optional[datetime] = None

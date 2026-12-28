@@ -13,6 +13,7 @@ from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2Run
 from backend.infrastructure.repositories.finn_v2_tool_call_repository import FinnV2ToolCallRepository
 from backend.schemas.finn_v2_evidence_schema import EvidenceArtifact, SCHEMA_VERSION, parse_tool_payload
 from backend.schemas.finn_v2_tool_schema import ToolExecutionEnvelope
+from backend.domain.finn_v2_tools import FINN_V2_TOOL_ORDER
 from backend.services.finn_v2_flag_service import FinnV2FlagService
 from backend.services.finn_v2_state_redaction_service import FinnV2StateRedactionService
 
@@ -106,7 +107,41 @@ class FinnV2EvidenceIngestionService:
 
         requested = self._normalize_symbol((result.selector or {}).get("asset"))
         resolved = self._normalize_symbol(result.asset)
-        payload_symbol = self._normalize_symbol(payload.get("resolved_symbol") or payload.get("symbol"))
+        payload_symbol = self._normalize_symbol(
+            payload.get("resolved_symbol") or payload.get("symbol") or payload.get("asset_filter"))
+        # Only registered, canonically scoped READ evidence can compare a
+        # requested pair to a returned base symbol. Action/effect evidence
+        # retains the original exact string comparison below.
+        if requested and "/" in requested and result.tool_name in FINN_V2_TOOL_ORDER:
+            from backend.services.portfolio_overview_service import canonical_portfolio_selector
+            try:
+                base, quote = canonical_portfolio_selector(
+                    requested, (result.selector or {}).get("quote_currency"))
+            except ValueError as exc:
+                raise ValueError("evidence_scope_mismatch") from exc
+            if (not base or not quote or resolved and resolved != base
+                    or payload_symbol and payload_symbol != base):
+                raise ValueError("evidence_scope_mismatch")
+            claimed_quote = self._normalize_symbol(
+                payload.get("quote_currency_filter") or payload.get("quote_currency"))
+            claimed_pair = self._normalize_symbol(payload.get("pair"))
+            if (claimed_quote and claimed_quote != quote
+                    or claimed_pair and claimed_pair != f"{base}/{quote}"):
+                raise ValueError("evidence_scope_mismatch")
+            if result.tool_name in {"read_active_setup", "read_linked_strategy", "read_linked_bot"}:
+                if claimed_pair and (payload.get("pair_identity") != "verified"
+                        or type(payload.get("market_id")) is not int
+                        or payload["market_id"] <= 0):
+                    raise ValueError("evidence_scope_mismatch")
+            if result.tool_name == "read_saved_setup_inventory":
+                for row in payload.get("setups") or []:
+                    if (not isinstance(row, dict) or row.get("pair") != f"{base}/{quote}"
+                            or row.get("symbol") != base
+                            or row.get("pair_identity") != "verified"
+                            or type(row.get("market_id")) is not int
+                            or row["market_id"] <= 0):
+                        raise ValueError("evidence_scope_mismatch")
+            return
         if requested and resolved and requested != resolved:
             raise ValueError("evidence_scope_mismatch")
         if requested and payload_symbol and requested != payload_symbol:
