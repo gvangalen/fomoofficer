@@ -1,3 +1,9 @@
+# C2 fact scope: all local gates accepted; exact PR CI green
+
+Single candidate e54641f9d6de3853110d03c269d13b21aa949ffa / PR1829, application byte-identical to frozen testedc826. ExactCI52338809176 all5SUCCESS; backend11312passed/85 opt-in skips/615.55s, first attempt, retry skipped. Local full11397/0skip and whole provideraction18/18 independently audited. [Independent paired synthetic A/B](../operations/cfo-paper-fact-scope-20261228/ab-combined-sanitized-verdict.md) accepted: baseline5/8, candidate8/8, each8 complete original model/source/publication chains. Model gpt-6-luna unchanged; cash/aggregate-scope wins observed, saved AAPL pair claim had no paired gain because baseline also answered that case correctly. No browser/live/universal acceptance inferred.
+
+v7 uses four two-turn conversations per arm; old v6 measurement failed from conversation-bound lease mismatch and is retained, no result or model grade. Actual Redis Lua confirmed fourleases×two runs without changing any guard. Every own local full/provider/AB resource is stopped and peer55439 restored. Production remains726/captureOFF52329688064 until merge/deploy. Root is proceeding with the user-authorized ready/merge only after both exactCI and independentA/B acceptance; then mainCI/latestAutoDeploy/public identity and unchanged ordinaryLIVE12 plus captureOFF.
+
 # C2 fact scope: draft PR1829 CI active; merge held for A/B
 
 Single candidate e54641f9d6de3853110d03c269d13b21aa949ffa, draftPR1829, whole treea2e64b352dbc613a2494361fb6049853563ef615. Application components equal independently testedc826; backenddd678036a86fb0c363bcec192b68f1ca6d271f3b, clients/Ops/workflows unchanged from726. ExactCI52338809176 active in parallel with the remaining A/B quality gate. No main merge or deployment until that independent comparison and exactCI pass.
