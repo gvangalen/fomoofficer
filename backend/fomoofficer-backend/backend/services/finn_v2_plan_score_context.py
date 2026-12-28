@@ -69,6 +69,11 @@ def _saved_decision(results: list[dict], setup: dict) -> dict:
     modes = (bot_data.get("mode"), status_data.get("mode"))
     mode_binding = ("same_saved_mode" if all(isinstance(value, str) and value for value in modes)
                     and modes[0] == modes[1] else "mode_unverified_or_different")
+    plan_link_binding = bot_data.get("linked_plan_pair_status")
+    if plan_link_binding != "verified":
+        # A matching market ID cannot override a contradictory saved parent
+        # symbol/market graph. Legacy marketless history stays historical.
+        current_market_binding = "unverified_or_different_historical_market"
     return {
         "status": ("saved_decision_bound" if current_market_binding != "unverified_or_different_historical_market"
                    and mode_binding == "same_saved_mode" else "historical_decision_only"),
@@ -79,6 +84,8 @@ def _saved_decision(results: list[dict], setup: dict) -> dict:
         "saved_decision_clock": decision.get("decision_clock"),
         "current_market_binding": current_market_binding,
         "mode_binding": mode_binding,
+        "linked_plan_pair_status": plan_link_binding if plan_link_binding in {
+            "verified", "unknown", "conflict"} else "unknown",
         "score_causality": "not_attested",  # No structured persisted score-cause certificate.
     }
 
@@ -176,6 +183,7 @@ def project_plan_score_context(model_view: dict[str, Any]) -> dict[str, Any]:
             or evaluated["within_range"] != (
                 (bounds[0] is None or evaluated["score"] >= bounds[0])
                 and (bounds[1] is None or evaluated["score"] <= bounds[1]))
+            or (match["status"] == "matches") is not evaluated["within_range"]
             or match.get("market_id") != setup.get("market_id")
             or match.get("symbol") != setup.get("symbol")
             or data.get("symbol") != setup.get("symbol")):

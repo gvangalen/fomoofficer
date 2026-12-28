@@ -50,7 +50,8 @@ def _view(symbol="AAPL", market_id=None, pair=None):
          "data": {"setup_id": 17, "strategy_id": "23", "market_id": market_id}},
         {"scope": "read_linked_bot", "status": "completed",
          "data": {"bot_id": 31, "strategy_id": 23, "setup_id": 17, "is_live": False,
-                  "market_id": market_id, "mode": "fixed"}},
+                  "market_id": market_id, "mode": "fixed",
+                  "linked_plan_pair_status": "verified" if market_id else "unknown"}},
         {"scope": "read_bot_status", "status": "completed", "data": {
             "bot_id": 31, "is_live": False, "mode": "fixed", "latest_decision": {
                 "decision_id": 41, "decision_setup_id": 17,
@@ -91,6 +92,19 @@ def test_exact_market_score_read_with_another_quote_cannot_join_selected_plan():
     assert project_plan_score_context(view)["plan_score_context"]["status"] == "score_applicability_unavailable"
 
 
+@pytest.mark.parametrize("status,within", [("matches", False), ("outside_conditions", True)])
+def test_current_match_status_must_agree_with_producer_band_result(status, within):
+    view = _view()
+    match = view["results"][2]["data"]["matches"][0]
+    if within:
+        view["results"][0]["data"]["min_benchmark_score"] = 40
+        match["conditions"]["benchmark"]["minimum"] = 40
+        match["components"]["benchmark"]["minimum"] = 40
+    match["status"] = status
+    match["components"]["benchmark"]["within_range"] = within
+    assert project_plan_score_context(view)["plan_score_context"]["status"] == "score_applicability_unavailable"
+
+
 def test_historical_market_or_mode_conflict_retains_saved_reason_without_current_binding():
     for field, value in (("decision_market_id", 52),):
         view = _view("BTC", 51, "BTC/EUR")
@@ -105,6 +119,18 @@ def test_historical_market_or_mode_conflict_retains_saved_reason_without_current
     saved = project_plan_score_context(view)["saved_decision_context"]
     assert saved["status"] == "historical_decision_only"
     assert saved["mode_binding"] == "mode_unverified_or_different"
+
+
+def test_linked_bot_parent_graph_conflict_cannot_be_a_current_decision_binding():
+    view = _view("BTC", 51, "BTC/EUR")
+    # Real BotToolAdapter can mark this even where all stored market IDs agree,
+    # because the saved strategy symbol disagrees with the linked setup.
+    view["results"][4]["data"]["linked_plan_pair_status"] = "conflict"
+    saved = project_plan_score_context(view)["saved_decision_context"]
+    assert saved["status"] == "historical_decision_only"
+    assert saved["linked_plan_pair_status"] == "conflict"
+    assert saved["saved_decision_reason"] == "setupvoorwaarden passen niet"
+    assert saved["score_causality"] == "not_attested"
 
 
 def test_existing_domain_rounds_displayed_threshold_before_certifying_band():
