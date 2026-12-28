@@ -1,3 +1,9 @@
+# C2 fact scope: source review still active; no runtime or release
+
+Base main/live7262150a and captureOFF52329688064 remain unchanged. Active goal is docs/operations/cfo-paper-fact-scope-20261228/goal.md. The new input-contract implementation is under independent review. Sourcef3eb was blocked by incorrect single-account Live basis and missing-cash default zero; successor8d5 fixed those but remains blocked by inconsistent positive valuation-status labels when cash is missing and a price exists. Build is preparing a bounded successor. [Diagnosis and retained findings](../operations/cfo-paper-fact-scope-20261228/diagnosis.md).
+
+No local full/provider/A/B runtime, new candidate CI, merge, deployment, capture activation or live QA has started for this goal. Both prior helper revisions remain audit-only and unexecuted. Root holds the coordinated main/deploy/profile reservation; no peer resources are touched. The earlier LIVE12 measurement12/12 and content46PASS/2FAIL remain separate, not retrospectively accepted.
+
 # C2 Paper fact scope — structural input diagnosis active
 
 New explicit user task; base main/live7262150a428c4654d64e8cb75251420492d66acd/captureOFF52329688064. [Active goal](../operations/cfo-paper-fact-scope-20261228/goal.md). Prior independent QA measurement12/12PASS and content46PASS2FAIL remain retained on evidencef2bca307a; C2 originalMain overclaims exactpair and widerfinancialscope. New isolated branch codex/cfo-paper-fact-scope-20261228; no implementation/candidate/runtime/CI/deploy/QA yet. Root reserves coordinatedslot, peer notified. No answer rewriting or question/asset exceptions.
