@@ -25,6 +25,19 @@ from backend.services.finn_v2_tool_adapters.display_source_moment import (
 )
 
 
+def _completed_owner_setup_certificate(evidence: dict[str, Any],
+                                       shared_state: dict[str, Any]) -> dict[str, Any] | None:
+    """Keep only the raw owner setup behind a completed setup read in this bundle."""
+    data = evidence.get("data")
+    owner_setup = shared_state.get("setup")
+    if (evidence.get("status") != "completed" or not isinstance(data, dict)
+            or not isinstance(owner_setup, dict)):
+        return None
+    setup_id = data.get("setup_id")
+    raw_id = owner_setup.get("id") or owner_setup.get("setup_id")
+    return dict(owner_setup) if type(setup_id) is int and setup_id > 0 and type(raw_id) is int and setup_id == raw_id else None
+
+
 class FinnResponsesReadExecutor:
     @staticmethod
     def _personal_lesson_projection(data: dict[str, Any]) -> dict[str, Any]:
@@ -147,6 +160,7 @@ class FinnResponsesReadExecutor:
         started = monotonic()
         results: list[dict[str, Any]] = []
         shared_state: dict[str, Any] = {}
+        completed_owner_setup_read: dict[str, Any] | None = None
         from backend.services.finn_v2_bot_position_coach_answer import (
             current_position_plan_request, position_plan_inventory_target, position_plan_read_target,
         )
@@ -222,6 +236,8 @@ class FinnResponsesReadExecutor:
             primary_reads.update(position_bound_reads.intersection(call.read_tools))
         supplemental_reads = set(call.personal_context_reads) - primary_reads
         for read_tool in call.read_tools:
+            if read_tool == "read_active_setup":
+                completed_owner_setup_read = None
             if call.excluded_read_environments and read_tool in UNPARTITIONED_ENVIRONMENT_READS:
                 # These aggregate/historical sources do not attest each row's
                 # execution environment. Do not fetch them and then filter free
@@ -332,6 +348,8 @@ class FinnResponsesReadExecutor:
                         run_id=self.run_id, user_id=self.user_id, tool_name=read_tool,
                         selector={k: v for k, v in selector.items() if k != "_verified_coach_read_pair"},
                         verified_coach_read_pair=selector.get("_verified_coach_read_pair"),
+                        completed_owner_setup_read=(completed_owner_setup_read
+                                                    if read_tool == "read_setup_market_matches" else None),
                         shared_state=shared_state, timeout_seconds=read_timeout,
                     )
                     data = to_json_safe(result.result) if result.success else None
@@ -341,6 +359,8 @@ class FinnResponsesReadExecutor:
                     run_id=self.run_id, user_id=self.user_id, tool_name=read_tool,
                     selector={k: v for k, v in selector.items() if k != "_verified_coach_read_pair"},
                     verified_coach_read_pair=selector.get("_verified_coach_read_pair"),
+                    completed_owner_setup_read=(completed_owner_setup_read
+                                                if read_tool == "read_setup_market_matches" else None),
                     shared_state=shared_state, timeout_seconds=read_timeout,
                 )
                 data = to_json_safe(result.result) if result.success else None
@@ -414,13 +434,12 @@ class FinnResponsesReadExecutor:
                 evidence.update(status="unavailable", availability="unavailable", data=None,
                                 reason="portfolio_environment_unverified")
             if read_tool == "read_portfolio":
-                # PortfolioData.global_ sums the *executed* asset filter.
-                # Make that scope explicit before Main interprets cash or
-                # equity as an owner-wide amount.
+                # The producer labels the selected population and its financial source.
                 evidence["aggregate_scope"] = (
-                    "asset_filtered" if selector.get("asset")
-                    else "owner_environment"
-                )
+                    data.get("aggregate_scope", "unavailable")
+                    if isinstance(data, dict) else "unavailable")
+                evidence["aggregate_basis"] = (
+                    data.get("aggregate_basis") if isinstance(data, dict) else None)
             if position_parent and result.success and isinstance(data, dict):
                 key_ids = {
                     "read_active_setup": ("setup_id",),
@@ -450,6 +469,8 @@ class FinnResponsesReadExecutor:
             if read_tool == "read_active_asset" and result.success:
                 evidence["resolution_source"] = shared_state.get("resolution_source")
             results.append(evidence)
+            if read_tool == "read_active_setup":
+                completed_owner_setup_read = _completed_owner_setup_certificate(evidence, shared_state)
             if position_scope and implicit_position_quote and read_tool == "read_active_asset":
                 position_attempted = True
                 quote = data.get("quote_currency") if result.success and isinstance(data, dict) else None
@@ -519,14 +540,17 @@ class FinnResponsesReadExecutor:
         )
         missing_linked_bot = (
             call.name == "get_active_plan_and_strategy"
-            and all(item["status"] == "completed" for item in results[:4])
-            and {item["scope"] for item in results[4:]
-                 if item["scope"] != "read_latest_report" and item["scope"] not in supplemental_reads}
+            and all(any(item["scope"] == scope and item["status"] == "completed"
+                        for item in results) for scope in (
+                "read_active_setup", "read_linked_strategy", "read_asset_scores",
+                "read_setup_market_matches", "read_market_snapshot"))
+            and {item["scope"] for item in results
+                 if item["scope"] in {"read_linked_bot", "read_bot_status"}}
             == {"read_linked_bot", "read_bot_status"}
             and all(item["status"] == "unavailable" and item["reason"] == "bot_not_resolved"
-                    for item in results[4:]
-                    if item["scope"] != "read_latest_report" and item["scope"] not in supplemental_reads)
-            and all(item["status"] == "completed" for item in results[4:]
+                    for item in results
+                    if item["scope"] in {"read_linked_bot", "read_bot_status"})
+            and all(item["status"] == "completed" for item in results
                     if item["scope"] == "read_latest_report")
         )
         output = {
@@ -835,7 +859,8 @@ class FinnResponsesReadExecutor:
             output["evidence_boundary"] = (
                 "For an exact requested pair, data.pair_match_completeness=unknown_marketless_owner_rows "
                 "means some owner bots have no attested saved market; an empty bots list does not prove absence. "
-                "bots[].saved_pair is the bot's saved market identity. "
+                "bots[].saved_pair is a bot market identity only when "
+                "bots[].saved_pair_identity=verified; conflicting or unverified rows remain unknown. "
                 "bots[].linked_plan_pair_status=verified requires matching saved setup and strategy markets; "
                 "conflict or base_asset_only does not attest that linked plan's exact pair. "
                 "For a saved bot, bots[].operational_status=paused means it is paused; "
@@ -849,11 +874,11 @@ class FinnResponsesReadExecutor:
                 "use its matching bot row and never say its budget is missing when that "
                 "field is present. A budget limit is not available cash or invested capital. "
                 "bots[].paper_cash_eur, when present, is virtual simulation cash for that "
-                "specific Paper bot, never broker cash. When global.cash_balance is "
-                "present for Paper, it is already the account-wide total; bot cash rows "
-                "are components or separate views and must not be added to it. "
-                "A null global.cash_balance may mean "
-                "Paper and Live balances have different meanings; do not add or infer them. "
+                "specific Paper bot, never broker cash. For global cash or equity, "
+                "data.aggregate_scope names the selected population and data.aggregate_basis "
+                "names its source. Paper bot-ledger totals are not owner-wide available capital "
+                "or a broker balance. A null global.cash_balance does not license a sum "
+                "from bot budgets or other scopes. "
                 "For Live, the full broker account is counted once. available_cash_eur is "
                 "broker free EUR, while reserved_cash_eur is not available to allocate. "
                 "A Live bot's cash_eur is an explicit display allocation of free EUR, "
@@ -877,21 +902,6 @@ class FinnResponsesReadExecutor:
                 "false, do not infer cash or equity from budgets. Translate technical field "
                 "names such as as_of into natural language."
             )
-        if any(item["scope"] == "read_portfolio" and item["status"] == "completed" for item in results):
-            output["evidence_boundary"] = (
-                output.get("evidence_boundary", "") +
-                " A bot portfolio row with valuation_available=true, symbol and price_quote_currency "
-                "identifies its CURRENT valuation pair. State that known valuation pair before "
-                "asking which saved plan should guide a future decision. Do not describe that "
-                "planning choice as missing current position identity. This valuation pair does "
-                "not prove the pair of a historical purchase: only an owner-read filled order "
-                "with its own market binding proves that. Keep cost, current value and fills separate. "
-                "The position bot's setup_id and strategy_id are its EXISTING plan parent links. "
-                "When those links identify one saved plan, assess that current linked plan first "
-                "and give its concrete next check. Several saved plans do not make that current "
-                "parent unknown. A possible future plan switch is a separate choice; do not make "
-                "the user choose a parent again instead of answering about the linked position."
-            ).strip()
         if any(item["scope"] == "read_asset_scores" and item["status"] == "completed" for item in results):
             output["evidence_boundary"] = (
                 output.get("evidence_boundary", "") +

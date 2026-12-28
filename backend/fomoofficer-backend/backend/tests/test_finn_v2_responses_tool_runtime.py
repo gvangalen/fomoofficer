@@ -1435,6 +1435,7 @@ def test_owner_inventory_exposes_linked_strategy_mode_without_execution_prices()
         "strategy_id": 21, "name": "Strategy A",
         "execution_mode": "fixed", "risk_profile": "conservative",
         "base_amount": 10, "currency": "EUR",
+        "market_id": None, "pair_identity": "unknown", "own_market_pair": None,
     }
 
 
@@ -6823,7 +6824,7 @@ def test_plan_read_includes_linked_paper_bot_decision_after_setup_and_strategy()
     call = FinnResponsesToolCatalog().validate("get_active_plan_and_strategy", {"asset": "AAPL"})
     assert call.read_tools == (
         "read_active_setup", "read_linked_strategy", "read_asset_scores",
-        "read_market_snapshot", "read_linked_bot", "read_bot_status",
+        "read_setup_market_matches", "read_market_snapshot", "read_linked_bot", "read_bot_status",
     )
 
 
@@ -14024,8 +14025,11 @@ def test_plan_without_linked_bot_keeps_plan_and_market_readable():
     )))
     assert result["status"] == "completed"
     assert result["linked_bot_status"] == "no_bot_linked_to_selected_strategy"
-    assert all(item["status"] == "completed" for item in result["results"][:4])
-    assert all(item["status"] == "unavailable" for item in result["results"][4:])
+    assert all(item["status"] == "completed" for item in result["results"]
+               if item["scope"] not in {"read_linked_bot", "read_bot_status"})
+    assert all(item["status"] == "unavailable" and item["reason"] == "bot_not_resolved"
+               for item in result["results"]
+               if item["scope"] in {"read_linked_bot", "read_bot_status"})
     assert "Do not infer a bot decision" in result["evidence_boundary"]
 
 
@@ -17358,7 +17362,8 @@ def test_single_pair_plan_and_bot_review_reads_all_requested_sources(monkeypatch
                         {"bot_id": 102, "symbol": other_asset, "is_live": False,
                          "is_active": True, "operational_status": "active", "setup_id": 56},
                     ],
-                } if scope == "read_portfolio" else {}}
+                    } if scope == "read_portfolio" else
+                    {"matches": []} if scope == "read_setup_market_matches" else {}}
                 for scope in call.read_tools
             ]
             return (_partial_native_plan_evaluation(rows) if call.name == "evaluate_plan"

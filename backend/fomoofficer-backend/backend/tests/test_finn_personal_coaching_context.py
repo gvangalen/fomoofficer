@@ -1110,7 +1110,7 @@ def test_asset_setup_improvement_keeps_exact_plan_read_as_first_tool():
     assert len(calls) == 1 and calls[0].name == "get_active_plan_and_strategy"
     assert calls[0].read_tools == (
         "read_active_setup", "read_linked_strategy", "read_asset_scores",
-        "read_market_snapshot", "read_linked_bot", "read_bot_status",
+        "read_setup_market_matches", "read_market_snapshot", "read_linked_bot", "read_bot_status",
     )
     assert calls[0].personal_context_reads == ()
     assert calls[0].inputs["asset"] == "BTC"
@@ -1684,18 +1684,22 @@ def test_native_main_chooses_personal_memory_and_source_filters_remain_scoped(me
 
 @pytest.mark.parametrize("asset", ["AAPL", "SPY"])
 def test_legacy_stock_setup_read_projects_catalog_usd_only(asset):
+    from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_quote_currency
     raw = {"id": 485, "name": "Saved plan", "symbol": asset,
            "market_id": None, "quote_currency": None}
+    assert setup_quote_currency(raw) == "USD"  # Price denomination, not a saved trade pair.
     inventory = asyncio.run(SetupInventoryToolAdapter().execute(setups=[raw], asset_filter=asset))
     active = asyncio.run(SetupToolAdapter().execute(setup=raw, setups=[raw], resolution_source="owner"))
     for row in (inventory["data"].setups[0], active["data"], active["data"].setups[0]):
         value = row if isinstance(row, dict) else row.dict()
-        assert value["quote_currency"] == "USD"
-        assert value["pair"] == f"{asset}/USD"
+        assert value["symbol"] == asset and value["name"] == "Saved plan"
+        assert value["quote_currency"] is None
+        assert value["pair"] is None and value["pair_identity"] == "unknown"
         assert value["market_id"] is None
     raw["quote_currency"] = "EUR"
     wrong = asyncio.run(SetupInventoryToolAdapter().execute(setups=[raw], asset_filter=asset))
-    assert wrong["data"].setups[0]["pair"] == f"{asset}/EUR"
+    assert wrong["data"].setups[0]["pair"] is None
+    assert wrong["data"].setups[0]["quote_currency"] is None
     raw.update(symbol="BTC", quote_currency=None)
     crypto = asyncio.run(SetupInventoryToolAdapter().execute(setups=[raw], asset_filter="BTC"))
     assert crypto["data"].setups[0]["pair"] is None

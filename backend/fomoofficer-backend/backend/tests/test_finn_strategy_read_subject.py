@@ -290,9 +290,9 @@ def test_marketless_saved_strategy_is_readable_without_invented_quote(monkeypatc
     ({"setup_id": 9, "asset": "BTC"}, True),
     ({"setup_id": 9, "_native_read_selected_asset": "BTC"}, True),
     ({"setup_id": 9, "asset": "ETH"}, False),
-    ({"setup_id": 9, "asset": "BTC/EUR"}, False),
-    ({"setup_id": 9, "asset": "BTC", "quote_currency": "EUR"}, False),
-    ({"setup_id": 9, "asset": "BTC", "_verified_coach_read_pair": "BTC/EUR"}, False),
+    ({"setup_id": 9, "asset": "BTC/EUR"}, True),
+    ({"setup_id": 9, "asset": "BTC", "quote_currency": "EUR"}, True),
+    ({"setup_id": 9, "asset": "BTC", "_verified_coach_read_pair": "BTC/EUR"}, True),
 ])
 def test_actual_setup_read_executor_keeps_unknown_market_quote_unknown(selector, available):
     setup = {"id": 9, "user_id": 7, "symbol": "BTC", "market_id": None,
@@ -301,20 +301,36 @@ def test_actual_setup_read_executor_keeps_unknown_market_quote_unknown(selector,
     service.resolver.resolve_setup = AsyncMock(return_value={
         "setup": setup, "resolution_source": "explicit_setup_id",
     })
-    service.setup_adapter.execute = AsyncMock(return_value={"data": {
-        "setup_id": 9, "symbol": "BTC", "pair": None,
-    }})
+    service.setup_adapter.execute = AsyncMock(wraps=service.setup_adapter.execute)
     call = service._dispatch_tool(
         tool_name="read_active_setup", user_id=7, selector=selector,
         run=SimpleNamespace(workspace_hints_json={}, client_context_json={}), shared_state={},
     )
     if available:
-        assert asyncio.run(call)["data"]["pair"] is None
+        data = asyncio.run(call)["data"]
+        assert data.setup_id == 9 and data.symbol == "BTC"
+        assert data.pair is None and data.quote_currency is None and data.market_id is None
+        assert data.pair_identity == "unknown"
         service.setup_adapter.execute.assert_awaited_once()
     else:
         with pytest.raises(LookupError, match="setup_pair_conflict"):
             asyncio.run(call)
         service.setup_adapter.execute.assert_not_called()
+
+
+def test_quote_only_setup_read_is_rejected_before_owner_resolution():
+    service = FinnV2ToolExecutionService(session=object())
+    service.resolver.resolve_setup = AsyncMock()
+    service.setup_adapter.execute = AsyncMock()
+    with pytest.raises(ValueError, match="portfolio_pair_invalid"):
+        asyncio.run(service._dispatch_tool(
+            tool_name="read_active_setup", user_id=7,
+            selector={"quote_currency": "EUR"},
+            run=SimpleNamespace(workspace_hints_json={}, client_context_json={}),
+            shared_state={},
+        ))
+    service.resolver.resolve_setup.assert_not_awaited()
+    service.setup_adapter.execute.assert_not_awaited()
 
 
 @pytest.mark.parametrize("stored_change", [

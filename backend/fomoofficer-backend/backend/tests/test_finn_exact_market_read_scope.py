@@ -163,7 +163,8 @@ def test_pair_market_snapshot_never_borrows_other_quote():
 
 def test_saved_setup_reads_expose_pair_identity():
     setup = {"id": 9, "symbol": "ETH", "market_id": 73,
-             "quote_currency": "EUR", "name": "ETH EUR DCA"}
+             "market_asset_symbol": "ETH", "quote_currency": "EUR",
+             "venue": "BINANCE", "market_active": True, "name": "ETH EUR DCA"}
     active = asyncio.run(SetupToolAdapter().execute(
         setup=setup, setups=[setup], resolution_source="setup_id"))["data"]
     inventory = asyncio.run(SetupInventoryToolAdapter().execute(
@@ -172,16 +173,29 @@ def test_saved_setup_reads_expose_pair_identity():
     assert active.market_id == 73
     assert active.setups[0]["pair"] == "ETH/EUR"
     assert inventory.setups[0]["pair"] == "ETH/EUR"
+    marketless = dict(setup, market_id=None)
+    assert asyncio.run(SetupToolAdapter().execute(
+        setup=marketless, setups=[marketless], resolution_source="setup_id"))["data"].pair is None
 
 
 def test_owner_inventory_keeps_named_strategy_amount_with_exact_pair():
     rows = [
-        {"id": 9, "name": "QA BTC EUR", "symbol": "BTC", "quote_currency": "EUR"},
-        {"id": 10, "name": "QA BTC USDT", "symbol": "BTC", "quote_currency": "USDT"},
+        {"id": 9, "user_id": 7, "name": "QA BTC EUR", "symbol": "BTC", "market_id": 73,
+         "market_asset_symbol": "BTC", "quote_currency": "EUR", "venue": "BINANCE",
+         "market_active": True},
+        {"id": 10, "user_id": 7, "name": "QA BTC USDT", "symbol": "BTC", "market_id": 74,
+         "market_asset_symbol": "BTC", "quote_currency": "USDT", "venue": "BINANCE",
+         "market_active": True},
     ]
     strategies = [
-        {"id": 21, "setup_id": 9, "name": "QA BTC EUR Strategie", "base_amount": 20},
-        {"id": 22, "setup_id": 10, "name": "QA BTC USDT Strategie", "base_amount": 10},
+        {"id": 21, "user_id": 7, "setup_id": 9, "name": "QA BTC EUR Strategie",
+         "symbol": "BTC", "market_id": 73, "strategy_market_asset_symbol": "BTC",
+         "strategy_market_quote_currency": "EUR", "strategy_market_venue": "BINANCE",
+         "strategy_market_active": True, "base_amount": 20},
+        {"id": 22, "user_id": 7, "setup_id": 10, "name": "QA BTC USDT Strategie",
+         "symbol": "BTC", "market_id": 74, "strategy_market_asset_symbol": "BTC",
+         "strategy_market_quote_currency": "USDT", "strategy_market_venue": "BINANCE",
+         "strategy_market_active": True, "base_amount": 10},
     ]
     evidence = asyncio.run(SetupInventoryToolAdapter().execute(
         setups=rows, strategies=strategies,
@@ -189,24 +203,35 @@ def test_owner_inventory_keeps_named_strategy_amount_with_exact_pair():
     assert evidence[0]["pair"] == "BTC/EUR"
     assert evidence[0]["linked_strategies"] == [
         {"strategy_id": 21, "name": "QA BTC EUR Strategie", "base_amount": 20,
-         "currency": "EUR"},
+         "currency": "EUR", "market_id": 73, "pair_identity": "verified",
+         "own_market_pair": "BTC/EUR"},
     ]
     assert evidence[1]["pair"] == "BTC/USDT"
     assert evidence[1]["linked_strategies"] == [
         {"strategy_id": 22, "name": "QA BTC USDT Strategie", "base_amount": 10,
-         "currency": "EUR"},
+         "currency": "EUR", "market_id": 74, "pair_identity": "verified",
+         "own_market_pair": "BTC/USDT"},
     ]
 
 
 def test_linked_strategy_keeps_trade_pair_separate_from_investment_currency():
+    strategy = {"id": 22, "setup_id": 9, "setup_symbol": "ETH",
+                "symbol": "ETH", "market_id": 73, "setup_market_id": 73,
+                "market_asset_symbol": "ETH", "market_quote_currency": "USDT",
+                "market_venue": "BINANCE", "market_active": True,
+                "base_amount": 100, "execution_mode": "fixed"}
     evidence = asyncio.run(StrategyToolAdapter().execute(
-        strategy={"id": 22, "setup_id": 9, "setup_symbol": "ETH",
-                  "setup_market_id": 73, "market_quote_currency": "USDT",
-                  "base_amount": 100, "execution_mode": "fixed"},
+        strategy=strategy,
         resolution_source="strategy_id"))["data"]
     assert evidence.pair == "ETH/USDT"
     assert evidence.quote_currency == "USDT"
     assert evidence.currency == "EUR"
+    conflict = asyncio.run(StrategyToolAdapter().execute(
+        strategy=dict(strategy, market_id=74),
+        resolution_source="strategy_id"))["data"]
+    assert conflict.market_id == 74
+    assert conflict.pair is None and conflict.quote_currency is None
+    assert conflict.pair_identity == "unknown"
 
 
 def test_crypto_catalog_default_is_not_reported_as_selected_trading_quote():

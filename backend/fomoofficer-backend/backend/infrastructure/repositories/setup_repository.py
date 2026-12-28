@@ -104,7 +104,8 @@ class SetupRepository:
 
     async def get_setup_by_id(self, setup_id: int, user_id: int) -> dict:
         query = text("""
-            SELECT s.*, tm.quote_currency, tm.venue, tm.provider_symbol,
+            SELECT s.*, tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
+                   tm.venue, tm.is_active AS market_active, tm.provider_symbol,
                    tm.tradingview_symbol
             FROM setups s LEFT JOIN trading_markets tm ON tm.id = s.market_id
             WHERE s.id = :setup_id AND s.user_id = :user_id LIMIT 1
@@ -114,7 +115,8 @@ class SetupRepository:
 
     async def get_last_setup(self, user_id: int) -> dict:
         query = text("""
-            SELECT s.*, tm.quote_currency, tm.venue, tm.provider_symbol,
+            SELECT s.*, tm.asset_symbol AS market_asset_symbol, tm.quote_currency,
+                   tm.venue, tm.is_active AS market_active, tm.provider_symbol,
                    tm.tradingview_symbol
             FROM setups s LEFT JOIN trading_markets tm ON tm.id = s.market_id
             WHERE s.user_id = :user_id ORDER BY s.created_at DESC LIMIT 1
@@ -123,7 +125,8 @@ class SetupRepository:
         return result.mappings().first()
 
     async def get_all_setups(self, user_id: int, setup_type: str = None) -> List[dict]:
-        q = ("SELECT s.*, tm.quote_currency, tm.venue, tm.provider_symbol, "
+        q = ("SELECT s.*, tm.asset_symbol AS market_asset_symbol, tm.quote_currency, "
+             "tm.venue, tm.is_active AS market_active, tm.provider_symbol, "
              "tm.tradingview_symbol FROM setups s "
              "LEFT JOIN trading_markets tm ON tm.id = s.market_id "
              "WHERE s.user_id = :user_id")

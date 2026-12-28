@@ -111,6 +111,17 @@ def test_producer_projection_keeps_report_check_and_indicator_roles_distinct():
         "stored_component_dates_present": 2, "returned_scored_evidence_rows": 1,
         "verified_scored_evidence_dates_present": 1, "configured_total_known": False,
     }
+    assert data["indicator_support_registration"] == {
+        "score_binding": {"symbol": "AAPL", "pair": "AAPL/USD", "market_id": None,
+                          "report_date": "2026-12-26", "benchmark_score": None},
+        "basis": "verified_scored_indicator_stored_registration_dates",
+        "oldest_date": None, "newest_date": None,
+        "precision": "calendar_date_only", "source_zone": "unknown",
+        "zone_verified": False, "instant": None,
+        "coverage": {"returned_scored_rows": 1, "dated_scored_rows": 1,
+                     "configured_total_known": False,
+                     "status": "partial_or_unknown"},
+    }
     assert "oldest_indicator_source_observed_at" not in data
     assert "source_registration_date_provenance" not in data
     assert row["data"]["component_source_observed_at"]["market"]["price"].endswith("+00:00")
@@ -126,6 +137,7 @@ def test_legacy_or_malformed_provenance_never_supplies_a_registration_date():
         data = project_read_time_provenance({"results": [modified]})["results"][0]["data"]
         assert "component_source_observed_at" not in data
         assert "source_registration_completeness" not in data
+        assert "indicator_support_registration" not in data
         assert "source_observed_at" not in data["indicator_evidence"]["market"]["price"]
         assert data["indicator_evidence"]["market"]["price"]["source_clock"]["instant"] is None
 
@@ -196,6 +208,142 @@ def test_mixed_and_partial_evidence_dates_are_row_local():
     assert provenance["completeness"]["verified_scored_evidence_dates_present"] == 1
 
 
+def test_score_bound_oldest_registration_is_unknown_when_any_scored_row_is_unverified():
+    assessment = _assessment()
+    assessment["source_status"] = "available"
+    assessment["benchmark_score"] = 54
+    assessment["verified_indicator_names"]["macro"] = ["monthly"]
+    assessment["component_source_observed_at"]["macro"]["monthly"] = "2026-12-01T00:00:00+00:00"
+    row = _score_result(assessment, _saved_row())
+    shown = project_read_time_provenance({"results": [row]})["results"][0]
+    support = shown["data"]["indicator_support_registration"]
+    assert support["score_binding"] == {"symbol": "AAPL", "pair": "AAPL/USD", "market_id": None,
+                                         "report_date": "2026-12-26", "benchmark_score": 54}
+    assert support["oldest_date"] is None
+    assert support["newest_date"] is None
+    assert support["coverage"] == {
+        "returned_scored_rows": 2, "dated_scored_rows": 1,
+        "configured_total_known": False, "status": "partial_or_unknown",
+    }
+    assert support["instant"] is None and support["zone_verified"] is False
+    assert shown["score_check_clock"]["utc"] == "2026-12-26T12:00:00+00:00"
+
+
+def test_fully_dated_rows_do_not_certify_an_unavailable_benchmark_score():
+    assessment = _assessment()
+    assessment["verified_indicator_names"]["macro"] = ["monthly"]
+    shown = project_read_time_provenance({"results": [
+        _score_result(assessment, _saved_row()),
+    ]})["results"][0]["data"]
+    support = shown["indicator_support_registration"]
+    assert support["coverage"]["returned_scored_rows"] == 2
+    assert support["coverage"]["dated_scored_rows"] == 2
+    assert support["score_binding"]["benchmark_score"] is None
+    assert support["oldest_date"] is None and support["newest_date"] is None
+
+
+def test_missing_scored_source_date_does_not_make_known_subset_the_oldest():
+    assessment = _assessment()
+    assessment["verified_indicator_names"]["technical"] = ["rsi"]
+    saved = {"indicator_evidence": {
+        "market": {"price": {"score": 55, "source_observed_at": "2026-12-24T21:17:00"}},
+        "technical": {"rsi": {"score": 40, "source_observed_at": None}},
+    }}
+    shown = project_read_time_provenance({"results": [_score_result(assessment, saved)]})["results"][0]
+    support = shown["data"]["indicator_support_registration"]
+    assert support["coverage"] == {
+        "returned_scored_rows": 2, "dated_scored_rows": 1,
+        "configured_total_known": False, "status": "partial_or_unknown",
+    }
+    assert support["oldest_date"] is None
+
+
+def test_four_scored_indicators_bind_calendar_range_to_one_score_and_pair():
+    assessment = _assessment()
+    assessment["source_status"] = "available"
+    assessment["benchmark_score"] = 62
+    assessment["component_source_observed_at"] = {
+        "market": {"price": "2026-12-24T21:17:00", "volume": "2026-12-23T09:00:00"},
+        "macro": {"monthly": "2026-12-01T00:00:00"},
+        "technical": {"rsi": "2026-12-25T18:00:00"},
+    }
+    assessment["verified_indicator_names"] = {
+        "market": ["price", "volume"], "macro": ["monthly"], "technical": ["rsi"],
+    }
+    saved = {"indicator_evidence": {
+        category: {name: {"score": 50, "source_observed_at": moment}
+                   for name, moment in indicators.items()}
+        for category, indicators in assessment["component_source_observed_at"].items()
+    }}
+    shown = project_read_time_provenance({"results": [_score_result(assessment, saved)]})["results"][0]
+    support = shown["data"]["indicator_support_registration"]
+    assert support["score_binding"] == {
+        "symbol": "AAPL", "pair": "AAPL/USD", "market_id": None,
+        "report_date": "2026-12-26", "benchmark_score": 62,
+    }
+    assert support["oldest_date"] == "2026-12-01"
+    assert support["newest_date"] == "2026-12-25"
+    assert support["coverage"] == {
+        "returned_scored_rows": 4, "dated_scored_rows": 4,
+        "configured_total_known": False, "status": "complete_returned_scored_rows",
+    }
+    assert support["source_zone"] == "unknown" and support["instant"] is None
+
+
+def test_empty_scored_set_has_no_oldest_registration():
+    shown = project_read_time_provenance({"results": [
+        _score_result(saved_row={"indicator_evidence": {}}),
+    ]})["results"][0]["data"]
+    support = shown["indicator_support_registration"]
+    assert support["coverage"] == {
+        "returned_scored_rows": 0, "dated_scored_rows": 0,
+        "configured_total_known": False, "status": "partial_or_unknown",
+    }
+    assert support["oldest_date"] is None
+
+
+def test_malformed_scored_counts_and_ambiguous_names_cannot_certify_oldest():
+    row = _score_result()
+    row["data"]["source_registration_date_provenance"]["completeness"]["returned_scored_evidence_rows"] = 2
+    shown = project_read_time_provenance({"results": [row]})["results"][0]["data"]
+    assert "indicator_support_registration" not in shown
+
+    assessment = _assessment()
+    assessment["component_source_observed_at"] = {"technical": {
+        "RSI": "2026-12-24T10:00:00", "rsi": "2026-12-23T10:00:00",
+    }}
+    assessment["verified_indicator_names"] = {"technical": ["RSI", "rsi"]}
+    evidence = {"technical": {
+        "RSI": {"score": 20, "source_observed_at": "2026-12-24T10:00:00"},
+        "rsi": {"score": 40, "source_observed_at": "2026-12-23T10:00:00"},
+    }}
+    provenance = score_source_registration_provenance(assessment, evidence)
+    assert provenance["completeness"]["returned_scored_evidence_rows"] == 2
+    assert provenance["completeness"]["verified_scored_evidence_dates_present"] == 0
+
+    single_component = _score_result()
+    single_component["data"]["indicator_evidence"]["market"]["Price"] = {
+        "score": 55, "source_observed_at": "2026-12-24T21:17:00+00:00",
+    }
+    certificate = single_component["data"]["source_registration_date_provenance"]
+    certificate["scored_evidence_dates"]["market"]["Price"] = "2026-12-24"
+    certificate["completeness"]["returned_scored_evidence_rows"] = 2
+    certificate["completeness"]["verified_scored_evidence_dates_present"] = 2
+    projected = project_read_time_provenance({"results": [single_component]})["results"][0]["data"]
+    assert "indicator_support_registration" not in projected
+
+
+@pytest.mark.parametrize("score", [True, float("nan"), float("inf")])
+def test_invalid_scored_values_do_not_create_registration_certificate(score):
+    assessment = _assessment()
+    evidence = {"market": {"price": {
+        "score": score, "source_observed_at": "2026-12-24T21:17:00",
+    }}}
+    provenance = score_source_registration_provenance(assessment, evidence)
+    assert provenance["scored_evidence_dates"] == {}
+    assert provenance["completeness"]["returned_scored_evidence_rows"] == 0
+
+
 def test_setup_market_matches_producer_uses_same_original_row_dates(monkeypatch):
     from backend.services import finn_v2_tool_execution_service as execution_module
 
@@ -225,7 +373,13 @@ def test_setup_market_matches_producer_uses_same_original_row_dates(monkeypatch)
     assert raw["results"][0]["data"]["component_source_observed_at"]["market"]["price"].endswith("21:17:00")
 
 
-def test_actual_responses_function_call_output_contains_only_safe_source_dates():
+@pytest.mark.parametrize("message", [
+    "Leg mijn profiel en de scorebron uit.",
+    "Waarom werd de laatste botbeslissing genomen?",
+    "Koop of wacht volgens de laatst beschikbare score?",
+    "Welke indicatoren en horizon ondersteunen het plan?",
+])
+def test_actual_responses_function_call_output_contains_only_safe_source_dates(message):
     row = _score_result(*_partial_assessment_and_row())
     raw_source = {"status": "completed", "results": [row]}
     raw_before = deepcopy(raw_source)
@@ -249,7 +403,7 @@ def test_actual_responses_function_call_output_contains_only_safe_source_dates()
         return {**deepcopy(raw_source), "_model_output": deepcopy(raw_source)}
 
     loop = FinnResponsesLoop(client=SimpleNamespace(responses=fake), executor=execute)
-    result = asyncio.run(loop.run(message="Wat is de AAPL scorebron?", instructions="FINN",
+    result = asyncio.run(loop.run(message=message, instructions="FINN",
                                   model_led_coach=True, read_only_turn=True, native_read_turn=True))
     assert raw_source == raw_before
     assert result.tool_trace[0]["result"]["results"][0]["data"]["component_source_observed_at"] == row["data"]["component_source_observed_at"]
@@ -260,6 +414,8 @@ def test_actual_responses_function_call_output_contains_only_safe_source_dates()
     assert shown["data"]["component_source_observed_at"]["technical"]["rsi"] == "2026-12-24"
     assert shown["data"]["component_source_observed_at"]["macro"] == {}
     assert shown["data"]["indicator_evidence"]["technical"]["rsi"]["source_observed_at"] == "2026-12-24"
+    assert shown["data"]["indicator_support_registration"]["oldest_date"] is None
+    assert shown["data"]["indicator_support_registration"]["instant"] is None
     assert shown["data"]["benchmark_score"] is None
     assert shown["score_check_clock"]["zone_verified"] is True
     assert "oldest_indicator_source_observed_at" not in visible[0]["output"]
@@ -300,5 +456,6 @@ def test_data_only_read_serializes_partial_source_once_from_raw_trace():
     score = output["results"][0]
     assert score["data"]["component_source_observed_at"]["technical"]["rsi"] == "2026-12-24"
     assert score["data"]["benchmark_score"] is None
+    assert score["data"]["indicator_support_registration"]["score_binding"]["report_date"] == "2026-12-26"
     assert score["score_check_clock"]["zone_verified"] is True
     assert "oldest_indicator_source_observed_at" not in visible[0]["output"]

@@ -146,7 +146,7 @@ class FinnResponsesToolCatalog:
         # so a coach comparing the plan with today's market cannot mistake
         # that historical indicator measurement for the latest price.
         self.read_tools["get_active_plan_and_strategy"] += (
-            "read_asset_scores", "read_market_snapshot",
+            "read_asset_scores", "read_setup_market_matches", "read_market_snapshot",
             "read_linked_bot", "read_bot_status",
         )
         self.read_tools["get_previous_confirmed_strategy"] = self.read_tools[

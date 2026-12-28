@@ -183,6 +183,7 @@ class FinnV2ToolExecutionService:
         operation_id: Optional[str] = None,
         operation_contract_version: Optional[str] = None,
         verified_coach_read_pair: Optional[str] = None,
+        completed_owner_setup_read: Optional[Dict[str, Any]] = None,
     ) -> ToolExecutionResult:
         if not self.flags.is_tool_registry_enabled():
             return ToolExecutionResult(tool_name=tool_name, status="failed", success=False, error_codes=["tool_feature_disabled"])
@@ -272,6 +273,8 @@ class FinnV2ToolExecutionService:
                     selector=selector,
                     run=run_context,
                     shared_state=shared_state if shared_state is not None else {},
+                    completed_owner_setup_read=(completed_owner_setup_read
+                                                if tool_name == "read_setup_market_matches" else None),
                 ),
                 timeout=timeout_seconds,
             )
@@ -576,7 +579,9 @@ class FinnV2ToolExecutionService:
             "validation_payloads_redacted": validation_redacted,
         }
 
-    async def _dispatch_tool(self, *, tool_name: str, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:
+    async def _dispatch_tool(self, *, tool_name: str, user_id: int, selector: Dict[str, Any], run,
+                             shared_state: Dict[str, Any],
+                             completed_owner_setup_read: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         # ``run`` is the immutable context loaded by execute_tool for this
         # owner/run. Direct legacy callers need the same boundary even when
         # they never passed through the model tool-call binder.
@@ -622,16 +627,61 @@ class FinnV2ToolExecutionService:
         if tool_name == "read_setup_market_matches":
             context_service = FinnSharedContextService(self.session)
             requested_asset = (selector.get("asset") if isinstance(selector, dict) else None) or shared_state.get("asset")
+            selected_setup = None
+            prior_setup = completed_owner_setup_read
+            if prior_setup is not None and requested_asset:
+                prior_id = self.resolver._coerce_int(prior_setup.get("id") or prior_setup.get("setup_id"))
+                if prior_id is None:
+                    raise LookupError("setup_not_resolved")
+                fresh_row = await self.resolver.setups.get_setup_by_id(prior_id, user_id)
+                if fresh_row is None:
+                    raise LookupError("setup_not_resolved")
+                selected_setup = dict(fresh_row)
+                # The earlier successful owner read selects a target, but does
+                # not attest that its saved conditions are still current.
+                saved_fields = (
+                    "id", "name", "symbol", "timeframe", "setup_type",
+                    "market_id", "market_asset_symbol",
+                    "quote_currency", "venue", "market_active", "pair", "trading_pair",
+                    "min_benchmark_score", "max_benchmark_score",
+                    *(f"{bound}_{part}_score" for bound in ("min", "max")
+                      for part in ("macro", "market", "technical")),
+                )
+                if any(prior_setup.get(key) != selected_setup.get(key) for key in saved_fields):
+                    raise LookupError("setup_not_resolved")
+                if (selector.get("setup_id") is not None
+                        and self.resolver._coerce_int(selector["setup_id"]) != prior_id):
+                    raise LookupError("setup_not_resolved")
+                if (selector.get("setup_name") is not None
+                        and self.resolver._normalized_name(selector["setup_name"])
+                        != self.resolver._normalized_name(selected_setup.get("name"))):
+                    raise LookupError("setup_not_resolved")
+                if (selector.get("market_id") is not None
+                        and self.resolver._coerce_int(selector["market_id"])
+                        != selected_setup.get("market_id")):
+                    raise LookupError("market_pair_not_supported")
+                if any(selector.get(key) is not None for key in (
+                        "strategy_id", "strategy_name", "bot_id", "bot_name")):
+                    child_parent = await self.resolver.resolve_setup(
+                        user_id=user_id, selector=selector, asset=None)
+                    if self.resolver._coerce_int(
+                            (child_parent.get("setup") or {}).get("id")) != prior_id:
+                        raise LookupError("setup_not_resolved")
+                self._verify_setup_pair(selected_setup, selector)
+                shared_state["setup"] = selected_setup
             exact_target = bool(
-                selector.get("setup_id") or selector.get("setup_name")
+                selected_setup or selector.get("setup_id") or selector.get("setup_name")
                 or selector.get("quote_currency")
                 or (isinstance(requested_asset, str) and "/" in requested_asset)
             )
             if exact_target:
                 asset_state = await self._ensure_asset(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
                 scope = await self._resolve_read_market_scope(user_id=user_id, asset=asset_state["asset"], selector=selector, run=run, shared_state=shared_state)
+                if selected_setup is not None and scope["market_id"] != selected_setup.get("market_id"):
+                    raise LookupError("market_pair_not_supported")
                 assessment = await context_service.benchmark_for_asset(
                     user_id, asset_state["asset"],
+                    **({"setups": [selected_setup]} if selected_setup is not None else {}),
                     **({"market_id": scope["market_id"]} if scope["market_id"] is not None else {}))
             else:
                 # An asset name can have several independently scored markets.
@@ -647,7 +697,8 @@ class FinnV2ToolExecutionService:
                     ]}
             selected_setup_id = (
                 self.resolver._coerce_int(selector.get("setup_id"))
-                if selector.get("setup_id") is not None else None
+                if selector.get("setup_id") is not None else
+                self.resolver._coerce_int(selected_setup.get("id")) if selected_setup else None
             )
             if selected_setup_id:
                 selected_matches = [
@@ -711,11 +762,29 @@ class FinnV2ToolExecutionService:
             # when the user has not selected a workspace asset yet. An
             # explicitly selected asset remains a resolver filter.
             explicit_asset = str(selector.get("asset") or "").strip().upper() or None
-            resolved = await self.resolver.resolve_setup(user_id=user_id, selector=selector, asset=explicit_asset)
+            from backend.services.portfolio_overview_service import canonical_portfolio_selector
+            owner_relation = None
+            if explicit_asset is None and any(selector.get(key) is not None for key in (
+                    "setup_id", "strategy_id", "bot_id")):
+                # A child ID can be more precise than a stale workspace asset.
+                # Resolve its owner setup first; a quote by itself is not a
+                # valid pair selector and must never manufacture the base.
+                owner_relation = await self.resolver.resolve_setup(
+                    user_id=user_id, selector=selector, asset=None)
+                owner_setup = owner_relation.get("setup") or {}
+                from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
+                stored_pair = attested_saved_setup_pair(owner_setup)
+                explicit_asset = (stored_pair.split("/", 1)[0] if stored_pair else
+                                  str(owner_setup.get("symbol") or "").upper() or None)
+            base, requested_quote = canonical_portfolio_selector(
+                explicit_asset, selector.get("quote_currency"))
+            resolved = owner_relation or await self.resolver.resolve_setup(
+                user_id=user_id, selector=selector, asset=base)
             self._verify_setup_pair(resolved.get("setup") or {}, selector)
             shared_state.update(resolved)
             if explicit_asset:
-                shared_state["asset"] = explicit_asset
+                shared_state["asset"] = base
+                shared_state["_read_quote_currency"] = requested_quote
             elif resolved.get("setup", {}).get("symbol"):
                 shared_state["asset"] = str(resolved["setup"]["symbol"]).upper()
             return await self.setup_adapter.execute(**resolved)
@@ -724,20 +793,17 @@ class FinnV2ToolExecutionService:
             # query. Workspace hints and active-setup selection do not apply.
             asset_filter = str(selector.get("asset") or "").strip().upper() or None
             quote_filter = str(selector.get("quote_currency") or "").strip().upper() or None
-            if asset_filter and "/" in asset_filter:
-                # Setups store the base symbol. A valid crypto pair selects
-                # every setup for that asset; consumers then check the exact
-                # market/quote on each returned owner-bound row.
-                base, quote = asset_filter.split("/", 1)
-                catalog_asset = DEFAULT_ASSET_CATALOG.get(base) or {}
-                if (catalog_asset.get("asset_class") != "crypto"
-                        or quote not in {"EUR", "USDT"}):
-                    raise LookupError("market_quote_not_supported")
-                asset_filter = base
+            from backend.services.portfolio_overview_service import canonical_portfolio_selector
+            try:
+                asset_filter, quote_filter = canonical_portfolio_selector(
+                    asset_filter, quote_filter)
+            except ValueError as exc:
+                raise LookupError(str(exc)) from exc
             timeframe_filter = str(selector.get("timeframe") or "").strip().upper() or None
             rows = [dict(row) for row in await self.resolver.setups.get_user_setups(user_id)]
             source_head_count = len(rows)
             complete = len(rows) < 200  # repository caps this read at 200
+            pair_unverified_rows = []
             reference_ids = selector.get("setup_ids")
             if reference_ids is not None:
                 if (not isinstance(reference_ids, list) or len(reference_ids) > 200
@@ -746,27 +812,44 @@ class FinnV2ToolExecutionService:
                 requested_ids = set(reference_ids)
                 rows = [row for row in rows if (row.get("setup_id") or row.get("id")) in requested_ids]
             if asset_filter:
-                rows = [row for row in rows if str(row.get("symbol") or "").upper() == asset_filter]
+                from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
+                rows = [row for row in rows if (
+                    str(row.get("symbol") or "").upper() == asset_filter
+                    or str(attested_saved_setup_pair(row) or "").split("/", 1)[0] == asset_filter)]
             if quote_filter:
-                from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_quote_currency
-                if not asset_filter or quote_filter not in {"EUR", "USD", "USDT"}:
+                from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
+                if not asset_filter:
                     raise LookupError("market_quote_not_supported")
-                rows = [row for row in rows if setup_quote_currency(row) == quote_filter]
+                requested_pair = f"{asset_filter}/{quote_filter}"
+                if any(row.get("market_id") is not None
+                       and attested_saved_setup_pair(row) is None for row in rows):
+                    raise LookupError("inventory_market_identity_conflict")
+                pair_unverified_rows = [row for row in rows
+                    if row.get("market_id") is None]
+                rows = [row for row in rows
+                    if attested_saved_setup_pair(row) == requested_pair]
             if timeframe_filter:
                 rows = [row for row in rows if str(row.get("timeframe") or "").upper() == timeframe_filter]
+                pair_unverified_rows = [row for row in pair_unverified_rows
+                    if str(row.get("timeframe") or "").upper() == timeframe_filter]
             # One owner-scoped collection includes relationships for every
             # returned setup. A broad comparison can then answer from one
             # typed read instead of depending on a second model tool choice.
             setup_ids = {row.get("setup_id") or row.get("id") for row in rows}
-            strategies = [
+            unverified_ids = {row.get("setup_id") or row.get("id") for row in pair_unverified_rows}
+            related_ids = setup_ids | unverified_ids
+            all_strategies = [
                 row for row in await self.resolver.strategies.query_strategies(user_id, {})
-                if row.get("user_id") == user_id and row.get("setup_id") in setup_ids
-            ] if setup_ids else []
-            strategy_ids = {row.get("strategy_id") or row.get("id") for row in strategies}
-            bots = [
+                if row.get("user_id") == user_id and row.get("setup_id") in related_ids
+            ] if related_ids else []
+            strategies = [row for row in all_strategies if row.get("setup_id") in setup_ids]
+            strategy_ids = {row.get("strategy_id") or row.get("id") for row in all_strategies}
+            all_bots = [
                 row for row in await self.resolver.bots.get_bot_configs(user_id)
                 if row.get("strategy_id") in strategy_ids
             ] if strategy_ids else []
+            matched_strategy_ids = {row.get("strategy_id") or row.get("id") for row in strategies}
+            bots = [row for row in all_bots if row.get("strategy_id") in matched_strategy_ids]
             # Declare all actual selectors, including internal ID narrowing.
             # Stored creation/valuation times do not date this owner lookup.
             coverage = (InventoryReadCoverage(
@@ -776,13 +859,21 @@ class FinnV2ToolExecutionService:
                     quote_currency=quote_filter, timeframe=timeframe_filter,
                     setup_ids=sorted(set(reference_ids)) if reference_ids is not None else None),
                 query_limit=200, source_head_count=source_head_count,
-                heads_complete=complete, strategies_complete=True, bots_complete=True,
+                heads_complete=complete,
+                strategies_complete=True, bots_complete=True,
             ) if isinstance(getattr(run, "id", None), str) and run.id else None)
             return await self.setup_inventory_adapter.execute(
                 setups=rows, asset_filter=asset_filter,
                 quote_currency_filter=quote_filter,
                 timeframe_filter=timeframe_filter, strategies=strategies,
                 bots=bots, complete=complete, coverage=coverage,
+                pair_unverified_setups=pair_unverified_rows,
+                pair_unverified_strategies=[row for row in all_strategies
+                    if row.get("setup_id") in unverified_ids],
+                pair_unverified_bots=[row for row in all_bots
+                    if row.get("strategy_id") in {
+                        item.get("strategy_id") or item.get("id") for item in all_strategies
+                        if item.get("setup_id") in unverified_ids}],
             )
         if tool_name == "read_linked_strategy":
             setup_state = await self._ensure_setup(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
@@ -1051,7 +1142,7 @@ class FinnV2ToolExecutionService:
             return
         if shared_state.get("_relation_selector_identity") == identity:
             return
-        for key in ("asset", "setup", "strategy", "bot", "setups", "resolution_source"):
+        for key in ("asset", "_read_quote_currency", "setup", "strategy", "bot", "setups", "resolution_source"):
             shared_state.pop(key, None)
         shared_state["_relation_selector_identity"] = identity
 
@@ -1073,13 +1164,25 @@ class FinnV2ToolExecutionService:
         """Bind factual reads to one owner-selected pair, never a base-asset substitute."""
         asset = str(asset or "").upper()
         requested_asset = str(selector.get("asset") or "").upper()
-        pair_quote = requested_asset.split("/", 1)[1] if "/" in requested_asset else None
+        from backend.services.portfolio_overview_service import canonical_portfolio_selector
+        try:
+            requested_base, requested_quote = canonical_portfolio_selector(
+                requested_asset or asset, selector.get("quote_currency"))
+        except ValueError as exc:
+            raise LookupError(str(exc)) from exc
+        cached_quote = str(shared_state.get("_read_quote_currency") or "").upper() or None
+        if cached_quote and requested_quote and cached_quote != requested_quote:
+            raise LookupError("market_quote_mismatch")
+        requested_quote = requested_quote or cached_quote
+        if requested_base != asset.split("/", 1)[0]:
+            raise LookupError("market_asset_mismatch")
+        asset = requested_base
         hints = dict(getattr(run, "workspace_hints_json", {}) or {})
         context = dict(getattr(run, "client_context_json", {}) or {})
         hinted_asset = str(hints.get("symbol") or context.get("symbol") or "").upper()
         hinted_quote = (hints.get("quote_currency") or context.get("quote_currency")) \
             if hinted_asset == asset and (not requested_asset or requested_asset.split("/", 1)[0] == asset) else None
-        requested_quote = str(selector.get("quote_currency") or pair_quote or "").upper() or None
+        requested_quote = str(requested_quote or "").upper() or None
         catalog_asset = DEFAULT_ASSET_CATALOG.get(asset) or {}
         stock_source_quote = (str(catalog_asset.get("quote_currency") or "").upper()
                               if catalog_asset.get("asset_class") in {"stock", "etf"} else None)
@@ -1102,7 +1205,10 @@ class FinnV2ToolExecutionService:
                 selected_setup = await self.resolver.setups.get_setup_by_id(
                     int(bot["setup_id"]), user_id)
         if selected_setup is not None:
-            if str(selected_setup.get("symbol") or "").upper() != asset:
+            from backend.services.finn_v2_tool_adapters.setup_market_identity import saved_symbol_matches_market
+            selected_symbol = str(selected_setup.get("symbol") or "").upper()
+            if (selected_symbol != asset and not saved_symbol_matches_market(
+                    selected_symbol, asset, str(selected_setup.get("quote_currency") or "").upper())):
                 raise LookupError("market_asset_mismatch")
             market_id = selected_setup.get("market_id")
             quote = str(selected_setup.get("quote_currency") or "").upper() or None
@@ -1178,26 +1284,42 @@ class FinnV2ToolExecutionService:
         if not any(selector.get(key) for key in (
                 "_verified_coach_read_pair", "asset", "_native_read_selected_asset", "quote_currency")):
             return
-        from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+        from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
         from backend.services.asset_catalog_service import resolve_catalog_symbol
-        saved = setup_pair(setup)
         selected_assets = [str(selector[key]).upper() for key in (
             "asset", "_native_read_selected_asset") if selector.get(key)]
         selected_assets = [(resolve_catalog_symbol(asset) or asset) if "/" not in asset else asset
                            for asset in selected_assets]
-        if saved is None:
-            # A marketless saved setup can still be read by its exact asset.
-            # Its missing quote does not establish a pair or a tradable market.
+        attested = attested_saved_setup_pair(setup)
+        if setup.get("market_id") is not None and not attested:
+            raise LookupError("setup_pair_conflict")
+        if attested is None:
+            # No stored market: only owner/base plan identity is known. A
+            # catalog price unit cannot accept or reject a trading quote.
+            # An explicit saved pair without its market provenance is a
+            # conflicting source claim, not a marketless base-only record.
+            if any(setup.get(field) is not None for field in ("pair", "trading_pair")):
+                raise LookupError("setup_pair_conflict")
             symbol = str(setup.get("symbol") or "").upper()
+            stored_quote = str(setup.get("quote_currency") or "").upper() or None
+            claims = [*selected_assets]
+            if selector.get("_verified_coach_read_pair"):
+                claims.append(str(selector["_verified_coach_read_pair"]).upper())
+            claimed_quotes = {part for claim in claims if "/" in claim
+                              for part in [claim.split("/", 1)[1]]}
+            if selector.get("quote_currency"):
+                claimed_quotes.add(str(selector["quote_currency"]).upper())
+            selected_subject = bool(claims) or any(selector.get(key) for key in (
+                "setup_id", "setup_name", "strategy_id", "strategy_name", "bot_id", "bot_name"))
             if (setup.get("market_id") is None
-                    and all(setup.get(field) is None for field in (
-                        "quote_currency", "trading_pair", "pair"))
+                    and selected_subject
                     and re.fullmatch(r"[A-Z0-9][A-Z0-9._-]*", symbol)
-                    and selected_assets and all(asset == symbol for asset in selected_assets)
-                    and not selector.get("quote_currency")
-                    and not selector.get("_verified_coach_read_pair")):
+                    and all(claim.split("/", 1)[0] == symbol for claim in claims)
+                    and len(claimed_quotes) <= 1
+                    and (not stored_quote or not claimed_quotes or stored_quote in claimed_quotes)):
                 return
             raise LookupError("setup_pair_conflict")
+        saved = attested
         if not saved or saved.count("/") != 1:
             raise LookupError("setup_pair_conflict")
         symbol, quote = saved.upper().split("/")

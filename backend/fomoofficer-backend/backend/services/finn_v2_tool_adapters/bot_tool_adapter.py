@@ -11,6 +11,7 @@ from backend.services.finn_v2_tool_adapters.display_source_moment import (
 
 from backend.schemas.finn_v2_evidence_schema import BotStatusData, LinkedBotData
 from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason
+from backend.services.finn_v2_tool_adapters.setup_market_identity import saved_symbol_matches_market
 
 
 class BotToolAdapter:
@@ -19,16 +20,37 @@ class BotToolAdapter:
         self.bot_service = BotService(session) if session is not None else None
 
     async def execute_linked_bot(self, *, bot: dict, resolution_source: str, **_kwargs):
+        market_id = bot.get("market_id")
+        own_symbol = (bot.get("bot_saved_symbol") if "bot_saved_symbol" in bot
+                      else bot.get("symbol"))
+        base = str(own_symbol or "").upper()
+        market_base = str(bot.get("market_asset_symbol") or "").upper()
+        quote = str(bot.get("quote_currency") or "").upper()
+        venue = str(bot.get("market_venue") or "").upper()
+        saved_pair = (f"{market_base}/{quote}" if type(market_id) is int and market_id > 0
+                      and (not base or saved_symbol_matches_market(base, market_base, quote)) and venue
+                      and bot.get("market_active") is True else None)
+        parent_ids = (bot.get("strategy_market_id"), bot.get("setup_market_id"))
+        parent_base = str(bot.get("setup_symbol") or "").upper()
+        linked_status = ("verified" if saved_pair and all(value == market_id for value in parent_ids)
+                         and saved_symbol_matches_market(parent_base, market_base, quote)
+                         and (not bot.get("strategy_saved_symbol") or saved_symbol_matches_market(
+                             bot["strategy_saved_symbol"], market_base, quote)) else
+                         "conflict" if any(value is not None and value != market_id for value in parent_ids)
+                         or parent_base and base and (
+                             not saved_symbol_matches_market(parent_base, market_base, quote)
+                             if saved_pair else parent_base != base)
+                         or saved_pair and bot.get("strategy_saved_symbol") and not saved_symbol_matches_market(
+                             bot["strategy_saved_symbol"], market_base, quote) else "unknown")
         payload = LinkedBotData(
             bot_id=bot.get("id"),
             name=bot.get("name"),
-            symbol=bot.get("symbol") or bot.get("setup_symbol"),
-            market_id=bot.get("market_id") or bot.get("setup_market_id"),
-            quote_currency=bot.get("quote_currency") or bot.get("setup_quote_currency"),
-            pair=(f'{bot.get("symbol") or bot.get("setup_symbol")}/'
-                  f'{bot.get("quote_currency") or bot.get("setup_quote_currency")}')
-                 if (bot.get("symbol") or bot.get("setup_symbol")) and
-                    (bot.get("quote_currency") or bot.get("setup_quote_currency")) else None,
+            symbol=(market_base if saved_pair else base or None),
+            market_id=market_id,
+            quote_currency=quote if saved_pair else None,
+            pair=saved_pair,
+            pair_identity="verified" if saved_pair else "unknown",
+            linked_plan_pair_status=linked_status,
             strategy_id=bot.get("strategy_id"),
             strategy_name=bot.get("strategy_name"),
             setup_id=bot.get("setup_id"),
@@ -126,5 +148,6 @@ class BotToolAdapter:
             "schema_name": "BotStatusData",
             "entity_type": "bot_status",
             "entity_id": str(payload.bot_id),
-            "asset": bot.get("symbol") or bot.get("setup_symbol"),
+            "asset": (bot.get("bot_saved_symbol") if "bot_saved_symbol" in bot
+                      else bot.get("symbol")),
         }

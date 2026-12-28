@@ -247,7 +247,9 @@ def project_read_time_provenance(result: dict[str, Any], *,
                 # own model view. A second pass must fail, not erase the date
                 # or silently turn the checked instant into an unknown clock.
                 raise ValueError("read_time_model_view_reprojection")
-            from backend.services.score_source_registration_dates import model_safe_score_registration_provenance
+            from backend.services.score_source_registration_dates import (
+                model_safe_score_registration_provenance, score_support_registration_range,
+            )
             registered = model_safe_score_registration_provenance(
                 data, data.pop("source_registration_date_provenance", None))
             checked = row.pop("checked_at", None)
@@ -274,6 +276,8 @@ def project_read_time_provenance(result: dict[str, Any], *,
                     "source_zone": "unknown", "zone_verified": False, "instant": None,
                 }
                 data["source_registration_completeness"] = registered["completeness"]
+                data["indicator_support_registration"] = score_support_registration_range(
+                    data, registered)
             elif isinstance(components, dict):
                 data["component_source_clocks"] = {
                     component: {
@@ -395,4 +399,5 @@ def project_read_time_provenance(result: dict[str, Any], *,
                     source_ref = market.get("source_ref")
                     if isinstance(source_ref, dict):
                         source_ref.pop("source_observed_at_utc", None)
-    return shown
+    from backend.services.finn_v2_plan_score_context import project_plan_score_context
+    return project_plan_score_context(shown)

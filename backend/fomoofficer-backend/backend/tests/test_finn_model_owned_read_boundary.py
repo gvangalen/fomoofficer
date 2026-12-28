@@ -833,33 +833,44 @@ def test_marketless_stock_page_graph_uses_only_canonical_catalog_quote():
     assert FinnResponsesFrontDoor._owner_page_bot_pair(bot, strategy, setup) is None
 
 
-def test_executor_exact_setup_pair_accepts_real_marketless_stock_and_rejects_wrong_quote():
+def test_executor_marketless_stock_keeps_pair_unknown_without_catalog_quote_authority():
+    from backend.services.finn_v2_tool_adapters.setup_tool_adapter import SetupToolAdapter
     setup = {"id": 30, "symbol": "AAPL", "market_id": None,
              "quote_currency": None}
-    FinnV2ToolExecutionService._verify_setup_pair(
-        setup, {"_verified_coach_read_pair": "AAPL/USD"})
-    FinnV2ToolExecutionService._verify_setup_pair(
-        setup, {"asset": "AAPL", "quote_currency": "USD"})
-    with pytest.raises(LookupError, match="setup_pair_conflict"):
+    for quote in ("USD", "EUR"):
         FinnV2ToolExecutionService._verify_setup_pair(
-            setup, {"_verified_coach_read_pair": "AAPL/EUR"})
+            setup, {"_verified_coach_read_pair": f"AAPL/{quote}"})
+        FinnV2ToolExecutionService._verify_setup_pair(
+            setup, {"asset": "AAPL", "quote_currency": quote})
+        data = asyncio.run(SetupToolAdapter().execute(
+            setup=setup, resolution_source="owner"))["data"]
+        assert data.symbol == "AAPL" and data.market_id is None
+        assert data.pair is None and data.quote_currency is None
+        assert data.pair_identity == "unknown"
     FinnV2ToolExecutionService._verify_setup_pair(
-        {"symbol": "BTC", "market_id": 9, "quote_currency": "USDT"},
+        {"symbol": "BTC", "market_id": 9, "quote_currency": "USDT",
+         "market_asset_symbol": "BTC", "market_active": True, "venue": "BINANCE",
+         "pair": "BTC/USDT"},
         {"_verified_coach_read_pair": "BTC/USDT"})
 
 
 @pytest.mark.parametrize("setup,selector", [
-    ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
+    ({"id": 17, "symbol": "SPY", "market_id": 17, "quote_currency": "USD",
+      "market_asset_symbol": "SPY", "market_active": True, "venue": "EXAMPLE"},
      {"asset": "SPY", "quote_currency": "USDT"}),
     ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
      {"setup_id": 17, "asset": "AAPL", "quote_currency": "USD"}),
     ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
      {"quote_currency": "USDT"}),
     ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
+     {"quote_currency": "USD"}),
+    ({"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
      {"asset": "AAPL"}),
-    ({"id": 30, "symbol": "BTC", "market_id": 9, "quote_currency": "EUR"},
+    ({"id": 30, "symbol": "BTC", "market_id": 9, "quote_currency": "EUR",
+      "market_asset_symbol": "BTC", "market_active": True, "venue": "BINANCE"},
      {"asset": "BTC", "quote_currency": "USDT"}),
-    ({"id": 30, "symbol": "BTC", "market_id": 9, "quote_currency": "EUR"},
+    ({"id": 30, "symbol": "BTC", "market_id": 9, "quote_currency": "EUR",
+      "market_asset_symbol": "BTC", "market_active": True, "venue": "BINANCE"},
      {"asset": "BTC/USDT"}),
 ])
 def test_executor_rejects_model_selected_plan_instrument_mismatch(setup, selector):
@@ -870,7 +881,7 @@ def test_executor_rejects_model_selected_plan_instrument_mismatch(setup, selecto
         {"asset": "SPY", "quote_currency": "USD"})
     FinnV2ToolExecutionService._verify_setup_pair(
         {"id": 17, "symbol": "SPY", "market_id": None, "quote_currency": None},
-        {"quote_currency": "USD"})
+        {"setup_id": 17, "quote_currency": "USD"})
 
 
 def test_native_selected_asset_survives_workspace_normalization_without_promoting_page_asset():
@@ -946,7 +957,8 @@ def test_saved_stock_quote_is_read_as_stored_not_coerced_to_catalog_quote():
 
 
 @pytest.mark.parametrize("setup", [
-    {"symbol": "BTC", "market_id": 9, "quote_currency": "USDT", "pair": "BTC/EUR"},
+    {"symbol": "BTC", "market_id": 9, "quote_currency": "USDT", "pair": "BTC/EUR",
+     "market_asset_symbol": "BTC", "market_active": True, "venue": "BINANCE"},
     {"symbol": "BTC", "market_id": 9, "quote_currency": None, "pair": "BTC/USDT"},
     {"symbol": "BTC", "market_id": None, "quote_currency": None, "pair": "BTC/USDT"},
 ])
@@ -1039,12 +1051,20 @@ def test_native_page_subject_only_defaults_compatible_model_selector(monkeypatch
 
 
 def test_portfolio_aggregate_scope_labels_the_executed_asset_filter():
+    from backend.services.portfolio_overview_service import project_portfolio
+
     class Reads:
         async def execute_tool(self, **kwargs):
+            data = project_portfolio({"bots": [
+                {"bot_id": 21, "symbol": "BTC", "is_live": False,
+                 "portfolio_initialized": True, "cash": 100, "qty": 0},
+                {"bot_id": 22, "symbol": "ETH", "is_live": False,
+                 "portfolio_initialized": True, "cash": 200, "qty": 0},
+            ]}, asset=kwargs["selector"].get("asset"), environment="paper")
             return SimpleNamespace(
                 success=True, availability="available", freshness_status="unknown",
                 source="owner_portfolio", asset=kwargs["selector"].get("asset"),
-                result={"global": {"cash_balance": 9599.97}, "bots": []},
+                result=data,
                 error_codes=[], as_of=None,
             )
 
@@ -1059,6 +1079,8 @@ def test_portfolio_aggregate_scope_labels_the_executed_asset_filter():
     )))
     assert filtered["results"][0]["aggregate_scope"] == "asset_filtered"
     assert whole["results"][0]["aggregate_scope"] == "owner_environment"
+    assert filtered["results"][0]["data"]["global"]["cash_balance"] == 100
+    assert whole["results"][0]["data"]["global"]["cash_balance"] == 300
 
 
 @pytest.mark.parametrize("owner,source_run,conversation,previous_conversation,arguments,expected_setup", [
