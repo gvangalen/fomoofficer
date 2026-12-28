@@ -90,6 +90,7 @@ from backend.utils import openai_client
 
 
 from backend.services.finn_v2_provider_usage import observed_responses_create
+from backend.services.finn_v2_privacy_scope import foreign_account_data_requested, foreign_account_data_refusal
 
 logger = logging.getLogger(__name__)
 
@@ -487,6 +488,8 @@ async def _owner_visible_turns(orchestrator, run, *, user_id: int, limit: int = 
             "completed", "clarification_required", "unavailable",
         }:
             continue
+        if foreign_account_data_requested(prior_run.message):
+            continue
         answer = dict(state.get("terminal_response") or {}).get("content")
         if not isinstance(answer, str) or not answer:
             continue
@@ -572,6 +575,9 @@ def _trusted_noncompleted_previous_response(prior_contract, *, user_id: int,
         return None
     state = dict(prior_contract.state_json or {})
     if (state.get("terminal_status") not in {"unavailable", "clarification_required"}
+            or "foreign_account_data_outside_scope" in (
+                dict(state.get("terminal_response") or {}).get("uncertainty") or ()
+            )
             or _native_unverified_read_state(state)):
         return None
     answer = str(dict(state.get("terminal_response") or {}).get("content") or "").strip()
@@ -6855,7 +6861,8 @@ class FinnV2RunService:
                     run_id=str(previous_response["run_id"]), user_id=user_id,
                 )
                 if preceding_run is not None and preceding_run.conversation_id == conversation_id:
-                    previous_response["user_message"] = preceding_run.message
+                    if not foreign_account_data_requested(preceding_run.message):
+                        previous_response["user_message"] = preceding_run.message
                     previous_response["conversation_id"] = conversation_id
                     # A completed, owner-verified prior turn can supply a
                     # previously read report even when it had no setup subject.
@@ -7859,6 +7866,8 @@ class FinnV2RunService:
                         "completed", "clarification_required", "unavailable",
                     }:
                         continue
+                    if foreign_account_data_requested(prior_run.message):
+                        continue
                     prior_answer = dict(prior_state.get("terminal_response") or {}).get("content")
                     if not isinstance(prior_answer, str) or not prior_answer:
                         continue
@@ -8752,9 +8761,6 @@ class FinnV2RunService:
                         raise LookupError("FINN V2 run not found")
                     visible = transition_service._is_visible_run(run)
                     run_message = run.message
-                    from backend.services.finn_v2_privacy_scope import (
-                        foreign_account_data_requested, foreign_account_data_refusal,
-                    )
                     if visible and foreign_account_data_requested(run_message):
                         locale = resolve_chat_locale(
                             normalize_locale(

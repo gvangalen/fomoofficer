@@ -197,6 +197,19 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                         or not is_expected_eur_pair(exchange_order.get("symbol"), row["symbol"])
                         or not is_expected_eur_pair(row["exchange_symbol"], row["symbol"])):
                     raise RuntimeError("Exchange order identity or EUR pair differs from local order")
+                info = exchange_order.get("info") or {}
+                if not isinstance(info, dict):
+                    raise RuntimeError("Exchange order metadata is invalid")
+                if "orderId" in info and str(info["orderId"]) != str(row["exchange_order_id"]):
+                    raise RuntimeError("Exchange raw order identity differs from local order")
+                client_ids = [exchange_order.get("clientOrderId"), info.get("clientOrderId")]
+                if row["exchange_name"] == "bybit":
+                    client_ids.append(info.get("orderLinkId"))
+                expected_id = row.get("exchange_client_order_id")
+                if expected_id is not None and any(
+                    str(value) != str(expected_id) for value in client_ids if value is not None
+                ):
+                    raise RuntimeError("Exchange client identity differs from committed intent")
                 submitted_qty = Decimal(str(row["submitted_qty"] or 0))
                 exchange_amount = Decimal(str(exchange_order.get("amount")))
                 if (not exchange_amount.is_finite() or not submitted_qty.is_finite()
@@ -222,6 +235,16 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                     raise RuntimeError("Exchange returned invalid filled quantity")
                 if filled_qty > submitted_qty:
                     raise RuntimeError("Exchange filled quantity exceeds submitted order")
+                # A terminal zero must not release admission while either the
+                # native or normalized snapshot still reports execution.
+                if filled_qty == 0:
+                    if exchange_order.get("trades") or info.get("fills"):
+                        raise RuntimeError("Exchange executions contradict zero fill")
+                    totals = (exchange_order.get("cost"), info.get("filledAmount"),
+                              info.get("filledAmountQuote"), info.get("cumExecQty"),
+                              info.get("cumExecValue"), info.get("feePaid"))
+                    if any(Decimal(str(value)) != 0 for value in totals if value is not None):
+                        raise RuntimeError("Exchange cumulative evidence contradicts zero fill")
                 if status == "closed" and filled_qty == 0:
                     raise RuntimeError("Exchange returned closed order without a fill")
                 avg_price = None
@@ -239,7 +262,7 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                     cur.execute("SELECT pg_advisory_xact_lock(%s, 0)", (row["user_id"],))
                     cur.execute("""
                         SELECT status, COALESCE(executed_qty, 0), executed_price_eur, estimated_price_eur,
-                               COALESCE(estimated_qty, quantity)
+                               estimated_qty
                         FROM bot_orders
                         WHERE id=%s AND user_id=%s AND bot_id=%s FOR UPDATE
                     """, (row["id"], row["user_id"], row["bot_id"]))

@@ -35,7 +35,9 @@ def test_other_account_pending_notional_does_not_inflate_selected_account_exposu
     instance=service(monkeypatch,[{'side':'buy','symbol':'BTC','notional_eur':90,'broker_connection_id':2,'broker_credential_version':1}])
     result=asyncio.run(instance.require_live_order_risk_context(11,bot(),payload(),10))
     checks={check['code']:check for check in result['checks']}
-    assert checks['portfolio_daily_spend']['pending_eur']==90
+    # Owner admission reserves the 10% fee ceiling, but the second
+    # broker's exposure must not be added to the selected account.
+    assert checks['portfolio_daily_spend']['pending_eur']==99
     assert checks['portfolio_exposure']['projected_pct']==10
 
 

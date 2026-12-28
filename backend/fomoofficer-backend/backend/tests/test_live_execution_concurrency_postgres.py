@@ -62,7 +62,7 @@ def local_database():
                     id BIGINT PRIMARY KEY, user_id INT, bot_id INT, decision_id BIGINT,
                     execution_environment TEXT, status TEXT, symbol TEXT, side TEXT,
                     exchange_name TEXT, exchange_order_id TEXT, exchange_symbol TEXT,
-                    estimated_qty NUMERIC, quantity NUMERIC, estimated_price_eur NUMERIC,
+                    estimated_qty NUMERIC, estimated_price_eur NUMERIC,
                     executed_qty NUMERIC, executed_price_eur NUMERIC, market_id BIGINT,
                     quote_amount_eur NUMERIC, exchange_client_order_id UUID,
                     broker_connection_id BIGINT, broker_credential_version INT,

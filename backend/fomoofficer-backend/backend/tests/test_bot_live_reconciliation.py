@@ -271,7 +271,7 @@ class _Cursor:
                 44, 1, 9, None, "BTC", self.connection.side, self.connection.exchange_name,
                 "exchange-55", "BTC/EUR", self.connection.submitted_qty, self.connection.limit_price,
                 self.connection.executed_qty, self.connection.executed_price,
-                self.connection.market_id,
+                self.connection.market_id, 21, 1, 55, "eu", "live", "local-client-id",
             )] if self.connection.status == "sent" else []
         elif "for update" in normalized:
             self.rows = [(self.connection.status, self.connection.executed_qty,
@@ -614,6 +614,28 @@ def test_reconciliation_rejects_exchange_identity_mismatch(monkeypatch, order):
     assert reconciliation.reconcile_live_orders()["errors"] == 1
     assert connection.status == "sent"
     assert ledger == []
+
+
+@pytest.mark.parametrize("broker,extra", [
+    ("bitvavo", {"info": {"fills": [{"id": "fill-1"}]}}),
+    ("bitvavo", {"info": {"filledAmount": "0.001"}}),
+    ("bybit", {"trades": [{"id": "fill-1"}]}),
+    ("bybit", {"info": {"cumExecValue": "50"}}),
+    ("bitvavo", {"clientOrderId": "other", "info": {"clientOrderId": "local-client-id"}}),
+    ("bitvavo", {"clientOrderId": "local-client-id", "info": {"clientOrderId": "other"}}),
+    ("bybit", {"clientOrderId": "local-client-id", "info": {"orderLinkId": "other"}}),
+])
+def test_contradictory_execution_cannot_release_pending_order(monkeypatch, broker, extra):
+    connection = _Connection()
+    connection.exchange_name = broker
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _exchange_order(
+        status="canceled", filled=0, **extra))
+    posted = []
+    monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", lambda **kw: posted.append(kw))
+    assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 1}
+    assert connection.status == "sent" and connection.execution_writes == 0
+    assert not posted
 
 
 def test_unknown_exchange_status_does_not_starve_newer_order(monkeypatch):

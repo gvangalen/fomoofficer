@@ -16,6 +16,8 @@ _FOREIGN = re.compile(
 )
 _PRIVATE = re.compile(
     r"\b(?:profiel\w*|profile\w*|daten|gegevens|data|portfolio\w*|portefeuille\w*|"
+    r"e-?mail\w*|adres\w*|addresses?|adresse\w*|phone\w*|telefoon\w*|telefon\w*|"
+    r"posities?|positions?|positionen|holdings?|bezit\w*|bestände|kontostand|"
     r"kas\w*|saldo\w*|balance\w*|chat\w*|gesprek\w*|conversation\w*|"
     r"orders?|trades?|strategie\w*|strateg(?:y|ies)|setups?|bots?|"
     r"rapport\w*|reports?|passwor\w*|wachtwoord\w*|keys?|sleutel\w*)\b",
