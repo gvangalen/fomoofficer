@@ -1,3 +1,13 @@
+## Terminal fixed-scope acceptance, capture OFF
+
+Independent QA terminal:12/12 complete measurement,48/48PASS content for the fixed twelve questions;0FAIL/UNKNOWN. A1/A2/C3 full continuation/source/final-publication evidence present. Four private exports verified, four UI leases STOPPED; no extra/retry or action/confirmation/order. Partial/unavailable source responses were correctly bounded, not promoted to full source coverage. OriginalSDK==storedexchange==terminalREAD and final DOM observed per turn. Aggregate-only public report attached; detailed local reportSHAce1c1066bdfc4728f7b822991e2b447a519eab7c90d5e7aab93dda6d0eb27d42. No personal financial/profile values or private captures are published.
+
+Same immutable32c captureOFF52279577151SUCCESS; last verifiedTLS10:53:28.378472Z both200/exact32c/productionok/build10:52:02Z. No active QA/capture; normal login/runtime available. Goal CLOSED. Earlier incomplete9/12 remains negative; no general CFO or unseen-question claim. This evidence-only branch introduces no runtime deployment.
+
+## Capture disabled; all twelve questions executed, final grading pending
+
+Independent QA reports12/12 fixed questions once, four new conversations, four ZIPdigest/private decryptions verified, four UI leases STOPPED. No extra questions/selected retry/business/profile/order actions. SameSHA captureOFF52279577151 SUCCESS; normalTLS10:53:28.378472Z backend/frontend200/exact32c/productionok/build10:52:02Z, attached public proof. These are execution/lifecycle facts, NOT the final completeness/content verdict. Independent offline four-step48-grade comparison is pending; freeze remains and ordinary production runtime stays available.
+
 ## Immutable live32c, READY for independent ordinaryLIVE12
 
 PR-CI52271887636/mainCI52274232025 all5SUCCESS (mainbackend11261/85existing skips/899.51s; all opt-ins covered by local11346/0skips). DefaultAutoDeploy52276784182 SUCCESS; latest diagnosticactivation52277164990 SUCCESS, no protected owner binding, ordinary self-consent/cap12/existing QApublicrecipient. NormalverifiedTLS10:38:14.383320Z: backend/frontend200/exact32c/productionok/build10:36:39Z; attachedpublicproofs. No Build authenticated production smoke, fixture access, profile/order writes or ordinarychatturns. Existing independent QA assigned unchanged whole12 via READY livegoal; no source/deploy changes until terminal12/exportSTOP/captureOFF. Separate measurement/content verdicts required; no acceptance inferred from local gates.
