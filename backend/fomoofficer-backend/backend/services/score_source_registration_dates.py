@@ -8,6 +8,7 @@ not attested by that storage contract.
 from __future__ import annotations
 
 from datetime import date, datetime
+from math import isfinite
 import re
 from typing import Any
 
@@ -17,6 +18,10 @@ from backend.utils.scoring_utils import normalize_indicator_name
 _NAIVE_CALENDAR = re.compile(
     r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?)?\Z"
 )
+
+
+def _finite_score(value: object) -> bool:
+    return type(value) is int or (type(value) is float and isfinite(value))
 
 
 def stored_registration_date(value: object) -> str | None:
@@ -78,9 +83,11 @@ def score_source_registration_provenance(assessment: dict[str, Any],
         allowed_names = {normalize_indicator_name(str(name)) for name in allowed}
         for name, item in indicators.items():
             if (not isinstance(name, str) or not isinstance(item, dict)
-                    or item.get("score") is None or item.get("source_observed_at") is None):
+                    or not _finite_score(item.get("score"))):
                 continue
             scored_rows += 1
+            if item.get("source_observed_at") is None:
+                continue
             canonical = normalize_indicator_name(name)
             source = normalized_rows.get(category, {}).get(canonical)
             if canonical not in allowed_names or not isinstance(source, tuple) or source[1] is None:
@@ -142,7 +149,7 @@ def model_safe_score_registration_provenance(data: dict[str, Any],
         for name, recorded in indicators.items():
             evidence_item = evidence.get(name)
             if (not isinstance(name, str) or not isinstance(evidence_item, dict)
-                    or evidence_item.get("score") is None
+                    or not _finite_score(evidence_item.get("score"))
                     or evidence_item.get("source_observed_at") is None
                     or not isinstance(recorded, str)
                     or stored_registration_date(recorded) != recorded):
@@ -152,12 +159,28 @@ def model_safe_score_registration_provenance(data: dict[str, Any],
             if len(component_matches) != 1 or component_matches[0] != recorded:
                 return None
             clean_scored.setdefault(category, {})[name] = recorded
+    # One scored source row cannot certify two aliases of the same indicator.
+    # Reject the certificate rather than counting both as dated support.
+    for indicators in original_evidence.values():
+        if not isinstance(indicators, dict):
+            continue
+        canonical_names: set[str] = set()
+        for name, item in indicators.items():
+            if not isinstance(name, str) or not isinstance(item, dict) or not _finite_score(item.get("score")):
+                continue
+            canonical = normalize_indicator_name(name)
+            if canonical in canonical_names:
+                return None
+            canonical_names.add(canonical)
     expected = {
         "scope": "returned_configured_source_rows_only",
         "returned_component_rows": sum(len(items) for items in clean_components.values()),
         "stored_component_dates_present": sum(date is not None for items in clean_components.values()
                                               for date in items.values()),
-        "returned_scored_evidence_rows": counts.get("returned_scored_evidence_rows"),
+        "returned_scored_evidence_rows": sum(
+            _finite_score(item.get("score"))
+            for indicators in original_evidence.values() if isinstance(indicators, dict)
+            for item in indicators.values() if isinstance(item, dict)),
         "verified_scored_evidence_dates_present": sum(len(items) for items in clean_scored.values()),
         "configured_total_known": False,
     }
@@ -168,3 +191,38 @@ def model_safe_score_registration_provenance(data: dict[str, Any],
         return None
     return {"component_dates": clean_components, "scored_evidence_dates": clean_scored,
             "completeness": expected}
+
+
+def score_support_registration_range(data: dict[str, Any],
+                                     registered: dict[str, Any]) -> dict[str, Any]:
+    """Summarize only the scored, verified rows in this owner score result.
+
+    A minimum over a partial set is not the oldest source of the score. The
+    stored dates do not attest a physical observation time or time zone.
+    """
+    counts = registered["completeness"]
+    dates = [recorded for indicators in registered["scored_evidence_dates"].values()
+             for recorded in indicators.values()]
+    scored_count = counts["returned_scored_evidence_rows"]
+    score = data.get("benchmark_score")
+    available_score = _finite_score(score) and data.get("source_status") == "available"
+    complete = available_score and scored_count > 0 and scored_count == len(dates)
+    return {
+        "score_binding": {
+            "symbol": data.get("symbol"), "pair": data.get("pair"),
+            "market_id": data.get("market_id"),
+            "report_date": data.get("as_of"),
+            "benchmark_score": score if available_score else None,
+        },
+        "basis": "verified_scored_indicator_stored_registration_dates",
+        "oldest_date": min(dates) if complete else None,
+        "newest_date": max(dates) if complete else None,
+        "precision": "calendar_date_only", "source_zone": "unknown",
+        "zone_verified": False, "instant": None,
+        "coverage": {
+            "returned_scored_rows": scored_count,
+            "dated_scored_rows": len(dates),
+            "configured_total_known": False,
+            "status": "complete_returned_scored_rows" if complete else "partial_or_unknown",
+        },
+    }
