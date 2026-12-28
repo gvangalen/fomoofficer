@@ -1,3 +1,7 @@
+## Intermediate deployment stopped
+
+Build cancelled main-CI52270541740 before deploy; GitHub records completed/cancelled and defaultAutoDeploy52271192394 completed/skipped. PR1826 is merged but not deployed. A real producer shape was missing from the first local fixture: saved report_v2.portfolio contains actual PortfolioData including public nullable broker_credential_version. Actual ReportToolAdapter→LatestReportData→SDK tool output reproduces a privacy-boundary rejection on53db. This does not certify the old private live cause; it is a separate concrete contract mismatch that must close before release. Successor scope is capture-only exact typed report path with independent Security/QA review, original data/SDK/model/answer unchanged. No new production questions or activation.
+
 # PR1826 release evidence — pending deployment
 
 Definitive main: `1610765b367e963d3bb06c559a94f3f8337d4f85`; candidate `53dbca2c3ec6d8efec086c7972fb7f3fdce4aa6c`. Full main tree `023f3915464f72ee218db51757c328a6fe8d87b7` equals the tested candidate; no composition difference.
