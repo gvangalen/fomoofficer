@@ -34,6 +34,16 @@ def canonical_portfolio_selector(asset: str | None,
     return selected, quote
 
 
+def _nonnegative_finite_ledger_amount(value):
+    if type(value) not in (int, float):
+        return None
+    try:
+        number = float(value)
+        return number if isfinite(number) and number >= 0 else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def project_portfolio(
     payload: dict, *, asset: str | None = None, quote_currency: str | None = None,
     environment: str | None = None
@@ -48,14 +58,6 @@ def project_portfolio(
         for row in payload.get("bots", [])))
     pair_unverified_paper_facts = []
     if quote is not None and symbol is not None and environment == "paper":
-        def nonnegative_finite(value):
-            if type(value) not in (int, float):
-                return None
-            try:
-                number = float(value)
-                return number if isfinite(number) and number >= 0 else None
-            except (TypeError, ValueError, OverflowError):
-                return None
         for row in payload.get("bots", []):
             if (str(row.get("symbol") or "").strip().upper() != symbol
                     or row.get("is_live") is not False or row.get("saved_pair") is not None
@@ -63,8 +65,8 @@ def project_portfolio(
                     or row.get("unverified_ledger") or row.get("asset_identity_conflict")
                     or type(row.get("bot_id")) is not int or row["bot_id"] <= 0):
                 continue
-            cash = nonnegative_finite(row.get("cash"))
-            quantity = nonnegative_finite(row.get("qty"))
+            cash = _nonnegative_finite_ledger_amount(row.get("cash"))
+            quantity = _nonnegative_finite_ledger_amount(row.get("qty"))
             if cash is None or quantity is None:
                 continue
             pair_unverified_paper_facts.append({
@@ -115,10 +117,11 @@ def project_portfolio(
 
     # Paper cash is a funded virtual ledger balance. Live bot cash is not a
     # broker account balance and may be shared across several bots.
-    cash = (
-        sum(float(row.get("cash") or 0) for row in funded_rows)
-        if initialized and not mixed and not live else None
-    )
+    paper_cash_rows = [_nonnegative_finite_ledger_amount(row.get("cash"))
+                       for row in funded_rows]
+    cash = (sum(paper_cash_rows)
+            if initialized and not mixed and not live
+            and all(value is not None for value in paper_cash_rows) else None)
     invested = sum(float(row.get("invested") or 0) for row in funded_rows) if initialized else None
     realized = sum(float(row.get("realized_pnl") or 0) for row in funded_rows) if initialized else None
     position_value = (
@@ -149,7 +152,8 @@ def project_portfolio(
         bot_id = int(row.get("bot_id") or 0)
         row_cash = (
             live_allocations.get(bot_id) if account and allocations_reconciled else None
-        ) if row_live else (float(row.get("cash") or 0) if row_initialized else None)
+        ) if row_live else (
+            _nonnegative_finite_ledger_amount(row.get("cash")) if row_initialized else None)
         row_symbol = str(row.get("symbol") or "").strip().upper()
         row_qty = float(row.get("qty") or 0)
         if row_live:
@@ -283,7 +287,8 @@ def project_portfolio(
                             "asset_filtered" if symbol is not None else
                             "owner_environment" if environment is not None else
                             "owner_all_environments"),
-        "aggregate_basis": ("paper_bot_ledgers" if environment == "paper" else
+        "aggregate_basis": ("live_broker_accounts" if account and symbol is None else
+                            "paper_bot_ledgers" if environment == "paper" else
                             "live_bot_rows" if environment == "live" else "selected_bot_rows"),
         "available_cash_scope": ("owner_broker_accounts" if account and symbol is None
                                  and account.get("cash_eur") is not None else "unavailable"),

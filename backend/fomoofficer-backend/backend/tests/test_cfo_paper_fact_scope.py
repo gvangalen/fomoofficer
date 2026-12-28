@@ -97,6 +97,33 @@ def test_nonempty_saved_pair_on_conflicted_or_unverified_row_is_not_certified():
         assert data.bots[0].cash_scope == "unavailable"
 
 
+@pytest.mark.parametrize("missing_cash", [None, "unknown", True, float("nan"), float("inf"), -1])
+def test_missing_or_invalid_paper_cash_is_not_a_zero_ledger_fact(missing_cash):
+    row = dict(_owner_payload()["bots"][0])
+    if missing_cash is None:
+        row.pop("cash")
+    else:
+        row["cash"] = missing_cash
+    data = project_portfolio({"bots": [row]}, asset="MSFT", environment="paper")
+    assert data.global_.cash_balance is None
+    assert data.global_.total_equity is None
+    assert data.bots[0].cash_eur is None
+    assert data.bots[0].cash_scope == "unavailable"
+    assert data.bots[0].paper_cash_eur is None
+    assert data.bots[0].position_qty == 3.5
+
+    exact = project_portfolio({"bots": [row]}, asset="MSFT/USD", environment="paper")
+    assert exact.pair_unverified_paper_facts == []
+
+
+def test_explicit_zero_paper_cash_remains_a_known_single_bot_ledger_fact():
+    row = dict(_owner_payload()["bots"][0], cash=0)
+    data = project_portfolio({"bots": [row]}, asset="MSFT", environment="paper")
+    assert data.global_.cash_balance == 0
+    assert data.bots[0].cash_eur == 0
+    assert data.bots[0].cash_scope == "single_paper_bot_ledger"
+
+
 def test_actual_adapter_read_executor_and_next_sdk_input_preserve_fact_scope():
     adapter = object.__new__(PortfolioToolAdapter)
     class Repo:
