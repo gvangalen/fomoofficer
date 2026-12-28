@@ -284,7 +284,7 @@ class SavedSetupInventoryData(BaseModel):
     pair_match_completeness: Literal[
         "not_applicable", "attested", "unknown_marketless_owner_rows",
         "incomplete_source_coverage", "child_identity_conflict",
-        "child_identity_unknown"] = "not_applicable"
+        "child_identity_unknown", "parent_identity_conflict"] = "not_applicable"
     setup_count: int
     asset_filter: Optional[str] = None
     quote_currency_filter: Optional[str] = None

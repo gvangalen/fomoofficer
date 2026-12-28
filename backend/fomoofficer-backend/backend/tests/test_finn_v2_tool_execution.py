@@ -169,6 +169,53 @@ def test_inventory_adapter_without_coverage_never_calls_marketless_rows_complete
     assert result.pair_match_completeness == "unknown_marketless_owner_rows"
 
 
+def test_direct_pair_inventory_requires_typed_scope_all_parents_and_fetched_children():
+    from backend.schemas.finn_v2_evidence_schema import InventoryReadCoverage, InventoryReadFilters
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+    adapter = SetupInventoryToolAdapter()
+    parent = {"id": 9, "user_id": 7, "symbol": "ETH", "market_id": 19,
+              "market_asset_symbol": "ETH", "quote_currency": "EUR",
+              "venue": "BINANCE", "market_active": True}
+    coverage = InventoryReadCoverage(
+        owner_user_id=7, run_id="owner-run", read_at=datetime.now(timezone.utc),
+        filters=InventoryReadFilters(asset="ETH", quote_currency="EUR"),
+        query_limit=200, source_head_count=1, heads_complete=True,
+        strategies_complete=True, bots_complete=True)
+    async def read(**changes):
+        kwargs = dict(setups=[parent], asset_filter="ETH", quote_currency_filter="EUR",
+                      strategies=[], bots=[], coverage=coverage, complete=True)
+        kwargs.update(changes)
+        return (await adapter.execute(**kwargs))["data"]
+    positive = asyncio.run(read())
+    assert positive.complete and positive.pair_match_completeness == "attested"
+    coverage_only_wrong_child = asyncio.run(adapter.execute(
+        setups=[parent], strategies=[{
+            "id": 12, "setup_id": 9, "user_id": 7, "symbol": "ETH",
+            "market_id": 20, "strategy_market_asset_symbol": "ETH",
+            "strategy_market_quote_currency": "USDT", "strategy_market_venue": "BINANCE",
+            "strategy_market_active": True}],
+        bots=[], coverage=coverage, complete=True))['data']
+    assert coverage_only_wrong_child.quote_currency_filter == "EUR"
+    assert coverage_only_wrong_child.setups[0]["linked_strategies"][0]["pair_identity"] == "conflict"
+    assert coverage_only_wrong_child.pair_match_completeness == "child_identity_conflict"
+    assert coverage_only_wrong_child.complete is False
+    coverage_only_marketless_child = asyncio.run(adapter.execute(
+        setups=[parent], strategies=[{
+            "id": 13, "setup_id": 9, "user_id": 7, "symbol": "ETH",
+            "market_id": None}], bots=[], coverage=coverage, complete=True))['data']
+    assert coverage_only_marketless_child.setups[0]["linked_strategies"][0]["pair_identity"] == "unknown"
+    assert coverage_only_marketless_child.pair_match_completeness == "child_identity_unknown"
+    assert coverage_only_marketless_child.complete is False
+    for changes in ({"coverage": None}, {"strategies": None}, {"bots": None}):
+        incomplete = asyncio.run(read(**changes))
+        assert incomplete.complete is False
+        assert incomplete.pair_match_completeness == "incomplete_source_coverage"
+    wrong_parent = asyncio.run(read(setups=[{**parent, "quote_currency": "USDT"}]))
+    assert wrong_parent.complete is False
+    assert wrong_parent.pair_match_completeness == "parent_identity_conflict"
+    assert wrong_parent.setups[0]["pair"] == "ETH/USDT"
+
+
 def test_pair_inventory_keeps_child_amounts_with_independent_market_conflict_status():
     from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
     service = object.__new__(FinnV2ToolExecutionService)
@@ -894,7 +941,7 @@ def test_setup_inventory_pair_selector_reads_base_asset_without_hiding_other_pai
     result = asyncio.run(service._dispatch_tool(
         tool_name="read_saved_setup_inventory", user_id=7,
         selector={"asset": "BTC/EUR"},
-        run=SimpleNamespace(workspace_hints_json={}, client_context_json={}),
+        run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
         shared_state={},
     ))
 
@@ -904,7 +951,7 @@ def test_setup_inventory_pair_selector_reads_base_asset_without_hiding_other_pai
     broad = asyncio.run(service._dispatch_tool(
         tool_name="read_saved_setup_inventory", user_id=7,
         selector={"asset": "BTC"},
-        run=SimpleNamespace(workspace_hints_json={}, client_context_json={}),
+        run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
         shared_state={},
     ))
     assert {row["name"] for row in broad["data"].setups} == {"BTC EUR", "BTC USDT"}

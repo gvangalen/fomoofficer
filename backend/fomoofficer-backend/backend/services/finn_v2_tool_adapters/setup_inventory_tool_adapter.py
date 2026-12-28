@@ -52,6 +52,13 @@ class SetupInventoryToolAdapter:
                       complete: bool = True,
                       coverage: InventoryReadCoverage | None = None):
         if coverage is not None:
+            if (asset_filter not in (None, coverage.filters.asset)
+                    or quote_currency_filter not in (None, coverage.filters.quote_currency)
+                    or timeframe_filter not in (None, coverage.filters.timeframe)):
+                raise ValueError("inventory_source_scope_mismatch")
+            asset_filter = coverage.filters.asset
+            quote_currency_filter = coverage.filters.quote_currency
+            timeframe_filter = coverage.filters.timeframe
             for item in [*setups, *(strategies or []), *(bots or []),
                          *(pair_unverified_setups or []), *(pair_unverified_strategies or []),
                          *(pair_unverified_bots or [])]:
@@ -166,6 +173,15 @@ class SetupInventoryToolAdapter:
             "linked_strategies": unverified_strategy_links.get(row.get("setup_id") or row.get("id"), []),
             "linked_bots": unverified_bot_links.get(row.get("setup_id") or row.get("id"), []),
         } for row in pair_unverified_setups or []]
+        scoped_asset = coverage.filters.asset if coverage is not None else asset_filter
+        scoped_quote = coverage.filters.quote_currency if coverage is not None else quote_currency_filter
+        expected_pair = f"{scoped_asset}/{scoped_quote}" if scoped_asset and scoped_quote else None
+        parent_pair_conflict = bool(expected_pair and any(
+            attested_saved_setup_pair(row) != expected_pair for row in setups))
+        pair_source_complete = bool(
+            expected_pair and coverage is not None
+            and strategies is not None and bots is not None
+            and not parent_pair_conflict)
         if coverage is not None:
             if len(rows) > coverage.source_head_count:
                 raise ValueError("inventory_returned_more_than_queried")
@@ -198,10 +214,13 @@ class SetupInventoryToolAdapter:
         if quote_currency_filter and child_pair_statuses:
             legacy_complete = legacy_complete and all(
                 status == "verified" for status in child_pair_statuses)
+        if quote_currency_filter:
+            legacy_complete = legacy_complete and pair_source_complete
         payload = SavedSetupInventoryData(
             setups=rows, setup_count=len(rows), asset_filter=asset_filter,
             pair_unverified_setups=unverified_rows,
             pair_match_completeness=("unknown_marketless_owner_rows" if unverified_rows else
+                                     "parent_identity_conflict" if parent_pair_conflict else
                                      "child_identity_conflict" if "conflict" in child_pair_statuses else
                                      "child_identity_unknown" if "unknown" in child_pair_statuses else
                                      "attested" if quote_currency_filter and legacy_complete else
