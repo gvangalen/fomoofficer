@@ -169,6 +169,33 @@ def _private_assignment_in_text(value: str, *, work: _CaptureWorkBudget | None =
     return scan_text(value, 0, 0)
 
 
+def _public_generation_at_result(result: Any, suffix: tuple[Any, ...]) -> bool:
+    """The two typed public DTO locations, including a saved report portfolio."""
+    if not isinstance(result, dict):
+        return False
+    if (result.get("scope") == "read_portfolio" and len(suffix) == 3
+            and suffix[0] == "data" and suffix[1] in {"bots", "broker_accounts"}
+            and type(suffix[2]) is int):
+        return True
+    if (result.get("scope") != "read_latest_report" or len(suffix) != 7
+            or suffix[:4] != ("data", "score_source_snapshot", "report_v2", "portfolio")
+            or suffix[4] not in {"paper", "live"}
+            or suffix[5] not in {"bots", "broker_accounts"}
+            or type(suffix[6]) is not int):
+        return False
+    data = result.get("data")
+    if not isinstance(data, dict) or data.get("report_type") != "daily_reports":
+        return False
+    snapshot = data.get("score_source_snapshot")
+    report_v2 = snapshot.get("report_v2") if isinstance(snapshot, dict) else None
+    if (not isinstance(report_v2, dict) or type(report_v2.get("version")) is not int
+            or report_v2["version"] != 2 or report_v2.get("environment") != suffix[4]):
+        return False
+    portfolio = report_v2.get("portfolio")
+    environment = portfolio.get(suffix[4]) if isinstance(portfolio, dict) else None
+    return isinstance(environment, dict) and environment.get("environment") == suffix[4]
+
+
 def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...],
                              work: _CaptureWorkBudget | None = None) -> None:
     """Validate the two public portfolio generation fields in a tool JSON string.
@@ -201,12 +228,9 @@ def _public_portfolio_output(value: str, *, forbidden_values: tuple[str, ...],
         if isinstance(node, dict):
             for key, child in node.items():
                 public_generation = (
-                    key == "broker_credential_version" and len(path) == 5
+                    key == "broker_credential_version" and len(path) >= 2
                     and path[0] == "results" and type(path[1]) is int
-                    and path[2] == "data" and path[3] in {"bots", "broker_accounts"}
-                    and type(path[4]) is int
-                    and isinstance(parsed["results"][path[1]], dict)
-                    and parsed["results"][path[1]].get("scope") == "read_portfolio"
+                    and _public_generation_at_result(parsed["results"][path[1]], path[2:])
                 )
                 if public_generation:
                     if child is not None and (type(child) is not int or not 0 < child <= 2**31 - 1):
@@ -242,15 +266,14 @@ def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
             result = {}
             for key, child in node.items():
                 public_generation = (
-                    key == "broker_credential_version" and len(path) == 9
+                    key == "broker_credential_version" and len(path) >= 6
                     and path[:2] == ("responses_exchange", "tool_trace")
                     and type(path[2]) is int and path[3:5] == ("result", "results")
-                    and type(path[5]) is int and path[6] == "data"
-                    and path[7] in {"bots", "broker_accounts"}
-                    and type(path[8]) is int
+                    and type(path[5]) is int
                     and isinstance(copy, dict) and copy.get("kind") == "server_result"
-                    and copy["responses_exchange"]["tool_trace"][path[2]]["result"]
-                        ["results"][path[5]].get("scope") == "read_portfolio"
+                    and _public_generation_at_result(
+                        copy["responses_exchange"]["tool_trace"][path[2]]
+                            ["result"]["results"][path[5]], path[6:])
                 )
                 if public_generation:
                     if child is not None and (type(child) is not int or not 0 < child <= 2**31 - 1):
