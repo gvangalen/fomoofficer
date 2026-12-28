@@ -399,4 +399,5 @@ def project_read_time_provenance(result: dict[str, Any], *,
                     source_ref = market.get("source_ref")
                     if isinstance(source_ref, dict):
                         source_ref.pop("source_observed_at_utc", None)
-    return shown
+    from backend.services.finn_v2_plan_score_context import project_plan_score_context
+    return project_plan_score_context(shown)

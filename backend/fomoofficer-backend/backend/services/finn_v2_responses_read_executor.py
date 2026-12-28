@@ -518,14 +518,17 @@ class FinnResponsesReadExecutor:
         )
         missing_linked_bot = (
             call.name == "get_active_plan_and_strategy"
-            and all(item["status"] == "completed" for item in results[:4])
-            and {item["scope"] for item in results[4:]
-                 if item["scope"] != "read_latest_report" and item["scope"] not in supplemental_reads}
+            and all(any(item["scope"] == scope and item["status"] == "completed"
+                        for item in results) for scope in (
+                "read_active_setup", "read_linked_strategy", "read_asset_scores",
+                "read_setup_market_matches", "read_market_snapshot"))
+            and {item["scope"] for item in results
+                 if item["scope"] in {"read_linked_bot", "read_bot_status"}}
             == {"read_linked_bot", "read_bot_status"}
             and all(item["status"] == "unavailable" and item["reason"] == "bot_not_resolved"
-                    for item in results[4:]
-                    if item["scope"] != "read_latest_report" and item["scope"] not in supplemental_reads)
-            and all(item["status"] == "completed" for item in results[4:]
+                    for item in results
+                    if item["scope"] in {"read_linked_bot", "read_bot_status"})
+            and all(item["status"] == "completed" for item in results
                     if item["scope"] == "read_latest_report")
         )
         output = {

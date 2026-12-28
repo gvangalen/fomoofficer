@@ -712,9 +712,23 @@ class FinnV2ToolExecutionService:
             # explicitly selected asset remains a resolver filter.
             explicit_asset = str(selector.get("asset") or "").strip().upper() or None
             from backend.services.portfolio_overview_service import canonical_portfolio_selector
+            owner_relation = None
+            if explicit_asset is None and any(selector.get(key) is not None for key in (
+                    "setup_id", "strategy_id", "bot_id")):
+                # A child ID can be more precise than a stale workspace asset.
+                # Resolve its owner setup first; a quote by itself is not a
+                # valid pair selector and must never manufacture the base.
+                owner_relation = await self.resolver.resolve_setup(
+                    user_id=user_id, selector=selector, asset=None)
+                owner_setup = owner_relation.get("setup") or {}
+                from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
+                stored_pair = attested_saved_setup_pair(owner_setup)
+                explicit_asset = (stored_pair.split("/", 1)[0] if stored_pair else
+                                  str(owner_setup.get("symbol") or "").upper() or None)
             base, requested_quote = canonical_portfolio_selector(
                 explicit_asset, selector.get("quote_currency"))
-            resolved = await self.resolver.resolve_setup(user_id=user_id, selector=selector, asset=base)
+            resolved = owner_relation or await self.resolver.resolve_setup(
+                user_id=user_id, selector=selector, asset=base)
             self._verify_setup_pair(resolved.get("setup") or {}, selector)
             shared_state.update(resolved)
             if explicit_asset:

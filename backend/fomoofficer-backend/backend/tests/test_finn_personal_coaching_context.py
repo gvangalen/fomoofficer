@@ -1110,7 +1110,7 @@ def test_asset_setup_improvement_keeps_exact_plan_read_as_first_tool():
     assert len(calls) == 1 and calls[0].name == "get_active_plan_and_strategy"
     assert calls[0].read_tools == (
         "read_active_setup", "read_linked_strategy", "read_asset_scores",
-        "read_market_snapshot", "read_linked_bot", "read_bot_status",
+        "read_setup_market_matches", "read_market_snapshot", "read_linked_bot", "read_bot_status",
     )
     assert calls[0].personal_context_reads == ()
     assert calls[0].inputs["asset"] == "BTC"
