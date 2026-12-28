@@ -16,6 +16,7 @@ from backend.services.portfolio_overview_service import project_portfolio
 from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
 from backend.services.finn_v2_reasoning_context_service import FinnV2ReasoningContextService
 from backend.services.finn_v2_json_safety import to_json_safe
+from backend.services.finn_live_diagnostic_sdk import DiagnosticCallBuffer, _safe_json
 from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog, FinnResponsesToolError
 from backend.services.finn_v2_responses_loop import FinnResponsesLoop
 
@@ -189,11 +190,66 @@ def test_exact_pair_unknown_market_identity_is_not_an_attested_empty_inventory()
     assert project_portfolio({"bots": []}, asset="BTC/EUR", environment="paper").valuation_status == "empty"
 
 
-def test_saved_pair_owner_projection_reaches_actual_next_sdk_request():
+def test_marketless_paper_base_facts_survive_exact_pair_filter_without_pair_claim():
+    payload = {"bots": [
+        {"bot_id": 1, "name": "Base Paper", "symbol": "AAPL", "saved_pair": None,
+         "is_live": False, "is_active": True, "portfolio_initialized": True,
+         "unverified_ledger": False, "cash": 80, "qty": 2, "invested": 100,
+         "price_available": False},
+        {"bot_id": 2, "symbol": "AAPL", "saved_pair": None,
+         "is_live": True, "is_active": False, "cash": None, "qty": 0},
+        {"bot_id": 3, "symbol": "BTC", "saved_pair": None,
+         "is_live": False, "is_active": True, "cash": 900, "qty": 10},
+    ]}
+    selected = project_portfolio(payload, asset="AAPL/USD", environment="paper")
+    assert selected.bots == [] and selected.global_.cash_balance is None
+    assert selected.pair_match_completeness == "unknown_marketless_owner_rows"
+    assert [(fact.bot_id, fact.base_asset, fact.cash_eur, fact.position_qty,
+             fact.pair_identity) for fact in selected.pair_unverified_paper_facts] == [
+                 (1, "AAPL", 80, 2, "unknown")]
+    encoded = json.dumps({"results": [{"scope": "read_portfolio", "status": "completed",
+                           "data": to_json_safe(selected)}]})
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    buffer.request({"model": "synthetic", "input": "read"})
+    buffer.request({"model": "synthetic", "input": [{
+        "type": "function_call_output", "call_id": "c", "output": encoded}]})
+    assert buffer.incomplete is None and len(buffer.events) == 2
+    assert _safe_json({"kind": "server_result", "responses_exchange": {"tool_trace": [
+        {"result": {"results": [{"scope": "read_portfolio", "data": to_json_safe(selected)}]}}
+    ]}})["responses_exchange"]["tool_trace"][0]["result"]["results"][0]["data"]["pair_unverified_paper_facts"][0]["cash_eur"] == 80
+
+
+@pytest.mark.parametrize("change", [
+    {"is_live": True}, {"portfolio_initialized": False}, {"unverified_ledger": True},
+    {"asset_identity_conflict": True}, {"cash": float("nan")},
+    {"qty": float("inf")}, {"saved_pair": "AAPL/EUR"},
+    {"cash": True}, {"qty": "2"},
+])
+def test_pair_unverified_paper_facts_require_own_verified_ledger(change):
+    row = {"bot_id": 1, "symbol": "AAPL", "saved_pair": None,
+           "is_live": False, "portfolio_initialized": True,
+           "unverified_ledger": False, "cash": 80, "qty": 2}
+    row.update(change)
+    selected = project_portfolio({"bots": [row]}, asset="AAPL/USD", environment="paper")
+    assert selected.pair_unverified_paper_facts == []
+
+
+@pytest.mark.parametrize("marketless", [False, True])
+def test_saved_pair_owner_projection_reaches_actual_next_sdk_request(marketless):
     adapter = _adapter()
+    requested_pair = "AAPL/USD" if marketless else "BTC/EUR"
 
     async def owner_rows(user_id):
         assert user_id == 17
+        if marketless:
+            return {"bots": [
+                {"bot_id": 1, "symbol": "AAPL", "saved_pair": None,
+                 "is_live": False, "portfolio_initialized": True,
+                 "unverified_ledger": False, "cash": 80, "qty": 2},
+                {"bot_id": 2, "symbol": "AAPL", "saved_pair": None,
+                 "is_live": True, "portfolio_initialized": True,
+                 "cash": 900, "qty": 10},
+            ]}
         return {"bots": [
             {"bot_id": 1, "name": "EUR Paper", "symbol": "BTC", "saved_pair": "BTC/EUR",
              "is_live": False, "is_active": False},
@@ -219,7 +275,7 @@ def test_saved_pair_owner_projection_reaches_actual_next_sdk_request():
             if len(self.requests) == 1:
                 return SimpleNamespace(id="select", status="completed", output_text="", output=[
                     SimpleNamespace(type="function_call", call_id="pair-1", name="get_saved_bots",
-                                    arguments=json.dumps({"asset": "BTC/EUR", "timeframe": None,
+                                    arguments=json.dumps({"asset": requested_pair, "timeframe": None,
                                                           "selection_scope": "single_subject",
                                                           "environment": "paper"}))])
             return SimpleNamespace(id="answer", status="completed", output_text="Gelezen.", output=[])
@@ -227,10 +283,18 @@ def test_saved_pair_owner_projection_reaches_actual_next_sdk_request():
     responses = _Responses()
     asyncio.run(FinnResponsesLoop(
         client=SimpleNamespace(responses=responses), executor=execute,
-    ).run(message="Welke BTC/EUR Paper bot heb ik?", instructions="Lees de bron.", model_led_coach=True))
+    ).run(message=f"Welke {requested_pair} Paper bot heb ik?", instructions="Lees de bron.", model_led_coach=True))
     output = next(item["output"] for item in responses.requests[1]["input"]
                   if item.get("type") == "function_call_output")
     sdk = json.loads(output)
+    if marketless:
+        facts = sdk["results"][0]["data"]
+        assert facts["bots"] == [] and facts["global"]["cash_balance"] is None
+        assert facts["pair_unverified_paper_facts"] == [{
+            "bot_id": 1, "base_asset": "AAPL", "pair_identity": "unknown",
+            "cash_eur": 80, "position_qty": 2,
+        }]
+        return
     assert [bot["name"] for bot in sdk["results"][0]["data"]["bots"]] == ["EUR Paper"]
     assert sdk["results"][0]["data"]["bots"][0]["saved_pair"] == "BTC/EUR"
 

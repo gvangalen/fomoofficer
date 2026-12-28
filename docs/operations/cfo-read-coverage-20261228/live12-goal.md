@@ -1,0 +1,17 @@
+# Independent ordinary LIVE12 — READ coverage
+
+Status: NOT READY. No new live question, capture activation or acceptance is authorized by this document alone before the final immutable release handoff. Root retains the release reservation; QA owns authenticated execution and its verdict.
+
+Use the unchanged twelve questions/four conversations from `docs/operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md`. The retained matrix fingerprint is `4141fadd788cf667d7cf34eda10c0f547d4b872a6976654ece1650040f7ffbb8`; the current whole Markdown file SHA256 is separately `add9073a7c97a7947597164dfb16df86159e7df3fd6266bdaa102f2dcb94a0fc`. Do not confuse those two scopes. No selected retry, replacement question or extra turn. Ordinary test account and normal UI only; no protected fixture, sealed holdout, profile/plan/strategy/settings/feedback/confirmation/execution or trading write. Preserve the normal account session after capture teardown.
+
+Preflight requires final remote main, successful latest CI and Auto Deploy, and both normal-TLS public identity surfaces to agree with the exact handed-off SHA, with no newer deployment pending. The current base `32c3217d222fba62f190da8cd3bb3068d072b429` is historical, not the next target. Bound private measurement to the existing twelve-turn contract and four stopped UI leases. QA alone handles private recipient material, exports and comparisons; Build receives only minimally declassified findings and aggregate reports.
+
+Score all twelve turns with the four-step measure: question understanding, source/contracts, original model coaching, and final publication/execution. Every cell is PASS, FAIL or UNKNOWN with evidence; missing proof is UNKNOWN. Compare original SDK output, server exchange, terminal READ and observed DOM without asking for hidden reasoning. Do not repair or replace model answers during evaluation.
+
+Report three separate verdicts:
+
+- **Source coverage:** D1/D2 pair/base READ propagation and owner inventory/detail must no longer fail from representation mismatch. Exact pair membership requires stored matching market identity. Marketless owner records remain separately pair-unverified, with honest inventory limits. For C2, separately proven Paper bot cash/quantity may be usable even while exact pair valuation and owner-global available cash remain unknown; those are not interchangeable. Selected bot, strategy and setup identities must preserve any conflict rather than borrowing a parent or catalog pair. Check whether the repaired facts actually reach the model and are used correctly; do not score a repeated generic unavailable answer as proof of repaired coverage.
+- **Measurement:** complete private source/SDK/server/terminal/DOM evidence for all twelve turns, verified exports and four stopped leases.
+- **Content:** all forty-eight four-step cells, preserving errors and uncertainty. Full source availability or general coach reliability must not be inferred from twelve passing conversations.
+
+Previous `32c` measurement12/12 and content48/48 remain scoped historical evidence, including honest unavailable/partial answers. They do not satisfy this new coverage goal. Finish the full agreed matrix even when an individual content case fails. Root disables capture on the same SHA only after safe export/STOP handoff; close the goal after capture-OFF success, final public identity and the independent terminal report. No automatic new repair cycle.

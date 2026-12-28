@@ -162,9 +162,15 @@ def test_native_resumed_setup_main_read_keeps_exact_owner_pair_not_page_quote():
 @pytest.mark.parametrize("symbol,quote", [("BTC", "EUR"), ("SOL", "USDT"), ("AAPL", "USD")])
 def test_inventory_exact_quote_filter_never_returns_other_markets(symbol, quote):
     service = FinnV2ToolExecutionService(session=object())
+    wrong_quote = "USDT" if quote != "USDT" else "EUR"
+    venue = "NYSE" if symbol == "AAPL" else "BINANCE"
     service.resolver.setups.get_user_setups = AsyncMock(return_value=[
-        {"id": 11, "name": "Right", "symbol": symbol, "quote_currency": quote},
-        {"id": 12, "name": "Wrong", "symbol": symbol, "quote_currency": "USDT" if quote != "USDT" else "EUR"},
+        {"id": 11, "user_id": 7, "name": "Right", "symbol": symbol,
+         "market_id": 111, "market_asset_symbol": symbol, "quote_currency": quote,
+         "venue": venue, "market_active": True},
+        {"id": 12, "user_id": 7, "name": "Wrong", "symbol": symbol,
+         "market_id": 112, "market_asset_symbol": symbol, "quote_currency": wrong_quote,
+         "venue": venue, "market_active": True},
     ])
     service.resolver.strategies.query_strategies = AsyncMock(return_value=[])
     service.resolver.bots.get_bot_configs = AsyncMock(return_value=[])

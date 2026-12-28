@@ -22,6 +22,26 @@ def setup_pair(row: dict) -> str | None:
     return f"{symbol}/{quote}" if symbol and quote else None
 
 
+def saved_symbol_matches_market(symbol: object, asset: str, quote: str) -> bool:
+    """Recognize stored base, slash pair, or exchange concatenation only for this market."""
+    stored = str(symbol or "").strip().upper()
+    return bool(asset and quote and stored in {asset, f"{asset}/{quote}", f"{asset}{quote}"})
+
+
+def attested_saved_setup_pair(row: dict) -> str | None:
+    """Stored, active market identity; a catalog display unit is insufficient."""
+    market_id = row.get("market_id")
+    symbol = str(row.get("symbol") or "").strip().upper()
+    asset = str(row.get("market_asset_symbol") or "").strip().upper()
+    quote = str(row.get("quote_currency") or "").strip().upper()
+    venue = str(row.get("venue") or "").strip().upper()
+    if (type(market_id) is int and market_id > 0
+            and saved_symbol_matches_market(symbol, asset, quote)
+            and quote and venue and row.get("market_active") is True):
+        return f"{asset}/{quote}"
+    return None
+
+
 def decision_market_identity(row: dict) -> tuple[str | None, bool]:
     """Historical decision identity, independent of the current page selection.
 

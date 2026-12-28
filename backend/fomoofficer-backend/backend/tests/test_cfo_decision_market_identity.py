@@ -51,14 +51,17 @@ def test_stock_market_id_rejects_conflicting_instrument_fields(field, value):
     assert decision_market_identity(row)[1] is False
 
 
-def test_legacy_stock_strategy_has_instrument_quote_without_inventing_level_currency():
+def test_legacy_stock_strategy_keeps_trading_quote_unknown_without_inventing_level_currency():
     import asyncio
     from backend.services.finn_v2_tool_adapters.strategy_tool_adapter import StrategyToolAdapter
     strategy = dict(id=3,setup_id=4,name='Mijn aandeelplan',symbol='AAPL',setup_symbol='AAPL',
         setup_market_id=None,entry=100,stop_loss=70,targets=[120],data={})
     result = asyncio.run(StrategyToolAdapter().execute(strategy=strategy,resolution_source='owner'))
-    assert result['data'].pair == 'AAPL/USD'
-    assert result['data'].quote_currency == 'USD'
+    assert result['data'].symbol == 'AAPL'
+    assert result['data'].market_id is None
+    assert result['data'].pair_identity == 'unknown'
+    assert result['data'].pair is None
+    assert result['data'].quote_currency is None
     assert result['data'].price_currency is None
     assert result['data'].price_currency_status == 'unconfirmed'
 

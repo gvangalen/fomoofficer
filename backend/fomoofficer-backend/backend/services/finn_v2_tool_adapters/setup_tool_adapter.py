@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from backend.schemas.finn_v2_evidence_schema import ActiveSetupData
 from backend.domain.saved_setup_market_condition import saved_setup_market_condition
-from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_quote_currency, setup_pair
+from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
 
 
 def _dca_day_name(value: object) -> str | None:
@@ -21,10 +21,12 @@ class SetupToolAdapter:
             {
                 "setup_id": row.get("setup_id") or row.get("id"),
                 "name": row.get("name"),
-                "symbol": row.get("symbol"),
+                "symbol": (attested_saved_setup_pair(row) or "/").split("/", 1)[0]
+                          or row.get("symbol"),
                 "market_id": row.get("market_id"),
-                "quote_currency": setup_quote_currency(row),
-                "pair": setup_pair(row),
+                "quote_currency": (attested_saved_setup_pair(row) or "/").split("/", 1)[1] or None,
+                "pair": attested_saved_setup_pair(row),
+                "pair_identity": "verified" if attested_saved_setup_pair(row) else "unknown",
                 "timeframe": row.get("timeframe"),
                 "setup_type": row.get("setup_type"),
                 "setup_style": row.get("category") if row.get("category") in {"swing", "scalp", "long_term"} else None,
@@ -47,10 +49,12 @@ class SetupToolAdapter:
         payload = ActiveSetupData(
             setup_id=setup.get("setup_id") or setup.get("id"),
             name=setup.get("name"),
-            symbol=setup.get("symbol"),
+            symbol=(attested_saved_setup_pair(setup) or "/").split("/", 1)[0]
+                   or setup.get("symbol"),
             market_id=setup.get("market_id"),
-            quote_currency=setup_quote_currency(setup),
-            pair=setup_pair(setup),
+            quote_currency=(attested_saved_setup_pair(setup) or "/").split("/", 1)[1] or None,
+            pair=attested_saved_setup_pair(setup),
+            pair_identity="verified" if attested_saved_setup_pair(setup) else "unknown",
             timeframe=setup.get("timeframe"),
             setup_type=setup.get("setup_type"),
             setup_style=setup.get("category") if setup.get("category") in {"swing", "scalp", "long_term"} else None,
