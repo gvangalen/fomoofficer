@@ -381,7 +381,9 @@ class FinnResponsesToolCatalog:
                     "bots could match, ask which one. is_live=false means Paper even when "
                     "is_active=true. operational_status=paused means the saved bot is paused, "
                     "not deleted or broken. Use the matching row's mode for manual versus automatic; "
-                    "do not infer it from Paper status. The budget is a limit, not available cash."
+                    "do not infer it from Paper status. The budget is a limit, not available cash. "
+                    "An asset may be a base symbol such as BTC or an exact saved market pair such as BTC/EUR. "
+                    "A pair selects only rows with that attested saved_pair; a marketless bot has no proven quote."
                 )
             if name == "get_portfolio_and_exposure":
                 description += (
@@ -547,6 +549,11 @@ class FinnResponsesToolCatalog:
                 properties["environment"] = {
                     "type": ["string", "null"], "enum": ["paper", "live", None],
                     "description": "Use live for the user's real broker account and paper for virtual bots; null when the user did not specify either.",
+                }
+            if name in {"get_portfolio_and_exposure", "get_saved_bots"}:
+                properties["quote_currency"] = {
+                    "type": ["string", "null"],
+                    "description": "Optional exact saved-market quote. An asset like BTC/EUR already supplies EUR; a conflicting quote is invalid.",
                 }
             if name in {"get_active_plan_and_strategy", "get_linked_strategies", "get_saved_setup"}:
                 properties.update({
@@ -923,6 +930,8 @@ class FinnResponsesToolCatalog:
                 allowed.add("user_reference")
             if name in {"get_portfolio_and_exposure", "get_saved_bots", "get_profile_portfolio_and_bots"}:
                 allowed.add("environment")
+            if name in {"get_portfolio_and_exposure", "get_saved_bots"}:
+                allowed.add("quote_currency")
             if name in self.evaluation_contracts:
                 allowed.update(self.evaluation_contracts[name].optional_inputs)
             if name in {"get_active_plan_and_strategy", "get_linked_strategies", "get_saved_setup"}:
@@ -969,6 +978,17 @@ class FinnResponsesToolCatalog:
                 if key not in {"answer_mode", "setup_names", "user_reference", "selection_scope"}
                 and isinstance(value, str) and value.strip()
             }
+            if name in {"get_portfolio_and_exposure", "get_saved_bots"}:
+                from backend.services.portfolio_overview_service import canonical_portfolio_selector
+                try:
+                    base, quote = canonical_portfolio_selector(
+                        supplied.get("asset"), supplied.get("quote_currency"))
+                except ValueError as exc:
+                    raise FinnResponsesToolError(str(exc)) from exc
+                if base is not None:
+                    supplied["asset"] = base
+                if quote is not None:
+                    supplied["quote_currency"] = quote
             if name == "get_decision_history" and arguments.get("report_date") is not None:
                 supplied["report_date"] = self.canonical_report_date(arguments["report_date"])
             if len(supplied.get("hypothetical_change", "")) > 500:

@@ -194,7 +194,8 @@ def test_unstamped_legacy_missing_mode_uses_only_allowed_portfolio_source():
                                              tool_name='read_portfolio', selector={}))
     assert result.success is True and result.result['environment'] == 'paper'
     assert result.selector['environment'] == 'paper'
-    service.portfolio_adapter.execute.assert_awaited_once_with(user_id=7, asset=None, environment='paper')
+    service.portfolio_adapter.execute.assert_awaited_once_with(
+        user_id=7, asset=None, quote_currency=None, environment='paper')
 
 
 @pytest.mark.parametrize('current,allowed', [(False, True), (True, False)])

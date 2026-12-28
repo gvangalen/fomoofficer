@@ -292,9 +292,10 @@ class DataOnlyOwnerLookup:
         self.session_factory = session_factory
         self.user_id = user_id
         self.quote_filter_values = {
-            item["name"]: frozenset(
-                value for value in item["parameters"]["properties"]["quote_currency"].get("enum", ())
+            item["name"]: (frozenset(
+                value for value in item["parameters"]["properties"]["quote_currency"]["enum"]
                 if isinstance(value, str))
+                if "enum" in item["parameters"]["properties"]["quote_currency"] else None)
             for item in DataOnlyReadCatalog().definitions()
             if "quote_currency" in item.get("parameters", {}).get("properties", {})
         }
@@ -318,7 +319,8 @@ class DataOnlyOwnerLookup:
                 if pair_quote and call.name not in self.quote_filter_values:
                     return {"status": "unavailable", "reason": "asset_reference_pair_filter_unavailable",
                             "results": []}
-                if pair_quote and pair_quote not in self.quote_filter_values[call.name]:
+                if (pair_quote and self.quote_filter_values[call.name] is not None
+                        and pair_quote not in self.quote_filter_values[call.name]):
                     return {"status": "unavailable", "reason": "asset_reference_quote_invalid",
                             "results": []}
                 call = replace(call, inputs={**call.inputs, "asset": symbol,

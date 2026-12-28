@@ -358,6 +358,26 @@ def project_read_time_provenance(result: dict[str, Any], *,
             data.pop("generation_time_zone_verified", None)
             snapshot = data.get("score_source_snapshot")
             if isinstance(snapshot, dict):
+                report = snapshot.get("report_v2")
+                automation = report.get("automation") if isinstance(report, dict) else None
+                bots = automation.get("bots") if isinstance(automation, dict) else None
+                if isinstance(bots, list):
+                    for bot in bots:
+                        if not isinstance(bot, dict):
+                            continue
+                        decision = bot.pop("latest_decision", None)
+                        if not isinstance(decision, dict):
+                            if decision is not None:
+                                bot["decision_in_saved_report"] = {
+                                    "clock": unknown_zone_clock(None, basis="historical_report_decision_unverified_display")}
+                            continue
+                        decision.pop("at_amsterdam", None)
+                        decision.pop("at", None)
+                        for field in ("decision_at", "decision_at_amsterdam", "timestamp"):
+                            decision.pop(field, None)
+                        decision["clock"] = unknown_zone_clock(
+                            None, basis="historical_report_decision_without_attested_source")
+                        bot["decision_in_saved_report"] = decision
                 assets = snapshot.get("assets")
                 asset_rows = (assets if isinstance(assets, list) else
                               assets.values() if isinstance(assets, dict) else ())

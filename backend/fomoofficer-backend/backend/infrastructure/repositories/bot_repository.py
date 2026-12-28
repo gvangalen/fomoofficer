@@ -1552,7 +1552,18 @@ class BotRepository:
             SELECT 
                 c.id AS bot_id,c.broker_connection_id,c.broker_credential_version,
                 c.name, 
-                COALESCE(p.symbol, NULLIF(UPPER(c.symbol), ''), st.symbol, 'BTC') AS symbol,
+                COALESCE(NULLIF(UPPER(tm.asset_symbol), ''), NULLIF(UPPER(st.symbol), ''),
+                         NULLIF(UPPER(c.symbol), ''), NULLIF(UPPER(p.symbol), '')) AS symbol,
+                tm.asset_symbol AS saved_market_asset_symbol,
+                tm.quote_currency AS saved_market_quote_currency,
+                c.symbol AS bot_config_symbol,
+                st.symbol AS linked_setup_symbol,
+                st.market_id AS linked_setup_market_id,
+                stm.asset_symbol AS linked_setup_market_asset,
+                stm.quote_currency AS linked_setup_market_quote,
+                s.market_id AS linked_strategy_market_id,
+                strm.asset_symbol AS linked_strategy_market_asset,
+                strm.quote_currency AS linked_strategy_market_quote,
                 p.bot_id IS NOT NULL AS portfolio_initialized,
                 (u.bot_id IS NOT NULL OR (c.is_live=FALSE AND p.bot_id IS NULL AND EXISTS (
                     SELECT 1 FROM bot_ledger missing
@@ -1581,10 +1592,14 @@ class BotRepository:
             FROM bot_configs c
             LEFT JOIN strategies s     ON s.id = c.strategy_id AND s.user_id = c.user_id
             LEFT JOIN setups st        ON st.id = s.setup_id AND st.user_id = c.user_id
+            LEFT JOIN trading_markets stm ON stm.id = st.market_id
+            LEFT JOIN trading_markets strm ON strm.id = s.market_id
+            LEFT JOIN trading_markets tm ON tm.id = c.market_id
             LEFT JOIN bot_portfolios p
                    ON p.bot_id = c.id
                   AND p.user_id = c.user_id
-                  AND p.symbol = COALESCE(NULLIF(UPPER(c.symbol), ''), NULLIF(UPPER(st.symbol), ''), 'BTC')
+                  AND UPPER(p.symbol) = COALESCE(NULLIF(UPPER(tm.asset_symbol), ''),
+                                                NULLIF(UPPER(st.symbol), ''), NULLIF(UPPER(c.symbol), ''))
             LEFT JOIN portfolio_unverified_paper_bots u
                    ON u.user_id=c.user_id AND u.bot_id=c.id AND c.is_live=FALSE
             WHERE c.user_id = :user_id
@@ -1630,6 +1645,39 @@ class BotRepository:
             risk = mapping["risk_profile"]
             
             market_id = mapping["market_id"]
+            market_asset = str(mapping["saved_market_asset_symbol"] or "").strip().upper()
+            market_quote = str(mapping["saved_market_quote_currency"] or "").strip().upper()
+            saved_pair = (f"{market_asset}/{market_quote}"
+                          if market_id is not None and market_asset == str(sym or "").upper()
+                          and market_asset and market_quote else None)
+            config_symbol = str(mapping["bot_config_symbol"] or "").strip().upper()
+            setup_symbol = str(mapping["linked_setup_symbol"] or "").strip().upper()
+            allowed_config_symbols = {market_asset, f"{market_asset}/{market_quote}",
+                                      f"{market_asset}{market_quote}"}
+            setup_market_asset = str(mapping["linked_setup_market_asset"] or "").strip().upper()
+            setup_market_quote = str(mapping["linked_setup_market_quote"] or "").strip().upper()
+            setup_market_id = mapping["linked_setup_market_id"]
+            setup_pair_conflict = bool(market_asset and setup_market_id is not None
+                                       and (setup_market_asset, setup_market_quote) != (market_asset, market_quote))
+            strategy_market_asset = str(mapping["linked_strategy_market_asset"] or "").strip().upper()
+            strategy_market_quote = str(mapping["linked_strategy_market_quote"] or "").strip().upper()
+            strategy_market_id = mapping["linked_strategy_market_id"]
+            strategy_pair_conflict = bool(market_asset and strategy_market_id is not None
+                                          and (strategy_market_asset, strategy_market_quote) !=
+                                          (market_asset, market_quote))
+            identity_conflict = bool(market_asset and (
+                (config_symbol and config_symbol not in allowed_config_symbols)
+                or (setup_symbol and setup_symbol not in allowed_config_symbols)
+                or setup_pair_conflict or strategy_pair_conflict))
+            linked_plan_pair_status = (
+                "not_linked" if mapping["setup_id"] is None else
+                "conflict" if identity_conflict else
+                "verified" if saved_pair and setup_market_id is not None
+                and strategy_market_id is not None
+                and (setup_market_asset, setup_market_quote) == (market_asset, market_quote)
+                and (strategy_market_asset, strategy_market_quote) == (market_asset, market_quote) else
+                "base_asset_only" if saved_pair and setup_symbol == market_asset else
+                "unknown")
             exact_row = exact_price_rows.get(int(market_id)) if market_id is not None else None
             price_row = (exact_row or {}) if market_id is not None else (price_rows.get(sym) or {})
             if market_id is not None and str(price_row.get("symbol") or "").upper() != str(sym).upper():
@@ -1647,7 +1695,7 @@ class BotRepository:
                 price=price, price_at=observed_at, quote_currency=quote_currency,
                 fx=fx_rates.get(str(quote_currency or "").upper()), now=valuation_now,
             )
-            price_available = qty == 0 or eur_price is not None
+            price_available = not identity_conflict and (qty == 0 or eur_price is not None)
             pos_val = qty * eur_price if eur_price is not None and qty != 0 else (0.0 if qty == 0 else None)
             unrealized = pos_val - invested if pos_val is not None else None
             bot_equity = cash + pos_val if pos_val is not None else None
@@ -1677,6 +1725,9 @@ class BotRepository:
                 "fx_eur_per_unit": fx_factor if qty != 0 else None,
                 "name": name,
                 "symbol": sym,
+                "saved_pair": saved_pair,
+                "asset_identity_conflict": identity_conflict,
+                "linked_plan_pair_status": linked_plan_pair_status,
                 "cash": None if is_live else cash,
                 "qty": qty,
                 "invested": invested,
