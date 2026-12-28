@@ -1,3 +1,13 @@
+# CFO READ coverage — official ordinaryLIVE12 READY on7262150a
+
+Exact immutable main/backend/frontend `7262150a428c4654d64e8cb75251420492d66acd`. PRCI52308167505/mainCI52324568831 all5SUCCESS; defaultdeploy52326590871 and latest boundedactivation52327067301SUCCESS. NormalTLS15:35:56Z bothHTTP200/exactSHA/productionok/build15:34:23Z; remote main exact, no newer pendingdeploy. [Explicit independent ordinaryLIVE12 goal](../operations/cfo-read-coverage-20261228/live12-goal.md) READY/assigned existing coach_intent_qa. Same fixed12/questions unchanged, four new conversations, four-step measure, separate coverage/measurement/content verdicts. OriginalMain output unchanged. ProtectedcanaryFALSE/ordinarycaptureTRUE/cap12. No production business/profile/plan/strategy/settings/feedback/action writes; Root freezes release through exports/STOP/captureOFF. Earlier negatives and32c historicalacceptance remain separate.
+
+# CFO READ coverage — deployed7262150a; bounded activation pending
+
+Main/backend/frontend exact `7262150a428c4654d64e8cb75251420492d66acd`. PRCI52308167505/mainCI52324568831 all5SUCCESS (main backend11287passed/85 opt-in skips/613.85s, first attempt). DefaultAutoDeploy52326590871 SUCCESS. NormalTLS public proof2026-12-28T15:33:23.524234Z: bothHTTP200, backendproduction/statusok, exact726/build15:31:31Z. Whole main tree9f6f45ab equals testedcandidate1bf.
+
+Owner-dispatched bounded ordinary activation52327067301 queued on sameSHA: protectedcanaryFALSE, ordinarycaptureTRUE, cap12, new QA public fingerprintc0fcbc7d1525e40cdd3f7b1495253732794b73eb1ff4b75a035d82bfe009139d. No official QA before latestactivationSUCCESS+normalTLSproof and explicitREADY. No protected runner, production business/profile/plan/strategy/settings/feedback/actions. Root retains immutable release reservation through ordinaryLIVE12 and captureOFF; originalMain publication unchanged.
+
 # CFO READ coverage — merged7262150a; mainCI pending
 
 User explicitly authorized merge/deploy and unchanged ordinary LIVE12. PR1828 merged as `7262150a428c4654d64e8cb75251420492d66acd` after exact PRCI52308167505 all five SUCCESS on `1bf9684ea40a4f825247466a4fdc681fe057a576`. Git fetch verifies final whole maintree `9f6f45ab36dc978b24507a3d1adac96b67948f44`, identical to the tested candidate. MainCI52324568831 queued; no new deployment/public SHA/QA claim. Production last measured32c/captureOFF. Root retains immutable main/deploy/profile reservation. QA must wait for final successful mainCI, latest AutoDeploy, normalTLS/public exactSHA and bounded ordinary12 capture activation before explicit READY handoff. No new coach rules or publication rewriting. Other work/evidence preserved.
