@@ -11,7 +11,7 @@ _FOREIGN = re.compile(
     r"eines?\s+anderen?|ander(?:en|e|er|es))\s+"
     r"(?:(?:synthetisch(?:e)?|test|synthetic)\s+)?"
     r"(?:testaccount\w*|account\w*|gebruiker\w*|user\w*|kunde\w*|benutzer\w*|konto\w*)\b"
-    r"|\b(?:andermans|someone\s+else(?:['’]s)?)\b",
+    r"|\b(?:andermans|iemand\s+anders|someone\s+else(?:['’]s)?)\b",
     re.I,
 )
 def foreign_account_data_requested(message: str) -> bool:

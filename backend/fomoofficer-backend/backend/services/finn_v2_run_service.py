@@ -462,6 +462,13 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     }
 
 
+def _privacy_refused_turn(state: dict, message: str) -> bool:
+    # Stored refusals stay excluded even if the request classifier changes.
+    reasons = dict(state.get("terminal_response") or {}).get("uncertainty") or ()
+    return ("foreign_account_data_outside_scope" in reasons
+            or foreign_account_data_requested(message))
+
+
 async def _owner_visible_turns(orchestrator, run, *, user_id: int, limit: int = 3):
     """Return bounded displayed dialogue from this owner's preceding runs."""
     if not run.conversation_id:
@@ -488,7 +495,7 @@ async def _owner_visible_turns(orchestrator, run, *, user_id: int, limit: int = 
             "completed", "clarification_required", "unavailable",
         }:
             continue
-        if foreign_account_data_requested(prior_run.message):
+        if _privacy_refused_turn(state, prior_run.message):
             continue
         answer = dict(state.get("terminal_response") or {}).get("content")
         if not isinstance(answer, str) or not answer:
@@ -7866,7 +7873,7 @@ class FinnV2RunService:
                         "completed", "clarification_required", "unavailable",
                     }:
                         continue
-                    if foreign_account_data_requested(prior_run.message):
+                    if _privacy_refused_turn(prior_state, prior_run.message):
                         continue
                     prior_answer = dict(prior_state.get("terminal_response") or {}).get("content")
                     if not isinstance(prior_answer, str) or not prior_answer:
