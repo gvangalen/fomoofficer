@@ -1,6 +1,12 @@
 # Ordinary LIVE12 — passive capture continuation
 
-Status: PREPARING, NOT READY. Build must record immutable final main/live SHA, successful exact PR/main CI, latest default deployment, public verified-TLS identity and the final diagnostic activation before independent QA starts. No production question is authorized by a placeholder SHA in this document.
+Status: READY — independently execute the unchanged whole ordinary LIVE12 now, once, on immutable main/backend/frontend `32c3217d222fba62f190da8cd3bb3068d072b429`. This exact SHA is the goal authority, not the evidence-branch HEAD.
+
+Release proof: PR1827 exact-headCI52271887636 and mainCI52274232025 all five SUCCESS; defaultAutoDeploy52276784182 SUCCESS. Final whole tree b4fc97235b816e971a0891e66622afee6524c215 equals testedcbb620; localfull11346/0skips, focused130, fresh real-provider capture3/3 and independent scoped reviews pass. The earlier merged161 CI was cancelled and its deployment skipped; no intermediate live QA occurred.
+
+Latest diagnostic activation52277164990 SUCCESS on the same32c, protected QA owner binding FALSE, ordinary self-consent TRUE, cap12 per owner/activation and three per lease. Existing QA public recipient fingerprint `d58a4593fa9e2231c27da5fff4ee456af4b6770b65b2024f305e99cd3fe5458b`; private key remains QA-only. Verified normal-TLS proof2026-12-28T10:38:14.383320Z: bothHTTP200, backendproduction/statusok, exact32c, build2026-12-28T10:36:39Z. PublicproofJSON attached. No new consent/question has been issued by Build. QA privately confirmed ordinary login and AAPL4H Paper readiness before activation.
+
+Main/deploy/profile/plan/strategy freeze stays in effect through terminal QA and sameSHA captureOFF. Independent QA verifies identity/current source/contract before consenting. Complete all12 content cases unless a safety/privacy/identity/evidence barrier requires STOP; do not make replacement or extra turns. Notify Build as soon as all four exports are verified and all leases STOPPED so capture can be disabled while offline grading finishes.
 
 Use the unchanged fixed twelve questions in `docs/operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md`, fingerprint `4141fadd788cf667d7cf34eda10c0f547d4b872a6976654ece1650040f7ffbb8`. Four new conversations, three questions per self-consented lease, twelve total under one bounded activation. No selected retries, substitution or extra turns. Ordinary account and visible selected AAPL 4H Paper context; independently verify the context and deployed identity. No protected runner/fixture is authorized.
 
