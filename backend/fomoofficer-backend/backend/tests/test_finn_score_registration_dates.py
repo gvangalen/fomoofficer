@@ -115,12 +115,12 @@ def test_producer_projection_keeps_report_check_and_indicator_roles_distinct():
         "score_binding": {"symbol": "AAPL", "pair": "AAPL/USD", "market_id": None,
                           "report_date": "2026-12-26", "benchmark_score": None},
         "basis": "verified_scored_indicator_stored_registration_dates",
-        "oldest_date": "2026-12-24", "newest_date": "2026-12-24",
+        "oldest_date": None, "newest_date": None,
         "precision": "calendar_date_only", "source_zone": "unknown",
         "zone_verified": False, "instant": None,
         "coverage": {"returned_scored_rows": 1, "dated_scored_rows": 1,
                      "configured_total_known": False,
-                     "status": "complete_returned_scored_rows"},
+                     "status": "partial_or_unknown"},
     }
     assert "oldest_indicator_source_observed_at" not in data
     assert "source_registration_date_provenance" not in data
@@ -229,6 +229,19 @@ def test_score_bound_oldest_registration_is_unknown_when_any_scored_row_is_unver
     assert shown["score_check_clock"]["utc"] == "2026-12-26T12:00:00+00:00"
 
 
+def test_fully_dated_rows_do_not_certify_an_unavailable_benchmark_score():
+    assessment = _assessment()
+    assessment["verified_indicator_names"]["macro"] = ["monthly"]
+    shown = project_read_time_provenance({"results": [
+        _score_result(assessment, _saved_row()),
+    ]})["results"][0]["data"]
+    support = shown["indicator_support_registration"]
+    assert support["coverage"]["returned_scored_rows"] == 2
+    assert support["coverage"]["dated_scored_rows"] == 2
+    assert support["score_binding"]["benchmark_score"] is None
+    assert support["oldest_date"] is None and support["newest_date"] is None
+
+
 def test_missing_scored_source_date_does_not_make_known_subset_the_oldest():
     assessment = _assessment()
     assessment["verified_indicator_names"]["technical"] = ["rsi"]
@@ -307,6 +320,17 @@ def test_malformed_scored_counts_and_ambiguous_names_cannot_certify_oldest():
     provenance = score_source_registration_provenance(assessment, evidence)
     assert provenance["completeness"]["returned_scored_evidence_rows"] == 2
     assert provenance["completeness"]["verified_scored_evidence_dates_present"] == 0
+
+    single_component = _score_result()
+    single_component["data"]["indicator_evidence"]["market"]["Price"] = {
+        "score": 55, "source_observed_at": "2026-12-24T21:17:00+00:00",
+    }
+    certificate = single_component["data"]["source_registration_date_provenance"]
+    certificate["scored_evidence_dates"]["market"]["Price"] = "2026-12-24"
+    certificate["completeness"]["returned_scored_evidence_rows"] = 2
+    certificate["completeness"]["verified_scored_evidence_dates_present"] = 2
+    projected = project_read_time_provenance({"results": [single_component]})["results"][0]["data"]
+    assert "indicator_support_registration" not in projected
 
 
 @pytest.mark.parametrize("score", [True, float("nan"), float("inf")])
@@ -390,7 +414,7 @@ def test_actual_responses_function_call_output_contains_only_safe_source_dates(m
     assert shown["data"]["component_source_observed_at"]["technical"]["rsi"] == "2026-12-24"
     assert shown["data"]["component_source_observed_at"]["macro"] == {}
     assert shown["data"]["indicator_evidence"]["technical"]["rsi"]["source_observed_at"] == "2026-12-24"
-    assert shown["data"]["indicator_support_registration"]["oldest_date"] == "2026-12-24"
+    assert shown["data"]["indicator_support_registration"]["oldest_date"] is None
     assert shown["data"]["indicator_support_registration"]["instant"] is None
     assert shown["data"]["benchmark_score"] is None
     assert shown["score_check_clock"]["zone_verified"] is True

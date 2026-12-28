@@ -159,6 +159,19 @@ def model_safe_score_registration_provenance(data: dict[str, Any],
             if len(component_matches) != 1 or component_matches[0] != recorded:
                 return None
             clean_scored.setdefault(category, {})[name] = recorded
+    # One scored source row cannot certify two aliases of the same indicator.
+    # Reject the certificate rather than counting both as dated support.
+    for indicators in original_evidence.values():
+        if not isinstance(indicators, dict):
+            continue
+        canonical_names: set[str] = set()
+        for name, item in indicators.items():
+            if not isinstance(name, str) or not isinstance(item, dict) or not _finite_score(item.get("score")):
+                continue
+            canonical = normalize_indicator_name(name)
+            if canonical in canonical_names:
+                return None
+            canonical_names.add(canonical)
     expected = {
         "scope": "returned_configured_source_rows_only",
         "returned_component_rows": sum(len(items) for items in clean_components.values()),
@@ -191,15 +204,15 @@ def score_support_registration_range(data: dict[str, Any],
     dates = [recorded for indicators in registered["scored_evidence_dates"].values()
              for recorded in indicators.values()]
     scored_count = counts["returned_scored_evidence_rows"]
-    complete = scored_count > 0 and scored_count == len(dates)
     score = data.get("benchmark_score")
+    available_score = _finite_score(score) and data.get("source_status") == "available"
+    complete = available_score and scored_count > 0 and scored_count == len(dates)
     return {
         "score_binding": {
             "symbol": data.get("symbol"), "pair": data.get("pair"),
             "market_id": data.get("market_id"),
             "report_date": data.get("as_of"),
-            "benchmark_score": score if _finite_score(score)
-            and data.get("source_status") == "available" else None,
+            "benchmark_score": score if available_score else None,
         },
         "basis": "verified_scored_indicator_stored_registration_dates",
         "oldest_date": min(dates) if complete else None,
