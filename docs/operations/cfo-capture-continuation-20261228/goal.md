@@ -1,5 +1,8 @@
 # Complete passive capture continuation for ordinary LIVE12
 
+Status: CLOSED. Deployed immutable main32c3217d222fba62f190da8cd3bb3068d072b429; independent fixedLIVE12 measurement12/12complete and content48/48PASS,0FAIL/UNKNOWN. All exports verified/UIleasesSTOPPED; sameSHAcaptureOFF52279577151SUCCESS/publicidentityverified. Source-availability limits remain explicit. No further activation/question/repair/retest is authorized by this closed goal; historical failures retained. See live12-public-qa-summary.md and terminal FINN_RELEASE_STATUS.
+
+
 Active explicit user goal: structurally repair A1/A2/C3 measurement gaps, run complete applicable validation, deploy and independently rerun exactly the unchanged twelve ordinary live questions. Coach logic, question/source selection, model/instructions/parameters, original provider input/output and publication must remain unchanged.
 
 Base main/live0e4eeedc284c0accd7ab6271a29b25bc46564df0, captureOFF52258343318. Prior independent report: twelve questions asked once, nine complete captures,39PASS9UNKNOWN0FAIL, BLOCKED_MEASUREMENT. A1 SDKcallcount3, A2/C3count2; each retained only first request/response, recorded_call_events2/recorded_decision_events0, reasoncapture_incomplete, no subsequent typed result/finalMain/server result. No root cause was proven. Previous encrypted exports/key remain QA-only; Build uses only declassified evidence and synthetic own local fixtures.
