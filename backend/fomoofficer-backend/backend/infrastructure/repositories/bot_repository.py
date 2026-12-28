@@ -121,8 +121,8 @@ class BotRepository:
             "exchange_pair": expected_intent["exchange_pair"],
             "market_id": expected_intent["market_id"],
             "base": expected_intent["base"], "side": expected_intent["side"],
-            "quantity": expected_intent["quantity"],
-            "price_eur": expected_intent["price_eur"],
+            "quantity": Decimal(str(expected_intent["quantity"])),
+            "price_eur": Decimal(str(expected_intent["price_eur"])),
         })
         return result.first() is not None
 
@@ -545,6 +545,8 @@ class BotRepository:
         exchange_client_order_id: Optional[str] = None,
         broker_binding: Optional[dict] = None,
     ) -> tuple[int, bool]:
+        # Match the decimal intent rather than the binary float expansion that
+        # asyncpg otherwise persists in PostgreSQL NUMERIC columns.
         query = text("""
             INSERT INTO bot_orders (
                 user_id, bot_id, decision_id, symbol, market_id, side, order_type,
@@ -673,6 +675,7 @@ class BotRepository:
                 exchange_symbol=COALESCE(exchange_symbol,:exchange_symbol),
                 status=:status, updated_at=NOW()
             WHERE user_id=:user_id AND id=:order_id AND execution_environment='live'
+              AND status='sending'
         """), {
             "user_id": user_id, "order_id": order_id,
             "exchange_name": exchange_name, "exchange_order_id": exchange_order_id,

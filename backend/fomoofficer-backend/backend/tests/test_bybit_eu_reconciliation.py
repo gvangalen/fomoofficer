@@ -31,7 +31,7 @@ def order(side='buy',currency='BTC',fee='0.000002'):
     ('buy','BTC','0.000002','50','.000998'),('buy','EUR','.1','50.1','.001'),
     ('sell','EUR','.1','49.9','-.001'),('buy','EUR','-.01','49.99','.001')])
 def test_pinned_eu_sdk_fills_book_actual_fee_currency(side,currency,fee,net_cash,net_qty):
-    cash,qty,meta=_exact_eur_net_fill_totals(order(side,currency,fee),'bybit','BTC',side,Decimal('.001'),Decimal('50'))
+    cash,qty,meta=_exact_eur_net_fill_totals(order(side,currency,fee),'bybit','BTC',side,Decimal('.001'),Decimal('50'),Decimal('50000'))
     assert cash==Decimal(net_cash) and qty==Decimal(net_qty)
     assert meta['fills'][0]['id']=='synthetic-fill'
 
@@ -53,8 +53,15 @@ def test_unproved_execution_never_becomes_a_fill(change):
     elif change=='future_time':value['trades'][0]['info']['execTime']=str(int(time()*1000)+120000)
     elif change=='guessed_fee_currency':value['trades'][0]['info'].pop('feeCoin');value['trades'][0]['fee']={'currency':'BTC','cost':.000002}
     elif change=='wrong_client_cost':value['trades'][0]['cost']=60
-    with pytest.raises(RuntimeError):_exact_eur_net_fill_totals(value,'bybit','BTC','buy',Decimal('.001'),Decimal('50'))
+    with pytest.raises(RuntimeError):_exact_eur_net_fill_totals(value,'bybit','BTC','buy',Decimal('.001'),Decimal('50'),Decimal('50000'))
+
+
+@pytest.mark.parametrize("side,limit", [("buy", "49999"), ("sell", "50001")])
+def test_execution_outside_committed_limit_is_not_booked(side, limit):
+    with pytest.raises(RuntimeError):
+        _exact_eur_net_fill_totals(order(side), "bybit", "BTC", side,
+                                   Decimal(".001"), Decimal("50"), Decimal(limit))
 
 
 def test_unknown_ack_is_not_execution_evidence():
-    with pytest.raises(RuntimeError):_exact_eur_net_fill_totals({'id':'synthetic-order','symbol':'BTC/EUR'},'bybit','BTC','buy',Decimal('.001'),Decimal('50'))
+    with pytest.raises(RuntimeError):_exact_eur_net_fill_totals({'id':'synthetic-order','symbol':'BTC/EUR'},'bybit','BTC','buy',Decimal('.001'),Decimal('50'),Decimal('50000'))

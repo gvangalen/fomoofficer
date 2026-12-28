@@ -1059,21 +1059,22 @@ def test_paper_order_preflight_uses_virtual_cash_not_unused_budget(monkeypatch):
     assert "kassaldo" in str(exc.value.detail).lower()
 
 
-def test_live_manual_order_rejects_asset_outside_bot_before_exchange():
+def test_live_manual_order_rejects_asset_outside_bot_before_exchange(monkeypatch):
+    monkeypatch.setenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT", "1:9")
     service = BotService(_FakeSession())
-    repo = _ManualOrderRepo()
+    repo = _ExactManualOrderRepo()
     service.repository = repo
     payload = BotManualOrderSchema(
         bot_id=9, symbol="ETH", side="sell", quantity=1, price=100,
         idempotency_key="cross-asset-sell", risk_acknowledged=True,
-        live_preflight_token="token",
+        live_preflight_token="token", price_currency="EUR",
     )
 
     with pytest.raises(HTTPException) as exc:
         asyncio.run(service.create_manual_order(payload, user_id=1))
 
-    assert exc.value.status_code == 400
-    assert "Orderasset" in str(exc.value.detail)
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "LIVE_MARKET_IDENTITY_MISMATCH"
     assert repo.created_orders == 0
 
 
@@ -1157,7 +1158,8 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
         async def get_bot_config(self, user_id, bot_id):
             bot = await super().get_bot_config(user_id, bot_id)
             bot.update(market_id=123, strategy_market_id=123, setup_market_id=123,
-                       market_asset_symbol="BTC", quote_currency="EUR", market_active=True)
+                       market_asset_symbol="BTC", quote_currency="EUR", market_active=True,
+                       budget_max_order_eur=55)
             return bot
         async def exact_live_order_context_hash(self, user_id, bot_id):
             assert (user_id, bot_id) == (7, 9)
@@ -1242,6 +1244,8 @@ def test_pair_bound_live_preflight_reads_exact_bitvavo_market_without_order(
     assert result["live_market_price"]["source"] == "verified_bitvavo_eu_eur_ticker"
     assert result["live_market_price"]["market_timestamp"]
     assert result["exchange_order_created"] is False
+    assert result["notional_eur"] == 50
+    assert result["maximum_cash_required_eur"] == 55
     assert result["preflight_record_id"]
     assert result["preflight_record_persisted"] is True
     assert result["order_not_persisted"] is True
@@ -2371,7 +2375,7 @@ class _ManualOrderRepo:
 
 
 
-def _install_bound_live_contract(monkeypatch):
+def _install_bound_live_contract(monkeypatch, *, broker="bitvavo"):
     """Synthetic immutable epoch for migrated guard tests; no default broker lookup."""
     from backend.domain.broker_account_identity import BrokerAccountIdentity, BrokerIdentityError
     from backend.services.broker_account_resolver import BrokerCredentialSnapshot
@@ -2381,7 +2385,7 @@ def _install_bound_live_contract(monkeypatch):
             raise BrokerIdentityError("broker_connection_unavailable")
         assert user_id in (1, 7)
         return BrokerCredentialSnapshot(
-            BrokerAccountIdentity(user_id, 301, 55, 2, "bitvavo", "eu"),
+            BrokerAccountIdentity(user_id, 301, 55, 2, broker, "eu"),
             "synthetic-bound-key", "synthetic-bound-secret")
 
     monkeypatch.setattr("backend.services.broker_account_resolver.resolve_broker_credential", resolve)
@@ -2451,6 +2455,57 @@ class _BoundManualOrderRepo(_ManualOrderRepo):
 
     async def exact_live_order_context_hash(self, user_id, bot_id):
         return "a" * 64
+
+
+class _LegacyBoundManualOrderRepo(_ManualOrderRepo):
+    async def get_bot_config(self, user_id, bot_id):
+        bot = await super().get_bot_config(user_id, bot_id)
+        bot.update(user_id=user_id, broker_connection_id=301, broker_credential_version=2)
+        return bot
+
+
+_EXACT_MANUAL_RECORD = "00000000-0000-4000-8000-000000000051"
+
+
+class _ExactManualOrderRepo(_BoundManualOrderRepo):
+    async def get_bot_config(self, user_id, bot_id):
+        bot = await super().get_bot_config(user_id, bot_id)
+        bot.update(budget_max_order_eur=55)
+        return bot
+
+    async def claim_exact_live_manual_order_preflight(self, **kwargs):
+        assert kwargs["record_id"] == _EXACT_MANUAL_RECORD
+        assert kwargs["expected_intent"]["exchange_pair"] == "BTC/EUR"
+        assert Decimal(kwargs["expected_intent"]["quantity"]) == Decimal("0.001")
+        return True
+
+    async def exact_live_preflight_consumed_order(self, **kwargs):
+        assert kwargs["record_id"] == _EXACT_MANUAL_RECORD
+        assert (kwargs["user_id"], kwargs["bot_id"]) == (1, 9)
+        return 51
+
+
+def _exact_order_record(**fields):
+    return {
+        "id": 51, "bot_id": 9, "symbol": "BTC", "side": "buy",
+        "quantity": 0.001, "limit_price": 50000, "quote_amount_eur": 50,
+        "broker_connection_id": 301, "broker_credential_version": 2,
+        "broker_credential_id": 55, "broker_region": "eu",
+        "execution_environment": "live", "exchange_name": "bitvavo",
+        "exchange_symbol": "BTC/EUR", "market_id": 123, "decision_id": 1,
+        "exchange_client_order_id": _EXACT_MANUAL_RECORD, **fields,
+    }
+
+
+def _mock_exact_confirmation_context(service, repo):
+    async def preflight(user_id, bot, payload, notional):
+        assert notional == 50
+        key = await service._bound_live_exchange_key(user_id, bot)
+        return {"decision_freshness": await service.require_fresh_live_decision_context(user_id, payload.bot_id),
+                **key.identity.persisted_binding(), "exchange_pair": "BTC/EUR",
+                "exchange_key_id": key.id, "exchange_key_hash": service._live_exchange_key_hash(key)}
+
+    service.require_live_manual_order_preflight_context = preflight
 
 
 def test_edited_exact_live_parent_invalidates_fresh_assessment():
@@ -3357,35 +3412,204 @@ def test_setting_positive_caps_from_unlimited_does_not_require_risk_acknowledgem
 def test_live_manual_order_requires_idempotency_and_risk_acknowledgement(monkeypatch):
     _install_bound_live_contract(monkeypatch)
     service = BotService(_FakeSession())
-    service.repository = _BoundManualOrderRepo()
+    service.repository = _ExactManualOrderRepo()
+    bot = asyncio.run(service.repository.get_bot_config(1, 9))
     payload = BotManualOrderSchema(live_preflight_record_id=uuid4(), price_currency="EUR", bot_id=9, symbol="BTC", side="buy", quantity=0.01, price=50000)
 
-    import asyncio
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(service.create_manual_order(payload, user_id=1))
+        asyncio.run(service.require_live_manual_order_preflight_context(1, bot, payload, 500))
 
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "LIVE_ORDER_IDEMPOTENCY_REQUIRED"
 
     payload.idempotency_key = "manual-live-test-1"
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(service.create_manual_order(payload, user_id=1))
+        asyncio.run(service.require_live_manual_order_preflight_context(1, bot, payload, 500))
 
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "LIVE_ORDER_RISK_ACK_REQUIRED"
     assert exc.value.detail["behavioral_event"]["type"] == "execution_pressure"
 
 
-def test_live_manual_order_replay_does_not_submit_and_open_order_blocks_new_key():
-    class Repo(_ManualOrderRepo):
+@pytest.mark.parametrize("record_id", [None, _EXACT_MANUAL_RECORD])
+@pytest.mark.parametrize("side", ["buy", "sell"])
+def test_legacy_live_create_blocks_before_any_exchange_or_intent(monkeypatch, record_id, side):
+    monkeypatch.setenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT", "1:9")
+    service = BotService(_FakeSession())
+    repo = _ManualOrderRepo()
+    service.repository = repo
+
+    async def unexpected(*args, **kwargs):
+        pytest.fail("Legacy execution must stop before any exchange or preflight I/O")
+
+    service.exchange_repo = SimpleNamespace(get_active_keys=unexpected)
+    service.require_live_manual_order_preflight_context = unexpected
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", unexpected)
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.create_order", unexpected)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side=side, quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="legacy-blocked", risk_acknowledged=True,
+        live_preflight_token="old-token", live_preflight_record_id=record_id,
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.create_manual_order(payload, user_id=1))
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "LEGACY_LIVE_EXECUTION_UNSUPPORTED"
+    assert repo.created_orders == 0
+
+
+def test_legacy_live_preview_returns_blocked_read_only_guardrails(monkeypatch):
+    service = BotService(_FakeSession())
+    repo = _LegacyBoundManualOrderRepo()
+    service.repository = repo
+    _install_bound_live_contract(monkeypatch)
+    _selected_eur_quote_fixture(monkeypatch)
+    _attach_live_portfolio_context(service, repo)
+
+    async def unexpected(*args, **kwargs):
+        pytest.fail("Preview must not submit an exchange order")
+
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.create_order", unexpected)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="legacy-preview",
+    )
+    result = asyncio.run(service.preview_manual_order(payload, user_id=1))
+    assert (result["ok"], result["blocked"], result["code"]) == (
+        False, True, "LEGACY_LIVE_EXECUTION_UNSUPPORTED")
+    assert result["gross_eur"] == 50
+    assert result["guardrails"]["allowed"] is True
+    assert result["draft"]["not_persisted"] is True
+    assert not result["paper_preview_token"]
+    assert repo.created_orders == 0
+
+
+@pytest.mark.parametrize("limit,stats,cash,reason", [
+    ({"budget_total_eur": 104.99}, {"executed_cash": -50}, 100, "Totaal budget"),
+    ({"budget_daily_limit_eur": 64.99}, {"today_spent": 10}, 100, "Daglimiet"),
+    ({"budget_max_order_eur": 54.99}, {}, 100, "Maximale ordergrootte"),
+    ({}, {}, 54.99, "kassaldo"),
+])
+def test_exact_live_buy_budget_reserves_fee_instead_of_gross(limit, stats, cash, reason):
+    service = BotService(_FakeSession())
+    repo = _ExactManualOrderRepo()
+    bot = asyncio.run(repo.get_bot_config(1, 9))
+    bot.update(limit)
+    ledger = asyncio.run(repo.get_bot_ledger_stats(1, 9, date.today()))
+    ledger.update(stats)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR",
+    )
+    with pytest.raises(HTTPException) as exc:
+        service._validate_manual_order_budget_context(bot, ledger, payload, 50, cash)
+    assert exc.value.status_code == 400
+    assert reason.lower() in str(exc.value.detail).lower()
+
+
+def test_exact_live_buy_fee_boundary_allows_full_gross_order():
+    service = BotService(_FakeSession())
+    repo = _ExactManualOrderRepo()
+    bot = asyncio.run(repo.get_bot_config(1, 9))
+    bot.update(budget_total_eur=105, budget_daily_limit_eur=65, budget_max_order_eur=55)
+    ledger = {"executed_cash": -50, "today_spent": 10, "net_qty": 0}
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR",
+    )
+    result = service._validate_manual_order_budget_context(bot, ledger, payload, 50, 55)
+    assert result["allowed"] is True
+    assert result["adjusted_amount_eur"] == 55
+    assert (payload.quantity, payload.price) == (0.001, 50000)
+
+
+@pytest.mark.parametrize("max_order,daily_limit,expected_code", [
+    (54.99, 100, "LIVE_ORDER_NOTIONAL_LIMIT"),
+    (55, 64.99, "LIVE_PORTFOLIO_DAILY_LIMIT"),
+    (55, 65, None),
+])
+def test_exact_live_account_limits_include_fee_reserve(monkeypatch, max_order, daily_limit, expected_code):
+    monkeypatch.setattr("backend.services.bot_service.LIVE_MAX_MANUAL_ORDER_EUR", max_order)
+    monkeypatch.setattr("backend.services.bot_service.LIVE_PORTFOLIO_DAILY_LIMIT_EUR", daily_limit)
+    service = BotService(_FakeSession())
+    repo = _ExactManualOrderRepo(live_daily_spend=10)
+    service.repository = repo
+    _attach_live_portfolio_context(service, repo)
+    bot = asyncio.run(repo.get_bot_config(1, 9))
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        price_currency="EUR",
+    )
+    if expected_code:
+        with pytest.raises(HTTPException) as exc:
+            asyncio.run(service.require_live_order_risk_context(1, bot, payload, 50))
+        assert exc.value.detail["code"] == expected_code
+    else:
+        result = asyncio.run(service.require_live_order_risk_context(1, bot, payload, 50))
+        assert result["ok"] is True
+        assert next(check for check in result["checks"] if check["code"] == "live_order_notional")["notional_eur"] == 55
+
+
+@pytest.mark.parametrize("position,allowed", [(0.001, False), (0.00109999, False), (0.0011, True)])
+def test_exact_live_sell_reserves_base_fee(position, allowed):
+    service = BotService(_FakeSession())
+    bot = asyncio.run(_ExactManualOrderRepo().get_bot_config(1, 9))
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="sell", quantity=0.001, price=50000,
+        price_currency="EUR",
+    )
+    if allowed:
+        assert service._validate_manual_order_budget_context(bot, {"net_qty": position}, payload, 50) is None
+        assert payload.quantity == 0.001
+    else:
+        with pytest.raises(HTTPException, match="Niet genoeg positie"):
+            service._validate_manual_order_budget_context(bot, {"net_qty": position}, payload, 50)
+
+
+def test_exact_live_sell_blocks_exchange_balance_without_fee_reserve(monkeypatch):
+    _install_bound_live_contract(monkeypatch)
+
+    class Repo(_ExactManualOrderRepo):
+        async def get_bot_ledger_stats(self, *args):
+            return {**await super().get_bot_ledger_stats(*args), "net_qty": 0.0011}
+
+    service = BotService(_FakeSession())
+    repo = Repo()
+    repo.decisions[-1]["action"] = "sell"
+    service.repository = repo
+    _mock_exact_confirmation_context(service, repo)
+
+    async def client(*args):
+        return SimpleNamespace(id="bitvavo")
+
+    async def balance(*args):
+        return {"free": {"BTC": 0.00105}}
+
+    async def unexpected(*args, **kwargs):
+        pytest.fail("Insufficient base reserve must stop before order submission")
+
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", client)
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.fetch_balance", balance)
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.create_order", unexpected)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="sell", quantity=0.001, price=50000,
+        price_currency="EUR", idempotency_key="sell-fee-reserve",
+        risk_acknowledged=True, live_preflight_record_id=_EXACT_MANUAL_RECORD,
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.create_manual_order(payload, user_id=1))
+    assert exc.value.detail["code"] == "LIVE_SELL_BALANCE_INSUFFICIENT"
+    assert exc.value.detail["available_quantity"] == 0.00105
+    assert repo.created_orders == 0
+
+
+def test_live_manual_order_replay_does_not_submit_and_open_order_blocks_new_key(monkeypatch):
+    _install_bound_live_contract(monkeypatch)
+    class Repo(_ExactManualOrderRepo):
         async def get_manual_order_by_idempotency_key(self, user_id, idempotency_key):
             if idempotency_key != "existing-live-order":
                 return None
-            return {
-                "id": 51, "bot_id": 9, "symbol": "BTC", "side": "buy",
-                "quantity": 0.001, "limit_price": 50000, "quote_amount_eur": 50,
-                "status": "unknown_exchange_state",
-            }
+            return _exact_order_record(status="unknown_exchange_state")
 
         async def get_unresolved_live_orders(self, user_id):
             return [{"id": 51, "bot_id": 9, "status": "unknown_exchange_state"}]
@@ -3394,13 +3618,11 @@ def test_live_manual_order_replay_does_not_submit_and_open_order_blocks_new_key(
     repo = Repo()
     service.repository = repo
 
-    async def preflight(*_args):
-        return {}
-
-    service.require_live_manual_order_preflight_context = preflight
+    _mock_exact_confirmation_context(service, repo)
     payload = BotManualOrderSchema(
         bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
         idempotency_key="existing-live-order", risk_acknowledged=True,
+        price_currency="EUR", live_preflight_record_id=_EXACT_MANUAL_RECORD,
     )
     replay = asyncio.run(service.create_manual_order(payload, user_id=1))
     assert replay["duplicate"] is True
@@ -3412,22 +3634,31 @@ def test_live_manual_order_replay_does_not_submit_and_open_order_blocks_new_key(
     with pytest.raises(HTTPException) as exc:
         asyncio.run(service.create_manual_order(payload, user_id=1))
     assert exc.value.status_code == 409
+    assert "live-order open" in str(exc.value.detail)
     assert repo.created_orders == 0
 
 
-def test_live_exchange_response_wrong_pair_keeps_frozen_intent_unknown(monkeypatch):
-    _install_bound_live_contract(monkeypatch)
+@pytest.mark.parametrize("broker", ["bitvavo", "bybit"])
+@pytest.mark.parametrize("outcome", ["wrong_pair", "wrong_client", "conflict", "accepted_then_timeout", "partial"])
+def test_live_exchange_response_wrong_pair_keeps_frozen_intent_unknown(monkeypatch, outcome, broker):
+    _install_bound_live_contract(monkeypatch, broker=broker)
+    if broker == "bybit":
+        # Synthetic client has no SDK transport. Keep all resolver EU checks.
+        monkeypatch.setattr("backend.services.bybit_eu_transport.bind_eu_transport", lambda client: None)
+
     class Session(_FakeSession):
         async def rollback(self):
             pass
 
-    class Repo(_BoundManualOrderRepo):
+    class Repo(_ExactManualOrderRepo):
         def __init__(self):
             super().__init__()
             self.intent = None
             self.exchange_details = None
 
         async def create_manual_order(self, *args, **kwargs):
+            assert kwargs["broker_binding"]["broker_name"] == broker
+            assert kwargs["broker_binding"]["broker_region"] == "eu"
             self.intent = kwargs
             return 51, True
 
@@ -3439,26 +3670,33 @@ def test_live_exchange_response_wrong_pair_keeps_frozen_intent_unknown(monkeypat
         async def set_exchange_order_details(self, *args):
             self.exchange_details = args
 
+        async def get_manual_order_by_idempotency_key(self, user_id, key):
+            if self.intent is None or key != "wrong-pair-51" or user_id != 1:
+                return None
+            return _exact_order_record(exchange_name=broker, status=self.exchange_details[-1] if self.exchange_details else "sending")
+
+        async def get_unresolved_live_orders(self, user_id):
+            status = self.exchange_details[-1] if self.exchange_details else "sending"
+            return [{"id": 51}] if self.intent is not None and user_id == 1 and status in (
+                "ready", "pending", "sending", "sent", "unknown_exchange_state"
+            ) else []
+
     service = BotService(Session())
     repo = Repo()
     service.repository = repo
-    async def active_keys(_user_id):
-        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
     async def allowed(*_args, **_kwargs):
         return {"allowed": True}
-    async def preflight(*_args):
-        bot = await repo.get_bot_config(1, 9)
-        key = await service._bound_live_exchange_key(1, bot)
-        return {"ok": True, "broker_name": key.exchange_name,
-                **key.identity.persisted_binding(), "exchange_key_id": key.id,
-                "exchange_key_hash": service._live_exchange_key_hash(key),
-                "exchange_pair": "BTC/EUR",
-                "decision_freshness": await service.require_fresh_live_decision_context(1, 9)}
     async def cash(*_args):
-        return 1000
+        return 55
     async def client(*_args):
+        assert _args[0] == ("bitvavo" if broker == "bitvavo" else "bybiteu")
         class Client:
-            id = "bitvavo"
+            id = _args[0]
+            hostname = "bybit.eu"
+            options = {"defaultType": "spot", "mica": True}
+            urls = {"api": {"spot": "https://api.bybit.eu"}}
+            async def fetch_balance(self):
+                pytest.fail("Unexpected balance read during simulated submission")
             async def load_markets(self):
                 return {"BTC/EUR": {"symbol": "BTC/EUR", "base": "BTC", "quote": "EUR",
                                     "spot": True, "active": True, "contract": False,
@@ -3473,48 +3711,63 @@ def test_live_exchange_response_wrong_pair_keeps_frozen_intent_unknown(monkeypat
     submissions = []
     async def wrong_pair(*_args, **_kwargs):
         submissions.append((_args, _kwargs))
-        return {"id": "exchange-51", "symbol": "BTC/USDT"}
-    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
+        if outcome == "accepted_then_timeout":
+            raise TimeoutError("synthetic acknowledgement lost")
+        return {"id": "exchange-51", "symbol": "BTC/USDT" if outcome == "wrong_pair" else "BTC/EUR",
+                "clientOrderId": "wrong" if outcome == "wrong_client" else _EXACT_MANUAL_RECORD,
+                "info": {"orderLinkId" if broker == "bybit" else "clientOrderId":
+                         "wrong" if outcome == "conflict" else _EXACT_MANUAL_RECORD}}
+    _mock_exact_confirmation_context(service, repo)
     service._paper_manual_buy_match = allowed
     service._live_missing_indicator_buy_ack = allowed
-    service.require_live_manual_order_preflight_context = preflight
     service._actual_cash_for_order = cash
     monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", client)
     monkeypatch.setattr("backend.services.bot_service.ExchangeService.create_order", wrong_pair)
-    payload = BotManualOrderSchema(live_preflight_record_id=uuid4(),
+    def reconcile(**kwargs):
+        assert outcome == "partial" and kwargs == {"user_id": 1, "order_id": 51}
+        assert repo.exchange_details[-1] == "sent"
+    monkeypatch.setattr("backend.services.bot_service.reconcile_live_orders", reconcile)
+    payload = BotManualOrderSchema(
         bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
         price_currency="EUR", idempotency_key="wrong-pair-51", risk_acknowledged=True,
+        live_preflight_record_id=_EXACT_MANUAL_RECORD,
     )
 
-    with pytest.raises(HTTPException) as exc:
-        asyncio.run(service.create_manual_order(payload, user_id=1))
-
-    assert exc.value.detail["code"] == "LIVE_ORDER_STATE_UNKNOWN"
+    if outcome == "partial":
+        result = asyncio.run(service.create_manual_order(payload, user_id=1))
+        assert result["status"] == "sent" and result["duplicate"] is False
+    else:
+        with pytest.raises(HTTPException) as exc:
+            asyncio.run(service.create_manual_order(payload, user_id=1))
+        assert exc.value.detail["code"] == "LIVE_ORDER_STATE_UNKNOWN"
     assert repo.intent["exchange_symbol"] == "BTC/EUR"
-    assert repo.intent["exchange_name"] == "bitvavo"
+    assert repo.intent["exchange_name"] == broker
     assert len(submissions) == 1
     assert submissions[0][0][1] == "BTC/EUR"
-    assert repo.exchange_details[-1] == "unknown_exchange_state"
-    assert repo.exchange_details[-2] == "BTC/EUR"
+    assert submissions[0][1]["order_type"] == "limit"
+    assert submissions[0][0][3:5] == (0.001, 50000)
+    assert submissions[0][1]["client_order_id"] == _EXACT_MANUAL_RECORD
+    assert repo.intent["quote_amount_eur"] == 50
+    expected_status = "sent" if outcome == "partial" else "unknown_exchange_state"
+    assert repo.exchange_details[-1] == expected_status
+    assert repo.exchange_details[3] == ("exchange-51" if outcome == "partial" else None)
+    replay = asyncio.run(service.create_manual_order(payload, user_id=1))
+    assert replay["duplicate"] is True and replay["status"] == expected_status
+    payload.idempotency_key = "fresh-live-order-51"
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.create_manual_order(payload, user_id=1))
+    assert exc.value.status_code == 409
+    assert "live-order open" in str(exc.value.detail)
+    assert len(submissions) == 1
 
 
 def test_live_order_does_not_create_intent_or_exchange_order_for_unverified_spot_market(monkeypatch):
     _install_bound_live_contract(monkeypatch)
     service = BotService(_FakeSession())
-    repo = _BoundManualOrderRepo()
+    repo = _ExactManualOrderRepo()
     service.repository = repo
-    async def active_keys(_user_id):
-        return [SimpleNamespace(exchange_name="bitvavo", api_key="test", api_secret="test", api_passphrase=None)]
     async def allowed(*_args, **_kwargs):
         return {"allowed": True}
-    async def preflight(*_args):
-        bot = await repo.get_bot_config(1, 9)
-        key = await service._bound_live_exchange_key(1, bot)
-        return {"ok": True, "broker_name": key.exchange_name,
-                **key.identity.persisted_binding(), "exchange_key_id": key.id,
-                "exchange_key_hash": service._live_exchange_key_hash(key),
-                "exchange_pair": "BTC/EUR",
-                "decision_freshness": await service.require_fresh_live_decision_context(1, 9)}
     async def cash(*_args):
         return 1000
     class Client:
@@ -3530,17 +3783,17 @@ def test_live_order_does_not_create_intent_or_exchange_order_for_unverified_spot
     submissions = []
     async def submit(*args, **kwargs):
         submissions.append((args, kwargs))
-    service.exchange_repo = SimpleNamespace(get_active_keys=active_keys)
+    _mock_exact_confirmation_context(service, repo)
     service._paper_manual_buy_match = allowed
     service._live_missing_indicator_buy_ack = allowed
-    service.require_live_manual_order_preflight_context = preflight
     service._actual_cash_for_order = cash
     monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", client)
     monkeypatch.setattr("backend.services.bot_service.ExchangeService.require_exact_spot_order_market", missing_market)
     monkeypatch.setattr("backend.services.bot_service.ExchangeService.create_order", submit)
-    payload = BotManualOrderSchema(live_preflight_record_id=uuid4(),
+    payload = BotManualOrderSchema(
         bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
         price_currency="EUR", idempotency_key="unverified-market-51", risk_acknowledged=True,
+        live_preflight_record_id=_EXACT_MANUAL_RECORD,
     )
 
     with pytest.raises(HTTPException) as exc:
@@ -3554,7 +3807,7 @@ def test_live_order_does_not_create_intent_or_exchange_order_for_unverified_spot
 def test_live_manual_order_checks_exchange_keys_before_order_insert(monkeypatch):
     monkeypatch.setenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT", "1:9")
     service = BotService(_UnavailableEpochSession())
-    repo = _BoundManualOrderRepo()
+    repo = _ExactManualOrderRepo()
     service.repository = repo
     async def no_client(*args):
         pytest.fail("Missing selected credentials may not fall back or send")
@@ -3562,7 +3815,7 @@ def test_live_manual_order_checks_exchange_keys_before_order_insert(monkeypatch)
     async def _preflight_ok(user_id, bot_id, token):
         return {"token": token, "decision_id": 1}
     service.require_recent_live_preflight = _preflight_ok
-    payload = BotManualOrderSchema(price_currency="EUR", live_preflight_record_id=uuid4(),
+    payload = BotManualOrderSchema(
         bot_id=9,
         symbol="BTC",
         side="buy",
@@ -3571,6 +3824,7 @@ def test_live_manual_order_checks_exchange_keys_before_order_insert(monkeypatch)
         idempotency_key="manual-live-test-2",
         risk_acknowledged=True,
         live_preflight_token="preflight-ok",
+        live_preflight_record_id=_EXACT_MANUAL_RECORD, price_currency="EUR",
     )
 
     import asyncio
@@ -3585,9 +3839,9 @@ def test_live_manual_order_checks_exchange_keys_before_order_insert(monkeypatch)
 def test_live_manual_order_requires_recent_live_preflight_token(monkeypatch):
     _install_bound_live_contract(monkeypatch)
     service = BotService(_FakeSession())
-    repo = _BoundManualOrderRepo()
+    repo = _ExactManualOrderRepo()
     service.repository = repo
-    payload = BotManualOrderSchema(live_preflight_record_id=uuid4(), price_currency="EUR",
+    payload = BotManualOrderSchema(
         bot_id=9,
         symbol="BTC",
         side="buy",
@@ -3595,6 +3849,7 @@ def test_live_manual_order_requires_recent_live_preflight_token(monkeypatch):
         price=50000,
         idempotency_key="manual-live-test-preflight",
         risk_acknowledged=True,
+        live_preflight_record_id=_EXACT_MANUAL_RECORD, price_currency="EUR",
     )
 
     import asyncio
@@ -3769,6 +4024,30 @@ def test_live_order_risk_context_blocks_portfolio_daily_limit(monkeypatch):
     assert exc.value.detail["code"] == "LIVE_PORTFOLIO_DAILY_LIMIT"
 
 
+def test_live_account_exposure_reserves_pending_fees_without_mixing_accounts(monkeypatch):
+    monkeypatch.setattr("backend.services.bot_service.LIVE_MAX_PORTFOLIO_EXPOSURE_PCT", 95)
+    class Repo(_ExactManualOrderRepo):
+        async def get_live_pending_order_exposure(self, user_id):
+            assert user_id == 1
+            return [{"side": "buy", "symbol": "ETH", "notional_eur": 50, "broker_connection_id": account}
+                    for account in (301, 302)]
+
+    service = BotService(_FakeSession())
+    repo = Repo(portfolio_context={
+        "global": {"total_equity": 1000, "current_position_value": 841}, "bots": [],
+    })
+    service.repository = repo
+    _attach_live_portfolio_context(service, repo)
+    bot = asyncio.run(repo.get_bot_config(1, 9))
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000, price_currency="EUR",
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.require_live_order_risk_context(1, bot, payload, 50))
+    assert exc.value.detail["code"] == "LIVE_PORTFOLIO_EXPOSURE_LIMIT"
+    assert exc.value.detail["projected_exposure_pct"] == 95.1  # 841 + 55 pending + 55 new
+
+
 def test_live_order_risk_context_blocks_asset_exposure(monkeypatch):
     _install_bound_live_contract(monkeypatch)
     monkeypatch.setattr("backend.services.bot_service.LIVE_MAX_ASSET_EXPOSURE_PCT", 70)
@@ -3787,7 +4066,7 @@ def test_live_order_risk_context_blocks_asset_exposure(monkeypatch):
 
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "LIVE_ASSET_EXPOSURE_LIMIT"
-    assert exc.value.detail["projected_exposure_pct"] == 75.0
+    assert exc.value.detail["projected_exposure_pct"] == 76.0
 
 
 def test_live_buy_blocks_when_exchange_asset_has_no_verified_eur_price(monkeypatch):
@@ -3864,9 +4143,9 @@ def test_live_order_portfolio_exposure_reports_asset_exposure_when_both_block(mo
 
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "LIVE_PORTFOLIO_EXPOSURE_LIMIT"
-    assert exc.value.detail["projected_exposure_pct"] == 99.0
+    assert exc.value.detail["projected_exposure_pct"] == 99.5
     assert exc.value.detail["also_blocked_by"][0]["code"] == "LIVE_ASSET_EXPOSURE_LIMIT"
-    assert exc.value.detail["also_blocked_by"][0]["projected_exposure_pct"] == 74.0
+    assert exc.value.detail["also_blocked_by"][0]["projected_exposure_pct"] == 74.5
     assert exc.value.detail["asset_exposure_projection"]["would_block"] is True
 
 
@@ -3894,7 +4173,7 @@ def test_live_order_portfolio_exposure_reports_asset_projection_when_asset_does_
     assert "also_blocked_by" not in exc.value.detail
     projection = exc.value.detail["asset_exposure_projection"]
     assert projection["symbol"] == "ETH"
-    assert projection["projected_exposure_pct"] == 5.0
+    assert projection["projected_exposure_pct"] == 5.5
     assert projection["limit_pct"] == 50
     assert projection["would_block"] is False
 
@@ -4003,6 +4282,31 @@ def test_live_market_price_context_blocks_stale_snapshot(monkeypatch):
     assert exc.value.detail["stale_after_seconds"] == 300
 
 
+@pytest.mark.parametrize("stale", [False, True])
+def test_legacy_live_preflight_rejects_missing_market_before_quote_or_checkpoint(monkeypatch, stale):
+    _install_bound_live_contract(monkeypatch)
+    service = BotService(_FakeSession())
+    timestamp = datetime.now(timezone.utc) - timedelta(minutes=10 if stale else 0)
+    repo = _LegacyBoundManualOrderRepo(market_snapshot={"price": 50000, "timestamp": timestamp})
+    service.repository = repo
+
+    async def unexpected(*args, **kwargs):
+        pytest.fail("Legacy preflight cannot reach the exchange")
+
+    monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", unexpected)
+    payload = BotManualOrderSchema(
+        bot_id=9, symbol="BTC", side="buy", quantity=0.001, price=50000,
+        idempotency_key="manual-live-dry-run", risk_acknowledged=True,
+        live_preflight_token="preflight-ok",
+    )
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(service.preflight_manual_order(payload, user_id=1))
+    assert exc.value.status_code == 409
+    assert exc.value.detail["code"] == "LIVE_MARKET_IDENTITY_INCOMPLETE"
+    assert repo.created_orders == 0
+    assert not any("insert into live_manual_order_preflights" in item["sql"] for item in service.session.executed)
+
+
 def test_live_manual_order_blocks_when_market_price_is_stale(monkeypatch):
     _install_bound_live_contract(monkeypatch)
     monkeypatch.setattr("backend.services.bot_service.LIVE_MARKET_PRICE_STALE_AFTER_SECONDS", 300)
@@ -4028,7 +4332,8 @@ def test_live_manual_order_blocks_when_market_price_is_stale(monkeypatch):
     )
 
     with pytest.raises(HTTPException) as exc:
-        asyncio.run(service.create_manual_order(payload, user_id=1))
+        asyncio.run(service.require_live_manual_order_preflight_context(
+            1, asyncio.run(repo.get_bot_config(1, 9)), payload, 50))
 
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "LIVE_EXCHANGE_SPOT_MARKET_UNVERIFIED"
@@ -4038,11 +4343,14 @@ def test_live_manual_order_blocks_when_market_price_is_stale(monkeypatch):
     assert service.session.commits == 0
 
 
-def test_live_preflight_persists_exact_account_checkpoint_without_creating_order(monkeypatch):
+@pytest.mark.parametrize("pilot", [True, False])
+def test_live_preflight_persists_exact_account_checkpoint_without_creating_order(monkeypatch, pilot):
     _install_bound_live_contract(monkeypatch)
+    if not pilot:
+        monkeypatch.delenv("FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT")
     session = _FakeSession()
     service = BotService(session)
-    repo = _BoundManualOrderRepo()
+    repo = _ExactManualOrderRepo()
     service.repository = repo
     reads = _selected_eur_quote_fixture(monkeypatch)
     _attach_live_portfolio_context(service, repo)
@@ -4068,6 +4376,16 @@ def test_live_preflight_persists_exact_account_checkpoint_without_creating_order
     )
 
     result = asyncio.run(service.preflight_manual_order(payload, user_id=1))
+
+    if not pilot:
+        assert result["ok"] is False and result["blocked"] is True
+        assert result["code"] == "EXACT_MARKET_EXECUTION_PENDING"
+        assert result["preflight_record_id"] is None and not result["preflight_record_persisted"]
+        assert result["not_persisted"] is True and result["exchange_order_created"] is False
+        assert result["live_order_guardrails"]["ok"] is True
+        assert result["verified"]["no_exchange_order"] is True and repo.created_orders == 0
+        assert not any("insert into live_manual_order_preflights" in item["sql"] for item in session.executed)
+        return
 
     assert result["ok"] is True
     assert result["order_not_persisted"] is True
@@ -4261,9 +4579,9 @@ def test_live_manual_order_blocks_when_decision_context_is_missing(monkeypatch):
         pytest.fail("Missing planned assessment must block before client or order")
     monkeypatch.setattr("backend.services.bot_service.ExchangeService.get_client", no_client)
     service = BotService(_FakeSession())
-    repo = _BoundManualOrderRepo(decisions=[])
+    repo = _ExactManualOrderRepo(decisions=[])
     service.repository = repo
-    payload = BotManualOrderSchema(live_preflight_record_id=uuid4(), price_currency="EUR",
+    payload = BotManualOrderSchema(
         bot_id=9,
         symbol="BTC",
         side="buy",
@@ -4271,6 +4589,7 @@ def test_live_manual_order_blocks_when_decision_context_is_missing(monkeypatch):
         price=50000,
         idempotency_key="manual-live-test-3",
         risk_acknowledged=True,
+        live_preflight_record_id=_EXACT_MANUAL_RECORD, price_currency="EUR",
     )
 
     import asyncio
@@ -4280,6 +4599,7 @@ def test_live_manual_order_blocks_when_decision_context_is_missing(monkeypatch):
     assert exc.value.status_code == 409
     assert exc.value.detail["code"] == "LIVE_EXECUTION_STALE_DATA"
     assert exc.value.detail["freshness"]["status"] == "unavailable"
+    assert exc.value.detail["freshness"]["reason"] == service._decision_freshness(None)["reason"]
     assert exc.value.detail["freshness"]["fresh"] is False
     assert repo.created_orders == 0
 
@@ -4288,15 +4608,17 @@ def test_live_manual_order_blocks_when_decision_context_is_stale(monkeypatch):
     _install_bound_live_contract(monkeypatch)
     service = BotService(_FakeSession())
     stale_ts = datetime.now(timezone.utc) - timedelta(minutes=90)
-    repo = _BoundManualOrderRepo(decisions=[{
+    repo = _ExactManualOrderRepo(decisions=[{
         "id": 1,
         "bot_id": 9,
         "decision_ts": stale_ts,
         "updated_at": stale_ts,
-        "created_at": stale_ts, "action": "buy", "status": "planned",
+        "created_at": stale_ts,
+        "status": "planned",
+        "action": "buy",
     }])
     service.repository = repo
-    payload = BotManualOrderSchema(live_preflight_record_id=uuid4(), price_currency="EUR",
+    payload = BotManualOrderSchema(
         bot_id=9,
         symbol="BTC",
         side="buy",
@@ -4304,6 +4626,7 @@ def test_live_manual_order_blocks_when_decision_context_is_stale(monkeypatch):
         price=50000,
         idempotency_key="manual-live-test-4",
         risk_acknowledged=True,
+        live_preflight_record_id=_EXACT_MANUAL_RECORD, price_currency="EUR",
     )
 
     import asyncio

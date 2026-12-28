@@ -89,6 +89,9 @@ from backend.domain.finn_v2_operation_registry import FinnV2OperationRegistry
 from backend.utils import openai_client
 
 
+from backend.services.finn_v2_provider_usage import observed_responses_create
+from backend.services.finn_v2_privacy_scope import foreign_account_data_requested, foreign_account_data_refusal
+
 logger = logging.getLogger(__name__)
 
 
@@ -459,6 +462,13 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     }
 
 
+def _privacy_refused_turn(state: dict, message: str) -> bool:
+    # Stored refusals stay excluded even if the request classifier changes.
+    reasons = dict(state.get("terminal_response") or {}).get("uncertainty") or ()
+    return ("foreign_account_data_outside_scope" in reasons
+            or foreign_account_data_requested(message))
+
+
 async def _owner_visible_turns(orchestrator, run, *, user_id: int, limit: int = 3):
     """Return bounded displayed dialogue from this owner's preceding runs."""
     if not run.conversation_id:
@@ -484,6 +494,8 @@ async def _owner_visible_turns(orchestrator, run, *, user_id: int, limit: int = 
         if state.get("terminal_status") not in {
             "completed", "clarification_required", "unavailable",
         }:
+            continue
+        if _privacy_refused_turn(state, prior_run.message):
             continue
         answer = dict(state.get("terminal_response") or {}).get("content")
         if not isinstance(answer, str) or not answer:
@@ -570,6 +582,9 @@ def _trusted_noncompleted_previous_response(prior_contract, *, user_id: int,
         return None
     state = dict(prior_contract.state_json or {})
     if (state.get("terminal_status") not in {"unavailable", "clarification_required"}
+            or "foreign_account_data_outside_scope" in (
+                dict(state.get("terminal_response") or {}).get("uncertainty") or ()
+            )
             or _native_unverified_read_state(state)):
         return None
     answer = str(dict(state.get("terminal_response") or {}).get("content") or "").strip()
@@ -5387,7 +5402,7 @@ async def _explain_execution_capability(
     model = os.getenv("FINN_RESPONSES_MODEL") or "gpt-6-luna"
     options = {"reasoning": {"effort": "none"}} if model == "gpt-6-luna" else {}
     response = await asyncio.wait_for(
-        client.responses.create(
+        observed_responses_create(client,
             store=False,
             model=model,
             instructions=(
@@ -5529,7 +5544,7 @@ async def _simple_coach_experiment_answer(
         )
         try:
             revised = await asyncio.wait_for(
-                openai_client.async_client.responses.create(
+                observed_responses_create(openai_client.async_client,
                     store=False,
                     model=repair_model,
                     instructions=(
@@ -6853,7 +6868,8 @@ class FinnV2RunService:
                     run_id=str(previous_response["run_id"]), user_id=user_id,
                 )
                 if preceding_run is not None and preceding_run.conversation_id == conversation_id:
-                    previous_response["user_message"] = preceding_run.message
+                    if not foreign_account_data_requested(preceding_run.message):
+                        previous_response["user_message"] = preceding_run.message
                     previous_response["conversation_id"] = conversation_id
                     # A completed, owner-verified prior turn can supply a
                     # previously read report even when it had no setup subject.
@@ -7857,6 +7873,8 @@ class FinnV2RunService:
                         "completed", "clarification_required", "unavailable",
                     }:
                         continue
+                    if _privacy_refused_turn(prior_state, prior_run.message):
+                        continue
                     prior_answer = dict(prior_state.get("terminal_response") or {}).get("content")
                     if not isinstance(prior_answer, str) or not prior_answer:
                         continue
@@ -8699,7 +8717,7 @@ class FinnV2RunService:
             if candidate_run is None:
                 raise LookupError("FINN V2 run not found")
             responses_visible = cls._is_visible_run(candidate_run)
-            conversation_id = candidate_run.conversation_id
+            conversation_id = getattr(candidate_run, "conversation_id", None)
         diagnostic_buffer = None
         if diagnostic_observation is True and responses_visible and conversation_id:
             from backend.services.finn_live_diagnostic_worker import prepare_buffer
@@ -8743,6 +8761,34 @@ class FinnV2RunService:
                             next_status=status,
                             response_source="foundation_placeholder",
                         )
+
+                    # Refuse before both the canonical model turn and the local READ branch.
+                    run = await transition_service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
+                    if run is None:
+                        raise LookupError("FINN V2 run not found")
+                    visible = transition_service._is_visible_run(run)
+                    run_message = run.message
+                    if visible and foreign_account_data_requested(run_message):
+                        locale = resolve_chat_locale(
+                            normalize_locale(
+                                (getattr(run, "workspace_hints_json", None) or {}).get("locale")
+                                or (getattr(run, "client_context_json", None) or {}).get("locale")
+                            ),
+                            run_message,
+                        )
+                        await transition_service.complete_responses_read(
+                            run_id=run_id, user_id=user_id,
+                            response_id=f"privacy-scope-{run_id}",
+                            answer=FinnResponsesVerifiedAnswer(
+                                "unavailable", foreign_account_data_refusal(locale),
+                                "foreign_account_data_outside_scope", (),
+                            ),
+                            locale=locale, verifier_ran=False,
+                        )
+                        await session.commit()
+                        selector_started.set()
+                        selection_ready.set()
+                        return
 
                 # Route the local READ experiment before any legacy question,
                 # page, prior-action or source selector can alter the request.
@@ -10444,12 +10490,15 @@ class FinnV2RunService:
             # ``create_task`` snapshots the context variable, keeping this
             # deadline attached to provider work even after the coordinator
             # resumes to watch for terminalisation.
-            if diagnostic_buffer is None:
-                lifecycle = asyncio.create_task(_run_owned_lifecycle())
-            else:
-                from backend.services.finn_live_diagnostic_sdk import capture_calls
-                with capture_calls(diagnostic_buffer):
+            from backend.services.ai_usage_observability_service import ai_usage_context
+            with ai_usage_context(user_id=user_id, trace_id=run_id, entry_point="finn_v2_responses",
+                                  run_kind="interactive"):
+                if diagnostic_buffer is None:
                     lifecycle = asyncio.create_task(_run_owned_lifecycle())
+                else:
+                    from backend.services.finn_live_diagnostic_sdk import capture_calls
+                    with capture_calls(diagnostic_buffer):
+                        lifecycle = asyncio.create_task(_run_owned_lifecycle())
             selector_started_waiter = asyncio.create_task(selector_started.wait())
             selection_waiter = asyncio.create_task(selection_ready.wait())
             # One absolute budget prevents a selector allowance followed by a

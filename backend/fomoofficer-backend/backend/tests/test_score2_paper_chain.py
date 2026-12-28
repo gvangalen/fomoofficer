@@ -220,7 +220,7 @@ def test_auto_executor_rechecks_current_bot_before_exchange(saved_bot, error):
                 assert params == (7, 0)
                 self.row = None
             elif "FROM bot_orders" in statement:
-                assert params == (7, 11, 13)
+                assert params == (7,)
                 self.row = None
             else:
                 assert "FOR UPDATE" in statement

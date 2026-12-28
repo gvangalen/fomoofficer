@@ -132,7 +132,9 @@ class ExchangeService:
             
         # Bitvavo settings - requires operatorId for orders
         if exchange_name.lower() == 'bitvavo':
-            config['options'] = {'operatorId': 1} # Mandatory integer ID for Bitvavo
+            # A clientOrderId is not permanent exchange idempotency. Never
+            # let the transport retry an ambiguous create-order response.
+            config['options'] = {'operatorId': 1, 'maxRetriesOnFailure': 0}
 
         client = exchange_class(config)
         client.verbose = False
@@ -215,39 +217,25 @@ class ExchangeService:
         Creates an order on the exchange.
         """
         try:
-            # Map symbol if needed (Bitvavo uses BTC-EUR)
-            ccxt_symbol = symbol
-            if '-' not in symbol and '/' not in symbol:
-                ccxt_symbol = f"{symbol}/EUR" # Default to EUR pair
-
-            logger.info(f"🚀 Executing {order_type} {side} order for {amount} {ccxt_symbol} at {price}")
-            params = {}
-            if str(getattr(client,'id','')).lower() == 'bybiteu' and client_order_id is None:
-                raise ValueError('Bybit EU requires persisted client order identity')
-            if client_order_id is not None:
-                adapter = str(getattr(client, 'id', '')).lower()
-                if adapter not in {'bitvavo','bybiteu'} or order_type != 'limit':
-                    raise ValueError('Client order identity requires a supported spot limit adapter')
-                params['clientOrderId'] = str(UUID(str(client_order_id)))
-                if adapter == 'bitvavo':
-                    if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
-                        raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
-                    params['operatorId'] = operator_id
-                else:
-                    if (client.hostname != 'bybit.eu' or client.options.get('defaultType') != 'spot'
-                            or not ccxt_symbol.endswith('/EUR')):
-                        raise ValueError('Exact Bybit EU EUR spot route required')
-                    params.update(category='spot',isLeverage=0,orderFilter='Order')
-            
-            if order_type == 'market':
-                order = await client.create_order(ccxt_symbol, 'market', side, amount)
+            # Only exact pilot orders reach the owner-bound spot adapters.
+            if client_order_id is None:
+                raise ValueError("A durable client order ID is required for Live submission")
+            adapter = str(getattr(client, 'id', '')).lower()
+            if adapter not in {'bitvavo', 'bybiteu'} or order_type != 'limit':
+                raise ValueError('Client order identity requires a supported spot limit adapter')
+            if symbol != "BTC/EUR":
+                raise ValueError("Only the exact BTC/EUR Live transport is supported")
+            params = {'clientOrderId': str(UUID(str(client_order_id)))}
+            if adapter == 'bitvavo':
+                if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
+                    raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
+                params['operatorId'] = operator_id
             else:
-                if params:
-                    order = await client.create_order(ccxt_symbol, 'limit', side, amount, price, params)
-                else:
-                    order = await client.create_order(ccxt_symbol, 'limit', side, amount, price)
-                
-            return order
+                if client.hostname != 'bybit.eu' or client.options.get('defaultType') != 'spot':
+                    raise ValueError('Exact Bybit EU EUR spot route required')
+                params.update(category='spot', isLeverage=0, orderFilter='Order')
+            logger.info("Submitting exact EUR spot limit order")
+            return await client.create_order(symbol, 'limit', side, amount, price, params)
         except Exception:
             logger.error("Exchange order submission failed on %s", client.id)
             raise

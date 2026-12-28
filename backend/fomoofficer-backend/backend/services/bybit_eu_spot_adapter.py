@@ -67,13 +67,14 @@ def require_spot_balance_coverage(balance):
         raise ValueError('bybit_eu_spot_balance_unverified') from None
 
 
-def verified_spot_fill_totals(order,base,side,filled_qty,gross_cost):
+def verified_spot_fill_totals(order,base,side,filled_qty,gross_cost,limit_price):
     """Use explicit V5 execution and cumulative fee facts, never inferred fees.
 
     Accounts returning only a legacy cumulative fee without currency remain
     unresolved. Normalized CCXT fee guesses are not a substitute for feeCoin.
     """
     import time
+    from backend.domain.live_order_fee_policy import LIVE_MAX_FEE_RATE
     info=order.get('info');trades=order.get('trades')
     def amount(value):
         if isinstance(value,bool) or value is None:raise ValueError('missing_execution_amount')
@@ -83,6 +84,9 @@ def verified_spot_fill_totals(order,base,side,filled_qty,gross_cost):
     try:
         if not isinstance(info,dict) or not isinstance(trades,list) or not 1<=len(trades)<200:
             raise ValueError('incomplete_execution_coverage')
+        limit=amount(limit_price)
+        if limit <= 0 or side not in ('buy','sell') or (side=='buy' and gross_cost>filled_qty*limit):
+            raise ValueError('unverified_committed_limit')
         pair=f'{base}/EUR';symbol=f'{base}EUR'
         if (order.get('symbol')!=pair or order.get('side')!=side
                 or str(info.get('orderId'))!=str(order.get('id'))
@@ -116,6 +120,8 @@ def verified_spot_fill_totals(order,base,side,filled_qty,gross_cost):
                     or amount(trade.get('amount'))!=qty or amount(trade.get('price'))!=price
                     or amount(trade.get('cost'))!=value or trade.get('timestamp')!=timestamp):
                 raise ValueError('execution_value_unverified')
+            if (side=='buy' and price>limit) or (side=='sell' and price<limit):
+                raise ValueError('execution_outside_committed_limit')
             quantity+=qty;cost+=value;fees[currency]=fees.get(currency,Decimal(0))+fee
             fills.append({'id':identifier,'amount':str(qty),'price':str(price),'fee':str(fee),
                           'fee_currency':currency,'timestamp':timestamp})
@@ -123,7 +129,7 @@ def verified_spot_fill_totals(order,base,side,filled_qty,gross_cost):
                 or any(fees.get(code,Decimal(0))!=reported.get(code,Decimal(0)) for code in set(fees)|set(reported))):
             raise ValueError('incomplete_execution_coverage')
         fee_eur=fees.get('EUR',Decimal(0));fee_base=fees.get(base,Decimal(0))
-        if abs(fee_eur)>gross_cost*Decimal('.1') or abs(fee_base)>filled_qty*Decimal('.1'):
+        if abs(fee_eur)>gross_cost*LIVE_MAX_FEE_RATE or abs(fee_base)>filled_qty*LIVE_MAX_FEE_RATE:
             raise ValueError('execution_fee_out_of_bounds')
         cash=gross_cost+fee_eur if side=='buy' else gross_cost-fee_eur
         qty=filled_qty-fee_base if side=='buy' else -(filled_qty+fee_base)

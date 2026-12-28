@@ -19,6 +19,7 @@ from typing import Any
 from backend.services.asset_catalog_service import mentioned_catalog_symbols
 from backend.services.finn_v2_lifecycle_budget import remaining_lifecycle_seconds
 from backend.services.finn_v2_responses_model import finn_responses_model_options
+from backend.services.finn_v2_provider_usage import observed_responses_create
 from backend.utils.rate_limit import SharedRateLimiter
 
 logger = logging.getLogger(__name__)
@@ -161,7 +162,7 @@ class FinnMemoryNominationService:
                   if hasattr(self.client, "with_options") else self.client)
         started = monotonic()
         try:
-            provider_task = asyncio.create_task(client.responses.create(
+            provider_task = asyncio.create_task(observed_responses_create(client,
                 **finn_responses_model_options(), store=False, tool_choice="none",
                 max_output_tokens=140,
                 instructions=(

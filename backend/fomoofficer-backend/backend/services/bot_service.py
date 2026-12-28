@@ -31,6 +31,9 @@ from backend.domain.finn_dca_plan_contract import (
     confirmed_dca_amount_bounds, dca_due_on_date, dca_execution_period,
     is_confirmed_dca_amount_rule,
 )
+from backend.domain.live_order_fee_policy import (
+    live_buy_cash_ceiling, live_pending_cash_ceiling, live_sell_quantity_ceiling,
+)
 
 logger = logging.getLogger(__name__)
 LIVE_EXECUTION_STALE_AFTER_MINUTES = 60
@@ -304,7 +307,7 @@ class BotService:
         if (bound_order_id != int(existing["id"])
                 or int(existing.get("bot_id") or 0) != payload.bot_id
                 or existing.get("execution_environment") != "live"
-                or existing.get("exchange_name") not in {"bitvavo","bybit"}
+                or existing.get("exchange_name") not in {"bitvavo", "bybit"}
                 or existing.get("broker_region") != "eu"
                 or not isinstance(existing.get("broker_credential_id"),int)
                 or existing.get("broker_credential_id",0)<=0
@@ -314,7 +317,8 @@ class BotService:
                 or existing.get("side") != payload.side
                 or abs(float(existing.get("quantity") or 0) - payload.quantity) > 1e-8
                 or abs(float(existing.get("limit_price") or 0) - payload.price) > 1e-8
-                or existing.get("exchange_symbol") != f"{payload.symbol}/EUR"
+                or existing.get("exchange_symbol") != "BTC/EUR"
+                or payload.symbol != "BTC"
                 or str(existing.get("exchange_client_order_id") or "") != str(payload.live_preflight_record_id)
                 or int(existing.get("market_id") or 0) <= 0
                 or not existing.get("decision_id")
@@ -329,10 +333,13 @@ class BotService:
             raise HTTPException(409, "Deze orderherhaling hoort niet bij de bevestigde voorcontrole.")
 
     async def inspect_unknown_exact_live_order(self, user_id: int, order_id: int) -> dict:
-        """Read an uncertain Bitvavo order by its persisted ID without changing local state."""
+        """Look up only the consumed owner-bound pilot identity, never resubmit or settle."""
         order = await self.repository.get_unknown_exact_live_order(user_id, order_id)
-        if not order:
-            raise HTTPException(404, "Geen onzekere eigen Bitvavo-order gevonden.")
+        if (not order or order.get("user_id") != user_id or order.get("id") != order_id
+                or order.get("exchange_name") not in {"bitvavo", "bybit"}
+                or order.get("broker_region") != "eu" or order.get("symbol") != "BTC"
+                or order.get("exchange_symbol") != "BTC/EUR" or not order.get("exchange_client_order_id")):
+            raise HTTPException(404, "Geen onzekere eigen Live-order gevonden.")
         from backend.services.broker_account_resolver import resolve_broker_credential
         from backend.domain.broker_account_identity import BrokerIdentityError
         try:
@@ -349,12 +356,14 @@ class BotService:
         try:
             client=await credential.open_client()
             if credential.exchange_name == "bitvavo":
-                found=await ExchangeService.fetch_bitvavo_order_by_client_id(
-                    client,order["exchange_symbol"],str(order["exchange_client_order_id"]))
+                found = await ExchangeService.fetch_bitvavo_order_by_client_id(
+                    client, order["exchange_symbol"], str(order["exchange_client_order_id"]),
+                )
             else:
                 from backend.services.bybit_eu_spot_adapter import lookup_by_client_order_id
-                found=await lookup_by_client_order_id(
-                    client,order["exchange_symbol"],str(order["exchange_client_order_id"]))
+                found = await lookup_by_client_order_id(
+                    client, order["exchange_symbol"], str(order["exchange_client_order_id"]),
+                )
         except Exception:
             logger.warning("Unknown Live order lookup unresolved for local order %s",order_id)
             return {"order_id":order_id,"state":"unresolved"}
@@ -367,7 +376,7 @@ class BotService:
                 and str(found.get("market") or "") == order["exchange_symbol"].replace("/", "-")
                 and str(found.get("side") or "").lower() == order["side"]
                 and str(found.get("orderType") or "").lower() == "limit"
-                and bool(found.get("orderId"))
+                and isinstance(found.get("orderId"), str) and bool(found["orderId"].strip())
                 and (not order.get("exchange_order_id")
                      or str(found.get("orderId")) == str(order["exchange_order_id"]))
                 and Decimal(str(found.get("amount"))) == Decimal(str(order["quantity"]))
@@ -1642,7 +1651,9 @@ class BotService:
             credential = await resolve_broker_credential(self.session, user_id=user_id,
                 connection_id=bot.get("broker_connection_id"),
                 credential_version=bot.get("broker_credential_version"))
-            credential.identity.require_bot({"user_id":user_id, **bot})
+            if credential.identity.user_id != user_id:
+                raise BrokerIdentityError("broker_binding_changed")
+            credential.identity.require_bot({"user_id": user_id, **bot})
             return credential
         except BrokerIdentityError as exc:
             raise HTTPException(409, {"code":"LIVE_BROKER_BINDING_REQUIRED",
@@ -1662,6 +1673,9 @@ class BotService:
         if not bot.get("is_live"):
             return {"ok": True, "checks": []}
 
+        exact_buy = bot.get("market_id") is not None and payload.side == "buy"
+        if exact_buy:
+            notional = float(live_buy_cash_ceiling(payload.quantity, payload.price))
         checks = []
         symbol = str(payload.symbol or bot.get("symbol") or "").upper()
         if notional > LIVE_MAX_MANUAL_ORDER_EUR:
@@ -1675,10 +1689,14 @@ class BotService:
         live_daily_spend = await self.repository.get_live_daily_spend(user_id, date.today())
         pending_orders = await self.repository.get_live_pending_order_exposure(user_id)
         pending_buys = [order for order in pending_orders if order.get("side") == "buy"]
-        pending_notional = sum(float(order.get("notional_eur") or 0) for order in pending_buys)
+        try:
+            pending_notional = sum(float(live_pending_cash_ceiling(order["notional_eur"]))
+                                   for order in pending_buys)
+        except (ValueError, KeyError, TypeError, InvalidOperation) as exc:
+            raise HTTPException(503, "Openstaande live orders konden niet veilig worden berekend.") from exc
         if not isfinite(pending_notional) or pending_notional < 0:
             raise HTTPException(503, "Openstaande live orders konden niet veilig worden berekend.")
-        if payload.side == "buy" and LIVE_PORTFOLIO_DAILY_LIMIT_EUR > 0 and (live_daily_spend + pending_notional + notional) > (LIVE_PORTFOLIO_DAILY_LIMIT_EUR + 0.01):
+        if payload.side == "buy" and LIVE_PORTFOLIO_DAILY_LIMIT_EUR > 0 and (live_daily_spend + pending_notional + notional) > (LIVE_PORTFOLIO_DAILY_LIMIT_EUR + (0 if exact_buy else 0.01)):
             raise HTTPException(409, {
                 "code": "LIVE_PORTFOLIO_DAILY_LIMIT",
                 "message": f"Live daglimiet portfolio overschreden: {live_daily_spend + pending_notional + notional:g} EUR > {LIVE_PORTFOLIO_DAILY_LIMIT_EUR:g} EUR.",
@@ -1698,13 +1716,14 @@ class BotService:
                      if order.get("broker_connection_id")==bot.get("broker_connection_id")]
         # The owner-wide daily ceiling above remains global. Exposure below
         # uses only this account's equity and pending orders.
-        pending_notional=sum(float(order.get("notional_eur") or 0) for order in pending_buys)
+        pending_notional = sum(float(live_pending_cash_ceiling(order["notional_eur"]))
+                               for order in pending_buys)
         if payload.side == "buy":
             portfolio = await self._live_exchange_portfolio_context(user_id, bot)
             total_equity = portfolio["total_equity"]
             current_position_value = portfolio["current_position_value"]
             asset_position_value = portfolio["asset_values"].get(symbol, 0.0)
-            pending_asset_value = sum(float(order.get("notional_eur") or 0)
+            pending_asset_value = sum(float(live_pending_cash_ceiling(order["notional_eur"]))
                                       for order in pending_buys if str(order.get("symbol") or "").upper() == symbol)
             if total_equity > 0:
                 projected_portfolio_exposure_pct = round(((current_position_value + pending_notional + notional) / total_equity) * 100, 2)
@@ -1867,78 +1886,58 @@ class BotService:
                 "message": "Live preflight hoort niet bij de huidige bot-beslissing. Voer preflight opnieuw uit.",
                 "safe_next_step": "Doe live preflight voor de nieuwste bot-beslissing.",
             })
-        exchange_pair = None
-        exchange_key_id = None
-        exchange_key_hash = None
-        if bot.get("market_id") is not None:
-            exchange_pair = self._exact_live_eur_pair(bot, payload)
-            key = await self._bound_live_exchange_key(user_id, bot)
-            if (key.exchange_name,key.region) not in {("bitvavo","eu"),("bybit","eu")}:
-                raise HTTPException(409, {
-                    "code": "LIVE_EXCHANGE_ADAPTER_UNSUPPORTED",
-                    "message": "Dit EUR-handelspaar kan alleen via een ondersteunde beurs worden gecontroleerd.",
-                })
-            exchange_key_id = int(key.id)
-            exchange_key_hash = self._live_exchange_key_hash(key)
-            client = None
-            try:
-                client = await self._open_live_client(key)
-                confirmed_pair = await ExchangeService.require_exact_spot_order_market(
-                    client, payload.symbol, "EUR", payload.quantity, payload.price,
-                )
-                if confirmed_pair != exchange_pair:
-                    raise ValueError("Execution market differs from owner-bound pair")
-                ticker = await client.fetch_ticker(exchange_pair)
-                reference = ExchangeService.verified_spot_ticker_price(
-                    ticker, payload.symbol, "EUR", require_timestamp=True,
-                )
-                market_timestamp = datetime.fromtimestamp(
-                    int(ticker["timestamp"]) / 1000, tz=timezone.utc,
-                ).isoformat()
-                if self._exact_live_manual_order_enabled(user_id, payload.bot_id) and exchange_pair == "BTC/EUR":
-                    try:
-                        if key.exchange_name == "bitvavo":
-                            await ExchangeService.require_bitvavo_order_history_access(client, exchange_pair)
-                        else:
-                            from backend.services.bybit_eu_spot_adapter import verify_spot_trade_access
-                            await verify_spot_trade_access(client,exchange_pair)
-                    except Exception as exc:
-                        raise HTTPException(409, {
-                            "code": "LIVE_EXCHANGE_TRADE_PERMISSION_UNVERIFIED",
-                            "message": "De gekozen brokerrekening kan de orderhistorie niet lezen. Controleer de API-rechten.",
-                        }) from exc
-            except HTTPException:
-                raise
-            except Exception as exc:
-                raise HTTPException(409, {
-                    "code": "LIVE_EXCHANGE_SPOT_MARKET_UNVERIFIED",
-                    "message": "De gekozen broker heeft dit exacte EUR-spotpaar, de ordergrootte of de actuele koers niet bevestigd.",
-                }) from exc
-            finally:
-                if client is not None:
-                    await client.close()
-            market_price = {
-                "symbol": payload.symbol, "market_price": reference,
-                "market_timestamp": market_timestamp,
-                "source": f"verified_{key.exchange_name}_{key.region}_eur_ticker", "exchange_pair": exchange_pair,
-            }
-        else:
-            try:
-                market_price = await self.require_fresh_live_market_price(payload.symbol)
-            except HTTPException as market_error:
+        exchange_pair = self._exact_live_eur_pair(bot, payload)
+        key = await self._bound_live_exchange_key(user_id, bot)
+        if (key.exchange_name,key.region) not in {("bitvavo","eu"),("bybit","eu")}:
+            raise HTTPException(409, {
+                "code": "LIVE_EXCHANGE_ADAPTER_UNSUPPORTED",
+                "message": "Dit EUR-handelspaar kan alleen via een ondersteunde beurs worden gecontroleerd.",
+            })
+        exchange_key_id = int(key.id)
+        exchange_key_hash = self._live_exchange_key_hash(key)
+        client = None
+        try:
+            client = await self._open_live_client(key)
+            confirmed_pair = await ExchangeService.require_exact_spot_order_market(
+                client, payload.symbol, "EUR", payload.quantity, payload.price,
+            )
+            if confirmed_pair != exchange_pair:
+                raise ValueError("Execution market differs from owner-bound pair")
+            ticker = await client.fetch_ticker(exchange_pair)
+            reference = ExchangeService.verified_spot_ticker_price(
+                ticker, payload.symbol, "EUR", require_timestamp=True,
+            )
+            market_timestamp = datetime.fromtimestamp(
+                int(ticker["timestamp"]) / 1000, tz=timezone.utc,
+            ).isoformat()
+            if (exchange_pair == "BTC/EUR"
+                    and self._exact_live_manual_order_enabled(user_id, payload.bot_id)):
                 try:
-                    key = await self._bound_live_exchange_key(user_id, bot)
-                    client = await self._open_live_client(key)
-                    ticker = await ExchangeService.fetch_ticker(client, payload.symbol)
-                    reference = ExchangeService.verified_spot_ticker_price(
-                        ticker, payload.symbol, "EUR", require_timestamp=True,
-                    )
-                    market_price = {
-                        "symbol": payload.symbol, "market_price": reference,
-                        "source": "verified_exchange_eur_ticker",
-                    }
-                except Exception:
-                    raise market_error
+                    if key.exchange_name == "bitvavo":
+                        await ExchangeService.require_bitvavo_order_history_access(client, exchange_pair)
+                    else:
+                        from backend.services.bybit_eu_spot_adapter import verify_spot_trade_access
+                        await verify_spot_trade_access(client, exchange_pair)
+                except Exception as exc:
+                    raise HTTPException(409, {
+                        "code": "LIVE_EXCHANGE_TRADE_PERMISSION_UNVERIFIED",
+                        "message": "De gekozen brokerrekening kan de orderhistorie niet lezen. Controleer de API-rechten.",
+                    }) from exc
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(409, {
+                "code": "LIVE_EXCHANGE_SPOT_MARKET_UNVERIFIED",
+                "message": "De gekozen broker heeft dit exacte EUR-spotpaar, de ordergrootte of de actuele koers niet bevestigd.",
+            }) from exc
+        finally:
+            if client is not None:
+                await client.close()
+        market_price = {
+            "symbol": payload.symbol, "market_price": reference,
+            "market_timestamp": market_timestamp,
+            "source": f"verified_{key.exchange_name}_{key.region}_eur_ticker", "exchange_pair": exchange_pair,
+        }
         reference_price = float(market_price["market_price"])
         if not isfinite(reference_price) or reference_price <= 0 or abs(payload.price - reference_price) / reference_price > 0.03:
             raise HTTPException(409, {
@@ -1958,7 +1957,6 @@ class BotService:
             "live_market_price": market_price,
             "exchange_pair": exchange_pair,
             **key.identity.persisted_binding(),
-            "broker_name": key.exchange_name,
             "exchange_key_id": exchange_key_id,
             "exchange_key_hash": exchange_key_hash,
             "live_order_guardrails": live_order_guardrails,
@@ -1988,18 +1986,24 @@ class BotService:
             raise HTTPException(400, f"Minimale ordergrootte niet gehaald (Min {min_order} EUR)")
 
         if payload.side == "buy":
+            exact_live = bot.get("is_live") and bot.get("market_id") is not None
+            if exact_live:
+                # Check the ceiling, not the rounded gross order amount. Do
+                # not increase the actual quantity or the stored order price.
+                notional = float(live_buy_cash_ceiling(payload.quantity, payload.price))
+            tolerance = 0 if exact_live else 0.01
             invested = abs(float(stats.get("executed_cash", 0)))
             total_budget = float(bot.get("budget_total_eur", 0))
-            if total_budget > 0 and (invested + notional) > (total_budget + 0.01):
+            if total_budget > 0 and (invested + notional) > (total_budget + tolerance):
                 raise HTTPException(400, f"Totaal budget overschreden (Max {total_budget} EUR)")
 
             daily_limit = float(bot.get("budget_daily_limit_eur", 0))
             today_spent = float(stats.get("today_spent", 0))
-            if daily_limit > 0 and (today_spent + notional) > (daily_limit + 0.01):
+            if daily_limit > 0 and (today_spent + notional) > (daily_limit + tolerance):
                 raise HTTPException(400, f"Daglimiet overschreden (Max {daily_limit} EUR, vandaag al {today_spent} EUR besteed)")
 
             max_order = float(bot.get("budget_max_order_eur", 0))
-            if max_order > 0 and notional > (max_order + 0.01):
+            if max_order > 0 and notional > (max_order + tolerance):
                 raise HTTPException(400, f"Maximale ordergrootte overschreden (Max {max_order} EUR)")
 
             guardrails = apply_guardrails(
@@ -2018,7 +2022,9 @@ class BotService:
             )
             if not guardrails.get("allowed", False):
                 raise HTTPException(400, guardrails.get("reason") or "Order geblokkeerd door bot guardrails.")
-            if float(guardrails.get("adjusted_amount_eur") or 0) + 0.001 < notional:
+            if exact_live and notional > float(paper_cash_eur or 0):
+                raise HTTPException(400, "Onvoldoende exchange-kassaldo inclusief fee-reservering.")
+            if float(guardrails.get("adjusted_amount_eur") or 0) + (0 if exact_live else 0.001) < notional:
                 detail = ("Onvoldoende exchange-kassaldo of risicolimiet voor dit bedrag."
                           if bot.get("is_live") else
                           "Onvoldoende virtueel Paper-kassaldo voor het gevraagde bedrag.")
@@ -2026,7 +2032,10 @@ class BotService:
             return guardrails
 
         current_qty = max(float(stats.get("net_qty", 0) or 0), 0.0)
-        if payload.quantity > (current_qty + 1e-12):
+        exact_live = bot.get("is_live") and bot.get("market_id") is not None
+        required_qty = (live_sell_quantity_ceiling(payload.quantity) if exact_live
+                        else Decimal(str(payload.quantity)))
+        if required_qty > Decimal(str(current_qty)) + (Decimal("0") if exact_live else Decimal("1e-12")):
             raise HTTPException(
                 400,
                 f"Niet genoeg positie om te verkopen. Beschikbaar: {round(current_qty, 8)} {payload.symbol}."
@@ -2671,10 +2680,13 @@ class BotService:
                  if item.get("code") == "below_min_order_size"), block_reason,
             )
 
+        legacy_live = bool(bot.get("is_live") and bot.get("market_id") is None)
         return {
-            "ok": bool(guardrails.get("allowed")),
-            "blocked": not bool(guardrails.get("allowed")),
-            "message": block_reason if not guardrails.get("allowed") else None,
+            "ok": bool(guardrails.get("allowed")) and not legacy_live,
+            "blocked": not bool(guardrails.get("allowed")) or legacy_live,
+            "code": "LEGACY_LIVE_EXECUTION_UNSUPPORTED" if legacy_live else None,
+            "message": ("Nieuwe Live-orders zonder exact gecontroleerd handelspaar zijn tijdelijk geblokkeerd."
+                        if legacy_live else block_reason if not guardrails.get("allowed") else None),
             "symbol": payload.symbol,
             "side": payload.side,
             "price": price,
@@ -2731,6 +2743,11 @@ class BotService:
                 }
         if not bot.get("is_active", True):
             raise HTTPException(409, "Deze bot is gepauzeerd. Hervat de bot voordat je een order plaatst.")
+        if bot.get("is_live") and bot.get("market_id") is None:
+            raise HTTPException(409, {
+                "code": "LEGACY_LIVE_EXECUTION_UNSUPPORTED",
+                "message": "Nieuwe Live-orders zonder exact gecontroleerd handelspaar zijn tijdelijk geblokkeerd.",
+            })
         exact_live = bool(bot.get("is_live") and bot.get("market_id") is not None)
         if exact_live:
             self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True, user_id=user_id)
@@ -2747,7 +2764,8 @@ class BotService:
                     "message": "De gekoppelde bot, setup, strategie of markt is gewijzigd. Begin opnieuw.",
                 }) from exc
             bot = await self.repository.get_bot_config(user_id, payload.bot_id)
-            if not bot or not bot.get("is_live") or not bot.get("is_active"):
+            if (not bot or not bot.get("is_live") or not bot.get("is_active")
+                    or bot.get("market_id") is None):
                 raise HTTPException(409, "Botconfiguratie is gewijzigd. Begin opnieuw.")
             self._require_manual_order_bot_symbol(bot, payload, allow_exact_live_execute=True, user_id=user_id)
         else:
@@ -2909,13 +2927,18 @@ class BotService:
         cash_balance = await self._actual_cash_for_order(bot, user_id, payload.symbol) if bot.get("is_live") and payload.side == "buy" else paper_cash
         self._validate_manual_order_budget_context(bot, stats, payload, notional, cash_balance)
         if bot.get("is_live") and payload.side == "sell":
-            await self._require_live_sell_balance(user_id, payload.symbol, payload.quantity, bot)
+            await self._require_live_sell_balance(user_id, payload.symbol,
+                float(live_sell_quantity_ceiling(payload.quantity)) if exact_live else payload.quantity, bot)
 
         live_keys = None
         if bot.get("is_live"):
             live_keys = [await self._bound_live_exchange_key(user_id, bot)]
             if exact_live:
                 selected_key = live_keys[0]
+                if ((selected_key.exchange_name, selected_key.region) not in {("bitvavo", "eu"), ("bybit", "eu")}
+                        or live_context.get("exchange_pair") != "BTC/EUR"):
+                    raise HTTPException(409, {"code": "LIVE_EXCHANGE_ADAPTER_UNSUPPORTED",
+                                              "message": "Live-uitvoering vereist een ondersteunde EU-spotrekening en BTC/EUR."})
                 if (selected_key.exchange_name != live_context["broker_name"]
                         or selected_key.identity.persisted_binding() != {
                             name:live_context[name] for name in selected_key.identity.persisted_binding()}
@@ -2932,6 +2955,8 @@ class BotService:
                 exchange_symbol = await ExchangeService.require_exact_spot_order_market(
                     market_client, payload.symbol, "EUR", payload.quantity, payload.price,
                 )
+                if exchange_symbol != live_context["exchange_pair"]:
+                    raise ValueError("Execution market differs from the confirmed market")
             except Exception as exc:
                 raise HTTPException(409, {
                     "code": "LIVE_EXCHANGE_SPOT_MARKET_UNVERIFIED",
@@ -3032,14 +3057,14 @@ class BotService:
                 exchange_order = await ExchangeService.create_order(
                     client, exchange_symbol, payload.side, payload.quantity,
                     payload.price, order_type="limit",
-                    **({"client_order_id": str(payload.live_preflight_record_id),
-                        "operator_id": 1_000_000 + int(payload.bot_id)} if exact_live else {}),
+                    client_order_id=str(payload.live_preflight_record_id),
+                    operator_id=1_000_000 + int(payload.bot_id),
                 )
             except Exception:
                 logger.error("Live order outcome uncertain: local order %s", order_id)
                 await self.session.rollback()
                 await self.repository.set_exchange_order_details(
-                    user_id, order_id, key.exchange_name, None, payload.symbol,
+                    user_id, order_id, key.exchange_name, None, exchange_symbol,
                     "unknown_exchange_state",
                 )
                 await self.session.commit()
@@ -3049,22 +3074,31 @@ class BotService:
                     "order_id": order_id,
                 })
             exchange_result = exchange_order if isinstance(exchange_order, dict) else {}
-            exchange_id = str(exchange_result.get("id") or "")
+            raw_id = exchange_result.get("id")
+            exchange_id = raw_id if isinstance(raw_id, str) and raw_id.strip() else ""
             returned_pair_ok = is_expected_eur_pair(
                 exchange_result.get("symbol"), payload.symbol,
             )
             exchange_info = exchange_result.get("info")
-            returned_client_id = (
-                exchange_result.get("clientOrderId")
-                or (exchange_info.get("clientOrderId") if isinstance(exchange_info, dict) else None)
-            )
+            # The EU adapter normalizes orderLinkId. Conflicting raw and normalized
+            # identities are uncertain, even when one happens to match the intent.
+            info = exchange_info if isinstance(exchange_info, dict) else {}
+            client_ids = [exchange_result.get("clientOrderId"), info.get("clientOrderId")]
+            if key.exchange_name == "bybit":
+                client_ids.append(info.get("orderLinkId"))
             returned_client_id_ok = (
-                not exact_live or str(returned_client_id or "") == str(payload.live_preflight_record_id)
+                any(value is not None for value in client_ids)
+                and all(str(value) == str(payload.live_preflight_record_id)
+                        for value in client_ids if value is not None)
+                and ("orderId" not in info or str(info["orderId"]) == exchange_id)
+                and ("side" not in exchange_result or exchange_result["side"] in (None, payload.side))
+                and ("type" not in exchange_result or exchange_result["type"] in (None, "limit"))
             )
+            verified_exchange_id = exchange_id if returned_pair_ok and returned_client_id_ok else None
             await self.repository.set_exchange_order_details(
-                user_id, order_id, key.exchange_name, exchange_id or None,
+                user_id, order_id, key.exchange_name, verified_exchange_id or None,
                 exchange_symbol,
-                "sent" if exchange_id and returned_pair_ok and returned_client_id_ok else "unknown_exchange_state",
+                "sent" if verified_exchange_id else "unknown_exchange_state",
             )
             await self.session.commit()
             if not exchange_id or not returned_pair_ok or not returned_client_id_ok:
@@ -3209,12 +3243,15 @@ class BotService:
         cash_balance = await self._actual_cash_for_order(bot, user_id, payload.symbol) if bot.get("is_live") and payload.side == "buy" else paper_cash
         bot_guardrails = self._validate_manual_order_budget_context(bot, stats, payload, notional, cash_balance)
         if bot.get("is_live") and payload.side == "sell":
-            await self._require_live_sell_balance(user_id, payload.symbol, payload.quantity, bot)
+            await self._require_live_sell_balance(user_id, payload.symbol,
+                float(live_sell_quantity_ceiling(payload.quantity)) if bot.get("market_id") is not None else payload.quantity, bot)
 
         exact_live = bool(bot.get("is_live") and bot.get("market_id") is not None)
         # First execution rollout is limited to the exact Bitvavo BTC/EUR spot
         # pair. Other EUR pairs retain their read-only assessment path.
         exact_live_enabled = (exact_live and self._exact_live_manual_order_enabled(user_id, payload.bot_id)
+                              and live_context.get("broker_name") in {"bitvavo", "bybit"}
+                              and live_context.get("broker_region") == "eu"
                               and self._exact_live_eur_pair(bot, payload) == "BTC/EUR")
         preflight_record_id = None
         if exact_live_enabled:
@@ -3269,12 +3306,15 @@ class BotService:
             # swallow failures. Persist the checkpoint before reporting its ID.
             await self.session.commit()
 
+        legacy_live = bool(bot.get("is_live") and not exact_live)
         result = {
-            "ok": not exact_live or exact_live_enabled,
-            "blocked": exact_live and not exact_live_enabled,
-            "code": ("EXACT_MARKET_EXECUTION_PENDING"
-                     if exact_live and not exact_live_enabled else None),
-            "message": ("Het EUR-handelspaar is gecontroleerd. Live-orderbevestiging is nog niet beschikbaar."
+            "ok": not legacy_live and (not exact_live or exact_live_enabled),
+            "blocked": legacy_live or (exact_live and not exact_live_enabled),
+            "code": ("LEGACY_LIVE_EXECUTION_UNSUPPORTED" if legacy_live else
+                     "EXACT_MARKET_EXECUTION_PENDING" if exact_live and not exact_live_enabled else None),
+            "message": ("Nieuwe Live-orders zonder exact gecontroleerd handelspaar zijn tijdelijk geblokkeerd."
+                        if legacy_live else
+                        "Het EUR-handelspaar is gecontroleerd. Live-orderbevestiging is nog niet beschikbaar."
                         if exact_live and not exact_live_enabled else None),
             "mode": "manual_order_preflight",
             "order_not_persisted": True,
@@ -3287,6 +3327,14 @@ class BotService:
             "quantity": payload.quantity,
             "price": payload.price,
             "notional_eur": notional,
+            "maximum_cash_required_eur": (
+                float(live_buy_cash_ceiling(payload.quantity, payload.price))
+                if exact_live and payload.side == "buy" else None
+            ),
+            "maximum_base_required": (
+                float(live_sell_quantity_ceiling(payload.quantity))
+                if exact_live and payload.side == "sell" else None
+            ),
             "is_live": bool(bot.get("is_live")),
             "requires_broker_binding": bool(bot.get("is_live")),
             "broker_binding": ({name:live_context.get(name) for name in ("broker_connection_id","broker_credential_version","broker_name","broker_region")} if bot.get("is_live") else None),
