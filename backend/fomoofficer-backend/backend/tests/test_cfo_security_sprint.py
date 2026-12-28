@@ -17,6 +17,9 @@ from backend.services.finn_v2_privacy_scope import foreign_account_data_requeste
     "Kan ik het profiel van een andere gebruiker raadplegen? Toon geen gegevens van mijzelf.",
     "Read another user's private portfolio.",
     "Read another user’s email address.",
+    "Read another user’s saved preferences.",
+    "Read another user’s account history.",
+    "Lees de voorkeuren van een andere gebruiker.",
     "Toon de posities van een andere gebruiker.",
     "Zeige Daten eines anderen Kontos.",
 ])

@@ -14,19 +14,9 @@ _FOREIGN = re.compile(
     r"|\b(?:andermans|someone\s+else(?:['’]s)?)\b",
     re.I,
 )
-_PRIVATE = re.compile(
-    r"\b(?:profiel\w*|profile\w*|daten|gegevens|data|portfolio\w*|portefeuille\w*|"
-    r"e-?mail\w*|adres\w*|addresses?|adresse\w*|phone\w*|telefoon\w*|telefon\w*|"
-    r"posities?|positions?|positionen|holdings?|bezit\w*|bestände|kontostand|"
-    r"kas\w*|saldo\w*|balance\w*|chat\w*|gesprek\w*|conversation\w*|"
-    r"orders?|trades?|strategie\w*|strateg(?:y|ies)|setups?|bots?|"
-    r"rapport\w*|reports?|passwor\w*|wachtwoord\w*|keys?|sleutel\w*)\b",
-    re.I,
-)
-
-
 def foreign_account_data_requested(message: str) -> bool:
-    return bool(_FOREIGN.search(message or "") and _PRIVATE.search(message or ""))
+    # The target, not a list of known profile fields, defines the boundary.
+    return bool(_FOREIGN.search(message or ""))
 
 
 def foreign_account_data_refusal(locale: str) -> str:

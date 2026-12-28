@@ -157,6 +157,38 @@ def _fetch_exchange_order(conn, row: dict) -> dict:
     return asyncio.run(fetch())
 
 
+def _require_consistent_zero_execution(order: dict, info: dict) -> None:
+    """No fee or execution evidence may contradict a terminal zero."""
+    if order.get("trades") or info.get("fills"):
+        raise RuntimeError("Exchange executions contradict zero fill")
+    totals = [order.get("cost"), order.get("average"), info.get("filledAmount"),
+              info.get("filledAmountQuote"), info.get("cumExecQty"), info.get("cumExecValue"),
+              info.get("feePaid"), info.get("cumExecFee"), info.get("avgPrice")]
+    if "cumFeeDetail" in info:
+        if not isinstance(info["cumFeeDetail"], dict):
+            raise RuntimeError("Invalid cumulative fee evidence")
+        for value in info["cumFeeDetail"].values():
+            if value is None:
+                raise RuntimeError("Missing cumulative fee amount")
+            totals.append(value)
+    fees = order.get("fees")
+    if fees is not None and not isinstance(fees, list):
+        raise RuntimeError("Invalid exchange fees")
+    entries = list(fees or [])
+    if order.get("fee") is not None:
+        entries.append(order["fee"])
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("cost") is None:
+            raise RuntimeError("Incomplete exchange fee")
+        totals.append(entry["cost"])
+    for raw in totals:
+        if raw is None:
+            continue
+        value = Decimal(str(raw))
+        if not value.is_finite() or value != 0:
+            raise RuntimeError("Exchange totals contradict zero fill")
+
+
 def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[int] = None, limit: int = 100) -> dict:
     conn = get_db_connection()
     processed = 0
@@ -202,6 +234,14 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                     raise RuntimeError("Exchange order metadata is invalid")
                 if "orderId" in info and str(info["orderId"]) != str(row["exchange_order_id"]):
                     raise RuntimeError("Exchange raw order identity differs from local order")
+                # Never override conflicting native identity with parsed SDK data.
+                for field in ("market", "symbol"):
+                    if field in info:
+                        native_pair = str(info[field]).replace("-", "/").upper()
+                        if native_pair not in {f'{row["symbol"]}/EUR', f'{row["symbol"]}EUR'}:
+                            raise RuntimeError("Native exchange market differs from committed pair")
+                if "side" in info and str(info["side"]).lower() != str(row["side"]).lower():
+                    raise RuntimeError("Native exchange side differs from committed side")
                 client_ids = [exchange_order.get("clientOrderId"), info.get("clientOrderId")]
                 if row["exchange_name"] == "bybit":
                     client_ids.append(info.get("orderLinkId"))
@@ -238,13 +278,7 @@ def reconcile_live_orders(*, user_id: Optional[int] = None, order_id: Optional[i
                 # A terminal zero must not release admission while either the
                 # native or normalized snapshot still reports execution.
                 if filled_qty == 0:
-                    if exchange_order.get("trades") or info.get("fills"):
-                        raise RuntimeError("Exchange executions contradict zero fill")
-                    totals = (exchange_order.get("cost"), info.get("filledAmount"),
-                              info.get("filledAmountQuote"), info.get("cumExecQty"),
-                              info.get("cumExecValue"), info.get("feePaid"))
-                    if any(Decimal(str(value)) != 0 for value in totals if value is not None):
-                        raise RuntimeError("Exchange cumulative evidence contradicts zero fill")
+                    _require_consistent_zero_execution(exchange_order, info)
                 if status == "closed" and filled_qty == 0:
                     raise RuntimeError("Exchange returned closed order without a fill")
                 avg_price = None

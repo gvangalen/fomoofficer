@@ -621,6 +621,15 @@ def test_reconciliation_rejects_exchange_identity_mismatch(monkeypatch, order):
     ("bitvavo", {"info": {"filledAmount": "0.001"}}),
     ("bybit", {"trades": [{"id": "fill-1"}]}),
     ("bybit", {"info": {"cumExecValue": "50"}}),
+    ("bybit", {"info": {"cumFeeDetail": {"EUR": "0.10"}}}),
+    ("bybit", {"info": {"cumFeeDetail": {"BTC": "0.000002"}}}),
+    ("bybit", {"info": {"cumFeeDetail": {"BTC": None}}}),
+    ("bybit", {"info": {"cumFeeDetail": []}}),
+    ("bybit", {"info": {"cumFeeDetail": {"EUR": "NaN"}}}),
+    ("bybit", {"fees": [{"currency": "EUR", "cost": "0.10"}]}),
+    ("bitvavo", {"fee": {"currency": "EUR", "cost": "-0.10"}}),
+    ("bitvavo", {"info": {"market": "ETH-EUR"}}),
+    ("bybit", {"info": {"symbol": "ETHEUR"}}),
     ("bitvavo", {"clientOrderId": "other", "info": {"clientOrderId": "local-client-id"}}),
     ("bitvavo", {"clientOrderId": "local-client-id", "info": {"clientOrderId": "other"}}),
     ("bybit", {"clientOrderId": "local-client-id", "info": {"orderLinkId": "other"}}),
@@ -636,6 +645,33 @@ def test_contradictory_execution_cannot_release_pending_order(monkeypatch, broke
     assert reconciliation.reconcile_live_orders() == {"processed": 1, "settled": 0, "errors": 1}
     assert connection.status == "sent" and connection.execution_writes == 0
     assert not posted
+
+
+def test_conflicting_native_market_never_posts_a_confirmed_fill(monkeypatch):
+    connection = _Connection()
+    order = _bitvavo_order([{"id": "fill-1", "amount": ".001", "price": "50000",
+                              "fee": "0", "feeCurrency": "EUR"}])
+    order["info"]["market"] = "ETH-EUR"
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: order)
+    posted = []
+    monkeypatch.setattr(reconciliation, "record_bot_ledger_entry", lambda **kw: posted.append(kw))
+    assert reconciliation.reconcile_live_orders()["errors"] == 1
+    assert connection.status == "sent" and not posted
+
+
+@pytest.mark.parametrize("broker,raw", [
+    ("bybit", {"symbol": "BTCEUR", "cumFeeDetail": {"BTC": "0"}, "cumExecQty": "0"}),
+    ("bitvavo", {"market": "BTC-EUR", "fills": [], "feePaid": "0"}),
+])
+def test_consistent_zero_execution_releases_only_verified_cancellation(monkeypatch, broker, raw):
+    connection = _Connection()
+    connection.exchange_name = broker
+    monkeypatch.setattr(reconciliation, "get_db_connection", lambda: connection)
+    monkeypatch.setattr(reconciliation, "_fetch_exchange_order", lambda *_: _exchange_order(
+        status="canceled", filled=0, info=raw, trades=[], fee={"cost": "0", "currency": "EUR"}))
+    assert reconciliation.reconcile_live_orders()["errors"] == 0
+    assert connection.status == "cancelled"
 
 
 def test_unknown_exchange_status_does_not_starve_newer_order(monkeypatch):
