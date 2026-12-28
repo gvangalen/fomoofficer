@@ -1,3 +1,9 @@
+# CFO READ coverage — PR1828 exact candidate CI active
+
+Single release candidate `1bf9684ea40a4f825247466a4fdc681fe057a576`, [PR1828](https://github.com/gvangalen/fomoofficer/pull/1828), whole tree `9f6f45ab36dc978b24507a3d1adac96b67948f44`. Application component trees equal independently tested7ffa. Exact PR-CI52308167505: workflow/security/frontend/mobile SUCCESS; first backend canonical suite still running at this measurement. No merge/deployment/capture activation or new live questions. Definitive production remains32c with captureOFF. Existing ordinary browser is logged in and QA prepared a new private recipient; no new user login needed currently.
+
+Root retains the main/deploy/profile reservation through final exact release, ordinary fixedLIVE12, independent coverage/measurement/content verdicts and captureOFF. Historical source and live negatives remain. This evidence branch changes documentation only and must not trigger a main/docs deployment.
+
 # CFO verified READ coverage — local gates complete, candidate preparation
 
 Tested application source is `7ffa9e902c33c3e9822cdee63d06cc8c9afbb749`. Whole canonical backend **11,372 passed / zero failed or skipped / exit0**, complete fresh real-provider action18 **18/18**, and a new whole READ3 sample **3/3 source/measurement PASS** with original SDK/server/terminal/synthetic-receipt answer equality. [Measured evidence and limits](../operations/cfo-read-coverage-20261228/local-validation-7ffa.md). Independent QA, Security and Architecture source reviews are clear; full/action artifact audits are scoped accepted. Independent READ3 archived-artifact audit is scoped PASS, report SHA256 `88a39ac003ba2d05dd69d471c55311e33885c987bc4b3cf49f79bbbbb7b8513e`; all27 encrypted records and three original answer chains were independently verified without new calls. The old full80f20RED, original READ3-oracle RED and expired offline regrade remain retained, not retroactively made green.
