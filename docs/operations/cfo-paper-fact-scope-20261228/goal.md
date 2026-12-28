@@ -1,3 +1,5 @@
+Terminal outcome: C2 tested repair accepted; broader LIVE12 content NOT_ACCEPTED42P/6F/0U with measurement12/12 accepted. Release e4447955/captureOFF52351745602 complete. See terminal-release.md. No automatic further repair.
+
 # Preserve Paper fact scope before Main coaching
 
 Status: ACTIVE. Explicit user request: structurally repair C2 without phrase/asset exceptions or post-answer modification, fully validate/deploy and independently repeat the same ordinary LIVE12. Definitive base main/live7262150a428c4654d64e8cb75251420492d66acd, captureOFF52329688064; prior QA measurement12/12PASS, coveragePARTIAL/NOT_ACCEPTED, content46PASS/2FAIL/0UNKNOWN retained separately. First observed falseclaim was originalMain at C2, not publication rewriting.
