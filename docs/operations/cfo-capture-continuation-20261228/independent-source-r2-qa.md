@@ -1,0 +1,9 @@
+# Independent QA source review — saved report portfolio capture
+
+Exact clean successor `cbb6201342475fc7b109bf4ed8216ce1b1ddb929` over `53dbca2c3ec6d8efec086c7972fb7f3fdce4aa6c`: only passive SDK observer and owning test module changed. No coach, source producer, model kwargs, action, client or publication source changed.
+
+**Scoped verdict: NO_BLOCKER_SOURCE.** Independent synthetic witness used actual `ReportToolAdapter.execute -> LatestReportData -> to_json_safe`, with an owner-shaped `report_v2.portfolio.paper.bots` containing nullable public `broker_credential_version`. Old 53db observer returned `ValueError: diagnostic_private_field_excluded`; cbb projected an equal but distinct safe copy. The same producer class is visible in `finn_unified_report_service.py` under `score_source_snapshot.report_v2.portfolio`.
+
+The exception is limited to `read_latest_report`/`daily_reports`, exact report version 2, matching report and nested portfolio environment (`paper` or `live`), `bots` or `broker_accounts` array item and nullable or strictly positive integer generation. Other paths still use the existing private-field denial. New tests include actual adapter positives and wrong scope/report/version/environment/path/type/private sibling/duplicate-key negatives. Independent targeted 5/5 PASS; Build focused 130/130 PASS, log SHA-256 `9a098998468357d9694b8d1f597aed5f7c32764c5afc569c664310ffb01770f0`.
+
+The old 53db local provider 3/3 measurement remains scope limited because its saved report fixture omitted this nested portfolio. The older ordinary LIVE12 9/12 capture negative also remains. Fresh full backend, actual provider capture with real producer shape and unchanged ordinary LIVE12/DOM are separate acceptance gates. No production question, key, private export or provider call was used in this review.

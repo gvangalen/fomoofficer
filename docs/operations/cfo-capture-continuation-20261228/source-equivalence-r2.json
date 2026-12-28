@@ -1,0 +1,41 @@
+{
+  "base": "0e4eeedc284c0accd7ab6271a29b25bc46564df0",
+  "candidate": "cbb6201342475fc7b109bf4ed8216ce1b1ddb929",
+  "full_tree": "b4fc97235b816e971a0891e66622afee6524c215",
+  "changed_paths": [
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_sdk.py",
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_worker.py",
+    "backend/fomoofficer-backend/backend/tests/test_finn_live_diagnostic_contract.py",
+    "backend/fomoofficer-backend/backend/tests/test_finn_live_diagnostic_observation_repair.py",
+    "docs/agents/FINN_RELEASE_STATUS.md",
+    "docs/operations/cfo-capture-continuation-20261228/goal.md",
+    "docs/operations/cfo-capture-continuation-20261228/live-qa-goal.md"
+  ],
+  "unchanged_components": {
+    "frontend": {
+      "base": "83b3a6bde896df4f9c85cf616ed1ec448ed21cc2",
+      "candidate": "83b3a6bde896df4f9c85cf616ed1ec448ed21cc2"
+    },
+    "mobile": {
+      "base": "552dde2d62c488eddc51731223834039fe5357f1",
+      "candidate": "552dde2d62c488eddc51731223834039fe5357f1"
+    },
+    "ops": {
+      "base": "0958b614593927a153faae9f2536109cc8e82d04",
+      "candidate": "0958b614593927a153faae9f2536109cc8e82d04"
+    },
+    "workflows": {
+      "base": "2da646cfab43a8ae69d03443b7b329f8e087ce65",
+      "candidate": "2da646cfab43a8ae69d03443b7b329f8e087ce65"
+    }
+  },
+  "affected_action_contracts": [],
+  "prior_action18_sha256": "59963f4b1977f23166c6c42da572347082745d540854b7fdf3140b4f4f1fb9cc",
+  "new_real_provider_capture_result_sha256": "437a445c689f26b79261c43ed2cecb14755b48662021596627a99b1a08e26542",
+  "full_backend": {
+    "passed": 11346,
+    "skipped": 0,
+    "exit_code": 0,
+    "log_sha256": "1390b519762c96d6f8f735f2dc8a3f60fdf466742473ec80f2ffd7034cb164fd"
+  }
+}
