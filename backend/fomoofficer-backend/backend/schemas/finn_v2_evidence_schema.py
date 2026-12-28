@@ -283,7 +283,8 @@ class SavedSetupInventoryData(BaseModel):
     pair_unverified_setups: List[Dict[str, object]] = Field(default_factory=list)
     pair_match_completeness: Literal[
         "not_applicable", "attested", "unknown_marketless_owner_rows",
-        "incomplete_source_coverage"] = "not_applicable"
+        "incomplete_source_coverage", "child_identity_conflict",
+        "child_identity_unknown"] = "not_applicable"
     setup_count: int
     asset_filter: Optional[str] = None
     quote_currency_filter: Optional[str] = None

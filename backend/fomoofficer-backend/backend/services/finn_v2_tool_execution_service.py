@@ -794,7 +794,7 @@ class FinnV2ToolExecutionService:
                     quote_currency=quote_filter, timeframe=timeframe_filter,
                     setup_ids=sorted(set(reference_ids)) if reference_ids is not None else None),
                 query_limit=200, source_head_count=source_head_count,
-                heads_complete=complete and not pair_unverified_rows,
+                heads_complete=complete,
                 strategies_complete=True, bots_complete=True,
             ) if isinstance(getattr(run, "id", None), str) and run.id else None)
             return await self.setup_inventory_adapter.execute(

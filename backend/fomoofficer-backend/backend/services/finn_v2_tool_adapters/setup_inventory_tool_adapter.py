@@ -5,7 +5,39 @@ from collections.abc import Mapping
 from backend.schemas.finn_v2_evidence_schema import SavedSetupInventoryData, InventoryReadCoverage
 from backend.domain.saved_setup_market_condition import saved_setup_market_condition
 from backend.services.finn_v2_tool_adapters.setup_tool_adapter import _dca_day_name
-from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
+from backend.services.finn_v2_tool_adapters.setup_market_identity import (
+    attested_saved_setup_pair, saved_symbol_matches_market)
+
+
+def _child_pair_status(child: dict, parent: dict, *, kind: str) -> tuple[str, str | None]:
+    """Compare a child's own stored market with its owner-linked setup market."""
+    market_id = child.get("market_id")
+    if market_id is None:
+        return "unknown", None
+    if type(market_id) is not int or market_id <= 0:
+        return "conflict", None
+    if kind == "strategy":
+        asset = str(child.get("strategy_market_asset_symbol") or "").upper()
+        quote = str(child.get("strategy_market_quote_currency") or "").upper()
+        venue = str(child.get("strategy_market_venue") or "").upper()
+        active = child.get("strategy_market_active")
+        stored_symbol = child.get("symbol")
+    else:
+        asset = str(child.get("market_asset_symbol") or "").upper()
+        quote = str(child.get("quote_currency") or "").upper()
+        venue = str(child.get("market_venue") or "").upper()
+        active = child.get("market_active")
+        stored_symbol = child.get("bot_saved_symbol")
+    if active is not True or not asset or not quote or not venue:
+        return "unknown", None
+    if stored_symbol and not saved_symbol_matches_market(stored_symbol, asset, quote):
+        return "conflict", None
+    own_pair = f"{asset}/{quote}"
+    parent_pair = attested_saved_setup_pair(parent)
+    if (market_id != parent.get("market_id") or own_pair != parent_pair
+            or venue != str(parent.get("venue") or "").upper()):
+        return "conflict", own_pair
+    return "verified", own_pair
 
 
 class SetupInventoryToolAdapter:
@@ -30,14 +62,24 @@ class SetupInventoryToolAdapter:
                     raise ValueError("inventory_source_owner_mismatch")
         linked_strategies: dict[int, list[dict]] = {}
         strategy_setup: dict[int, int] = {}
+        parent_by_id = {row.get("setup_id") or row.get("id"): row for row in setups}
+        strategy_pair_status: dict[int, str] = {}
+        child_pair_statuses: list[str] = []
         for strategy in strategies or []:
             setup_id = strategy.get("setup_id")
             strategy_id = strategy.get("strategy_id") or strategy.get("id")
             if not isinstance(setup_id, int) or not isinstance(strategy_id, int):
                 continue
             strategy_setup[strategy_id] = setup_id
+            parent = parent_by_id.get(setup_id) or {}
+            pair_status, own_pair = _child_pair_status(strategy, parent, kind="strategy")
+            strategy_pair_status[strategy_id] = pair_status
+            if quote_currency_filter:
+                child_pair_statuses.append(pair_status)
             linked_strategies.setdefault(setup_id, []).append({
                 "strategy_id": strategy_id, "name": strategy.get("name"),
+                "market_id": strategy.get("market_id"),
+                "pair_identity": pair_status, "own_market_pair": own_pair,
                 **{field: strategy[field] for field in ("execution_mode", "risk_profile")
                    if strategy.get(field) is not None},
                 # The saved amount belongs to the strategy, not the setup's
@@ -53,9 +95,18 @@ class SetupInventoryToolAdapter:
             setup_id = strategy_setup.get(strategy_id) if isinstance(strategy_id, int) else None
             if setup_id is None:
                 continue
+            parent = parent_by_id.get(setup_id) or {}
+            own_status, own_pair = _child_pair_status(bot, parent, kind="bot")
+            parent_status = strategy_pair_status.get(strategy_id, "unknown")
+            pair_status = ("conflict" if "conflict" in (own_status, parent_status) else
+                           "verified" if own_status == parent_status == "verified" else "unknown")
+            if quote_currency_filter:
+                child_pair_statuses.append(pair_status)
             linked_bots.setdefault(setup_id, []).append({
                 "bot_id": bot.get("bot_id") or bot.get("id"),
                 "name": bot.get("name"), "strategy_id": strategy_id,
+                "market_id": bot.get("market_id"),
+                "pair_identity": pair_status, "own_market_pair": own_pair,
                 "mode": bot.get("mode"), "is_live": bot.get("is_live"),
                 **({"risk_profile": bot["risk_profile"]} if bot.get("risk_profile") is not None else {}),
             })
@@ -144,10 +195,15 @@ class SetupInventoryToolAdapter:
             coverage.heads_complete and coverage.filters.setup_ids is None
             and coverage.strategies_complete and coverage.bots_complete
             and not unverified_rows))
+        if quote_currency_filter and child_pair_statuses:
+            legacy_complete = legacy_complete and all(
+                status == "verified" for status in child_pair_statuses)
         payload = SavedSetupInventoryData(
             setups=rows, setup_count=len(rows), asset_filter=asset_filter,
             pair_unverified_setups=unverified_rows,
             pair_match_completeness=("unknown_marketless_owner_rows" if unverified_rows else
+                                     "child_identity_conflict" if "conflict" in child_pair_statuses else
+                                     "child_identity_unknown" if "unknown" in child_pair_statuses else
                                      "attested" if quote_currency_filter and legacy_complete else
                                      "incomplete_source_coverage" if quote_currency_filter else "not_applicable"),
             quote_currency_filter=quote_currency_filter,

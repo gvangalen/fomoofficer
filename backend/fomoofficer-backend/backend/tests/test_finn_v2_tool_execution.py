@@ -169,6 +169,72 @@ def test_inventory_adapter_without_coverage_never_calls_marketless_rows_complete
     assert result.pair_match_completeness == "unknown_marketless_owner_rows"
 
 
+def test_pair_inventory_keeps_child_amounts_with_independent_market_conflict_status():
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+    service = object.__new__(FinnV2ToolExecutionService)
+    parent = {"id": 9, "user_id": 7, "name": "ETH EUR", "symbol": "ETH",
+              "market_id": 19, "market_asset_symbol": "ETH", "quote_currency": "EUR",
+              "venue": "BINANCE", "market_active": True}
+    strategies = [
+        {"id": 11, "setup_id": 9, "user_id": 7, "name": "EUR strategy",
+         "symbol": "ETH", "market_id": 19, "strategy_market_asset_symbol": "ETH",
+         "strategy_market_quote_currency": "EUR", "strategy_market_venue": "BINANCE",
+         "strategy_market_active": True, "base_amount": 120},
+        {"id": 12, "setup_id": 9, "user_id": 7, "name": "USDT strategy",
+         "symbol": "ETH", "market_id": 20, "strategy_market_asset_symbol": "ETH",
+         "strategy_market_quote_currency": "USDT", "strategy_market_venue": "BINANCE",
+         "strategy_market_active": True, "base_amount": 90},
+        {"id": 13, "setup_id": 9, "user_id": 7, "name": "Marketless strategy",
+         "symbol": "ETH", "market_id": None, "base_amount": 80},
+        {"id": 15, "setup_id": 9, "user_id": 7, "name": "Inactive market strategy",
+         "symbol": "ETH", "market_id": 21, "strategy_market_asset_symbol": "ETH",
+         "strategy_market_quote_currency": "EUR", "strategy_market_venue": "BINANCE",
+         "strategy_market_active": False, "base_amount": 70},
+        {"id": 16, "setup_id": 9, "user_id": 7, "name": "Wrong symbol strategy",
+         "symbol": "BTC", "market_id": 19, "strategy_market_asset_symbol": "ETH",
+         "strategy_market_quote_currency": "EUR", "strategy_market_venue": "BINANCE",
+         "strategy_market_active": True, "base_amount": 60},
+        {"id": 14, "setup_id": 9, "user_id": 8, "name": "Foreign strategy",
+         "symbol": "ETH", "market_id": 19, "base_amount": 999},
+    ]
+    bots = [
+        {"id": 31, "strategy_id": 11, "user_id": 7, "name": "EUR bot",
+         "market_id": 19, "market_asset_symbol": "ETH", "quote_currency": "EUR",
+         "market_venue": "BINANCE", "market_active": True, "bot_saved_symbol": "ETH",
+         "is_live": False, "mode": "manual"},
+        {"id": 32, "strategy_id": 11, "user_id": 7, "name": "USDT bot on EUR strategy",
+         "market_id": 20, "market_asset_symbol": "ETH", "quote_currency": "USDT",
+         "market_venue": "BINANCE", "market_active": True, "bot_saved_symbol": "ETH",
+         "is_live": False, "mode": "manual"},
+        {"id": 33, "strategy_id": 12, "user_id": 7, "name": "Bot on wrong strategy",
+         "market_id": 19, "market_asset_symbol": "ETH", "quote_currency": "EUR",
+         "market_venue": "BINANCE", "market_active": True, "bot_saved_symbol": "ETH",
+         "is_live": False, "mode": "manual"},
+    ]
+    service.resolver = SimpleNamespace(
+        setups=SimpleNamespace(get_user_setups=AsyncMock(return_value=[parent])),
+        strategies=SimpleNamespace(query_strategies=AsyncMock(return_value=strategies)),
+        bots=SimpleNamespace(get_bot_configs=AsyncMock(return_value=bots)))
+    service.setup_inventory_adapter = SetupInventoryToolAdapter()
+    data = asyncio.run(service._dispatch_tool(
+        tool_name="read_saved_setup_inventory", user_id=7,
+        selector={"asset": "ETH/EUR", "quote_currency": "EUR"},
+        run=SimpleNamespace(id="owner-run", workspace_hints_json={}, client_context_json={}),
+        shared_state={}))['data']
+    row = data.setups[0]
+    assert {item["strategy_id"]: (item["pair_identity"], item["base_amount"])
+            for item in row["linked_strategies"]} == {
+                11: ("verified", 120), 12: ("conflict", 90),
+                13: ("unknown", 80), 15: ("unknown", 70), 16: ("conflict", 60)}
+    assert {item["bot_id"]: item["pair_identity"] for item in row["linked_bots"]} == {
+        31: "verified", 32: "conflict", 33: "conflict"}
+    assert data.pair_match_completeness == "child_identity_conflict"
+    assert data.complete is False
+    assert data.coverage.heads_complete is True
+    assert data.coverage.strategies_complete is True and data.coverage.bots_complete is True
+    assert 14 not in [item["strategy_id"] for item in row["linked_strategies"]]
+
+
 def test_selected_bot_context_outranks_a_stale_workspace_setup():
     run = SimpleNamespace(
         workspace_hints_json={"setup_id": 11, "bot_id": 171},
@@ -798,16 +864,16 @@ def test_setup_inventory_carries_owner_scoped_strategy_and_bot_relationships_for
     ))
 
     rows = {row["name"]: row for row in result["data"].setups}
-    assert rows["ETH DCA"]["linked_strategies"] == [
-        {"strategy_id": 71, "name": "ETH DCA Strategy"},
-    ]
-    assert rows["ETH DCA"]["linked_bots"] == [
-        {"bot_id": 91, "name": "ETH Paper", "strategy_id": 71,
-         "mode": "manual", "is_live": False},
-    ]
-    assert rows["ETH Trade"]["linked_strategies"] == [
-        {"strategy_id": 72, "name": "ETH Trade Strategy"},
-    ]
+    assert [(item["strategy_id"], item["name"], item["pair_identity"])
+            for item in rows["ETH DCA"]["linked_strategies"]] == [
+                (71, "ETH DCA Strategy", "unknown")]
+    assert [(item["bot_id"], item["strategy_id"], item["mode"],
+             item["is_live"], item["pair_identity"])
+            for item in rows["ETH DCA"]["linked_bots"]] == [
+                (91, 71, "manual", False, "unknown")]
+    assert [(item["strategy_id"], item["name"])
+            for item in rows["ETH Trade"]["linked_strategies"]] == [
+                (72, "ETH Trade Strategy")]
     assert rows["ETH Trade"]["linked_bots"] == []
     service.resolver.strategies.query_strategies.assert_awaited_once_with(7, {})
 
