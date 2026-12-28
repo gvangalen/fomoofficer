@@ -1,3 +1,7 @@
+# CFO verified READ coverage — new active diagnosis
+
+Active goal docs/operations/cfo-read-coverage-20261228/goal.md. Definitive main/live32c3217d222fba62f190da8cd3bb3068d072b429, captureOFF52279577151; previous accepted12/12measurement+48/48content remains scoped on evidencefa36c6821, with C2 unavailable and B1/D1/D2 partial READ limits explicitly retained. New user authorizes source coverage improvement, not coach/routing/answer rewriting or production data repair. Isolated branchcodex/cfo-read-coverage-20261228; no implementation/runtime/candidate/deploy/QA yet. Peer confirms no competing release and respects new main/deploy/profile slot reservation. Existing dirty legacy original checkout untouched; actual current entrypoints are fomoofficer paths. Historical status below is not current authority.
+
 # Passive capture continuation repair active
 
 Active goal docs/operations/cfo-capture-continuation-20261228/goal.md. Definitive main/live0e4/captureOFF, prior ordinaryLIVE12 measurement9/12/contentBLOCKED39PASS9UNKNOWN preserved on evidencee99609b19. New local diagnosis only; no candidate/runtime/deploy/QA yet. Coach/provider/source/publication/action/client contracts frozen; Root reserves main/deploy/profile slot through this explicitly authorized repair and unchanged live12. Main status below is historical; terminal source proof is on previous evidence branch, not inferred green.
