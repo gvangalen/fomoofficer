@@ -19,3 +19,13 @@ Historical saved cause is separate from current band status. Preserve saved reas
 Root reproduced a baseline A1-shaped read bug from exact67f source functions: owner child selection strips asset but retains quote, then read_active_setup canonical selector rejects the orphan quote before owner resolution. This proves the local code bug, not the unrecorded original production exception. Fix relation-first base derivation while retaining quote/owner/market guards and synthetic foreign/stale-context/conflict regressions.
 
 This role distinction will be explicit in new QA acceptance before execution, and the old67f42P/6F result stays historical, not regraded.
+
+## User steering: live coaching is the primary quality evaluation
+
+After the first eight-turn local diagnostic, the user explicitly challenged the long local coaching test work and asked to use the ordinary live environment with real account data. Root stopped the proposed additional six-response clock A/B comparison and further local eight-turn quality rounds before any such model call. No Q2 clock/model/prompt patch is made without evidence. The completed R2 diagnostic remains NOT_ACCEPTED21P/3F/8U and helperRED; no old case is regraded or omitted. Its Q1 selected-parent READ defect is repaired in this same pre-candidate source batch, with targeted/source/full/backend/action/CI release checks preserved. Its separate Q2 invalid Main temporal inference remains an open observed quality limitation, not a green release claim or a new clock rule.
+
+Following those necessary code/action-safety release checks and one exact deployment, independent QA's unchanged ordinary LIVE12 is the primary coaching acceptance on the actual test account, using actual SDK/source/original answer/user display and the four-stage metric. All twelve questions and source/clock-role criteria remain unchanged; no extra production questions are added. No post-answer correction or runtime critic is introduced. Main/deploy remains frozen through final QA, captureOFF and explicit handoff.
+
+## Selected-owner producer successor before release
+
+Application1f8dc04ce3e7e2723bbd134743e3876648ae2230 closes the proven Q1 selected-parent source defect with per-bundle completed owner-read identity, fresh owner re-read/fingerprint, existing single-setup benchmark and unchanged owner/quote/market constraints. Seven owning modules1464PASS; clean source. Independent frozen review and new full/action gates PENDING. No clock/prompt/model/post-answer changes. No further local coach comparison is planned; after necessary release gates, unchanged ordinary LIVE12 is the primary content test per explicit user steering. E7/R2 negatives remain retained, including the independent Q2 Main clock inference failure.

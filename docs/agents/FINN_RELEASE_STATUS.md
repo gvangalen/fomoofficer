@@ -1,3 +1,25 @@
+<!-- PLAN_SCORE_CONTEXT_SELECTED_PARENT_FREEZE -->
+Active goal docs/operations/cfo-plan-score-context-20261228/goal.md. Application1f8dc04ce3e7e2723bbd134743e3876648ae2230 clean: generic completed owner-setup target now reaches single-setup match producer;1464 owning PASS. Independent exact source review/new full+action gates PENDING. User prioritizes unchanged ordinary LIVE12 as main coaching evaluation; extra local coach experiments STOPPED. E7/R2NOT_ACCEPTED/helperRED and Q2Main clock inference negative retained; no clock/model/prompt/post-answer patch. No candidate CI, merge, deployment or new live QA; definitive main/live67f unchanged. This source/docs commit is not a live identity claim.
+<!-- /PLAN_SCORE_CONTEXT_SELECTED_PARENT_FREEZE -->
+
+<!-- PLAN_SCORE_CONTEXT_USER_LIVE_PRIORITY -->
+User now prioritizes ordinary live coaching with real data over more local coaching experiments. Planned Q2A/B and extra local provider8 rounds STOPPED before calls. Existing R2NOT_ACCEPTED/helperRED retained, Q2Main clock inference open; no retrospective green. Q1 selected-parent READ repair in progress; necessary targeted/source/full/action/CI release checks remain. No candidate/deploy yet; main/live67f unchanged. Exact deploy followed by unchanged LIVE12 is the primary coaching evaluation. See active goal user-steering section; no clock/prompt/post-answer patch.
+<!-- /PLAN_SCORE_CONTEXT_USER_LIVE_PRIORITY -->
+
+<!-- PLAN_SCORE_CONTEXT_PROVIDER8_NEGATIVE -->
+Provider8R2 exact e7 executed once, all8originals archived/4leasesSTOP/ownresourcesstopped. Automatic measurementRED (separate non-exported private model-view event expectation), retained; actualSDK and original final answer identity8/8 complete. Independent QA/Build confirmed new related Q1 producer-route defect: already selected owner setup not propagated to match target, aggregate per_asset returns no benchmark/asof. Full8content assessment pending; no source patch/candidate CI/deploy/new live QA. Prior full11437 and primary18 gates are scoped to e7, not acceptance of this newly proven defect. Main/live67f and historical verdicts unchanged. See provider8-r2-sanitized-triage.md.
+<!-- /PLAN_SCORE_CONTEXT_PROVIDER8_NEGATIVE -->
+
+<!-- PLAN_SCORE_CONTEXT_LOCAL_GATES_TERMINAL -->
+Exact application e7b5a65347a53ec17117a4d75291180090724104: full canonical11437PASS/0failed/0skip/464.41s/exit0; independent artifact auditPASS. Primary action18/18PASS; independent parity/owner/confirmation/replay/session55revoked/reuse401 auditPASS; optional profile follow-up negative retained (17/18 optional). Own full/action API/worker/PG/Redis stopped, peer55439 restored. Provider8 R1 remained NOT_EXECUTED; corrected code-only R2 PREEXEC pending. No candidate CI, merge, deployment or new live QA; main/live67f and historical LIVE12 content NOT_ACCEPTED unchanged. Scope details in local-provider-acceptance.md and local-gates-status.md. Evidence-only branch, no main/docs deployment.
+<!-- /PLAN_SCORE_CONTEXT_LOCAL_GATES_TERMINAL -->
+
+<!-- PLAN_SCORE_CONTEXT_GATES_RUNNING -->
+Active goal docs/operations/cfo-plan-score-context-20261228/goal.md. Exact local source e7b5a65347a53ec17117a4d75291180090724104 is clean; successor closes the two independently found 0d0 inconsistencies (contradictory status/band and linked graph conflict). Build owning/adjacent 1729 PASS; independent QA31 PASS/sourceNO_BLOCKER; Security/Architecture sourceNO_BLOCKER. Exact helper manifest168ec4a8d40da4f773643340b4dc2e00ae8d2892365b01d49db60c79f70bc815 independently statically cleared.
+
+Own schema-only full-r1 resources prepared after explicit peer55439 handoff; full canonical suite RUNNING. Separate own provider-base-r1 prepared; offline action network fence7PASS/10subtests; actual worker action18 RUNNING. Local provider8 code-only preparation remains PENDING review/execution. No candidate CI, merge, deployment or new live QA. Definitive main/live remains67f; previous LIVE12 measurement12/12 and content42P/6F NOT_ACCEPTED unchanged. Evidence branch only, no main/docs deployment.
+<!-- /PLAN_SCORE_CONTEXT_GATES_RUNNING -->
+
 <!-- PLAN_SCORE_CONTEXT_LOCAL_FREEZE -->
 Active goal docs/operations/cfo-plan-score-context-20261228/goal.md. Product aa9d5d61092bf7e75dc4a9af72d8551da522d3d4; 1726 owning/adjacent PASS and 25 focused module PASS (Build). Independent source review and full/provider gates PENDING. No candidate, deployment or new live QA. Definitive main/live remains 67f6f6e8f8b7696fcf44dea29ae592fdc000bbca; its historical LIVE12 content NOT_ACCEPTED remains unchanged. This source/document commit is not a live identity claim.
 <!-- /PLAN_SCORE_CONTEXT_LOCAL_FREEZE -->
