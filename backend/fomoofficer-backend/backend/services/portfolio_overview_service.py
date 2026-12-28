@@ -196,6 +196,7 @@ def project_portfolio(
                 "unreconciled_live" if row_live and not row_priced else
                 "unallocated_live_cash" if row_live and row_cash is None else
                 "unfunded" if not row_initialized else
+                "missing_cash" if not row_live and row_cash is None else
                 "missing_price" if not row_priced else "available"
             ),
             budget_total_eur=float(row.get("budget_total") or 0),
@@ -254,6 +255,8 @@ def project_portfolio(
         status = "missing_price"
     elif mixed:
         status = "mixed_environments"
+    elif cash is None:
+        status = "missing_cash"
     elif len(funded_rows) != len(rows):
         status = "partially_unfunded"
     else:

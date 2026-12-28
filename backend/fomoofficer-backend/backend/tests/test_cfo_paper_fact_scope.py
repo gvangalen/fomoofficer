@@ -98,8 +98,11 @@ def test_nonempty_saved_pair_on_conflicted_or_unverified_row_is_not_certified():
 
 
 @pytest.mark.parametrize("missing_cash", [None, "unknown", True, float("nan"), float("inf"), -1])
-def test_missing_or_invalid_paper_cash_is_not_a_zero_ledger_fact(missing_cash):
+@pytest.mark.parametrize("price_available", [False, True])
+def test_missing_or_invalid_paper_cash_is_not_a_zero_ledger_fact(missing_cash,
+                                                                   price_available):
     row = dict(_owner_payload()["bots"][0])
+    row.update(price_available=price_available, position_value=200)
     if missing_cash is None:
         row.pop("cash")
     else:
@@ -107,8 +110,13 @@ def test_missing_or_invalid_paper_cash_is_not_a_zero_ledger_fact(missing_cash):
     data = project_portfolio({"bots": [row]}, asset="MSFT", environment="paper")
     assert data.global_.cash_balance is None
     assert data.global_.total_equity is None
+    assert data.valuation_available is False
+    assert data.valuation_status != "available"
+    assert data.global_.current_position_value == (200 if price_available else None)
     assert data.bots[0].cash_eur is None
     assert data.bots[0].cash_scope == "unavailable"
+    assert data.bots[0].valuation_available is False
+    assert data.bots[0].valuation_status == "missing_cash"
     assert data.bots[0].paper_cash_eur is None
     assert data.bots[0].position_qty == 3.5
 
@@ -117,11 +125,14 @@ def test_missing_or_invalid_paper_cash_is_not_a_zero_ledger_fact(missing_cash):
 
 
 def test_explicit_zero_paper_cash_remains_a_known_single_bot_ledger_fact():
-    row = dict(_owner_payload()["bots"][0], cash=0)
+    row = dict(_owner_payload()["bots"][0], cash=0,
+               price_available=True, position_value=200)
     data = project_portfolio({"bots": [row]}, asset="MSFT", environment="paper")
     assert data.global_.cash_balance == 0
     assert data.bots[0].cash_eur == 0
     assert data.bots[0].cash_scope == "single_paper_bot_ledger"
+    assert data.global_.total_equity == 200
+    assert data.valuation_status == data.bots[0].valuation_status == "available"
 
 
 def test_actual_adapter_read_executor_and_next_sdk_input_preserve_fact_scope():
