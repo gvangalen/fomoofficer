@@ -7,3 +7,5 @@ First ordinary activation52396943690 failed before deploy: manual preflight foun
 Activation recipient is the previously validated QA public key; protectedcanaryfalse, ordinarytrue, cap12/four3-turn self-consented conversations. Private recipient remains QA-only. Official LIVE12 is pending successful activation, repeated public identity and explicit READY goal. No main/runtime mutations through official matrix and OFF.
 
 Final activation52397222212 SUCCESS. Repeated normalTLS22:18:33Z both200/exact114e/productionok/build22:16:37Z; remote main exact. Independent ordinaryLIVE12 READY assigned; no content verdict inferred.
+
+Independent QA reports all twelve once-only ordinary UI turns complete, four private bound exports verified, four leasesSTOP and login preserved. CaptureOFF52399511209SUCCESS on same114e, protectedfalse/ordinaryfalse/cap3/publicrecipientempty confirmed in submitted UI and ordinary deploy log. Public normalTLS22:32:37.445071Z bothHTTP200/productionok/exact114e/build22:30:45Z; remote main exact and no newer pending deploy. Independent offline four-stage content/publication verdict still PENDING; no success inferred from capture completion.
