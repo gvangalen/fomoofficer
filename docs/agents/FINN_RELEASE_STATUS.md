@@ -1,3 +1,9 @@
+# C2 Paper fact scope: source c826 cleared; full gates next
+
+Clean tested source c826a8905822b00e76f6266c5039bddc973f4e0d. Owning ten-module suite1895 PASS; independent QA42 PASS and scoped source clear; Security/Architecture source clear. The f3/8d5 findings remain retained: the successor now keeps unavailable Paper cash and total valuation consistently unavailable while preserving independent position data and explicit zero.
+
+New R3 full/action18 helper manifest gate-preexec-c826-r3.json has13/13 reviewed hashes (SHA c92e5c5e6956c322a78ae48cb7e2624bcdda2ba0f711742c1596fd1d414e71db). Security conditional PREEXEC clear requires a fresh peer55439 handoff and all exact own-resource checks. No runtime, new CI, deployment or live QA has started. Baseline/candidate A/B code is being prepared separately with fixed questions and no selected retries. Production remains726/captureOFF52329688064; Root holds the coordinated release reservation.
+
 # C2 fact scope: source review still active; no runtime or release
 
 Base main/live7262150a and captureOFF52329688064 remain unchanged. Active goal is docs/operations/cfo-paper-fact-scope-20261228/goal.md. The new input-contract implementation is under independent review. Sourcef3eb was blocked by incorrect single-account Live basis and missing-cash default zero; successor8d5 fixed those but remains blocked by inconsistent positive valuation-status labels when cash is missing and a price exists. Build is preparing a bounded successor. [Diagnosis and retained findings](../operations/cfo-paper-fact-scope-20261228/diagnosis.md).
