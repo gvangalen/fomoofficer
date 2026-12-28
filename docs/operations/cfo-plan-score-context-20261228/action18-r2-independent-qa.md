@@ -1,0 +1,7 @@
+# Independent QA: local action18 R2
+
+Source `01ddc31c890d293939c195690bb9c364f02b1a48`. Read-only artifact audit only; no provider, API, database or production call by QA.
+
+Matrix SHA256 `a152bb53aa8d765a7dc37ab0c441e07f9e34fd9352f85b3f19851eb8da9f3397`; runner exit matches this hash and source, exit 0. The matrix contains all 18 distinct canonical primary actions, complete, 18 passed and 0 failed. For every primary action the retained row records one attempt and one dispatch, draft proposal, publication HTTP 200, confirmation HTTP 200, successful execution HTTP 200, polling/SSE parity, foreign-owner rejection, and idempotent replay HTTP 200 with the same journey next step. The session artifact records 55 issued, 55 revoked, reuse HTTP 401 and no cleanup errors. Matrix counters: zero broker orders, zero Live trading calls, zero production connections; dataset labeled synthetic local only.
+
+**Scoped verdict: PASS for the 18 primary local action contracts.** The optional `save_trader_profile.incomplete_follow_up` subprobe is independently **FALSE**: its follow-up selected no operation and created no proposal. The other 17 optional follow-ups are true. This negative is retained and is not included in the primary 18 count. The artifact does not prove arbitrary coaching quality, ordinary browser behavior, or live production safety. Full backend R2 was pending at the time of this audit.
