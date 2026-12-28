@@ -22,13 +22,9 @@ export default function App() {
     <GestureHandlerRootView style={styles.gestureRoot}>
       <SafeAreaProvider>
         <AppPreferencesProvider>
-          <ActiveIntelligenceProvider>
-            <AuthProvider>
-              <FinnOverlayProvider>
-                <AppShell />
-              </FinnOverlayProvider>
-            </AuthProvider>
-          </ActiveIntelligenceProvider>
+          <AuthProvider>
+            <AccountWorkspace />
+          </AuthProvider>
         </AppPreferencesProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
@@ -36,6 +32,18 @@ export default function App() {
 }
 
 import { useFinnOverlay } from './src/contexts/FinnOverlayContext';
+
+function AccountWorkspace() {
+  const { user } = useAuth();
+  return (
+    <ActiveIntelligenceProvider key={String(user?.id ?? 'signed-out')}>
+      <FinnOverlayProvider>
+        <AppShell />
+      </FinnOverlayProvider>
+    </ActiveIntelligenceProvider>
+  );
+}
+
 
 function AppShell() {
   const navigationRef = useNavigationContainerRef<MainTabParamList>();
@@ -148,7 +156,7 @@ function AuthGate() {
     );
   }
 
-  return user ? <MainTabNavigator /> : <LoginScreen />;
+  return user ? <MainTabNavigator key={user.id} /> : <LoginScreen />;
 }
 
 const styles = StyleSheet.create({

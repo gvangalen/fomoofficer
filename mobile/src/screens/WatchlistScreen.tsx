@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { WorkspaceColumns } from '../components/layout/WorkspaceColumns';
+import { ResourceStatus } from '../components/layout/ResourceStatus';
+import { HistoricalForwardReturns, BenchmarkScale } from '../components/analysis/DesktopAnalysisPanels';
+import { useAnalysisResource } from '../hooks/useAnalysisResource';
+import { MarketSearchSheet } from '../components/analysis/MarketSearchSheet';
+import { IndicatorManager } from '../components/analysis/IndicatorManager';
+import { IndicatorHistory } from '../components/charts/IndicatorHistory';
+import type { AnalysisPeriod, AnalysisPeriods } from '../services/analysisPeriod';
+import { marketPriceLabel } from '../services/marketPriceLabel';
+import { analysisSetupId } from '../services/analysisSetupLink';
+import { selectAnalysisQuote } from '../services/scopedRequestGate';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AssetIcon } from '../components/assets/AssetIcon';
 import { CardShell } from '../components/cards/CardShell';
@@ -13,9 +24,7 @@ import { SwipeActionRow } from '../components/rows/SwipeActionRow';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
 import { TradingViewWidget } from '../components/charts/TradingViewWidget';
-import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
 import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
-import { WorkspaceHeroSection } from '../components/workspace/WorkspaceHeroSection';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -58,56 +67,92 @@ const DEFAULT_INTELLIGENCE_WEIGHTS: IntelligenceWeightsPayload = {
 
 export function WatchlistScreen() {
   const navigation = useNavigation<any>();
+  const isFocused = useIsFocused();
+  const openingSetup = useRef(false);
+  const setupLinkGeneration = useRef(0);
   const { context, updateContext } = useIntelligenceContext();
   const { openFinn } = useFinnOverlay();
-  const { language } = useAppPreferences();
+  const { appearance, language } = useAppPreferences();
+  const colors = preferenceColors(appearance);
   const selectedSymbol = context.asset;
+  const fetchOverview = useCallback(() => mobileApi.overview(undefined, undefined, true), []);
+  const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
+    fallbackData: undefined,
+    fetcher: fetchOverview,
+    synchronize: isFocused,
+  });
+
+  const [addedClasses, setAddedClasses] = useState<Record<string, string>>({});
+  const selectedClass = addedClasses[selectedSymbol] || overviewResource.data?.watchlist?.find(asset => asset.symbol === selectedSymbol)?.asset_class;
+  const usesExactMarket = !selectedClass || selectedClass === 'crypto';
   const fetchPairMatches = useCallback(async () => {
     const response = await intelligenceApi.marketMatches(selectedSymbol);
     return Array.isArray(response) ? response : [];
   }, [selectedSymbol]);
-  const pairMatchesResource = useApiResource<Record<string, unknown>[]>({
+  const pairMatchesResource = useAnalysisResource<Record<string, unknown>[]>({ resourceKey: selectedSymbol,
     fallbackData: [],
     fetcher: fetchPairMatches,
   });
   const fetchConfiguredMarkets = useCallback(
     () => intelligenceApi.configuredMarkets(selectedSymbol), [selectedSymbol],
   );
-  const configuredMarketsResource = useApiResource<{
+  const configuredMarketsResource = useAnalysisResource<{
     market_id: number; pair: string; quote_currency: string;
-  }[]>({ fallbackData: [], fetcher: fetchConfiguredMarkets });
-  const availableQuotes = useMemo(() => Array.from(new Set([
+  }[]>({ resourceKey: selectedSymbol, fallbackData: [], fetcher: fetchConfiguredMarkets });
+  const quotesResolved = configuredMarketsResource.ready && pairMatchesResource.ready &&
+    !configuredMarketsResource.loading && !configuredMarketsResource.refreshing &&
+    !pairMatchesResource.loading && !pairMatchesResource.refreshing;
+  const { quotes: availableQuotes, selectedQuote: requestedQuote } = useMemo(() => selectAnalysisQuote([
     ...configuredMarketsResource.data
       .map((market) => String(market.quote_currency || '').toUpperCase()),
     ...pairMatchesResource.data
       .filter((match) => String(match.symbol || '').toUpperCase() === selectedSymbol && match.market_id)
       .map((match) => String(match.quote_currency || '').toUpperCase()),
-    String(context.quoteCurrency || '').toUpperCase(),
-  ].filter(Boolean))).sort(), [configuredMarketsResource.data, pairMatchesResource.data, selectedSymbol, context.quoteCurrency]);
-  const selectedQuote = availableQuotes.includes(String(context.quoteCurrency || '').toUpperCase())
-    ? String(context.quoteCurrency).toUpperCase()
-    : availableQuotes[0] || null;
+  ], context.quoteCurrency, quotesResolved), [quotesResolved, configuredMarketsResource.data, pairMatchesResource.data, selectedSymbol, context.quoteCurrency]);
+  const selectedQuote = usesExactMarket ? requestedQuote : null;
+  useEffect(() => {
+    setupLinkGeneration.current += 1;
+    openingSetup.current = false;
+    return () => { setupLinkGeneration.current += 1; };
+  }, [isFocused, selectedSymbol, selectedQuote]);
+  useEffect(() => {
+    // Bind the global CFO shortcut to the exact quote actually shown here.
+    // Hidden tab screens must never overwrite another page's context.
+    if (isFocused && quotesResolved && selectedQuote && context.quoteCurrency !== selectedQuote) {
+      updateContext({ quoteCurrency: selectedQuote });
+    }
+  }, [isFocused, quotesResolved, selectedQuote, context.quoteCurrency, updateContext]);
   const [chartInterval, setChartInterval] = useState<TradingViewInterval>(DEFAULT_TRADINGVIEW_INTERVAL);
   const [chartPreferenceLoaded, setChartPreferenceLoaded] = useState(false);
+  const [marketSearchVisible, setMarketSearchVisible] = useState(false);
+  const [marketPickerVisible, setMarketPickerVisible] = useState(false);
+  // The card unmounts while a newly selected market loads. Keep the user's
+  // category on the page so both watchlist entry points retain it.
+  const [watchlistFilter, setWatchlistFilter] = useState('all');
   const [watchlistActionAsset, setWatchlistActionAsset] = useState<MobileOverviewAsset | null>(null);
   const [watchlistRemoveAsset, setWatchlistRemoveAsset] = useState<MobileOverviewAsset | null>(null);
   const [indicatorActionRow, setIndicatorActionRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
   const [indicatorDetailRow, setIndicatorDetailRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
   const [indicatorRemoveRow, setIndicatorRemoveRow] = useState<{
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   } | null>(null);
+  const [indicatorManagerCategory, setIndicatorManagerCategory] = useState<keyof AnalysisPeriods | null>(null);
+  const [periods, setPeriods] = useState<AnalysisPeriods>({ market: 'day', macro: 'day', technical: 'day' });
   const [hiddenIndicatorKeys, setHiddenIndicatorKeys] = useState<string[]>([]);
 
+  useEffect(() => {
+    setIndicatorActionRow(null); setIndicatorDetailRow(null); setIndicatorRemoveRow(null); setIndicatorManagerCategory(null);
+  }, [selectedSymbol, selectedQuote]);
   useEffect(() => {
     trackAssistantEvent({
       event_name: 'screen_view',
@@ -165,27 +210,22 @@ export function WatchlistScreen() {
     };
   }, [chartInterval, chartPreferenceLoaded]);
 
-  const fetchOverview = useCallback(() => mobileApi.overview(undefined, undefined, true), []);
-  const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
-    fallbackData: undefined,
-    fetcher: fetchOverview,
-  });
 
   const fetchLatest = useCallback(() => intelligenceApi.marketLatest(selectedSymbol), [selectedSymbol]);
-  const latestResource = useApiResource<MarketLatestResponse | undefined>({
+  const latestResource = useAnalysisResource<MarketLatestResponse | undefined>({ resourceKey: selectedSymbol,
     fallbackData: undefined,
     fetcher: fetchLatest,
   });
   const fetchWorkspaceAsset = useCallback(
     () =>
       selectedQuote ? intelligenceApi.exactMarketWorkspace(selectedSymbol, selectedQuote) : intelligenceApi.workspaceAsset(selectedSymbol, {
-        market_period: 'day',
-        macro_period: 'day',
-        technical_period: 'day',
+        market_period: periods.market,
+        macro_period: periods.macro,
+        technical_period: periods.technical,
       }),
-    [selectedSymbol, selectedQuote],
+    [selectedSymbol, selectedQuote, periods],
   );
-  const workspaceAssetResource = useApiResource<WorkspaceAssetResponse | undefined>({
+  const workspaceAssetResource = useAnalysisResource<WorkspaceAssetResponse | undefined>({ resourceKey: `${selectedSymbol}/${selectedQuote || "asset"}/${selectedQuote ? "day" : `${periods.market}/${periods.macro}/${periods.technical}`}`,
     fallbackData: undefined,
     fetcher: fetchWorkspaceAsset,
   });
@@ -199,6 +239,10 @@ export function WatchlistScreen() {
     workspaceAssetResource.data?.symbol === selectedSymbol
     ? workspaceAssetResource.data : undefined;
   const visibleWorkspace = selectedQuote ? exactWorkspace : workspaceAssetResource.data;
+  const displayQuote = selectedQuote || visibleWorkspace?.quote?.quote_currency || null;
+  useEffect(() => {
+    if (isFocused && !usesExactMarket && displayQuote && context.quoteCurrency !== displayQuote) updateContext({ quoteCurrency: displayQuote });
+  }, [isFocused, usesExactMarket, displayQuote, context.quoteCurrency, updateContext]);
   const derivedAsset = useMemo(
     () => buildFallbackAnalysisAsset(
       selectedSymbol,
@@ -209,14 +253,14 @@ export function WatchlistScreen() {
   );
   const workspaceAssets = useMemo(
     () => (assets.length > 0 ? assets.map((asset) =>
-      selectedQuote && asset.symbol === selectedSymbol && asset.quote_currency === selectedQuote
+      asset.symbol === selectedSymbol && (!selectedQuote || asset.quote_currency === selectedQuote)
         ? { ...asset, ...derivedAsset } : asset
     ) : derivedAsset ? [derivedAsset] : []),
     [assets, derivedAsset, selectedQuote, selectedSymbol],
   );
   const selectedAsset = selectedQuote && !exactWorkspace ? undefined :
     workspaceAssets.find((asset) => asset.symbol === selectedSymbol &&
-      (!selectedQuote || asset.quote_currency === selectedQuote)) ?? derivedAsset ?? workspaceAssets[0];
+      (!selectedQuote || asset.quote_currency === selectedQuote)) ?? derivedAsset ?? undefined;
   const hasAnalysisBootstrap =
     workspaceAssets.length > 0 ||
     Boolean(overviewResource.data?.watchlist?.length) ||
@@ -224,7 +268,7 @@ export function WatchlistScreen() {
     Boolean(latestResource.data);
 
   const fetchChart = useCallback(() => intelligenceApi.marketChart7d(selectedSymbol), [selectedSymbol]);
-  const chartResource = useApiResource<MarketChartPoint[]>({
+  const chartResource = useAnalysisResource<MarketChartPoint[]>({ resourceKey: selectedSymbol,
     enabled: hasAnalysisBootstrap && !selectedQuote,
     fallbackData: [],
     fetcher: fetchChart,
@@ -235,16 +279,6 @@ export function WatchlistScreen() {
     fallbackData: undefined,
     fetcher: fetchTopSetups,
   });
-  const fetchForwardReturnsMonth = useCallback(
-    () => intelligenceApi.forwardReturnsMonth(selectedSymbol),
-    [selectedSymbol],
-  );
-  const forwardReturnsMonthResource = useApiResource<ForwardReturnChartResponse[]>({
-    enabled: hasAnalysisBootstrap,
-    fallbackData: [],
-    fetcher: fetchForwardReturnsMonth,
-  });
-
   // Page navigation reads measured analysis only. Personal coach updates
   // come from the shared FINN feed; an insight model run is never a page load.
   const fetchInsight = useCallback(async () => undefined, []);
@@ -276,6 +310,31 @@ export function WatchlistScreen() {
   async function selectAsset(asset: MobileOverviewAsset) {
     await triggerHaptic('selection');
     updateContext({ asset: asset.symbol, quoteCurrency: asset.quote_currency || null, screen: 'Analysis' });
+  }
+
+  async function openMatchedSetup(asset: MobileOverviewAsset) {
+    if (openingSetup.current) return;
+    openingSetup.current = true;
+    const generation = ++setupLinkGeneration.current;
+    setMarketPickerVisible(false);
+    try {
+      const comparison = asset.quote_currency
+        ? await intelligenceApi.exactMarketWorkspace(asset.symbol, asset.quote_currency)
+        : await intelligenceApi.marketMatches(asset.symbol);
+      if (generation !== setupLinkGeneration.current) return;
+      const setupId = analysisSetupId(comparison, asset);
+      if (!setupId) throw new Error('No current setup target');
+      updateContext({ asset: asset.symbol, quoteCurrency: asset.quote_currency ?? null, screen: 'My Plan' });
+      navigation.navigate('Setup', { symbol: asset.symbol, setupId });
+    } catch {
+      if (generation !== setupLinkGeneration.current) return;
+      Alert.alert(
+        language === 'nl' ? 'Setup niet beschikbaar' : 'Setup unavailable',
+        language === 'nl' ? 'De gekoppelde setup kon niet worden geopend. Vernieuw de analyse en probeer opnieuw.' : 'The linked setup could not be opened. Refresh the analysis and try again.',
+      );
+    } finally {
+      if (generation === setupLinkGeneration.current) openingSetup.current = false;
+    }
   }
 
   async function openAssetActions(asset: MobileOverviewAsset) {
@@ -313,13 +372,12 @@ export function WatchlistScreen() {
     workspaceAssetResource.refresh();
     insightResource.refresh();
     topSetupsResource.refresh();
-    forwardReturnsMonthResource.refresh();
   }
 
   async function openIndicatorDetail(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     await triggerHaptic('selection');
@@ -329,7 +387,7 @@ export function WatchlistScreen() {
   async function openIndicatorActions(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     await triggerHaptic('selection');
     setIndicatorActionRow(item);
@@ -338,7 +396,7 @@ export function WatchlistScreen() {
   async function askFinnAboutIndicator(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     setIndicatorDetailRow(null);
@@ -354,7 +412,7 @@ export function WatchlistScreen() {
   function promptHideIndicator(item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) {
     setIndicatorActionRow(null);
     setIndicatorDetailRow(null);
@@ -384,7 +442,6 @@ export function WatchlistScreen() {
     <>
       <ScreenContainer
         edgeToEdge={true}
-        contentInsetBottom={392}
         refreshing={overviewResource.refreshing || latestResource.refreshing || chartResource.refreshing}
         onRefresh={() => {
           overviewResource.refresh();
@@ -393,14 +450,13 @@ export function WatchlistScreen() {
           workspaceAssetResource.refresh();
           insightResource.refresh();
           topSetupsResource.refresh();
-          forwardReturnsMonthResource.refresh();
-        }}
+              }}
       >
-        {analysisBootstrapLoading ? (
+        <ResourceStatus loading={analysisBootstrapLoading || workspaceAssetResource.loading} refreshing={workspaceAssetResource.refreshing} failed={Boolean(workspaceAssetResource.error)} received={workspaceAssetResource.ready && Boolean(visibleWorkspace)} updatedAt={workspaceAssetResource.updatedAt}/>
+        {analysisBootstrapLoading || workspaceAssetResource.loading ? (
           <LoadingSkeletonCard />
         ) : !selectedAsset ? (
           <>
-            <AnalysisWorkspaceFallback />
             <WorkflowStepsRail
               steps={[
                 {
@@ -455,48 +511,34 @@ export function WatchlistScreen() {
                 workspaceAssetResource.refresh();
                 insightResource.refresh();
                 topSetupsResource.refresh();
-                forwardReturnsMonthResource.refresh();
-              }}
+                          }}
             />
           </>
         ) : (
           <>
-            <WorkspaceHeroSection><FinnCoachFeedCard /></WorkspaceHeroSection>
-            <WorkflowStepsRail
-              steps={[
-                {
-                  body: translate(language, 'analysis.workflowStepMarketBody'),
-                  icon: 'trending-up',
-                  step: 1,
-                  title: translate(language, 'analysis.workflowStepMarketTitle'),
-                },
-                {
-                  body: translate(language, 'analysis.workflowStepMacroBody'),
-                  icon: 'globe',
-                  step: 2,
-                  title: translate(language, 'analysis.workflowStepMacroTitle'),
-                },
-                {
-                  body: translate(language, 'analysis.workflowStepTechnicalBody'),
-                  icon: 'activity',
-                  step: 3,
-                  title: translate(language, 'analysis.workflowStepTechnicalTitle'),
-                },
-              ]}
-            />
-            <AnalysisWatchlistCard
-              assets={workspaceAssets}
-              onOpenActions={openAssetActions}
-              onOpenAsset={openAnalysisAsset}
-              onRemoveAsset={promptRemoveAsset}
-              onSelect={selectAsset}
-              selectedSymbol={selectedSymbol}
-              selectedQuote={selectedQuote}
-            />
+            <View style={styles.phoneMarketHeader}>
+              <View style={styles.phoneMarketControls}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Markt kiezen" onPress={() => setMarketPickerVisible(true)} style={styles.phoneMarketSelector}>
+                  <AssetIcon symbol={selectedAsset.symbol} logoUrl={selectedAsset.logo_url} size={28} />
+                  <Text style={[styles.phoneMarketName, { color: colors.text }]}>{selectedAsset.symbol}{displayQuote ? `/${displayQuote}` : ''}</Text>
+                  <Feather name="chevron-down" size={17} color="#64748B" />
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Markt toevoegen" onPress={() => setMarketSearchVisible(true)} style={styles.phoneAddMarket}>
+                  <Feather name="plus" size={18} color="#2563EB" />
+                  <Text style={styles.phoneAddMarketLabel}>{language === 'nl' ? 'Markt' : language === 'de' ? 'Markt' : 'Market'}</Text>
+                </Pressable>
+              </View>
+              {usesExactMarket && availableQuotes.length > 1 ? <View style={styles.phoneQuotes}>{availableQuotes.map((quote) => <Pressable key={quote} accessibilityRole="button" accessibilityState={{ selected: quote === selectedQuote }} onPress={() => updateContext({ asset: selectedSymbol, quoteCurrency: quote, screen: 'Analysis' })} style={[styles.phoneQuote, quote === selectedQuote && styles.phoneQuoteActive]}><Text style={{ color: quote === selectedQuote ? theme.colors.accent : '#64748B', fontWeight: '600' }}>{quote}</Text></Pressable>)}</View> : null}
+              <View style={styles.phonePriceRow}>
+                <Text style={[styles.phonePrice, { color: colors.text }]}>{marketPriceLabel(selectedAsset.price, displayQuote, language === 'nl' ? 'nl-NL' : language === 'de' ? 'de-DE' : 'en-US')}</Text>
+                <Text style={[styles.phoneChange, { color: typeof selectedAsset.change_24h === 'number' ? selectedAsset.change_24h >= 0 ? '#008761' : '#B54748' : '#64748B' }]}>{typeof selectedAsset.change_24h === 'number' ? formatSignedPercent(selectedAsset.change_24h) : '—'}</Text>
+              </View>
+            </View>
+            <WorkspaceColumns leading={<AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenSetup={openMatchedSetup} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />}>
             <CompactLiveChart
               errorMessage={chartResource.error?.message}
               interval={chartInterval}
-              symbol={selectedQuote ? visibleWorkspace?.asset?.tradingview_symbol || '' : selectedSymbol}
+              symbol={visibleWorkspace?.asset?.tradingview_symbol || (!usesExactMarket ? selectedSymbol : '')}
               loading={chartResource.loading}
               onIntervalChange={setChartInterval}
             />
@@ -510,7 +552,11 @@ export function WatchlistScreen() {
               }}
               workspaceAsset={visibleWorkspace}
             />
+            </WorkspaceColumns>
             <AnalysisEvidenceSections
+              onManageIndicators={visibleWorkspace?.market_id && selectedQuote ? category => setIndicatorManagerCategory(category) : undefined}
+              periods={periods}
+              onPeriodChange={(category, period) => setPeriods(current => ({ ...current, [category]: period }))}
               asset={selectedAsset}
               hiddenIndicatorKeys={hiddenIndicatorKeys}
               onHideIndicator={promptHideIndicator}
@@ -519,11 +565,27 @@ export function WatchlistScreen() {
               onOpenIndicatorActions={openIndicatorActions}
               onOpenIndicatorDetail={openIndicatorDetail}
             />
-            <HistoricalForwardReturnsCard asset={selectedAsset} rows={forwardReturnsMonthResource.data} />
+            <HistoricalForwardReturns key={selectedSymbol} symbol={selectedSymbol}/>
           </>
         )}
       </ScreenContainer>
 
+      {marketSearchVisible ? <MarketSearchSheet onClose={() => setMarketSearchVisible(false)} onAdded={asset => {
+        setAddedClasses(current => ({ ...current, [asset.symbol]: asset.asset_class }));
+        setMarketSearchVisible(false);
+        updateContext({ asset: asset.symbol, quoteCurrency: asset.quote_currency || null, screen: 'Analysis' });
+        overviewResource.refresh();
+      }} /> : null}
+      <BottomSheet visible={Boolean(indicatorManagerCategory && visibleWorkspace?.market_id && selectedQuote)} title={language === 'nl' ? 'Indicatoren beheren' : 'Manage indicators'} onClose={() => setIndicatorManagerCategory(null)}>
+        {indicatorManagerCategory && visibleWorkspace?.market_id && selectedQuote ? <IndicatorManager
+          key={`${visibleWorkspace.market_id}/${indicatorManagerCategory}`} marketId={visibleWorkspace.market_id}
+          category={indicatorManagerCategory} pairLabel={`${selectedSymbol}/${selectedQuote}`}
+          onSaved={() => { workspaceAssetResource.refresh(); overviewResource.refresh(); }}
+          onClose={() => setIndicatorManagerCategory(null)} /> : null}
+      </BottomSheet>
+      <BottomSheet visible={marketPickerVisible} title={language === 'nl' ? 'Markt kiezen' : 'Choose market'} onClose={() => setMarketPickerVisible(false)}>
+        <AnalysisWatchlistCard assetFilter={watchlistFilter} onFilterChange={setWatchlistFilter} assets={workspaceAssets} onOpenSetup={openMatchedSetup} onOpenActions={openAssetActions} onOpenAsset={openAnalysisAsset} onRemoveAsset={promptRemoveAsset} onSelect={(asset) => { setMarketPickerVisible(false); void selectAsset(asset); }} selectedSymbol={selectedSymbol} selectedQuote={selectedQuote} />
+      </BottomSheet>
       <BottomSheet
         visible={Boolean(watchlistActionAsset)}
         title={translate(language, 'common.actions')}
@@ -615,6 +677,10 @@ export function WatchlistScreen() {
         {indicatorDetailRow ? (
           <IndicatorDetailSheet
             item={indicatorDetailRow}
+            symbol={selectedSymbol}
+            exactPair={Boolean(selectedQuote)}
+            marketId={visibleWorkspace?.market_id}
+            period={periods[indicatorDetailRow.sectionKey as keyof AnalysisPeriods]}
             onHide={() => promptHideIndicator(indicatorDetailRow)}
             onAskFinn={() => askFinnAboutIndicator(indicatorDetailRow)}
           />
@@ -719,36 +785,22 @@ function AnalysisContextScores({
 
   return (
     <>
-      <CardShell emphasis="standard" flat style={styles.workspaceBlendSurface}>
-        <View style={styles.contextScoresHeader}>
-          <Text style={[styles.contextScoresTitle, { color: colors.text }]}>{translate(language, 'analysis.benchmarkScore')}</Text>
-        </View>
+      <CardShell emphasis="standard" style={styles.phoneCard}>
+
         <Pressable
+          accessibilityRole="button"
           onPress={handleOpenTuning}
           style={({ pressed }) => [
-            styles.contextScoresCard,
-            { backgroundColor: colors.surface, borderColor: colors.borderSubtle },
             pressed && styles.contextScoresCardPressed,
           ]}
         >
-          <View style={styles.scoreOverviewGrid}>
-            {items.map((item, index) => (
-              <View
-                key={item.label}
-                style={[
-                  styles.scoreOverviewCard,
-                  { borderColor: colors.borderSubtle },
-                  index === items.length - 1 && styles.scoreOverviewCardLast,
-                ]}
-              >
-                <Text style={styles.scoreOverviewLabel}>{item.label}</Text>
-                <Text style={[styles.scoreOverviewValue, { color: colorForTone(item.tone) }]}>{item.value === '—' ? '—' : `${item.value}/100`}</Text>
-              </View>
-            ))}
+          <View style={styles.phoneBenchmarkRow}>
+            <View><Text style={styles.phoneBenchmarkLabel}>Benchmark</Text><Text style={[styles.phoneBenchmarkValue, { color: colors.text }]}>{combinedScore ?? '—'}<Text style={[styles.phoneBenchmarkScale, { color: colors.textMuted }]}> /100</Text></Text></View>
+            <View style={styles.phonePhase}><Text style={[styles.phonePhaseLabel, { color: colors.textMuted }]}>{language === 'nl' ? 'Marktfase' : language === 'de' ? 'Marktphase' : 'Market phase'}</Text><Text style={[styles.phonePhaseValue, { color: colors.text }]}>{benchmarkSituationLabel(combinedScore, language)}</Text></View>
           </View>
-          <Text style={{ marginTop: 10, fontSize: 12, color: colors.textDim }}>
-            {benchmarkSituationLabel(combinedScore, language)} · {translate(language, 'analysis.benchmarkExplanation')}
-          </Text>
+          <BenchmarkScale score={combinedScore}/>
+          <View style={styles.phoneScoreEvidence}>{items.slice(0, 3).map((item) => <View key={item.label} style={styles.phoneScoreItem}><Text style={[styles.phoneScoreLabel, { color: colors.textMuted }]}>{item.label === 'Market' ? language === 'nl' ? 'Markt' : 'Market' : item.label === 'Technical' && language === 'nl' ? 'Technisch' : item.label}</Text><Text style={[styles.phoneScoreValue, { color: colorForTone(item.tone) }]}>{item.value === '—' ? '—' : `${item.value}/100`}</Text></View>)}</View>
+          <Text style={styles.phoneBenchmarkHelp}>{language === 'nl' ? 'Bekijk of pas je benchmarkweging aan' : 'View or adjust benchmark weights'} <Feather name="chevron-right" size={12} /></Text>
         </Pressable>
       </CardShell>
 
@@ -859,17 +911,23 @@ function AnalysisContextScores({
 }
 
 function AnalysisWatchlistCard({
+  assetFilter,
+  onFilterChange,
   assets,
   onOpenActions,
   onOpenAsset,
+  onOpenSetup,
   onRemoveAsset,
   onSelect,
   selectedSymbol,
   selectedQuote,
 }: {
+  assetFilter: string;
+  onFilterChange: (filter: string) => void;
   assets: MobileOverviewAsset[];
   onOpenActions: (asset: MobileOverviewAsset) => void | Promise<void>;
   onOpenAsset: (asset: MobileOverviewAsset) => void | Promise<void>;
+  onOpenSetup: (asset: MobileOverviewAsset) => void | Promise<void>;
   onRemoveAsset: (asset: MobileOverviewAsset) => void | Promise<void>;
   onSelect: (asset: MobileOverviewAsset) => void;
   selectedSymbol: string;
@@ -877,23 +935,25 @@ function AnalysisWatchlistCard({
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const visibleAssets = assets;
+  const visibleAssets = assetFilter === 'all' ? assets : assets.filter(asset => asset.asset_class === assetFilter);
 
   return (
-    <CardShell emphasis="standard" flat style={styles.workspaceBlendSurface}>
+    <CardShell emphasis="standard" style={{padding:20}}>
       <Text style={[styles.watchlistSectionTitle, { color: colors.text }]}>{translate(language, 'analysis.watchlist')}</Text>
-      <View style={styles.watchlistTabs}>
-        <Text style={[styles.watchlistTabActive, { color: colors.accent }]}>{translate(language, 'analysis.tabCrypto')}</Text>
-        <Text style={[styles.watchlistTab, { color: colors.textDim }]}>{translate(language, 'analysis.tabStocks')}</Text>
-        <Text style={[styles.watchlistTab, { color: colors.textDim }]}>{translate(language, 'analysis.tabEtf')}</Text>
+      <View style={[styles.watchlistTabs, { flexWrap: 'wrap' }]}>
+        {[['all', language === 'nl' ? 'Alles' : 'All'], ['crypto', 'Crypto'], ['stock', language === 'nl' ? 'Aandelen' : 'Stocks'], ['etf', "ETF’s"]].map(([key, label]) =>
+          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === assetFilter }} onPress={() => onFilterChange(key)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, borderRadius: 16, backgroundColor: assetFilter === key ? colors.surfaceMuted : 'transparent' }}>
+            <Text style={{ color: assetFilter === key ? colors.accent : colors.textDim, fontWeight: '600' }}>{label}</Text>
+          </Pressable>)}
       </View>
+      {visibleAssets.length === 0 ? <Text style={{ color: colors.textDim, paddingVertical: 16 }}>{language === 'nl' ? 'Geen markten in deze categorie.' : 'No markets in this category.'}</Text> : null}
 
       <View style={[styles.watchlistTable, { borderColor: colors.borderSubtle }]}>
         {visibleAssets.map((asset, index) => {
           const selected = asset.symbol === selectedSymbol && asset.quote_currency === selectedQuote;
           const score = compositeScore(asset);
-          const price = typeof asset.price === 'number' ? formatPrice(asset.price) : '—';
-          const change = typeof asset.change_24h === 'number' ? asset.change_24h : 0;
+          const price = marketPriceLabel(asset.price, asset.quote_currency, language === 'nl' ? 'nl-NL' : language === 'de' ? 'de-DE' : 'en-US');
+          const change = typeof asset.change_24h === 'number' ? asset.change_24h : null;
           const chipTone = setupStatusTone(asset);
 
           return (
@@ -938,8 +998,8 @@ function AnalysisWatchlistCard({
 
                 <View style={styles.watchlistMetricBlock}>
                   <Text style={[styles.watchlistPrice, { color: colors.text }]}>{price}</Text>
-                  <Text style={[styles.watchlistChange, { color: change >= 0 ? theme.colors.success : theme.colors.danger }]}>
-                    {formatSignedPercent(change)}
+                  <Text style={[styles.watchlistChange, { color: change == null ? colors.textDim : change >= 0 ? theme.colors.success : theme.colors.danger }]}>
+                    {change == null ? '—' : formatSignedPercent(change)}
                   </Text>
                 </View>
 
@@ -949,9 +1009,16 @@ function AnalysisWatchlistCard({
                 </View>
 
                 <View style={styles.watchlistStateBlock}>
-                  <StatusChip compact label={stateForAsset(asset)} tone={chipTone} />
-                </View>
-
+                  {verifiedSetupScore(asset) != null ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`${language === 'nl' ? 'Open bijbehorende setup voor' : 'Open matching setup for'} ${asset.pair || asset.symbol}`}
+                      onPress={(event) => { event.stopPropagation(); void onOpenSetup(asset); }}
+                      style={{ minHeight: 44, justifyContent: 'center', flex: 1, minWidth: 0 }}
+                    >
+                      <StatusChip compact wrap label={stateForAsset(asset)} tone={chipTone} />
+                    </Pressable>
+                  ) : <StatusChip compact label={stateForAsset(asset)} tone={chipTone} />}
                 <Pressable
                   hitSlop={10}
                   onPress={(event) => {
@@ -962,6 +1029,7 @@ function AnalysisWatchlistCard({
                 >
                   <Feather color={colors.textDim} name="more-horizontal" size={15} />
                 </Pressable>
+                </View>
               </Pressable>
             </SwipeActionRow>
           );
@@ -969,10 +1037,6 @@ function AnalysisWatchlistCard({
       </View>
     </CardShell>
   );
-}
-
-function AnalysisWorkspaceFallback() {
-  return <WorkspaceHeroSection><FinnCoachFeedCard /></WorkspaceHeroSection>;
 }
 
 function AnalysisRegimeCard({
@@ -996,7 +1060,7 @@ function AnalysisRegimeCard({
   const colors = preferenceColors(appearance);
 
   return (
-    <CardShell emphasis="standard" flat style={styles.workspaceBlendSurface}>
+    <CardShell emphasis="standard" style={{padding:20}}>
       <View style={styles.sectionTop}>
         <View>
           <Text style={styles.kicker}>{translate(language, 'analysis.marketRegime')}</Text>
@@ -1143,7 +1207,6 @@ function AnalysisEvidenceGrid({ asset }: { asset: MobileOverviewAsset }) {
             <Text style={styles.evidenceLabel}>{section.label}</Text>
             <StatusChip compact label={String(section.score)} tone={section.tone} />
           </View>
-          <Text style={[styles.evidenceText, { color: colors.textMuted }]}>{section.summary}</Text>
         </View>
       ))}
     </View>
@@ -1151,6 +1214,8 @@ function AnalysisEvidenceGrid({ asset }: { asset: MobileOverviewAsset }) {
 }
 
 function AnalysisEvidenceSections({
+  onManageIndicators,
+  periods, onPeriodChange,
   asset,
   hiddenIndicatorKeys,
   onHideIndicator,
@@ -1164,24 +1229,27 @@ function AnalysisEvidenceSections({
   onHideIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void;
   workspaceAsset?: WorkspaceAssetResponse;
   onAskFinnIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorActions: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorDetail: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
+  onManageIndicators?: (category: keyof AnalysisPeriods) => void;
+  periods: AnalysisPeriods;
+  onPeriodChange: (category: keyof AnalysisPeriods, period: AnalysisPeriod) => void;
 }) {
   const { language } = useAppPreferences();
   const sections = buildEvidenceSections(asset.symbol, workspaceAsset, hiddenIndicatorKeys);
@@ -1202,6 +1270,10 @@ function AnalysisEvidenceSections({
       {sections.map((section, index) => (
         <AnalysisEvidenceSectionCard
           activeSymbol={asset.symbol}
+          onManageIndicators={onManageIndicators ? () => onManageIndicators(section.key as keyof AnalysisPeriods) : undefined}
+          period={workspaceAsset?.market_id ? 'day' : periods[section.key as keyof AnalysisPeriods]}
+          exactPair={Boolean(workspaceAsset?.market_id)}
+          onPeriodChange={period => onPeriodChange(section.key as keyof AnalysisPeriods, period)}
           hiddenIndicatorKeys={hiddenIndicatorKeys}
           key={section.key}
           onHideIndicator={onHideIndicator}
@@ -1217,6 +1289,8 @@ function AnalysisEvidenceSections({
 }
 
 function AnalysisEvidenceSectionCard({
+  onManageIndicators, exactPair,
+  period, onPeriodChange,
   activeSymbol,
   hiddenIndicatorKeys,
   isLastSection,
@@ -1226,39 +1300,42 @@ function AnalysisEvidenceSectionCard({
   onOpenIndicatorDetail,
   section,
 }: {
+  onManageIndicators?: () => void; exactPair: boolean;
+  period: AnalysisPeriod; onPeriodChange: (period: AnalysisPeriod) => void;
   activeSymbol: string;
   hiddenIndicatorKeys: string[];
   isLastSection: boolean;
   onHideIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void;
   onAskFinnIndicator: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorActions: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   onOpenIndicatorDetail: (item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   }) => void | Promise<void>;
   section: {
     key: string;
     title: string;
     score: number | null;
     summary: string;
-    rows: Array<{ label: string; value: string; development: string; assessment: string; tone: StatusTone }>;
+    rows: Array<{ rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone }>;
   };
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const [expanded, setExpanded] = useState(true);
   const visibleRows = section.rows.filter(
     (row) => !hiddenIndicatorKeys.includes(buildIndicatorKey(activeSymbol, section.key, row.label)),
   );
@@ -1266,7 +1343,6 @@ function AnalysisEvidenceSectionCard({
   return (
     <CardShell
       emphasis="standard"
-      flat
       style={[
         styles.workspaceBlendSurface,
         styles.evidenceSectionBlock,
@@ -1274,35 +1350,18 @@ function AnalysisEvidenceSectionCard({
         isLastSection && styles.analysisSectionBlockLast,
       ]}
     >
-      <View style={styles.evidenceSectionHeader}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(!expanded)} style={styles.evidenceSectionHeader}>
         <View style={styles.evidenceSectionTitleWrap}>
           <Text style={[styles.evidenceSectionTitle, { color: colors.text }]}>{section.title}</Text>
           <Text style={styles.evidenceSectionScore}>{section.score == null ? '—' : `${section.score}/100`}</Text>
         </View>
-        <Feather color={colors.textDim} name="chevron-down" size={16} />
-      </View>
+        <Feather color={colors.textDim} name={expanded ? "chevron-up" : "chevron-down"} size={16} />
+      </Pressable>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.evidenceTimeframeRow}>
-          {['Day', 'Week', 'Month', 'Quarter'].map((item, index) => (
-            <View
-              key={item}
-              style={[
-                styles.evidenceTimeframeChip,
-                index === 0
-                  ? [
-                      styles.evidenceTimeframeChipActive,
-                      { backgroundColor: `${colors.accent}10`, borderColor: `${colors.accent}24` },
-                    ]
-                  : { borderColor: colors.borderSubtle, backgroundColor: 'transparent' },
-              ]}
-            >
-              <Text style={index === 0 ? styles.evidenceTimeframeChipActiveText : [styles.evidenceTimeframeChipText, { color: colors.textDim }]}>{item}</Text>
-            </View>
-          ))}
-      </ScrollView>
 
-      <Text style={[styles.evidenceSectionSummary, { color: colors.textMuted }]}>{section.summary}</Text>
-
+      <View style={{ display: expanded ? 'flex' : 'none' }}>
+      {!exactPair ? <AnalysisPeriodControl value={period} onChange={onPeriodChange} /> : null}
+      {onManageIndicators ? <Pressable accessibilityRole="button" onPress={onManageIndicators} style={{ minHeight: 44, justifyContent: 'center', marginBottom: 8 }}><Text style={{ color: colors.accent, fontWeight: '700' }}>{language === 'nl' ? '+ Indicatoren toevoegen of aanpassen' : '+ Add or configure indicators'}</Text></Pressable> : null}
       <View style={[styles.evidenceTable, { borderColor: colors.borderSubtle }]}>
         {visibleRows.length === 0 ? (
           <Text style={[styles.evidenceEmptyText, { color: colors.textMuted }]}>
@@ -1322,6 +1381,8 @@ function AnalysisEvidenceSectionCard({
             ]}
           >
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${row.label}: ${row.value}`}
               onPress={() => onOpenIndicatorDetail({ sectionKey: section.key, sectionTitle: section.title, row })}
               style={({ pressed }) => [
                 styles.evidenceMobileRow,
@@ -1342,8 +1403,9 @@ function AnalysisEvidenceSectionCard({
                   <Text style={[styles.evidenceMobileLabel, { color: colors.text }]}>{row.label}</Text>
                 </View>
                 <View style={styles.evidenceMobileValueWrap}>
-                  <Text style={[styles.evidenceMobileValue, { color: colors.text }]}>{row.value}</Text>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={language === 'nl' ? `Opties voor ${row.label}` : language === 'de' ? `Optionen für ${row.label}` : `Options for ${row.label}`}
                     hitSlop={10}
                     onPress={(event) => {
                       event.stopPropagation();
@@ -1355,24 +1417,35 @@ function AnalysisEvidenceSectionCard({
                   </Pressable>
                 </View>
               </View>
+              <Text style={[styles.evidenceMobileValue, { color: colors.text }]}>{row.value}</Text>
+              {row.rawScore === null ? <Text style={[styles.evidenceMobileAssessment, { color: colors.textMuted }]}>{row.assessment}</Text> : null}
               <View style={styles.evidenceMobileBottom}>
-                <Text
-                  numberOfLines={1}
-                  style={[styles.evidenceMobileAssessment, { color: colors.textMuted }]}
-                >
-                  {row.assessment}
-                </Text>
-                <StatusChip compact label={row.development} tone={row.tone} />
+                <StatusChip compact wrap label={row.development} tone={row.tone} />
               </View>
             </Pressable>
           </SwipeActionRow>
         ))}
       </View>
+      </View>
     </CardShell>
   );
 }
 
+function AnalysisPeriodControl({ value, onChange }: { value: AnalysisPeriod; onChange: (period: AnalysisPeriod) => void }) {
+  const { appearance, language } = useAppPreferences();
+  const colors = preferenceColors(appearance);
+  const labels = language === 'nl' ? ['Dag', 'Week', 'Maand', 'Kwartaal'] : language === 'de' ? ['Tag', 'Woche', 'Monat', 'Quartal'] : ['Day', 'Week', 'Month', 'Quarter'];
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 12 }}>
+    {(['day', 'week', 'month', 'quarter'] as const).map((period, index) => <Pressable key={period}
+      accessibilityRole="button" accessibilityState={{ selected: value === period }} onPress={() => onChange(period)}
+      style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 16, backgroundColor: value === period ? colors.accent : colors.surfaceMuted }}>
+      <Text style={{ color: value === period ? '#fff' : colors.text, fontWeight: '600' }}>{labels[index]}</Text>
+    </Pressable>)}
+  </View>;
+}
+
 function IndicatorDetailSheet({
+  symbol, marketId, period, exactPair,
   item,
   onHide,
   onAskFinn,
@@ -1380,18 +1453,21 @@ function IndicatorDetailSheet({
   item: {
     sectionKey: string;
     sectionTitle: string;
-    row: { label: string; value: string; development: string; assessment: string; tone: StatusTone };
+    row: { rawScore?: number | null; observedAt?: string | null; stale?: boolean; indicatorKey?: string; label: string; value: string; development: string; assessment: string; tone: StatusTone };
   };
+  symbol: string; marketId?: number | null; period: AnalysisPeriod; exactPair: boolean;
   onHide: () => void;
   onAskFinn: () => void | Promise<void>;
 }) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
-  const nowMeaning = indicatorMeaningNow(item.row);
-  const monitorHint = indicatorMonitorHint(item.row);
+  const [historyPeriod, setHistoryPeriod] = useState<AnalysisPeriod>('week');
 
   return (
     <View style={styles.indicatorDetailStack}>
+      {item.row.observedAt ? <Text style={{ color: item.row.stale ? colors.warning : colors.textDim }}>Bron: {new Date(item.row.observedAt).toLocaleString()}{item.row.stale ? ' · Verouderd' : ''}</Text> : <Text style={{ color: colors.textDim }}>Bronmoment onbekend</Text>}
+      <AnalysisPeriodControl value={historyPeriod} onChange={setHistoryPeriod} />
+      {item.row.indicatorKey && (marketId || !exactPair) ? <IndicatorHistory symbol={symbol} marketId={marketId} category={item.sectionKey} indicator={item.row.indicatorKey} period={historyPeriod} /> : null}
       <View style={[styles.indicatorDetailHero, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
         <View style={styles.sectionTop}>
           <View style={styles.flexText}>
@@ -1403,9 +1479,6 @@ function IndicatorDetailSheet({
           </View>
           <StatusChip compact label={item.row.development} tone={item.row.tone} />
         </View>
-        <Text style={[styles.indicatorHeroSummary, { color: colors.textMuted }]}>
-          {nowMeaning}
-        </Text>
       </View>
 
       <View style={styles.indicatorMetricGrid}>
@@ -1419,17 +1492,7 @@ function IndicatorDetailSheet({
         </View>
       </View>
 
-      <View style={[styles.indicatorAssessmentCard, { borderColor: colors.borderSubtle }]}>
-        <Text style={[styles.indicatorAssessmentTitle, { color: colors.text }]}>Interpretatie</Text>
-        <Text style={[styles.indicatorAssessmentBody, { color: colors.textMuted }]}>{item.row.assessment}</Text>
-      </View>
-
-      <View style={[styles.indicatorNowCard, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}>
-        <Text style={[styles.indicatorNowTitle, { color: colors.text }]}>Wat betekent dit nu?</Text>
-        <Text style={[styles.indicatorNowBody, { color: colors.textMuted }]}>{nowMeaning}</Text>
-        <Text style={[styles.indicatorMonitorLabel, { color: colors.textDim }]}>Let nu vooral op</Text>
-        <Text style={[styles.indicatorMonitorBody, { color: colors.text }]}>{monitorHint}</Text>
-      </View>
+      {item.row.rawScore === null ? <Text style={{ color: colors.textMuted }}>{item.row.assessment}</Text> : null}
 
       <Pressable
         onPress={async () => {
@@ -1466,139 +1529,6 @@ function normalizeHiddenIndicatorKeys(value: unknown): string[] {
     .filter(Boolean);
 }
 
-function indicatorMeaningNow(row: {
-  label: string;
-  value: string;
-  development: string;
-  assessment: string;
-  tone: StatusTone;
-}) {
-  if (row.tone === 'success') {
-    return `${row.label} ondersteunt het beeld nu redelijk goed. De huidige waarde (${row.value}) wijst op bevestiging, maar alleen zolang dit signaal stabiel blijft.`;
-  }
-  if (row.tone === 'danger') {
-    return `${row.label} zet nu duidelijke frictie op het beeld. De huidige waarde (${row.value}) vraagt om extra terughoudendheid tot de bevestiging verbetert.`;
-  }
-  if (row.tone === 'warning') {
-    return `${row.label} is nu gemengd. De waarde (${row.value}) geeft nog geen schoon signaal, dus dit is eerder monitoren dan vertrouwen.`;
-  }
-  return `${row.label} geeft nu vooral context. De waarde (${row.value}) helpt om het totaalbeeld te lezen, maar is op zichzelf nog niet beslissend.`;
-}
-
-function indicatorMonitorHint(row: {
-  label: string;
-  value: string;
-  development: string;
-  assessment: string;
-  tone: StatusTone;
-}) {
-  if (row.tone === 'success') {
-    return `Kijk of ${row.label} de huidige verbetering vasthoudt en of andere indicatoren in dezelfde sectie mee bevestigen.`;
-  }
-  if (row.tone === 'danger') {
-    return `Wacht op stabilisatie in ${row.label} of op sterkere bevestiging uit de rest van de sectie voordat je meer vertrouwen geeft.`;
-  }
-  if (row.tone === 'warning') {
-    return `Controleer of ${row.label} doorschuift naar verbetering of juist verder verzwakt bij de volgende update.`;
-  }
-  return `Gebruik ${row.label} samen met de andere indicatoren uit ${row.assessment ? 'deze sectie' : 'het totaalbeeld'} voor context.`;
-}
-
-function HistoricalForwardReturnsCard({
-  asset,
-  rows,
-}: {
-  asset: MobileOverviewAsset;
-  rows: ForwardReturnChartResponse[];
-}) {
-  const { appearance } = useAppPreferences();
-  const { language } = useAppPreferences();
-  const colors = preferenceColors(appearance);
-  const matrix = buildForwardReturnMatrix(rows);
-
-  if (!matrix) {
-    return (
-      <InsightCard
-        label={`${asset.symbol} · Market`}
-        title={translate(language, 'analysis.forwardReturnsUnavailableHeadline')}
-        body={translate(language, 'analysis.forwardReturnsUnavailableBody')}
-        tone="warning"
-      />
-    );
-  }
-
-  return (
-    <CardShell emphasis="standard" flat style={styles.workspaceBlendSurface}>
-      <View>
-        <Text style={styles.kicker}>{asset.symbol} · Market</Text>
-        <Text style={[styles.forwardTitle, { color: colors.text }]}>Historical forward returns</Text>
-        <Text style={[styles.forwardSubtitle, { color: colors.textMuted }]}>
-          Compare recurring returns by week, month, quarter and year.
-        </Text>
-      </View>
-
-      <View style={styles.forwardTabs}>
-        {['Week', 'Month', 'Quarter', 'Year'].map((tab, index) => (
-          <View
-            key={tab}
-            style={[
-              styles.forwardTab,
-              index === 1 ? styles.forwardTabActive : { borderColor: colors.border, backgroundColor: colors.surface },
-            ]}
-          >
-            <Text style={index === 1 ? styles.forwardTabActiveText : [styles.forwardTabText, { color: colors.textDim }]}>{tab}</Text>
-          </View>
-        ))}
-      </View>
-
-      <View style={[styles.forwardMatrix, { borderColor: colors.borderSubtle }]}>
-        <View style={[styles.forwardMatrixHeader, { borderBottomColor: colors.borderSubtle }]}>
-          <Text style={[styles.forwardMatrixHeadCell, styles.forwardYearCell]}>Year</Text>
-          {matrix.months.map((month) => (
-            <Text key={month} style={styles.forwardMatrixHeadCell}>{month}</Text>
-          ))}
-          <Text style={styles.forwardMatrixHeadCell}>Avg.</Text>
-        </View>
-        {matrix.rows.map((row, rowIndex) => (
-          <View key={row.label} style={[styles.forwardMatrixRow, rowIndex < matrix.rows.length - 1 && { borderBottomColor: colors.borderSubtle, borderBottomWidth: 1 }]}>
-            <Text style={[styles.forwardMatrixYear, { color: colors.text }]}>{row.label}</Text>
-            {row.values.map((value, index) => (
-              <View
-                key={`${row.label}-${index}`}
-                style={[
-                  styles.forwardMatrixValueCell,
-                  value === null
-                    ? { backgroundColor: colors.surfaceMuted }
-                    : value >= 0
-                      ? styles.forwardPositiveCell
-                      : styles.forwardNegativeCell,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.forwardMatrixValueText,
-                    {
-                      color:
-                        value === null
-                          ? colors.textDim
-                          : value >= 0
-                            ? '#166534'
-                            : '#991B1B',
-                    },
-                  ]}
-                >
-                  {value === null ? '—' : formatSignedPercent(value)}
-                </Text>
-              </View>
-            ))}
-            <Text style={[styles.forwardMatrixAvg, { color: colors.text }]}>{formatSignedPercent(row.average)}</Text>
-          </View>
-        ))}
-      </View>
-    </CardShell>
-  );
-}
-
 function CompactLiveChart({
   errorMessage,
   interval,
@@ -1612,7 +1542,8 @@ function CompactLiveChart({
   onIntervalChange: (interval: TradingViewInterval) => void;
   symbol: string;
 }) {
-  const { language } = useAppPreferences();
+  const { appearance, language } = useAppPreferences();
+  const colors = preferenceColors(appearance);
   const chartFallbackBody =
     errorMessage ??
     (language === 'nl'
@@ -1622,14 +1553,14 @@ function CompactLiveChart({
         : 'The TradingView widget did not return usable output yet. Check whether the WebView may load external scripts.');
 
   return (
-    <CardShell emphasis="standard" flat style={styles.workspaceBlendSurface}>
-      <Text style={styles.kicker}>Tradingview chart</Text>
+    <View style={{ marginBottom: 12 }}>
+
 
       {loading ? (
         <LoadingSkeletonCard />
       ) : (
         <>
-          <TradingViewWidget interval={interval} onIntervalChange={onIntervalChange} symbol={symbol} />
+          {symbol ? <TradingViewWidget interval={interval} onIntervalChange={onIntervalChange} symbol={symbol} /> : <Text style={[styles.phoneChartUnavailable, { color: colors.textMuted }]}>{language === 'nl' ? 'Voor deze exacte markt is nog geen grafiek beschikbaar.' : 'No chart is available for this exact market yet.'}</Text>}
           {errorMessage ? (
             <View style={styles.chartNotice}>
               <InsightCard
@@ -1648,7 +1579,7 @@ function CompactLiveChart({
           ) : null}
         </>
       )}
-    </CardShell>
+    </View>
   );
 }
 
@@ -1801,8 +1732,8 @@ function MiniMetric({ label, tone, value }: { label: string; tone: StatusTone; v
 
   return (
     <View style={{ flex: 1, gap: 2 }}>
-      <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
-      <Text style={{ fontSize: 13, color: color, fontWeight: '700' }}>{value}</Text>
+      <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
+      <Text style={{ fontSize: 14, color: color, fontWeight: '700' }}>{value}</Text>
     </View>
   );
 }
@@ -2093,7 +2024,7 @@ function buildFallbackAnalysisAsset(
     symbol,
     market_id: workspaceAsset?.market_id,
     pair: workspaceAsset?.pair,
-    quote_currency: workspaceAsset?.quote_currency,
+    quote_currency: workspaceAsset?.quote_currency || workspaceAsset?.quote?.quote_currency,
     price: Number.isFinite(latestPrice) ? latestPrice : null,
     change_24h: Number.isFinite(latestChange) ? latestChange : null,
     macro_score: safeMacro,
@@ -2163,6 +2094,9 @@ function buildWorkspaceEvidenceSections(
       score: readWorkspaceScore(payload?.score?.score),
       summary: deriveWorkspaceSummary(payload, category.summaryFallback),
       rows: visibleRows.map((row) => ({
+        observedAt: row.freshness?.as_of,
+        stale: row.freshness?.stale,
+        indicatorKey: row.indicator_key || row.name,
         label: humanizeIndicatorName(row.name),
         value: formatWorkspaceValue(row.value),
         development: deriveWorkspaceDevelopment(row),
@@ -2374,17 +2308,45 @@ function formatCompact(value: number) {
 }
 
 const styles = StyleSheet.create({
+phoneCard: { padding: 12, borderRadius: theme.radius.card },
+phoneChartUnavailable: { paddingVertical: 36, textAlign: 'center', color: '#64748B', fontSize: 14 },
+phoneMarketHeader: { padding: 20, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 16, gap: 14 },
+phoneMarketControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+phoneMarketSelector: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1, minHeight: 44 },
+phoneMarketName: { fontSize: 21, fontWeight: '700', color: theme.lightColors.text, flexShrink: 1 },
+phoneAddMarket: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, minHeight: 42, borderRadius: 13, backgroundColor: '#EDF2FF' },
+phoneAddMarketLabel: { color: theme.colors.accent, fontWeight: '600', fontSize: 14 },
+phoneQuotes: { flexDirection: 'row', gap: 8 },
+phoneQuote: { minHeight: 36, paddingHorizontal: 12, justifyContent: 'center', borderRadius: 10, backgroundColor: theme.lightColors.surfaceElevated },
+phoneQuoteActive: { backgroundColor: '#E9EEFF' },
+phonePriceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' },
+phonePrice: { fontSize: 30, fontWeight: '700', letterSpacing: -1.2, color: theme.lightColors.text },
+phonePriceQuote: { fontSize: 16, fontWeight: '500', color: '#64748B', letterSpacing: 0 },
+phoneChange: { fontSize: 15, fontWeight: '600' },
+phoneBenchmarkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+phoneBenchmarkLabel: { color: theme.colors.accent, fontWeight: '700', fontSize: 14 },
+phoneBenchmarkValue: { fontSize: 24, fontWeight: '700', color: theme.lightColors.text, letterSpacing: -1 },
+phoneBenchmarkScale: { fontSize: 16, color: theme.lightColors.textMuted, letterSpacing: 0 },
+phonePhase: { gap: 5, maxWidth: '50%' },
+phonePhaseLabel: { fontSize: 12, color: '#64748B' },
+phonePhaseValue: { fontSize: 17, color: theme.lightColors.text, fontWeight: '600' },
+phoneScoreEvidence: { flexDirection: 'row', gap: 12, paddingVertical: 16, marginTop: 12, borderTopWidth: 1, borderTopColor: theme.lightColors.borderSubtle },
+phoneScoreItem: { flex: 1, gap: 6 },
+phoneScoreLabel: { fontSize: 12, color: '#64748B' },
+phoneScoreValue: { fontSize: 17, fontWeight: '600' },
+phoneBenchmarkHelp: { fontSize: 12, color: theme.colors.accent, marginBottom: 2 },
+
   analysisActionPrimary: {
     alignItems: 'center',
     borderRadius: theme.radius.button,
     justifyContent: 'center',
     minHeight: 52,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   analysisActionPrimaryText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -2394,16 +2356,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
     minHeight: 48,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   analysisActionSecondaryText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 0.4,
   },
   analysisActionWrap: {
     gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   analysisMetaCard: {
     borderRadius: theme.radius.md,
@@ -2415,8 +2377,8 @@ const styles = StyleSheet.create({
   },
   analysisMetaLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
@@ -2427,7 +2389,7 @@ const styles = StyleSheet.create({
   },
   analysisMetaValue: {
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 19,
   },
   assetIdentity: {
@@ -2437,8 +2399,8 @@ const styles = StyleSheet.create({
   },
   axisText: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   candle: {
     borderRadius: 3,
@@ -2471,8 +2433,8 @@ const styles = StyleSheet.create({
   },
   columnLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -2522,7 +2484,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: theme.typography.cardTitle,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 2,
   },
   contextScoresBadge: {
@@ -2534,19 +2496,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   contextScoresBadgeText: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   contextScoresHeader: {
     marginBottom: 8,
-  },
-  contextScoresCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    paddingHorizontal: 0,
-    paddingVertical: 0,
   },
   contextScoresCardPressed: {
     opacity: 0.92,
@@ -2554,7 +2510,7 @@ const styles = StyleSheet.create({
   },
   contextScoresTitle: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   contextTuningCopy: {
     flex: 1,
@@ -2562,8 +2518,8 @@ const styles = StyleSheet.create({
   },
   contextTuningEyebrow: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -2574,9 +2530,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   contextTuningHint: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   contextTuningPanel: {
     borderRadius: theme.radius.card,
@@ -2600,15 +2556,15 @@ const styles = StyleSheet.create({
   },
   contextTuningSummaryLabel: {
     color: theme.colors.textDim,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
   contextTuningSummaryValue: {
     fontSize: 24,
-    fontWeight: '900',
-    lineHeight: 28,
+    fontWeight: '700',
+    lineHeight: 33,
   },
   contextTuningTotalBadge: {
     borderRadius: theme.radius.pill,
@@ -2619,7 +2575,7 @@ const styles = StyleSheet.create({
   },
   contextTuningTotalBadgeText: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'center',
   },
   contextWeightCard: {
@@ -2641,8 +2597,8 @@ const styles = StyleSheet.create({
   },
   contextWeightLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -2653,8 +2609,8 @@ const styles = StyleSheet.create({
   },
   contextWeightPercent: {
     fontSize: 28,
-    fontWeight: '900',
-    lineHeight: 30,
+    fontWeight: '700',
+    lineHeight: 39,
   },
   contextWeightStepButton: {
     alignItems: 'center',
@@ -2670,7 +2626,7 @@ const styles = StyleSheet.create({
   },
   contextWeightStepButtonText: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.4,
   },
   contextWeightTrack: {
@@ -2691,7 +2647,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 44,
     minWidth: 168,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   contextWeightsSaveButtonDisabled: {
     opacity: 0.45,
@@ -2702,7 +2658,7 @@ const styles = StyleSheet.create({
   contextWeightsSaveButtonText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
   },
@@ -2719,12 +2675,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: theme.spacing.sm,
     marginTop: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   evidenceLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -2782,7 +2738,7 @@ const styles = StyleSheet.create({
   },
   indicatorDetailTitle: {
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 28,
   },
   indicatorHideButton: {
@@ -2793,8 +2749,8 @@ const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
   },
   indicatorHideButtonText: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   indicatorFinnButton: {
@@ -2805,8 +2761,8 @@ const styles = StyleSheet.create({
   },
   indicatorFinnButtonText: {
     color: theme.colors.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   indicatorMetricCard: {
@@ -2835,14 +2791,14 @@ const styles = StyleSheet.create({
   chartLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   chartTitle: {
     color: theme.colors.text,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   finnSummary: {
@@ -2867,7 +2823,7 @@ const styles = StyleSheet.create({
   iconText: {
     color: theme.colors.white,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   iconTextCompact: {
     fontSize: 16,
@@ -2875,8 +2831,8 @@ const styles = StyleSheet.create({
   intelLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   intelChips: {
@@ -2888,14 +2844,14 @@ const styles = StyleSheet.create({
   intelHeadline: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 27,
     marginTop: theme.spacing.sm,
   },
   intelSymbol: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   intelTop: {
@@ -2904,16 +2860,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   inlineMetaLabel: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
   kicker: {
     color: theme.colors.textDim,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.8,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     marginBottom: 10,
     textTransform: 'uppercase',
   },
@@ -2927,8 +2883,8 @@ const styles = StyleSheet.create({
   },
   overlayLabel: {
     backgroundColor: theme.colors.backgroundSoft,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     paddingHorizontal: 5,
     position: 'absolute',
@@ -2961,14 +2917,14 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     color: theme.colors.textDim,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
   metricValue: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 5,
   },
   pressed: {
@@ -2977,7 +2933,7 @@ const styles = StyleSheet.create({
   price: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0,
     marginTop: theme.spacing.lg,
   },
@@ -3017,20 +2973,20 @@ const styles = StyleSheet.create({
   rowChange: {
     flex: 0.58,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   rowAiState: {
     flex: 0.88,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   rowPrice: {
     color: theme.colors.text,
     flex: 0.62,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   rowSelected: {
@@ -3042,13 +2998,13 @@ const styles = StyleSheet.create({
   rowSetup: {
     flex: 0.48,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'right',
   },
   rowSymbol: {
     color: theme.colors.text,
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   rsiDot: {
     backgroundColor: '#C084FC',
@@ -3059,8 +3015,8 @@ const styles = StyleSheet.create({
   },
   rsiLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
@@ -3107,15 +3063,15 @@ const styles = StyleSheet.create({
   scannerLabel: {
     color: theme.colors.accent,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.6,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   scannerTitle: {
     color: theme.colors.text,
     fontSize: 15,
-    fontWeight: '900',
-    lineHeight: 18,
+    fontWeight: '700',
+    lineHeight: 21,
     marginTop: 3,
   },
   scoreOverviewCard: {
@@ -3135,14 +3091,14 @@ const styles = StyleSheet.create({
   },
   scoreOverviewLabel: {
     color: theme.colors.textDim,
-    fontSize: 7.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   scoreOverviewValue: {
-    fontSize: 9.75,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   scoreStrip: {
     flexDirection: 'row',
@@ -3163,8 +3119,8 @@ const styles = StyleSheet.create({
   },
   planBridgeButtonText: {
     color: theme.colors.white,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
@@ -3181,7 +3137,7 @@ const styles = StyleSheet.create({
   planBridgeScore: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   planBridgeSide: {
     alignItems: 'flex-end',
@@ -3201,8 +3157,8 @@ const styles = StyleSheet.create({
   },
   setupPillText: {
     color: theme.colors.textSoft,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   terminal: {
     gap: theme.spacing.md,
@@ -3260,8 +3216,8 @@ const styles = StyleSheet.create({
   terminalLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 3,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     lineHeight: 15,
     textTransform: 'uppercase',
   },
@@ -3275,25 +3231,25 @@ const styles = StyleSheet.create({
   },
   terminalMetricLabel: {
     color: theme.colors.textDim,
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.8,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   terminalMetricStrong: {
-    fontWeight: '900',
+    fontWeight: '700',
   },
   terminalMetricValue: {
     color: theme.colors.textMuted,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     marginTop: 5,
   },
   terminalMetricsRow: {
     paddingTop: 0,
   },
   terminalMetricText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     letterSpacing: 0.2,
   },
@@ -3309,12 +3265,12 @@ const styles = StyleSheet.create({
   terminalStar: {
     color: theme.colors.warning,
     fontSize: 16,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   terminalSubtitle: {
     color: theme.colors.textMuted,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     marginTop: 3,
     textTransform: 'uppercase',
@@ -3354,7 +3310,7 @@ const styles = StyleSheet.create({
   timeframeText: {
     color: theme.colors.textMuted,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   timeframeTextActive: {
     color: theme.colors.white,
@@ -3376,10 +3332,10 @@ const styles = StyleSheet.create({
   },
   activeAnalysisChange: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   activeAnalysisAssetLine: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.3,
     marginTop: 8,
@@ -3394,7 +3350,7 @@ const styles = StyleSheet.create({
   },
   activeAnalysisPrice: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: -0.25,
   },
   activeAnalysisShell: {
@@ -3427,18 +3383,18 @@ const styles = StyleSheet.create({
   },
   activeAnalysisSummaryLabel: {
     color: theme.colors.textDim,
-    fontSize: 7.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.45,
     textTransform: 'uppercase',
   },
   activeAnalysisSummaryValue: {
-    fontSize: 10.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   activeAnalysisTf: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.85,
     textTransform: 'uppercase',
   },
@@ -3460,19 +3416,18 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   assetPillText: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   evidenceMobileAssessment: {
-    flex: 1,
     ...typography.listRowMeta,
-    marginRight: 6,
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'left',
   },
   evidenceMobileBottom: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    minWidth: 0,
     marginTop: 2,
   },
   evidenceMobileIcon: {
@@ -3483,11 +3438,14 @@ const styles = StyleSheet.create({
     height: 22,
     justifyContent: 'center',
     width: 22,
+    flexShrink: 0,
   },
   evidenceMobileLabel: {
     ...typography.listRowTitle,
     flex: 1,
-    paddingRight: 4,
+    minWidth: 0,
+    flexShrink: 1,
+    textAlign: 'left',
   },
   evidenceMobileLabelWrap: {
     alignItems: 'center',
@@ -3497,15 +3455,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   evidenceMobileValueWrap: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-    marginLeft: theme.spacing.xs,
+    flexShrink: 0,
+    alignSelf: 'flex-start',
   },
   evidenceMobileRow: {
-    gap: 1,
-    paddingHorizontal: 2,
-    paddingVertical: 7,
+    minWidth: 0,
+    gap: 8,
+    paddingVertical: 12,
   },
   evidenceLastRow: {
     paddingBottom: 12,
@@ -3518,25 +3474,32 @@ const styles = StyleSheet.create({
   },
   evidenceMobileValue: {
     ...typography.listRowTitle,
-    marginLeft: 4,
-    textAlign: 'right',
+    minWidth: 0,
+    flexShrink: 1,
+    alignSelf: 'stretch',
+    textAlign: 'left',
   },
   evidenceOverflowButton: {
     alignItems: 'center',
     borderRadius: 14,
     borderWidth: 1,
-    height: 30,
+    height: 44,
     justifyContent: 'center',
-    width: 30,
+    width: 44,
+    flexShrink: 0,
   },
   evidenceSectionBlock: {
-    borderBottomWidth: 0.5,
-    paddingBottom: 1,
-    paddingTop: 1,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    marginBottom: 10,
   },
   evidenceSectionHeader: {
     alignItems: 'center',
     flexDirection: 'row',
+    gap: 12,
+    minHeight: 44,
     justifyContent: 'space-between',
   },
   evidenceSectionScore: {
@@ -3554,14 +3517,21 @@ const styles = StyleSheet.create({
   },
   evidenceSectionTitle: {
     ...typography.cardTitle,
+    minWidth: 0,
+    flexShrink: 1,
+    maxWidth: '100%',
   },
   evidenceSectionTitleWrap: {
+    flex: 1,
+    minWidth: 0,
     alignItems: 'baseline',
     flexDirection: 'row',
-    gap: 10,
+    flexWrap: 'wrap',
+    columnGap: 10,
+    rowGap: 4,
   },
   analysisSectionBlockLast: {
-    borderBottomWidth: 0,
+    borderBottomWidth: 1,
   },
   evidenceScorePill: {
     alignItems: 'center',
@@ -3571,8 +3541,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   evidenceScorePillText: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.6,
   },
   evidenceSectionTitleRow: {
@@ -3617,15 +3587,15 @@ const styles = StyleSheet.create({
   },
   forwardMatrixAvg: {
     flex: 0.8,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     textAlign: 'right',
   },
   forwardMatrixHeadCell: {
     color: theme.colors.textDim,
     flex: 1,
-    fontSize: 8,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textAlign: 'center',
     textTransform: 'uppercase',
@@ -3651,13 +3621,13 @@ const styles = StyleSheet.create({
     minHeight: 24,
   },
   forwardMatrixValueText: {
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   forwardMatrixYear: {
     flex: 1.1,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   forwardNegativeCell: {
     backgroundColor: '#FEE2E2',
@@ -3678,21 +3648,21 @@ const styles = StyleSheet.create({
   },
   forwardTabActiveText: {
     color: theme.colors.text,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textAlign: 'center',
     textTransform: 'uppercase',
   },
   forwardTabText: {
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textAlign: 'center',
     textTransform: 'uppercase',
   },
   forwardSubtitle: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
     marginTop: 3,
@@ -3705,7 +3675,7 @@ const styles = StyleSheet.create({
   },
   forwardTitle: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   flexText: {
@@ -3736,11 +3706,11 @@ const styles = StyleSheet.create({
   conclusionLinkText: {
     color: theme.colors.accent,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   conclusionScore: {
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '700',
     marginTop: 2,
   },
   conclusionSecondaryAction: {
@@ -3751,12 +3721,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   conclusionSecondaryActionText: {
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   conclusionTitle: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
   conclusionSurface: {
@@ -3797,7 +3767,7 @@ const styles = StyleSheet.create({
   },
   queueCardValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   sectionLead: {
     flex: 1,
@@ -3830,10 +3800,12 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   updatedMeta: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   watchlistAssetBlock: {
+    flexBasis: '55%',
+    flexGrow: 1,
     alignItems: 'center',
     flexDirection: 'row',
     flexShrink: 1,
@@ -3846,6 +3818,8 @@ const styles = StyleSheet.create({
     width: 10,
   },
   watchlistAssetText: {
+    flexShrink: 1,
+    minWidth: 0,
     gap: 2,
   },
   watchlistChange: {
@@ -3868,14 +3842,14 @@ const styles = StyleSheet.create({
   },
   watchlistGroupChipActiveText: {
     color: theme.colors.accent,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   watchlistGroupChipText: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
@@ -3905,6 +3879,7 @@ const styles = StyleSheet.create({
     width: 30,
   },
   watchlistMetricBlock: {
+    flexShrink: 0,
     alignItems: 'flex-end',
     minWidth: 72,
   },
@@ -3918,6 +3893,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   watchlistRow: {
+    flexWrap: 'wrap',
     alignItems: 'center',
     borderBottomWidth: 1,
     flexDirection: 'row',
@@ -3940,7 +3916,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   watchlistScore: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   watchlistScoreBlock: {
@@ -3964,8 +3940,11 @@ const styles = StyleSheet.create({
     width: 8,
   },
   watchlistStateBlock: {
-    alignItems: 'flex-start',
-    flex: 1,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 6,
     minWidth: 0,
   },
   watchlistSymbol: {
@@ -3978,7 +3957,7 @@ const styles = StyleSheet.create({
     borderBottomColor: theme.colors.accent,
     borderBottomWidth: 2,
     ...typography.metaStrong,
-    fontWeight: '900',
+    fontWeight: '700',
     paddingBottom: 7,
   },
   watchlistTable: {
@@ -4032,8 +4011,8 @@ const styles = StyleSheet.create({
   },
   workflowStepTitle: {
     color: theme.colors.accent,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   workspaceChipRow: {
     flexDirection: 'row',
@@ -4048,7 +4027,7 @@ const styles = StyleSheet.create({
   },
   workspaceHeadline: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 22,
     marginTop: 6,
   },
@@ -4065,8 +4044,8 @@ const styles = StyleSheet.create({
   },
   workspacePrimaryActionText: {
     color: theme.colors.white,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.9,
     textTransform: 'uppercase',
   },
@@ -4092,12 +4071,12 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.button,
     borderWidth: 1,
     marginTop: 12,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     paddingVertical: 11,
   },
   workspaceSecondaryActionText: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
@@ -4108,7 +4087,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   workspaceSupport: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
     marginTop: 10,
   },
@@ -4128,8 +4107,8 @@ const styles = StyleSheet.create({
     width: 5,
   },
   workspaceTonePillText: {
-    fontSize: 8.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },

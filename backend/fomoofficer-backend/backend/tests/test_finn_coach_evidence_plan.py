@@ -1890,13 +1890,21 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
             "pair": "AAPL/USD", "market_id": None}},
         {"scope": "read_portfolio", "status": "completed", "data": {
             "global": {"cash_balance": 240}, "read_at": "2026-12-18T12:21:00+00:00",
+            # The producer's official EUR value has its own observed price
+            # and FX clocks. read_at alone cannot date a current valuation.
+            "valuation_available": True, "valuation_status": "available",
+            "valuation_as_of": "2026-12-18T12:15:00+00:00",
             "bots": [{"bot_id": 77, "name": "AAPL Paper-bot", "symbol": "AAPL",
                       "is_live": False, "mode": "manual", "operational_status": "paused",
                       "setup_id": 10, "setup_name": "AAPL instapplan",
                       "strategy_id": 20, "strategy_name": "AAPL strategie",
                       "paper_cash_eur": 240, "position_qty": 0.1,
                       "position_value_eur": 8, "invested_eur": 10,
-                      "valuation_available": True}]}},
+                      "valuation_available": True, "valuation_status": "available",
+                      "price_quote_currency": "USD",
+                      "price_as_of": "2026-12-18T12:15:00+00:00",
+                      "fx_as_of": "2026-12-18T12:16:00+00:00",
+                      "fx_eur_per_unit": 0.9}]}},
         {"scope": "read_review_history", "status": "completed", "data": {
             "latest_bot_decisions": [{"bot_id": 77, "symbol": "AAPL",
                 "pair": "AAPL/USD", "is_live": False, "action": "hold",
@@ -1913,8 +1921,79 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
     assert "nu gepauzeerd in handmatige modus" in answer
     assert "0,1 AAPL, nu €8,00 waard tegenover €10,00 kostprijs" in answer
     assert "holdbesluit is een beoordeling, geen uitgevoerde order" in answer
+    no_valuation_clock = deepcopy(evidence)
+    no_valuation_clock[4]["data"]["bots"][0].pop("price_as_of")
+    undated = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=no_valuation_clock, question=question,
+        user_time_zone="Europe/Amsterdam")
+    assert undated and "0,1 AAPL" in undated
+    assert "nu €8,00 waard" not in undated
+    assert "geregistreerde kostprijs €10,00" in undated
+    original_shape = deepcopy(evidence)
+    for field in ("valuation_available", "valuation_status", "valuation_as_of"):
+        original_shape[4]["data"].pop(field)
+    for field in ("valuation_status", "price_quote_currency", "price_as_of",
+                  "fx_as_of", "fx_eur_per_unit"):
+        original_shape[4]["data"]["bots"][0].pop(field)
+    old_contract = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=original_shape, question=question,
+        user_time_zone="Europe/Amsterdam")
+    assert old_contract and "0,1 AAPL" in old_contract
+    assert "nu €8,00 waard" not in old_contract
+    def selected_portfolio_readback(rows, requested):
+        return render_coach_source_fallback(
+            asset="AAPL", topics=("portfolio",), evidence=rows,
+            question=requested, portfolio_bot_id=77,
+            user_time_zone="Europe/Amsterdam")
+    old_selected = selected_portfolio_readback(
+        original_shape, "Wat zijn de positiewaarde en kostprijs van Paper-bot 77?")
+    assert old_selected and "laatst berekende positiewaarde (Paper): €8,00" in old_selected
+    assert "Waarderingsmoment onbekend" in old_selected
+    cost_only = selected_portfolio_readback(evidence, "Wat is de kostprijs van Paper-bot 77?")
+    assert cost_only and "geregistreerde kostprijs (Paper): €10,00" in cost_only
+    assert "Waarderingsmoment: 2026-12-18 13:15:00 CET" in cost_only
+    no_fx_clock = deepcopy(evidence)
+    no_fx_clock[4]["data"]["bots"][0].pop("fx_as_of")
+    stored = selected_portfolio_readback(
+        no_fx_clock, "Wat zijn de positiewaarde en kostprijs van Paper-bot 77?")
+    assert stored and "laatst berekende positiewaarde (Paper): €8,00" in stored
+    assert "Waarderingsmoment onbekend" in stored
+    unavailable_account = deepcopy(evidence)
+    unavailable_account[4]["data"].update(valuation_available=False, valuation_status="unavailable")
+    refused = selected_portfolio_readback(unavailable_account, "Wat is de positiewaarde van Paper-bot 77?")
+    assert refused and "laatst berekende positiewaarde (Paper): €8,00" not in refused
     assert "AAPL alternatief" in answer and "scoreband 45–60" in answer
     assert "die band bestuurt deze bot niet" in answer
+    # A resumed comparison can refer to the other score band without
+    # repeating its asset or setup name. Keep the same proven parent join.
+    follow_question = "En wat betekent dit voor mijn plan en bot? Waarom gebruikt hij niet die andere scoreband? Lees alleen."
+    follow_answer = render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=evidence, question=follow_question, user_time_zone="Europe/Amsterdam")
+    assert follow_answer and "AAPL alternatief" in follow_answer
+    assert "scoreband 45–60" in follow_answer
+    assert "die band bestuurt deze bot niet" in follow_answer
+    missing_alternative = "\n".join(line for line in follow_answer.splitlines()
+                                    if "AAPL alternatief" not in line)
+    assert coach_source_coverage_gap(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=evidence, question=follow_question, answer=missing_alternative,
+        user_time_zone="Europe/Amsterdam") == "requested_alternative_plan_missing"
+    ambiguous = deepcopy(evidence)
+    ambiguous[4]["data"]["bots"].append({
+        **ambiguous[4]["data"]["bots"][0], "bot_id": 88, "name": "Andere AAPL bot"})
+    assert render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"),
+        evidence=ambiguous, question=follow_question) is None
+    assert render_coach_source_fallback(
+        asset="AAPL", topics=("setup", "score", "bot", "portfolio"), evidence=evidence,
+        question="Mijn plan en bot OnbekendeNaam: waarom niet die andere scoreband? Lees alleen.") is None
+    for separator in (":", ",", ".", ";"):
+        assert render_coach_source_fallback(
+            asset="AAPL", topics=("setup", "score", "bot", "portfolio"), evidence=evidence,
+            question=f"Mijn plan en bot{separator} OnbekendeNaam, waarom niet die andere scoreband? Lees alleen.") is None
 
     unlinked = deepcopy(evidence)
     unlinked[-1]["data"]["latest_bot_decisions"][0]["decision_id"] = 8
@@ -1928,6 +2007,15 @@ def test_typed_recovery_waits_below_band_and_distinguishes_paused_paper_position
     assert "historische handelspaar van die aankoop is niet vastgelegd" in fill_answer
     assert "huidige waardering bewijst dat paar niet" in fill_answer
     assert "nu €8,00 waard tegenover €10,00 kostprijs" in fill_answer
+    # Mentioning an unbound historical purchase pair must not make the
+    # current saved bot-decision clock require a closed-trade dossier.
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    assert current_source_moments_supported(
+        fill_answer, unlinked, question=fill_question, typed_recovery=True,
+        user_time_zone="Europe/Amsterdam")
+    assert not current_source_moments_supported(
+        fill_answer.replace("13:09:27 CET", "11:09:27 CET"), unlinked,
+        question=fill_question, typed_recovery=True, user_time_zone="Europe/Amsterdam")
     unlinked[-1]["data"]["paper_fills"][0]["bot_id"] = 88
     foreign_fill = render_coach_source_fallback(asset="AAPL",topics=("bot","portfolio"),
         evidence=unlinked,question=fill_question,user_time_zone="Europe/Amsterdam")
@@ -2031,3 +2119,20 @@ def test_unsupported_explicit_pair_cannot_borrow_a_supported_owner_bot_in_recove
         dict(scope='read_review_history',status='completed',data={'latest_bot_decisions':[dict(bot_id=77,symbol='BTC',is_live=False,pair='BTC/EUR')]}))
     assert render_coach_source_fallback(asset='BTC',topics=('bot','portfolio'),evidence=rows,question=question) is None
     assert _requested_pair_scope('BTC/EUR en BTC/USDC','BTC')==(None,False)
+
+
+@pytest.mark.parametrize('question',[
+    'Valt de score dan al binnen mijn opgeslagen koopzone? Lees alleen.',
+    'Komt mijn benchmark binnen mijn scoreband?',
+    'Blijft de score binnen mijn opgeslagen scorezone?',
+])
+def test_saved_score_zone_membership_requires_the_shared_personal_plan_reads(question):
+    assert personal_coach_decision_request(question,read_only=True)
+    assert not personal_coach_decision_request(question,read_only=False)
+    from backend.services.finn_v2_responses_front_door import _coaching_plan_for_question
+    previous=dict(owner_user_id=7,terminal_status='completed',read_focus_is_immediate=True,
+        verified_setup_subject=dict(owner_id=7,setup_id=9,name='Eigen plan'),
+        turn_contract={'coach_evidence_plan':dict(topics=['setup','score'],
+            personal_plan_advice=True,read_tools=['read_active_setup','read_asset_scores'])})
+    plan=_coaching_plan_for_question(question,previous,named_asset_count=0,read_only=True)
+    assert plan and 'read_active_setup' in plan.read_tools and 'read_asset_scores' in plan.read_tools

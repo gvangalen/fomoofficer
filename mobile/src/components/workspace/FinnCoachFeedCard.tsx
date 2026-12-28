@@ -1,19 +1,25 @@
+import { useForegroundSync } from '../../hooks/useForegroundSync';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigation, type NavigationProp } from '@react-navigation/native';
-import { View } from 'react-native';
+import { useIsFocused, useNavigation, type NavigationProp } from '@react-navigation/native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { MobileFINNFeed } from '../assistant/MobileFINNFeed';
 import { useFinnOverlay } from '../../contexts/FinnOverlayContext';
-import { useAppPreferences } from '../../preferences/AppPreferencesProvider';
+import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import { coachFeedApi, type MobileCoachFeedItem } from '../../services/tradamindApi';
 import { coachFeedDiscussionPrompt, coachFeedQuoteCurrency } from '../../services/coachFeedDiscussion';
+import { reviewDestinationId } from '../../services/reviewEvidence';
 import { visibleCoachFeedItems } from '../../services/coachFeedVisibility';
 import { useAuth } from '../../auth/AuthProvider';
 import type { MainTabParamList } from '../../navigation/MainTabNavigator';
 
-export function FinnCoachFeedCard() {
+export function FinnCoachFeedCard({ visible = true }: { visible?: boolean }) {
+  const focused = useIsFocused();
   const navigation = useNavigation<NavigationProp<MainTabParamList>>();
-  const { language } = useAppPreferences();
+  const { language, appearance } = useAppPreferences();
+  const colors = preferenceColors(appearance);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const { user } = useAuth();
   const { openFinn } = useFinnOverlay();
   const [items, setItems] = useState<MobileCoachFeedItem[]>([]);
@@ -34,30 +40,27 @@ export function FinnCoachFeedCard() {
     try {
       const rows = await coachFeedApi.list(history);
       if (generation === requestGeneration.current && currentOwner.current === owner && currentLanguage.current === requestedLanguage) {
+        setFailed(false);
+        setLoading(false);
         setItems(rows);
         setItemsOwner(owner);
         setItemsLanguage(requestedLanguage);
       }
     } catch {
+      if (generation === requestGeneration.current && currentOwner.current === owner && currentLanguage.current === requestedLanguage) { setFailed(true); setLoading(false); }
       // A failed read leaves the last persisted feed on screen. It never
       // triggers a replacement briefing or a model call.
     }
   }, [history, language, user?.id]);
 
-  useEffect(() => {
-    void refresh();
-    const timer = setInterval(() => void refresh(), 60_000);
-    return () => {
-      requestGeneration.current += 1;
-      clearInterval(timer);
-    };
-  }, [refresh]);
+  useEffect(() => () => { requestGeneration.current += 1; }, [refresh]);
+  useForegroundSync(refresh, focused && visible && Boolean(user?.id), `${user?.id}:${language}:${history}`, 60_000);
 
   const handleDiscuss = (item: MobileCoachFeedItem) => {
     openFinn({
       prefill: coachFeedDiscussionPrompt(item, language),
       source: 'coach-feed',
-      symbol: item.symbol || undefined,
+      symbol: item.symbol || null,
       quoteCurrency: coachFeedQuoteCurrency(item),
       feedItemId: item.id,
     });
@@ -71,7 +74,9 @@ export function FinnCoachFeedCard() {
   const visibleItems = visibleCoachFeedItems(scopedItems);
   return (
     <View>
-      <MobileFINNFeed
+      {loading && <ActivityIndicator color={colors.accent} accessibilityLabel={language === 'nl' ? 'Updates laden' : 'Loading updates'} />}
+      {failed && <Pressable onPress={() => void refresh()} accessibilityRole="button" style={{ paddingVertical: 12 }}><Text style={{ color: colors.textDim }}>{language === 'nl' ? 'Updates konden niet worden vernieuwd. Tik om opnieuw te proberen.' : language === 'de' ? 'Updates konnten nicht geladen werden. Erneut versuchen.' : 'Updates could not be refreshed. Tap to retry.'}</Text></Pressable>}
+      {!loading && (!failed || scopedItems.length > 0) && <MobileFINNFeed
         events={history ? scopedItems : visibleItems}
         history={history}
         language={language}
@@ -80,12 +85,13 @@ export function FinnCoachFeedCard() {
         onViewReport={(item) => {
           void coachFeedApi.mark(item.id, 'read').then(refresh).catch(() => {});
           navigation.navigate('Report', {
+            tradeReviewId: reviewDestinationId(item),
             reportDate: item.evidence?.report_date,
             reportType: item.evidence?.report_type,
           });
         }}
         onToggleHistory={() => setHistory((value) => !value)}
-      />
+      />}
     </View>
   );
 }

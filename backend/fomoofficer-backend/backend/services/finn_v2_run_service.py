@@ -5,10 +5,11 @@ import json
 import os
 import re
 from contextlib import suppress
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 import asyncio
 import hashlib
-from dataclasses import replace
+from copy import deepcopy
+from dataclasses import is_dataclass, replace
 from decimal import Decimal
 from time import monotonic
 from types import SimpleNamespace
@@ -32,6 +33,7 @@ from backend.infrastructure.repositories.finn_v2_runtime_contract_repository imp
 from backend.infrastructure.repositories.finn_v2_trace_repository import FinnV2TraceRepository
 from backend.infrastructure.database import async_session_factory
 from backend.infrastructure.models import FinnV2Run, User
+from backend.services.finn_live_diagnostic_sdk import with_capture_purpose
 from backend.services.locale_config import normalize_locale, resolve_chat_locale, response_language_name
 from backend.services.finn_v2_delivery_service import FinnV2DeliveryService
 from backend.services.finn_v2_orchestrator_service import FinnV2OrchestratorService
@@ -90,6 +92,149 @@ from backend.utils import openai_client
 from backend.services.finn_v2_provider_usage import observed_responses_create
 
 logger = logging.getLogger(__name__)
+
+
+def _confirmed_strategy_read_reference(
+    *, context: dict, preceding_contract: Any, user_id: int,
+    conversation_id: str | None, current_created_at: datetime | None,
+) -> dict[str, Any] | None:
+    """Offer only the directly preceding confirmed strategy as a read hint.
+
+    A latest successful action elsewhere in the conversation is deliberately
+    insufficient. The IDs remain server-side selectors for a fresh owner read.
+    """
+    if (context.get("strict_immediate_action_lineage") is not True
+            or preceding_contract is None or not conversation_id
+            or preceding_contract.user_id != user_id
+            or preceding_contract.conversation_id != conversation_id):
+        return None
+    state = getattr(preceding_contract, "state_json", None) or {}
+    action = state.get("action_result") if isinstance(state, dict) else None
+    if not isinstance(action, dict):
+        return None
+    if (action.get("run_id") != preceding_contract.run_id
+            or action.get("owner_user_id") != user_id
+            or action.get("result_status") != "succeeded"
+            or action.get("operation_id") not in {"create_strategy", "update_strategy"}
+            or action.get("entity_type") != "strategy"
+            or action.get("parent_entity_type") not in {None, "setup"}
+            or not action.get("execution_id") or not action.get("proposal_id")):
+        return None
+    try:
+        strategy_id = int(action["entity_id"])
+        parent_id = int(action.get("parent_entity_id") or
+                        (action.get("canonical_entity") or {})["setup_id"])
+        if strategy_id <= 0 or parent_id <= 0:
+            return None
+        completed_at = datetime.fromisoformat(str(action["created_at"]).replace("Z", "+00:00"))
+        if (not isinstance(current_created_at, datetime)
+                or completed_at.tzinfo is None or current_created_at.tzinfo is None
+                or completed_at > current_created_at):
+            return None
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    name = action.get("canonical_name")
+    if (not isinstance(name, str) or not name.strip() or len(name) > 160
+            or any(ord(char) < 32 for char in name)):
+        return None
+    return {
+        "owner_user_id": user_id, "conversation_id": conversation_id,
+        "source_run_id": preceding_contract.run_id,
+        "strategy_id": strategy_id, "setup_id": parent_id,
+        "strategy_name": name.strip(), "entity_type": "strategy",
+    }
+
+
+async def _confirmed_action_next_step_reference(
+    session: AsyncSession, *, context: dict, preceding_contract: Any,
+    user_id: int, conversation_id: str | None,
+    current_created_at: datetime | None,
+) -> dict[str, Any] | None:
+    """Project an eligible next step from the immediately preceding owner action.
+
+    The action IDs are private lookup inputs. This is informational context for
+    Main, not evidence that a local UI question was displayed or accepted.
+    """
+    if (context.get("strict_immediate_action_lineage") is not True
+            or preceding_contract is None or not conversation_id
+            or preceding_contract.user_id != user_id
+            or preceding_contract.conversation_id != conversation_id):
+        return None
+    state = getattr(preceding_contract, "state_json", None)
+    action = state.get("action_result") if isinstance(state, dict) else None
+    navigation_action = context.get("immediate_previous_action_result")
+    if not isinstance(action, dict) or not isinstance(navigation_action, dict):
+        return None
+    operation = action.get("operation_id")
+    if (action.get("run_id") != preceding_contract.run_id
+            or action.get("owner_user_id") != user_id
+            or action.get("result_status") != "succeeded"
+            or operation not in {"create_setup", "create_strategy"}
+            or action.get("entity_type") != ("setup" if operation == "create_setup" else "strategy")
+            or any(navigation_action.get(key) != action.get(key) for key in (
+                "run_id", "owner_user_id", "result_status", "operation_id",
+                "entity_type", "entity_id", "parent_entity_id", "proposal_id", "execution_id",
+            ))
+            or not action.get("execution_id") or not action.get("proposal_id")):
+        return None
+    def positive_id(value: object) -> int | None:
+        if type(value) is int and value > 0:
+            return value
+        if isinstance(value, str) and value.isascii() and value.isdigit():
+            parsed = int(value)
+            return parsed if parsed > 0 else None
+        return None
+
+    try:
+        canonical = action.get("canonical_entity") or {}
+        if not isinstance(canonical, dict):
+            return None
+        setup_id = positive_id(action["entity_id"] if operation == "create_setup" else
+                               action.get("parent_entity_id") or canonical["setup_id"])
+        strategy_id = (positive_id(action["entity_id"]) if operation == "create_strategy" else None)
+        if setup_id is None or (operation == "create_strategy" and strategy_id is None):
+            return None
+        completed_at = datetime.fromisoformat(str(action["created_at"]).replace("Z", "+00:00"))
+        if (not isinstance(current_created_at, datetime)
+                or completed_at.tzinfo is None or current_created_at.tzinfo is None
+                or completed_at > current_created_at):
+            return None
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return None
+    from backend.services.finn_v2_execution_service import FinnV2ExecutionService
+
+    result = {"setup_id": setup_id}
+    if strategy_id is not None:
+        result["strategy_id"] = strategy_id
+    next_step = await FinnV2ExecutionService(session)._journey_next_step(
+        user_id, operation, result,
+    )
+    if not isinstance(next_step, dict) or next_step.get("setup_id") != setup_id:
+        return None
+    if (next_step.get("step") not in ({"strategy"} if operation == "create_setup" else {"paper"})
+            or (strategy_id is not None and next_step.get("strategy_id") != strategy_id)):
+        return None
+    pair = next_step.get("pair")
+    if (not isinstance(pair, str) or not re.fullmatch(r"[A-Z0-9][A-Z0-9._/-]{0,30}", pair)):
+        return None
+    return {
+        "facts": {"succeeded_operation": operation, "saved_subject_kind": action["entity_type"],
+                  "available_next_step": next_step["step"], "saved_pair": pair},
+        "setup_id": setup_id, "strategy_id": next_step.get("strategy_id"),
+    }
+
+
+async def _confirmed_action_next_step_context(
+    session: AsyncSession, *, context: dict, preceding_contract: Any,
+    user_id: int, conversation_id: str | None,
+    current_created_at: datetime | None,
+) -> dict[str, str] | None:
+    reference = await _confirmed_action_next_step_reference(
+        session, context=context, preceding_contract=preceding_contract,
+        user_id=user_id, conversation_id=conversation_id,
+        current_created_at=current_created_at,
+    )
+    return reference["facts"] if reference is not None else None
 
 
 async def _verified_feed_strategy_affirmative_message(
@@ -172,6 +317,7 @@ async def _verified_journey_affirmative_message(
     session: AsyncSession, *, context: dict, message: str, user_id: int,
 ) -> str | None:
     """Expand an immediate yes only from this conversation's confirmed action."""
+    context.pop("verified_journey_affirmative", None)
     if not re.fullmatch(r"(?:ja|ja graag|graag|yes|yes please|sure|ok|okay|ja bitte)",
                         str(message or "").strip(), re.IGNORECASE):
         return None
@@ -241,6 +387,44 @@ async def _verified_journey_affirmative_message(
     return None
 
 
+async def _verified_affirmative_continuation_message(
+    session: AsyncSession, *, context: dict, message: str, user_id: int,
+    conversation_id: str,
+) -> str | None:
+    """Clear old continuation evidence before either owner-verified path runs."""
+    context.pop("verified_journey_affirmative", None)
+    context.pop("verified_feed_strategy_affirmative", None)
+    return (await _verified_feed_strategy_affirmative_message(
+        session, context=context, message=message, user_id=user_id,
+        conversation_id=conversation_id,
+    ) or await _verified_journey_affirmative_message(
+        session, context=context, message=message, user_id=user_id,
+    ))
+
+
+def _native_unverified_read_state(state: dict) -> bool:
+    """Native prose is visible chat, never a verified-answer premise."""
+    response = dict(state.get("terminal_response") or {})
+    provenance = dict(response.get("reasoning_provenance") or {})
+    exchange = dict(state.get("responses_exchange") or {})
+    return (provenance.get("answer_boundary") == "model_owned_read_unverified"
+            or exchange.get("model_owned_read_measurement") is not None)
+
+
+def _native_read_reference(prior_contract) -> dict:
+    """Carry owner/run identity for a fresh subject re-read without prose authority."""
+    return {
+        "run_id": prior_contract.run_id,
+        "owner_user_id": prior_contract.user_id,
+        "conversation_id": prior_contract.conversation_id,
+        "response_id": None,
+        "answer": None,
+        "terminal_status": "completed",
+        "tool_trace": [],
+        "unverified_native_read": True,
+    }
+
+
 def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: int,
                                       conversation_id: str, locale: str) -> dict | None:
     """Project only a completed prior turn verified for this owner and conversation."""
@@ -252,9 +436,13 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     if (exchange.get("response_id") != cursor.get("response_id")
             or prior_state.get("terminal_status") not in {"completed", "clarification_required"}):
         return None
+    if _native_unverified_read_state(prior_state):
+        return (_native_read_reference(prior_contract)
+                if prior_state.get("terminal_status") == "completed" else None)
     return {
         "run_id": prior_contract.run_id,
         "owner_user_id": prior_contract.user_id,
+        "conversation_id": prior_contract.conversation_id,
         "response_id": (
             cursor["response_id"]
             if exchange.get("response_id_reusable", True)
@@ -273,6 +461,47 @@ def _trusted_cursor_previous_response(prior_contract, cursor: dict, *, user_id: 
     }
 
 
+async def _owner_visible_turns(orchestrator, run, *, user_id: int, limit: int = 3):
+    """Return bounded displayed dialogue from this owner's preceding runs."""
+    if not run.conversation_id:
+        return (), None
+    turns: list[dict[str, str]] = []
+    latest = None
+    before_created_at, before_run_id = run.created_at, run.id
+    for _ in range(limit):
+        contract = await orchestrator.runtime_contracts.get_preceding_read_turn(
+            conversation_id=run.conversation_id, user_id=user_id,
+            before_created_at=before_created_at, before_run_id=before_run_id,
+        )
+        if contract is None:
+            break
+        prior_run = await orchestrator.runs.get_by_id_for_user(
+            run_id=contract.run_id, user_id=user_id,
+        )
+        if (prior_run is None or prior_run.conversation_id != run.conversation_id
+                or (prior_run.created_at, prior_run.id) >= (before_created_at, before_run_id)):
+            break
+        before_created_at, before_run_id = prior_run.created_at, prior_run.id
+        state = dict(contract.state_json or {})
+        if state.get("terminal_status") not in {
+            "completed", "clarification_required", "unavailable",
+        }:
+            continue
+        answer = dict(state.get("terminal_response") or {}).get("content")
+        if not isinstance(answer, str) or not answer:
+            continue
+        turns[0:0] = [
+            {"role": "user", "text": prior_run.message[:4000]},
+            {"role": "assistant", "text": answer[:4000]},
+        ]
+        if latest is None:
+            latest = {"run_id": prior_run.id, "owner_user_id": user_id,
+                      "conversation_id": run.conversation_id,
+                      "user_message": prior_run.message, "answer": answer,
+                      "terminal_status": state["terminal_status"]}
+    return tuple(turns), latest
+
+
 def _trusted_latest_factual_response(prior_contract, *, user_id: int,
                                       conversation_id: str) -> dict | None:
     """Recover a verified factual read subject without a provider cursor."""
@@ -280,6 +509,9 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
             or prior_contract.conversation_id != conversation_id):
         return None
     state = dict(prior_contract.state_json or {})
+    if _native_unverified_read_state(state):
+        return (_native_read_reference(prior_contract)
+                if state.get("terminal_status") == "completed" else None)
     exchange = dict(state.get("responses_exchange") or {})
     trace = list(exchange.get("tool_trace") or [])
     comparisons = [call for call in trace if isinstance(call, dict)
@@ -302,17 +534,64 @@ def _trusted_latest_factual_response(prior_contract, *, user_id: int,
                      or item["data"].get("complete") is True)
                 for row in (item["data"].get("setups") or [item["data"]])
                 if isinstance(row, dict)))
-    if (state.get("terminal_status") != "completed"
-            or exchange.get("answer_kind") != "factual_source"
-            or not (len(comparisons) == 1 or verified_subject)):
+    from backend.services.finn_v2_bot_read_continuity import bot_subject_from_trace
+    verified_bot = bot_subject_from_trace(trace) is not None
+    answer_kind = exchange.get("answer_kind")
+    selected_read_subject = verified_subject and any(
+        item.get("scope") == "read_active_setup" and item.get("status") == "completed"
+        and isinstance(item.get("data"), dict)
+        and type(item["data"].get("setup_id")) is int and item["data"]["setup_id"] == setup_id
+        and item["data"].get("name") == subject.get("name")
+        for call in trace if isinstance(call, dict)
+        for item in (call.get("result") or {}).get("results") or [] if isinstance(item, dict)
+    )
+    completed_subject = (state.get("terminal_status") == "completed" and
+        ((answer_kind == "factual_source" and (len(comparisons) == 1 or verified_subject or verified_bot))
+         or (answer_kind == "selected_setup_read" and selected_read_subject)))
+    partial_subject = (state.get("terminal_status") == "clarification_required"
+        and verified_subject and selected_read_subject
+        and subject.get("subject_origin") == "partial_current_owner")
+    if not (completed_subject or partial_subject):
         return None
     return {
         "run_id": prior_contract.run_id, "owner_user_id": user_id,
+        "conversation_id": prior_contract.conversation_id,
         "response_id": None,
         "answer": dict(state.get("terminal_response") or {}).get("content"),
-        "terminal_kind": "factual_source", "terminal_status": "completed",
+        "terminal_kind": answer_kind, "terminal_status": state.get("terminal_status"),
         "tool_trace": trace, "turn_contract": exchange.get("turn_contract"),
         **({"verified_setup_subject": dict(subject)} if verified_subject else {}),
+    }
+
+
+def _trusted_noncompleted_previous_response(prior_contract, *, user_id: int,
+                                            conversation_id: str) -> dict | None:
+    """Keep legacy clarifications visible without promoting native prose to proof."""
+    if (prior_contract is None or prior_contract.user_id != user_id
+            or prior_contract.conversation_id != conversation_id):
+        return None
+    state = dict(prior_contract.state_json or {})
+    if (state.get("terminal_status") not in {"unavailable", "clarification_required"}
+            or _native_unverified_read_state(state)):
+        return None
+    answer = str(dict(state.get("terminal_response") or {}).get("content") or "").strip()
+    if not answer:
+        return None
+    exchange = dict(state.get("responses_exchange") or {})
+    progress = dict(state.get("responses_progress") or {})
+    return {
+        "run_id": prior_contract.run_id,
+        "response_id": None,
+        "answer": answer,
+        "terminal_kind": exchange.get("answer_kind") or state.get("terminal_status"),
+        "terminal_status": state.get("terminal_status"),
+        "open_choice": dict(state.get("responses_clarification") or {}).get("question"),
+        "terminal_reason": (
+            dict(state.get("responses_clarification") or {}).get("reason")
+            or next(iter(dict(state.get("terminal_response") or {}).get("uncertainty") or []), None)
+        ),
+        "tool_trace": list(exchange.get("tool_trace") or progress.get("tool_trace") or []),
+        "turn_contract": exchange.get("turn_contract"),
     }
 
 
@@ -1733,6 +2012,30 @@ def _responses_verification_message(
     )
 
 
+def _guided_slot_entity_domain(requested_slot: str, contract_domain: str) -> str:
+    """An ID slot names its parent entity, which may differ from the action domain."""
+    return {
+        "setup_id": "setup", "strategy_id": "strategy", "bot_id": "bot",
+    }.get(requested_slot, contract_domain)
+
+
+def _exact_guided_owner_slot_choice(
+    *, requested_slot: str, contract_domain: str, explicit_targets: list[Any],
+    message: str, owner_user_id: int,
+) -> bool:
+    if requested_slot not in {"setup_id", "strategy_id", "bot_id"}:
+        return False
+    name = message.strip(" \t\r\n\"'“”‘’.").casefold()
+    matches = [
+        target for target in explicit_targets
+        if target.resolution_status == "resolved" and target.source == "explicit_name"
+        and target.owner_id == owner_user_id
+        and target.entity_type == _guided_slot_entity_domain(requested_slot, contract_domain)
+        and str(target.display_name or "").strip().casefold() == name
+    ]
+    return len(matches) == 1
+
+
 def _exact_guided_read_choice(
     pending_clarification: dict[str, Any], message: str, locale: str,
 ) -> bool:
@@ -2016,6 +2319,59 @@ def _plain_strategy_guided_mode_transition(
     )
 
 
+def _verified_journey_strategy_collecting_without_rule(
+    *, prepared: FinnResponsesFrontDoorResult, context: dict, run_id: str,
+    run_message: str, expanded_message: str, owner_user_id: int,
+    owner_setup_name: str, rule_block: dict,
+) -> bool:
+    """Keep the confirmed setup's empty strategy draft after a bare yes.
+
+    This proves only that no new strategy rule was requested on this turn.
+    Missing fields, proposal confirmation and all execution gates remain.
+    """
+    if (not owner_setup_name or rule_block
+            or not re.fullmatch(r"(?:ja|ja graag|graag|yes|yes please|sure|ok|okay|ja bitte)",
+                                str(run_message or "").strip(), re.I)
+            or prepared.response.response_id != f"verified-journey-next-{run_id}"
+            or len(prepared.response.tool_trace) != 1):
+        return False
+    trace = prepared.response.tool_trace[0]
+    if (trace.get("name") != "verified_journey_next_step"
+            or trace.get("status") != "completed"
+            or (trace.get("result") or {}).get("operation_id") != "create_strategy"):
+        return False
+    journey = dict(context.get("verified_journey_affirmative") or {})
+    action = dict(context.get("immediate_previous_action_result") or {})
+    setup_id = journey.get("setup_id")
+    if (context.get("strict_immediate_action_lineage") is not True
+            or journey.get("operation_id") != "create_strategy"
+            or type(setup_id) is not int or setup_id <= 0
+            or action.get("owner_user_id") != owner_user_id
+            or action.get("operation_id") != "create_setup"
+            or action.get("result_status") != "succeeded"
+            or str(action.get("entity_id") or "") != str(setup_id)
+            or (action.get("canonical_entity") or {}).get("strategy_id")):
+        return False
+    selected = getattr(prepared, "proposal_analysis", None)
+    plan = getattr(selected, "request_plan", None)
+    if getattr(plan, "operation_id", None) != "create_strategy":
+        return False
+    state = dict(getattr(plan, "operation_state", None) or {})
+    collected = dict(state.get("collected_inputs") or {})
+    sources = dict(state.get("input_sources") or {})
+    return bool(
+        state.get("status") == "collecting"
+        and not _strategy_rule_is_unencoded(expanded_message)
+        and state.get("guided_history_truncated") is False
+        and state.get("original_request") == expanded_message
+        and state.get("guided_user_messages") == [expanded_message]
+        and collected.get("setup_id") == setup_id
+        and set(collected) <= {"setup_id", "symbol"}
+        and sources.get("setup_id") == "verified_owner_target"
+        and state.get("state_revision") == 1
+    )
+
+
 def _simple_coach_experiment_enabled() -> bool:
     return (
         os.getenv("APP_ENV") == "local_finn"
@@ -2082,12 +2438,1490 @@ def _closed_stock_buy_answer(message: str, evidence: tuple[dict[str, Any], ...],
             "Wacht tot de beurs weer open is en controleer dan de nieuwe koers en je opgeslagen voorwaarden.")
 
 
+def _current_saved_base_source_read(
+        message: str, evidence: tuple[dict, ...], *, currency: str) -> str | None:
+    """Project a narrow saved base read from the current owner graph."""
+    from decimal import Decimal, InvalidOperation
+    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+
+    # First prove the whole current parent and every relevant child identity.
+    # Filtering by currency or amount here would make another same-parent
+    # strategy disappear and falsely certify the unqualified user's basis.
+    setups = [row["data"] for row in evidence
+              if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+              and isinstance(row.get("data"), dict)]
+    if not setups or any(row != setups[0] for row in setups[1:]):
+        return None
+    setup = setups[0]
+    asset, pair = setup.get("symbol"), setup.get("pair")
+    if not isinstance(asset, str) or not isinstance(pair, str):
+        return None
+    direct = [row["data"] for row in evidence
+              if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed"
+              and isinstance(row.get("data"), dict)
+              and (row["data"].get("setup_id") == setup.get("setup_id")
+                   or row["data"].get("symbol") == asset and row["data"].get("pair") == pair)]
+    if (not direct or any(row.get("setup_id") != setup.get("setup_id")
+            or type(row.get("strategy_id")) is not int or row["strategy_id"] <= 0
+            for row in direct)):
+        return None
+    direct_ids = {row["strategy_id"] for row in direct}
+    bot_ids = positive_bot_ids(message)
+    requested_strategy_ids = {int(value) for value in re.findall(
+        r"\bstrategie\s+(?:ID\s*)?#?(\d+)\b", message, re.I)}
+    if len(bot_ids) > 1 or len(requested_strategy_ids) > 1:
+        return None
+    selected_id = next(iter(requested_strategy_ids), None)
+    if bot_ids:
+        selected_bot = next(iter(bot_ids))
+        bot_rows = [row["data"] for row in evidence
+                    if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)
+                    and row["data"].get("bot_id") == selected_bot]
+        if (not bot_rows or any(row != bot_rows[0] for row in bot_rows[1:])
+                or bot_rows[0].get("setup_id") != setup.get("setup_id")
+                or bot_rows[0].get("is_live") is not False
+                or type(bot_rows[0].get("strategy_id")) is not int):
+            return None
+        if selected_id is not None and selected_id != bot_rows[0]["strategy_id"]:
+            return None
+        selected_id = bot_rows[0]["strategy_id"]
+    if selected_id is None:
+        if len(direct_ids) != 1:
+            return None
+        selected_id = next(iter(direct_ids))
+    if selected_id not in direct_ids:
+        return None
+    strategies = [row for row in direct if row["strategy_id"] == selected_id]
+    if (any(row != strategies[0] for row in strategies[1:])
+            or strategies[0].get("currency") != currency):
+        return None
+    strategy = strategies[0]
+    try:
+        amount = Decimal(str(strategy.get("base_amount")))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not amount.is_finite() or amount < 0:
+        return None
+    if strategy.get("setup_id") != setup.get("setup_id"):
+        return None
+    covering = [row["data"] for row in evidence
+                if row.get("scope") == "read_saved_setup_inventory"
+                and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                and row["data"].get("asset_filter") is None
+                and row["data"].get("quote_currency_filter") is None
+                and row["data"].get("timeframe_filter") is None]
+    if not covering or any(row.get("complete") is not True
+            or type(row.get("setup_count")) is not int
+            or not isinstance(row.get("setups"), list)
+            or row["setup_count"] != len(row["setups"])
+            for row in covering):
+        return None
+    for row in covering:
+        matching = [item for item in row["setups"] if isinstance(item, dict)
+                    and item.get("symbol") == asset and item.get("pair") == pair]
+        if len(matching) != 1 or matching[0].get("setup_id") != setup.get("setup_id"):
+            return None
+        children = matching[0].get("linked_strategies")
+        if (not isinstance(children, list) or not children
+                or any(not isinstance(child, dict)
+                       or type(child.get("strategy_id")) is not int
+                       or child["strategy_id"] <= 0 for child in children)):
+            return None
+        child_ids = [child["strategy_id"] for child in children]
+        if (len(child_ids) != len(set(child_ids))
+                or not direct_ids <= set(child_ids)
+                or selected_id not in child_ids
+                or not bot_ids and not requested_strategy_ids and len(child_ids) != 1):
+            return None
+        if bot_ids:
+            linked_bots = matching[0].get("linked_bots")
+            selected_children = ([child for child in linked_bots if isinstance(child, dict)
+                                  and child.get("bot_id") in bot_ids]
+                                 if isinstance(linked_bots, list) else [])
+            if (len(selected_children) != 1
+                    or selected_children[0].get("strategy_id") != selected_id
+                    or selected_children[0].get("setup_id", setup.get("setup_id")) != setup.get("setup_id")
+                    or selected_children[0].get("is_live") is not False):
+                return None
+    # Distinct owned bots may share one strategy. Only the user's positively
+    # named actor is an answer subject; compare repeated rows for that actor,
+    # never treat a coherent sibling as a contradiction or pick it by order.
+    bots = bot_rows if bot_ids else []
+    if bots and any(row != bots[0] for row in bots[1:]):
+        return None
+    if bot_ids and (len(bot_ids) != 1 or not bots or bots[0].get("bot_id") not in bot_ids):
+        return None
+    # This is a whole factual request, not a way for page or model text to
+    # select a current strategy. Other questions use their existing routes.
+    subject = rf"(?:{re.escape(asset)}[-\s]*strategie|{re.escape(pair)}[-\s]*strategie"
+    if bots and bots[0].get("is_live") is False:
+        subject += rf"|Paper[-\s]*bot\s+{bots[0]['bot_id']}"
+    if requested_strategy_ids:
+        subject += rf"|strategie\s+ID\s+{selected_id}"
+    subject += ")"
+    request = (rf"\s*wat is (?:het|de)\s+(?:opgeslagen\s+|huidige\s+)?"
+               rf"(?:basisinleg|basisbedrag|inlegbedrag)\s+van\s+(?:mijn|de)\s+"
+               rf"{subject}\s*\?\s*(?:lees alleen[.!]?\s*)?")
+    if (re.fullmatch(request, message, re.I) is None
+            or positive_catalog_symbol_mentions(message) not in ({asset}, set())):
+        return None
+    subject_text = (f"mijn {asset}-strategie" if not bot_ids
+                    else f"mijn Paper-bot {bots[0]['bot_id']} met de gekoppelde {asset}-strategie")
+    unit = "$" if currency == "USD" else "€" if currency == "EUR" else None
+    if unit is None:
+        return None
+    canonical = (f"Het opgeslagen basisbedrag van {subject_text} "
+                 f"is {unit}{amount.normalize():f}.")
+    if currency == "USD":
+        if not FinnResponsesAnswerVerifier._usd_strategy_base_claim_supported(
+                value=amount, clause=canonical, user_message=message, evidence=evidence):
+            return None
+    elif not FinnResponsesAnswerVerifier._amounts_supported(
+            answer=canonical, message=message, previous_answer="", evidence=evidence):
+        return None
+    return canonical
+
+
+def _current_usd_base_source_read(message: str, evidence: tuple[dict, ...]) -> str | None:
+    return _current_saved_base_source_read(message, evidence, currency="USD")
+
+
+def _usd_quote_question_scope(message: str) -> tuple[str, str] | None:
+    """Keep the user's price, extra-field and historical requests together."""
+    from backend.services.asset_catalog_service import (
+        positive_catalog_symbol_mentions, positive_trading_pair_mentions,
+    )
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY
+
+    # The supported IANA time-zone label is a day selector, not a trading pair.
+    pair_text = re.sub(r"\bEurope/Amsterdam\b", " ", message, flags=re.I)
+    pairs = positive_trading_pair_mentions(pair_text)
+    if len(pairs) != 1:
+        return None
+    asset, quote = next(iter(pairs))
+    if quote != "USD" or positive_catalog_symbol_mentions(message) != {asset}:
+        return None
+    pair = f"{asset}/{quote}"
+    simple = re.fullmatch(
+        rf"\s*wat is de {re.escape(pair)}[-\s]*(?:koers|prijs)\s*\?\s*"
+        rf"(?:lees alleen[.!]?\s*)?", message, re.I,
+    )
+    if simple is not None:
+        return "current", pair
+    if not re.search(rf"\b{re.escape(pair)}[-\s]*(?:koers|prijs)\b", message, re.I):
+        return None
+    if (_DATE_ONLY.search(message) or re.search(
+            r"\b(?:gisteren|eergisteren|yesterday|gestern|vorige|afgelopen)\b", message, re.I)):
+        return "historical", pair
+    # Any other request containing this exact pair's price has more scope
+    # than the one-field source read. The checked fallback must prove the
+    # additional fields or remain incomplete.
+    return "compound", pair
+
+
+def _current_usd_quote_source_read(
+        message: str, evidence: tuple[dict[str, Any], ...], *, historical_observation: bool = False,
+) -> str | None:
+    """Answer a whole USD quote question from its certified market field."""
+    scope = _usd_quote_question_scope(message)
+    if scope is None or scope[0] != "current":
+        return None
+    pair = scope[1]
+    asset = pair.split("/", 1)[0]
+    prices = set()
+    for row in evidence:
+        if (row.get("scope") != "read_market_snapshot" or row.get("status") != "completed"
+                or not isinstance(row.get("data"), dict)):
+            continue
+        data = row["data"]
+        if data.get("symbol") != asset:
+            continue
+        try:
+            prices.add(Decimal(str(data.get("price"))))
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+    if len(prices) != 1:
+        return None
+    canonical = f"De {pair}-koers is ${next(iter(prices)).normalize():f}."
+    if not FinnResponsesAnswerVerifier._usd_price_fields_supported(
+            canonical, evidence, user_message=message,
+            historical_observation=historical_observation):
+        return None
+    return canonical
+
+
+def _dated_quote_moment_request(message: str) -> re.Match[str] | None:
+    return re.fullmatch(
+        r"\s*wat is de (?P<asset>[A-Za-z0-9]+)(?:/(?P<quote>USD))?[-\s]*"
+        r"(?:koers|prijs) en (?:het|de) bronmoment\s*\?\s*"
+        r"(?:lees alleen[.!]?\s*)?", message, re.I)
+
+
+def _usd_market_observation_certificate(
+        asset: str, evidence: tuple[dict[str, Any], ...]) -> tuple[Decimal, datetime] | None:
+    """Prove one dated USD market field independently of rendered wording."""
+    from decimal import InvalidOperation
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    asset_class = str(catalog.get("asset_class") or "").lower()
+    if asset_class not in {"stock", "etf", "crypto"}:
+        return None
+    observations = []
+    for row in evidence:
+        if row.get("scope") != "read_market_snapshot":
+            continue
+        data = row.get("data")
+        if not isinstance(data, dict):
+            if row.get("asset") == asset:
+                return None
+            continue
+        if data.get("symbol") != asset:
+            continue
+        if (row.get("status") != "completed"
+                or row.get("source") not in {None, "market_data"}
+                or data.get("source") not in {None, "market_data"}
+                or row.get("availability") not in {None, "available", "stale"}
+                or row.get("freshness") not in {None, "fresh", "stale", "unknown"}
+                or data.get("quote_currency") != "USD"
+                or data.get("pair") not in {None, f"{asset}/USD"}
+                or asset_class == "crypto" and (data.get("pair") != f"{asset}/USD"
+                    or type(data.get("market_id")) is not int or data["market_id"] <= 0)
+                or asset_class in {"stock", "etf"} and data.get("market_id") is not None):
+            return None
+        try:
+            price = Decimal(str(data.get("price")))
+            if "source_observed_at_utc" in data:
+                clocks = [data["source_observed_at_utc"]]
+            elif (row.get("source") == "market_data" and data.get("as_of") is not None
+                    and row.get("as_of") is not None):
+                # The market adapter's two as_of fields are aliases of its
+                # observation. A generic read_at is never a substitute.
+                clocks = [data["as_of"], row["as_of"]]
+            else:
+                return None
+            clocks.extend(data[key] for key in ("source_observed_at", "as_of")
+                          if key in data and not (key == "as_of" and "source_observed_at_utc" not in data))
+            if row.get("as_of") is not None and "source_observed_at_utc" in data:
+                clocks.append(row["as_of"])
+            moments = [datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+                       for value in clocks]
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+        if (not price.is_finite() or price <= 0
+                or any(value is None or moment.tzinfo is None
+                       for value, moment in zip(clocks, moments))
+                or len({moment.astimezone(timezone.utc).replace(microsecond=0)
+                        for moment in moments}) != 1
+                or moments[0].astimezone(timezone.utc) > datetime.now(timezone.utc) + timedelta(minutes=1)):
+            return None
+        observations.append((price, moments[0].astimezone(timezone.utc).replace(microsecond=0)))
+    return next(iter(set(observations))) if observations and len(set(observations)) == 1 else None
+
+
+def _dated_quote_moment_source_read(
+        message: str, evidence: tuple[dict[str, Any], ...],
+        user_time_zone: str | None) -> str | None:
+    """Render a whole price-and-source-moment request from one observation."""
+    from backend.services.asset_catalog_service import (
+        DEFAULT_ASSET_CATALOG, positive_catalog_symbol_mentions,
+        positive_trading_pair_mentions,
+    )
+    from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+
+    request = _dated_quote_moment_request(message)
+    if request is None:
+        return None
+    asset = request["asset"].upper()
+    catalog = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    if (str(catalog.get("asset_class") or "").lower() not in {"stock", "etf", "crypto"}
+            or positive_catalog_symbol_mentions(message) != {asset}
+            or request["quote"] is None and str(catalog.get("quote_currency") or "").upper() != "USD"
+            or positive_trading_pair_mentions(message) not in ({(asset, "USD")}, set())):
+        return None
+    certified = _usd_market_observation_certificate(asset, evidence)
+    if certified is None:
+        return None
+    # The market adapter's verified as_of aliases can be projected into an
+    # internal source view for the existing renderer. Keep the original read
+    # rows in the answer/audit evidence; no model or generic read clock can
+    # supply this field.
+    source_view = tuple(
+        {**row, "data": {**row["data"],
+            "source_observed_at_utc": certified[1].isoformat()}}
+        if (row.get("scope") == "read_market_snapshot"
+            and isinstance(row.get("data"), dict)
+            and row["data"].get("symbol") == asset
+            and "source_observed_at_utc" not in row["data"])
+        else row for row in evidence)
+    return render_coach_source_fallback(
+        asset=asset, topics=("quote",), evidence=source_view,
+        question=message, user_time_zone=user_time_zone)
+
+
+def _historical_usd_quote_source_read(
+        message: str, evidence: tuple[dict[str, Any], ...], user_time_zone: str | None) -> str | None:
+    """Use a quote for a requested day only when its own observation falls on it."""
+    from backend.services.finn_v2_historical_paper_portfolio import historical_time_zone
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTHS
+
+    scope = _usd_quote_question_scope(message)
+    if scope is None or scope[0] != "historical":
+        return None
+    pair = scope[1]
+    zone = historical_time_zone(user_time_zone)
+    requested_utc = bool(re.search(r"\bUTC\b", message, re.I))
+    requested_amsterdam = bool(re.search(r"\bEurope/Amsterdam\b", message, re.I))
+    if requested_utc and requested_amsterdam:
+        return None
+    if requested_utc:
+        zone = timezone.utc
+    elif requested_amsterdam:
+        zone = historical_time_zone("Europe/Amsterdam")
+    elif re.search(r"\bin\s+[A-Za-z]+/[A-Za-z_]+\b", message):
+        return None
+    days = list(_DATE_ONLY.finditer(message))
+    relative = list(re.finditer(r"\b(?:gisteren|eergisteren|yesterday|gestern)\b", message, re.I))
+    if len(days) + len(relative) != 1:
+        return None
+    day_span = (days or relative)[0].span()
+    bounded_question = message[:day_span[0]] + "<DAY>" + message[day_span[1]:]
+    bounded_question = re.sub(r"\s+(?:in\s+Europe/Amsterdam|UTC)\b", " ", bounded_question, flags=re.I)
+    if re.fullmatch(
+        rf"\s*wat was de {re.escape(pair)}[-\s]*(?:koers|prijs)\s+(?:op\s+)?"
+        rf"<DAY>\s*\?\s*(?:lees alleen[.!]?\s*)?", bounded_question, re.I,
+    ) is None:
+        return None
+    try:
+        if days:
+            stated = days[0].group(0)
+            if stated[:4].isdigit():
+                requested_day = date.fromisoformat(stated)
+            else:
+                parts = stated.lower().split()
+                requested_day = date(int(parts[2]), _MONTHS[parts[1]], int(parts[0]))
+        else:
+            offset = 2 if relative[0].group(0).lower() == "eergisteren" else 1
+            requested_day = datetime.now(zone).date() - timedelta(days=offset)
+    except (KeyError, TypeError, ValueError, IndexError):
+        return None
+    current = _current_usd_quote_source_read(
+        f"Wat is de {pair}-koers? Lees alleen.", evidence, historical_observation=True)
+    if current is None:
+        return None
+    asset = pair.split("/", 1)[0]
+    rows = [row for row in evidence
+            if row.get("scope") == "read_market_snapshot" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict) and row["data"].get("symbol") == asset]
+    if not rows:
+        return None
+    try:
+        observations = [datetime.fromisoformat(str(
+            row["data"].get("source_observed_at_utc") or row["data"].get("as_of")
+        ).replace("Z", "+00:00")) for row in rows]
+        if (any(moment.tzinfo is None for moment in observations)
+                or len({moment.astimezone(timezone.utc).replace(microsecond=0)
+                        for moment in observations}) != 1):
+            return None
+        observed = observations[0]
+        local = observed.astimezone(zone)
+    except (TypeError, ValueError):
+        return None
+    # A recorded market observation cannot be in the future. A small clock
+    # skew allowance does not turn an aged quote into a current quote.
+    if (observed.astimezone(timezone.utc) > datetime.now(timezone.utc) + timedelta(minutes=1)
+            or local.date() != requested_day):
+        return None
+    months = ("januari", "februari", "maart", "april", "mei", "juni", "juli",
+              "augustus", "september", "oktober", "november", "december")
+    canonical = (f"De waargenomen {pair}-koers op {local.day} {months[local.month - 1]} "
+                 f"{local.year} om {local:%H:%M:%S} {local.tzname()} "
+                 f"is {current.split(' is ', 1)[1]}")
+    return canonical if FinnResponsesAnswerVerifier._usd_price_fields_supported(
+        canonical, evidence, user_message=message, historical_observation=True) else None
+
+
+def _current_usd_quote_and_base_source_read(
+        message: str, evidence: tuple[dict[str, Any], ...]) -> str | None:
+    """Compose two independently certified fields only for a whole two-field request."""
+    scope = _usd_quote_question_scope(message)
+    if scope is None or scope[0] != "compound":
+        return None
+    pair = scope[1]
+    requested = re.fullmatch(
+        rf"\s*wat is de {re.escape(pair)}[-\s]*(?:koers|prijs)\s+en\s+"
+        rf"(?:mijn|het)\s+(?:opgeslagen\s+)?(?:basisinleg|basisbedrag|inlegbedrag)"
+        rf"(?:\s+van\s+mijn\s+(?P<selected>Paper[-\s]*bot\s+\d+|strategie\s+ID\s+\d+))?"
+        rf"\s*\?\s*(?:lees alleen[.!]?\s*)?", message, re.I,
+    )
+    if requested is None:
+        return None
+    asset = pair.split("/", 1)[0]
+    setups = [row["data"] for row in evidence
+              if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+              and isinstance(row.get("data"), dict)]
+    if not setups or any(row.get("pair") != pair for row in setups):
+        return None
+    quote = _current_usd_quote_source_read(
+        f"Wat is de {pair}-koers? Lees alleen.", evidence)
+    base_subject = requested["selected"] or f"{asset}-strategie"
+    base_question = f"Wat is het opgeslagen basisbedrag van mijn {base_subject}? Lees alleen."
+    base = (_current_saved_base_source_read(base_question, evidence, currency="USD")
+            or _current_saved_base_source_read(base_question, evidence, currency="EUR"))
+    return f"{quote} {base}" if quote and base else None
+
+
+def _verified_page_bot_render_question(message, tool_trace, owner_user_id):
+    """Return an internal rendering subject, never a new user assertion."""
+    from backend.services.asset_catalog_service import (
+        mentioned_catalog_symbols, positive_trading_pair_mentions,
+    )
+    if (mentioned_catalog_symbols(message) or positive_trading_pair_mentions(message)
+            or not FinnResponsesFrontDoor._refers_to_open_bot(message)):
+        return None
+    markers = [row.get("result", {}).get("verified_current_bot_plan")
+        for row in tool_trace or ()
+        if isinstance(row, dict) and isinstance(row.get("result"), dict)
+        and row["result"].get("verified_current_bot_plan") is not None]
+    if (not markers or not isinstance(markers[0], dict)
+            or type(owner_user_id) is not int or markers[0].get("owner_user_id") != owner_user_id
+            or type(markers[0].get("bot_id")) is not int or markers[0]["bot_id"] <= 0
+            or any(marker != markers[0] for marker in markers)):
+        return None
+    bot_id = markers[0]["bot_id"]
+    question = re.sub(r"\bdeze\s+bot\b", f"bot #{bot_id}", message, count=1, flags=re.I)
+    return (question, bot_id) if question != message else None
+
+
+def _prepared_with_response_text(prepared, text):
+    """Change only draft text while preserving the original response type."""
+    from copy import copy
+    response = prepared.response
+    if is_dataclass(response):
+        response = replace(response, text=text)
+    else:
+        response = copy(response)
+        response.text = text
+    if is_dataclass(prepared):
+        return replace(prepared, response=response)
+    projected = copy(prepared)
+    projected.response = response
+    return projected
+
+
 def _minimal_read_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
     user_time_zone: str | None = None,
     _legacy_historical_test: bool = False,
+    owner_user_id: int | None = None, conversation_id: str | None = None,
 ) -> FinnResponsesVerifiedAnswer:
-    """Keep the model's wording; check only a concrete saved-object type error."""
+    current = tuple(item for call in prepared.response.tool_trace
+                    for item in (call.get("result") or {}).get("results") or []
+                    if isinstance(item, dict))
+    raw_text = str(getattr(prepared.response, "text", "") or "")
+    raw_usd_base = FinnResponsesAnswerVerifier._usd_saved_base_money_claim(raw_text)
+    dated_quote_request = _dated_quote_moment_request(message) is not None
+    dated_quote_read = (_dated_quote_moment_source_read(message, current, user_time_zone)
+                        if dated_quote_request and getattr(prepared, "proposal_analysis", None) is None
+                        else None)
+    quote_scope = _usd_quote_question_scope(message)
+    quote_read = (_current_usd_quote_source_read(message, current)
+                  if getattr(prepared, "proposal_analysis", None) is None else None)
+    if (getattr(prepared, "proposal_analysis", None) is None
+            and quote_scope is not None and quote_scope[0] == "historical" and quote_read is None):
+        quote_read = _historical_usd_quote_source_read(message, current, user_time_zone)
+    if (getattr(prepared, "proposal_analysis", None) is None
+            and quote_scope is not None and quote_scope[0] == "compound" and quote_read is None):
+        quote_read = _current_usd_quote_and_base_source_read(message, current)
+    if dated_quote_read is not None:
+        quote_read = dated_quote_read
+    source_read = (_current_usd_base_source_read(message, current)
+                   if getattr(prepared, "proposal_analysis", None) is None else None)
+    if quote_read is not None:
+        source_read = quote_read
+    if source_read is None and raw_usd_base:
+        from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+        source_read = render_strategy_configuration_source_readback(
+            question=message, evidence=current,
+            contract=getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"))
+    if source_read is not None:
+        prepared = _prepared_with_response_text(prepared, source_read)
+    result = _checked_minimal_read_answer(
+        message=message, prepared=prepared, user_time_zone=user_time_zone,
+        _legacy_historical_test=_legacy_historical_test,
+        owner_user_id=owner_user_id, conversation_id=conversation_id,
+    )
+    if result.status == "completed" and quote_scope is not None:
+        if quote_scope[0] == "historical" and quote_read is None:
+            question = ("Ik heb alleen een actuele koerswaarneming, geen bevestigde historische "
+                        "koers voor de gevraagde datum. Wil je een gedateerde koersbron laten controleren?")
+            result = replace(result, status="clarification_required", text=question,
+                reason="historical_quote_source_required",
+                clarification={"question": question, "reason": "historical_quote_source_required", "choices": []})
+        elif quote_scope[0] == "compound" and quote_read is None:
+            if re.search(r"\b(?:basisinleg|basisbedrag|inlegbedrag)\b", message, re.I):
+                question = ("Ik kan de koers en het basisbedrag niet allebei aan hetzelfde gevraagde "
+                            "huidige plan koppelen. Welk opgeslagen plan bedoel je voor het basisbedrag?")
+            else:
+                question = ("Ik kan de koers en de andere gevraagde gegevens niet allemaal uit "
+                            "de huidige bronnen bevestigen. Wil je de ontbrekende bron laten controleren?")
+            result = replace(result, status="clarification_required", text=question,
+                reason="quote_base_source_incomplete",
+                clarification={"question": question, "reason": "quote_base_source_incomplete", "choices": []})
+    typed_dated_quote = bool(dated_quote_read and result.text == dated_quote_read)
+    if result.status == "completed" and dated_quote_request and not typed_dated_quote:
+        question = ("Ik kan de koers en het bronmoment niet samen aan één waargenomen "
+                    "marktbron koppelen. Wil je die koersbron laten controleren?")
+        result = replace(result, status="clarification_required", text=question,
+            reason="dated_quote_source_required",
+            clarification={"question": question, "reason": "dated_quote_source_required", "choices": []})
+    # The existing historical dossier renderer owns its two separately timed
+    # source-price fields. Only its exact freshly recomputed output can use
+    # those roles; free model prose still needs the ordinary price proof.
+    historical_dossier_price = False
+    if result.status == "completed" and "Koersbron bij exitbeoordeling:" in result.text:
+        from backend.services.finn_v2_factual_source_answer import complete_historical_week_exit_moments
+        rendered_dossier = complete_historical_week_exit_moments(
+            "", current, question=message, user_time_zone=user_time_zone,
+            typed=True, include_selected_review_id=True)
+        historical_dossier_price = (isinstance(rendered_dossier, tuple)
+            and result.text == rendered_dossier[0])
+    typed_coach_price = False
+    from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+    price_assets = positive_catalog_symbol_mentions(message)
+    rendered_usd_price = bool(re.search(
+        r"(?:^|\n)- Koers:\s*\d+(?:[.,]\d+)\s+USD,\s*bronmoment\b",
+        result.text, re.I))
+    market_certificate = (_usd_market_observation_certificate(next(iter(price_assets)), current)
+                          if rendered_usd_price and len(price_assets) == 1 else None)
+    if result.status == "completed" and rendered_usd_price and market_certificate is None:
+        question = ("Ik kan de genoemde koers niet aan een beschikbare, gedateerde marktbron "
+                    "koppelen. Wil je die koersbron laten controleren?")
+        result = replace(result, status="clarification_required", text=question,
+            reason="market_observation_unverified",
+            clarification={"question": question, "reason": "market_observation_unverified", "choices": []})
+    if (result.status == "completed" and "\n- Koers:" in result.text
+            and not historical_dossier_price and not typed_dated_quote):
+        from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        coach = contract.get("coach_evidence_plan") or {}
+        topics = tuple(coach.get("topics") or ())
+        if market_certificate is not None and len(price_assets) == 1 and "quote" in topics:
+            asset = next(iter(price_assets))
+            rendered_coach = render_coach_source_fallback(
+                asset=asset, topics=topics, evidence=current, question=message,
+                user_time_zone=user_time_zone)
+            typed_coach_price = bool(rendered_coach and result.text == rendered_coach)
+    if (result.status == "completed" and not (historical_dossier_price
+            or typed_dated_quote or typed_coach_price)
+            and not FinnResponsesAnswerVerifier._usd_price_fields_supported(
+            result.text, current, user_message=message,
+            historical_observation=bool(quote_scope is not None
+                and quote_scope[0] == "historical" and quote_read is not None))):
+        # A bad free USD level must not erase separately proved current plan,
+        # score and bot facts. Recompute the ordinary owner-bound coach answer
+        # from this turn's sources and run it through the checked path again.
+        # The model's price clause is never carried into the replacement.
+        recovered = None
+        if getattr(prepared, "proposal_analysis", None) is None:
+            from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+            from backend.services.finn_v2_coach_evidence_plan import coach_evidence_plan
+            from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+            from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+            assets = positive_catalog_symbol_mentions(message)
+            plan = coach_evidence_plan(message, named_asset_count=len(assets), read_only=True)
+            if (len(assets) == 1 and plan and plan.personal_plan_advice
+                    and not current_owner_source_conflicts(current, question=message)):
+                typed = render_coach_source_fallback(
+                    asset=next(iter(assets)), topics=plan.topics, evidence=current,
+                    question=message, user_time_zone=user_time_zone)
+                if typed and FinnResponsesAnswerVerifier._usd_price_fields_supported(
+                        typed, current, user_message=message):
+                    source_prepared = _prepared_with_response_text(prepared, typed)
+                    checked = _checked_minimal_read_answer(
+                        message=message, prepared=source_prepared,
+                        user_time_zone=user_time_zone,
+                        _legacy_historical_test=_legacy_historical_test,
+                        owner_user_id=owner_user_id, conversation_id=conversation_id)
+                    if checked.status == "completed" and checked.text == typed:
+                        recovered = checked
+        if recovered is not None:
+            result = recovered
+        else:
+            question = ("Ik kan dit USD-prijsbedrag niet aan de uitgelezen koers of het opgeslagen "
+                        "prijsniveau koppelen. Wil je die bron opnieuw laten controleren?")
+            result = replace(result, status="clarification_required", text=question,
+                reason="usd_price_field_unverified",
+                clarification={"question": question, "reason": "usd_price_field_unverified", "choices": []})
+    if source_read is None and raw_usd_base and result.status == "completed":
+        question = ("Ik kan dit basisbedrag niet eenduidig aan de gevraagde huidige "
+                    "strategie of bot koppelen. Welk opgeslagen plan bedoel je?")
+        result = replace(result, status="clarification_required", text=question,
+            reason="saved_base_amount_subject_unverified",
+            clarification={"question": question, "reason": "saved_base_amount_subject_unverified",
+                           "choices": []})
+    # The checked read path can retain a short raw answer before the general
+    # amount verifier runs. A USD saved-base claim still needs the exact
+    # current requested setup graph; a sibling's USD strategy is not proof.
+    # The internal saved_strategy_current_readback reason is assigned only
+    # after comparing the answer with the freshly rendered owner source.
+    if (result.status == "completed" and result.reason != "saved_strategy_current_readback"
+            and FinnResponsesAnswerVerifier._usd_saved_base_money_claim(result.text)):
+        if not FinnResponsesAnswerVerifier._portfolio_valuation_unit_supported(
+                result.text, current, user_message=message):
+            question = ("Ik kan het USD-basisbedrag niet aan de gevraagde huidige strategie of bot koppelen. "
+                        "Wil je de bronnen voor die strategie opnieuw laten uitlezen?")
+            result = replace(result, status="clarification_required",
+                text=question, reason="saved_base_amount_subject_unverified",
+                clarification={"question": question,
+                    "reason": "saved_base_amount_subject_unverified", "choices": []})
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    clause_facts = [FinnV2RequestPreprocessorService().preprocess(message=clause)
+                    for clause in re.split(r"[.!?;]\s*", message) if clause.strip()]
+    mutation_requested = any(clause.financial_execution_intent
+        or clause.action_polarity not in {"read", "evaluate"} for clause in clause_facts)
+    # A completed Paper fill is historical execution evidence with a distinct
+    # event clock, record clock and optional decision link. Model prose cannot
+    # attest that relationship by changing the wording or clock format. Use
+    # the existing typed owner-source partial and its normal fact/turn checks.
+    source_only_paper_history = (
+        getattr(prepared, "proposal_analysis", None) is None
+        and getattr(prepared.response, "answer_kind", "free_text") == "free_text"
+        and facts.action_polarity in {"read", "evaluate"}
+        and not facts.financial_execution_intent and not mutation_requested
+        and any(any(row.get("scope") == "read_review_history"
+                    and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)
+                    and row["data"].get("paper_fills")
+                    for row in (call.get("result") or {}).get("results") or []
+                    if isinstance(row, dict))
+                for call in prepared.response.tool_trace)
+    )
+    from backend.services.finn_live_diagnostic_sdk import (
+        decision_checkpoint, paper_policy_order_since, observe_source_moment,
+    )
+    paper_policy_order = None
+    # A decision-only question can be answered from the named bot's own
+    # latest decision even when the owner history bundle also contains fills.
+    # The incidental fill is not an execution claim about this decision.
+    from backend.services.finn_v2_bot_subject_claims import (
+        factual_named_latest_bot_fields, factual_two_bot_latest_decisions, positive_bot_ids)
+    latest_bot_ids = positive_bot_ids(message)
+    single_decision_fields = factual_named_latest_bot_fields(message)
+    factual_decision_read = (getattr(prepared, "proposal_analysis", None) is None
+        and getattr(prepared.response, "answer_kind", "free_text") == "free_text"
+        and facts.action_polarity in {"read", "evaluate"}
+        and not facts.financial_execution_intent and not mutation_requested)
+    if (factual_decision_read and len(latest_bot_ids) in {1, 2}
+            and (len(latest_bot_ids) == 2 and factual_two_bot_latest_decisions(message)
+                 or len(latest_bot_ids) == 1 and single_decision_fields)
+            and not re.search(r"\b(?:portefeuille|portfolio|risicoprofiel|"
+                              r"profiel|waarde|kostprijs|kostbasis|waardering|"
+                              r"score|koers|marktprijs|stop(?:loss)?)\b", message, re.I)
+            and re.search(r"\b(?:laatst\w*|latest)\b", message, re.I)
+            and re.search(r"\b(?:besluit\w*|beslissing\w*|decision)\b", message, re.I)
+            and not re.search(r"\b(?:gisteren|vorige|afgelopen|historisch\w*|yesterday|previous)\b|"
+                              r"\b20\d{2}-\d{2}-\d{2}\b|\b\d{1,2}\s+\w+\s+20\d{2}\b",
+                              message, re.I)
+            and not re.search(r"\b(?:uitvoer\w*|uitgevoer\w*|order|aankoop|gekocht|filled|fill)\b", message, re.I)):
+        from backend.services.finn_v2_source_moment_partial import (
+            _multi_bot_decision_partial, _multi_bot_pair_followup_question,
+        )
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        own_decisions = [decision for row in current
+            if row.get("scope") == "read_review_history" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict)
+            for decision in row["data"].get("latest_bot_decisions") or []
+            if isinstance(decision, dict) and decision.get("bot_id") in latest_bot_ids]
+        coherent = all(type(decision.get("bot_id")) is int
+            and type(decision.get("is_live")) is bool
+            and isinstance(decision.get("symbol"), str)
+            for decision in own_decisions) and all(
+                decision == next(row for row in own_decisions if row["bot_id"] == decision["bot_id"])
+                for decision in own_decisions)
+        if len(latest_bot_ids) == 1 and own_decisions:
+            own = own_decisions[0]
+            try:
+                decision_at = datetime.fromisoformat(str(own.get("decision_at") or "").replace("Z", "+00:00"))
+            except ValueError:
+                decision_at = None
+            coherent = (coherent and str(own.get("action") or "").lower() in {"hold", "buy", "sell"}
+                and decision_at is not None and decision_at.tzinfo is not None)
+        from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+        if own_decisions and coherent and not current_owner_source_conflicts(current, question=message):
+            typed = _multi_bot_decision_partial(message, list(current), latest_bot_ids,
+                user_time_zone=user_time_zone, allow_single=True)
+            if typed and len(latest_bot_ids) == 1 and re.match(r"\s*ik\s+wil\s+niet\s+kopen\s+met\s+bot\b", message, re.I):
+                typed = typed.replace(f"Bot #{next(iter(latest_bot_ids))}",
+                                      f"bot {next(iter(latest_bot_ids))}", 1)
+            if typed and single_decision_fields == frozenset({"decision", "cash"}) and len(latest_bot_ids) == 1:
+                from backend.services.finn_v2_guided_read_scope import known_read_facts
+                cash_lines = [line for line in known_read_facts(message, current, "nl", user_time_zone)
+                              if line.startswith("Je volledige Paper-portefeuille heeft ")
+                              and " kas" in line]
+                typed = typed + "\n\n" + cash_lines[0] if len(cash_lines) == 1 else None
+            relation_question = (_multi_bot_pair_followup_question(list(current), latest_bot_ids)
+                                 if len(latest_bot_ids) == 2 else None)
+            delivered = typed + "\n\n" + relation_question if typed and relation_question else typed
+            contract = getattr(prepared.response, "turn_contract", None) or {}
+            factual_contract = ({key: value for key, value in contract.items()
+                                 if key != "coach_evidence_plan"} if relation_question else contract)
+            if (delivered and current_source_moments_supported(delivered, current, question=message,
+                        typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                        delivered, current, user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(delivered, current)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(
+                        delivered, current, user_message=message)
+                    and FinnResponsesAnswerVerifier._amounts_supported(
+                        answer=delivered, message=message, previous_answer="", evidence=current)
+                    and FinnResponsesAnswerVerifier._currency_units_supported(
+                        answer=delivered, message=message, previous_answer="", evidence=current)
+                    and turn_contract_gap(factual_contract,
+                        delivered, typed_recovery=True) is None):
+                if relation_question:
+                    return FinnResponsesVerifiedAnswer("clarification_required", delivered,
+                        "bot_plan_lineage_unverified", current,
+                        clarification={"question": relation_question,
+                            "reason": "bot_plan_lineage_unverified", "choices": []})
+                return FinnResponsesVerifiedAnswer("completed", delivered, "factual_bot_decision", current)
+    # A history bundle may include Paper fills while the user asks only for
+    # the current plan. Keep the original trace for audit and final checks;
+    # omit fill details only from the typed current-coach projection. Never
+    # let the provider's execution prose become the answer on this path.
+    if source_only_paper_history:
+        from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+        from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_execution_readback
+        from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+        from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        coach = contract.get("coach_evidence_plan") or {}
+        # A later broad context call can repeat the current actor's nodes and
+        # add a portfolio projection with an unverified focus. The server
+        # marker identifies the *earlier* complete owner-bound actor bundle;
+        # it is not itself proof of a plan or score. Render that bundle only
+        # after comparing every later current-node observation and retain the
+        # whole raw trace for the final source and conflict checks.
+        page = _verified_page_bot_render_question(
+            message, prepared.response.tool_trace, owner_user_id)
+        if coach and page and not asks_bot_execution_readback(
+                message, allow_other_domains=True, include_inflected_past=True):
+            page_question, page_bot_id = page
+            marked = [call for call in prepared.response.tool_trace
+                if (call.get("result") or {}).get("verified_current_bot_plan") ==
+                    {"owner_user_id": owner_user_id, "bot_id": page_bot_id}]
+            if marked:
+                from backend.services.finn_v2_guided_read_scope import coherent_marked_actor_read_projection
+                actor_rows = coherent_marked_actor_read_projection(
+                    message, current,
+                    tuple(row for row in (marked[0].get("result") or {}).get("results") or []
+                          if isinstance(row, dict)), page_bot_id)
+                if actor_rows is not None:
+                    from backend.services.finn_v2_coach_source_fallback import (
+                        render_coach_source_fallback, coach_source_coverage_gap,
+                        portfolio_cost_wording_gap,
+                    )
+                    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+                    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+                    from backend.services.finn_v2_turn_contract import turn_contract_gap
+                    setups = [row["data"] for row in actor_rows if row.get("scope") == "read_active_setup"
+                        and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+                    linked = [row["data"] for row in actor_rows if row.get("scope") == "read_linked_bot"
+                        and row.get("status") == "completed" and isinstance(row.get("data"), dict)
+                        and row["data"].get("bot_id") == page_bot_id]
+                    if (len(setups) == len(linked) == 1 and linked[0].get("setup_id") == setups[0].get("setup_id")
+                            and isinstance(setups[0].get("symbol"), str)):
+                        asset = setups[0]["symbol"].upper()
+                        typed = render_coach_source_fallback(asset=asset,
+                            topics=tuple(coach.get("topics") or ()), evidence=actor_rows,
+                            question=page_question, user_time_zone=user_time_zone,
+                            selected_setup_id=setups[0]["setup_id"])
+                        if (typed and coach_source_coverage_gap(asset=asset,
+                                topics=tuple(coach.get("topics") or ()), evidence=actor_rows,
+                                answer=typed, question=page_question, user_time_zone=user_time_zone,
+                                selected_setup_id=setups[0]["setup_id"]) is None
+                                and portfolio_cost_wording_gap(typed, current) is None
+                                and saved_score_condition_answer_gap(question=message, answer=typed, evidence=current) is None
+                                and current_source_moments_supported(typed, current, question=message,
+                                    typed_recovery=True, user_time_zone=user_time_zone)
+                                and FinnResponsesAnswerVerifier._saved_entity_type_supported(typed, current, user_message=message)
+                                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(typed, current)
+                                and FinnResponsesAnswerVerifier._price_relation_claim_supported(typed, current, user_message=message)
+                                and FinnResponsesAnswerVerifier._amounts_supported(answer=typed, message=message,
+                                    previous_answer="", evidence=current)
+                                and FinnResponsesAnswerVerifier._currency_units_supported(answer=typed, message=message,
+                                    previous_answer="", evidence=current)
+                                and turn_contract_gap(contract, typed, typed_recovery=True) is None):
+                            return FinnResponsesVerifiedAnswer("completed", typed,
+                                "current_plan_source_resolved", current)
+        current_coach_proof = (ordinary_coach_recovery_subject(
+            message, contract, current, tool_trace=tuple(prepared.response.tool_trace))
+            if coach and "setup" in (coach.get("topics") or ())
+            and not asks_bot_execution_readback(
+                message, allow_other_domains=True, include_inflected_past=True)
+            else None)
+        current_coach = bool(current_coach_proof)
+        if current_coach:
+            selected_setup_id = current_coach_proof[0]
+            actor_ids = {row["data"].get("bot_id") for row in current_coach_proof[1]
+                if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
+                and isinstance(row.get("data"), dict)
+                and row["data"].get("setup_id") == selected_setup_id
+                and row["data"].get("is_live") is False
+                and type(row["data"].get("bot_id")) is int}
+            semantic_trace = []
+            for call in prepared.response.tool_trace:
+                source_result = call.get("result") or {}
+                semantic_rows = []
+                for row in source_result.get("results") or []:
+                    if (isinstance(row, dict) and row.get("scope") == "read_review_history"
+                            and isinstance(row.get("data"), dict)
+                            and row["data"].get("paper_fills")):
+                        owned_decision = any(
+                            isinstance(decision, dict) and decision.get("bot_id") in actor_ids
+                            for key in ("latest_bot_decisions", "referenced_bot_decisions")
+                            for decision in row["data"].get(key) or []
+                        )
+                        if len(actor_ids) == 1 and not owned_decision and all(
+                            isinstance(fill, dict) and type(fill.get("bot_id")) is int
+                            and fill["bot_id"] not in actor_ids
+                            for fill in row["data"]["paper_fills"]
+                        ):
+                            continue
+                        row = {**row, "data": {**row["data"], "paper_fills": []}}
+                    semantic_rows.append(row)
+                semantic_trace.append({**call, "result": {**source_result, "results": semantic_rows}})
+            shadow_response = SimpleNamespace(**vars(prepared.response))
+            shadow_response.text = "Ik kan dit nog niet onderbouwen met betrouwbare gegevens."
+            shadow_response.tool_trace = tuple(semantic_trace)
+            semantic_evidence = tuple(row for call in semantic_trace
+                for row in (call.get("result") or {}).get("results") or []
+                if isinstance(row, dict))
+            shadow_prepared = SimpleNamespace(
+                response=shadow_response, proposal_analysis=None,
+                previous_response=getattr(prepared, "previous_response", None),
+                locale=getattr(prepared, "locale", "nl"),
+            )
+            projected = _minimal_read_answer(
+                message=message, prepared=shadow_prepared,
+                user_time_zone=user_time_zone, owner_user_id=owner_user_id,
+                conversation_id=conversation_id,
+            )
+            from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+            from backend.services.finn_v2_coach_source_fallback import coach_source_coverage_gap, portfolio_cost_wording_gap
+            from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+            from backend.services.finn_v2_turn_contract import turn_contract_gap
+            from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+            asset = next(iter(positive_catalog_symbol_mentions(message)), None)
+            if (projected.status == "completed" and asset
+                    and not current_owner_source_conflicts(current, question=message)
+                    and coach_source_coverage_gap(asset=asset, topics=tuple(coach.get("topics") or ()),
+                        evidence=semantic_evidence, answer=projected.text, question=message,
+                        user_time_zone=user_time_zone, selected_setup_id=selected_setup_id) is None
+                    and portfolio_cost_wording_gap(projected.text, current) is None
+                    and saved_score_condition_answer_gap(
+                        question=message, answer=projected.text, evidence=current) is None
+                    and current_source_moments_supported(projected.text, current,
+                        question=message, typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                        projected.text, current, user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(projected.text, current)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(
+                        projected.text, current, user_message=message)
+                    and FinnResponsesAnswerVerifier._amounts_supported(
+                        answer=projected.text, message=message, previous_answer="", evidence=current)
+                    and FinnResponsesAnswerVerifier._currency_units_supported(
+                        answer=projected.text, message=message, previous_answer="", evidence=current)
+                    and turn_contract_gap(contract, projected.text, typed_recovery=True) is None):
+                return replace(projected, evidence=current)
+    from backend.services.finn_v2_guided_read_scope import known_read_facts, current_owner_source_conflicts, conflict_safe_read_evidence
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    def source_supported(text,evidence):
+        return (current_source_moments_supported(text,evidence,question=message,typed_recovery=True,user_time_zone=user_time_zone)
+            and FinnResponsesAnswerVerifier._saved_entity_type_supported(text,evidence,user_message=message)
+            and FinnResponsesAnswerVerifier._profile_presence_claim_supported(text,evidence)
+            and FinnResponsesAnswerVerifier._price_relation_claim_supported(text,evidence,user_message=message)
+            and FinnResponsesAnswerVerifier._amounts_supported(answer=text,message=message,previous_answer='',evidence=evidence)
+            and FinnResponsesAnswerVerifier._currency_units_supported(answer=text,message=message,previous_answer='',evidence=evidence))
+
+    if result.status == "clarification_required" and result.reason == "bot_plan_lineage_unverified":
+        # The checked controller already rendered the two independently
+        # attested decisions. Preserve that source-bound partial instead of
+        # replacing it with a generic single-bot choice below.
+        from backend.services.finn_v2_source_moment_partial import (
+            render_source_moment_partial, _multi_bot_pair_followup_question,
+        )
+        from backend.services.finn_v2_guided_read_scope import current_owner_source_conflicts
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        typed = render_source_moment_partial(question=message, evidence=current,
+            locale=getattr(prepared, "locale", "nl"), require_facts=True,
+            user_time_zone=user_time_zone)
+        relation_question = _multi_bot_pair_followup_question(list(current), positive_bot_ids(message))
+        expected = typed + "\n\n" + relation_question if typed else None
+        server_comparison = bool(
+            getattr(prepared.response, "answer_kind", None) == "factual_source"
+            and str(getattr(prepared.response, "response_id", "") or "").startswith("bot-decision-compare-")
+            and prepared.response.text == (
+                (render_source_moment_partial(question=message, evidence=current,
+                    locale=getattr(prepared, "locale", "nl"), require_facts=True,
+                    user_time_zone=None) or "") + "\n\n" + relation_question))
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        if (expected and (result.text == expected or server_comparison)
+                and not current_owner_source_conflicts(current, question=message)
+                and source_supported(expected, current)
+                and turn_contract_gap({key: value for key, value in contract.items()
+                    if key != "coach_evidence_plan"}, expected, typed_recovery=True) is None):
+            return replace(result, text=expected)
+
+    def generic_bot_choice_needed():
+        if (result.reason == "verified_current_bot_plan_source_recovered"
+                and _verified_page_bot_render_question(
+                    message, prepared.response.tool_trace, owner_user_id)):
+            # This exact answer was rebuilt from the selected owner bot and
+            # complete current parent/score rows above. A sibling bot in the
+            # same portfolio does not make that source answer ambiguous.
+            return False
+        if (re.search(r'\bbot\s*(?:id\s*|#\s*)?\d+\b',partial_question,re.I)
+                or FinnResponsesFrontDoor._has_explicit_bot_name(message)
+                or not re.search(r'\b(?:mijn|deze|die)\b[^.!?;]{0,80}\b(?:Paper[- ]?bot|weekbot|bot)\b',message,re.I)):
+            return False
+        from backend.services.finn_v2_guided_read_scope import _current_question_source_rows, resolve_current_plan_sources
+        scoped=_current_question_source_rows(partial_question,current)
+        paper_only=bool(re.search(r'\bPaper[- ]?bot\b',message,re.I))
+        actors={bot['bot_id'] for item in scoped if item.get('scope')=='read_portfolio'
+            and isinstance(item.get('data'),dict) and isinstance(item['data'].get('bots'),list)
+            for bot in item['data']['bots'] if isinstance(bot,dict) and type(bot.get('bot_id')) is int
+            and bot['bot_id']>0 and (not paper_only or bot.get('is_live') is not True)}
+        if len(actors)<2:return False
+        from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+        contract=getattr(prepared.response,'turn_contract',None) or {}
+        if ordinary_coach_recovery_subject(message,contract,current,tool_trace=tuple(prepared.response.tool_trace)):
+            return False
+        resolved=resolve_current_plan_sources(message,current,contract,previous=getattr(prepared,'previous_response',None),
+            owner_user_id=owner_user_id,conversation_id=conversation_id)
+        if resolved and resolved.get('status') in {'unique_current_parent','conflicting_relevant_sources'}:
+            if resolved.get('bot_bound'):
+                return False
+            # A verified immediate parent may still have one own bot even
+            # while a different parent's inventory membership is disputed.
+            parent_id=(resolved.get('parent') or {}).get('setup_id')
+            if resolved.get('origin')=='verified_previous_parent' and type(parent_id) is int:
+                parent_actors={bot['bot_id'] for item in scoped if item.get('scope')=='read_portfolio'
+                    and isinstance(item.get('data'),dict) and isinstance(item['data'].get('bots'),list)
+                    for bot in item['data']['bots'] if isinstance(bot,dict) and type(bot.get('bot_id')) is int
+                    and bot['bot_id']>0 and type(bot.get('setup_id')) is int and bot['setup_id']==parent_id
+                    and (not paper_only or bot.get('is_live') is not True)}
+                if len(parent_actors)==1:
+                    return False
+        return True
+
+    def finalize(result):
+        unresolved_bot = generic_bot_choice_needed() if (result.status == 'completed' and getattr(prepared,'proposal_analysis',None) is None
+            and facts.action_polarity in {'read','evaluate'} and not mutation_requested) else False
+        if (result.status != 'unavailable' and getattr(prepared, 'proposal_analysis', None) is None
+                and facts.action_polarity in {'read','evaluate'} and not mutation_requested
+                and re.search(r'\b(?:plan\w*|setup\w*|strateg\w*|bot\w*|positie\w*|position\w*|portefeuille|portfolio)\b',message,re.I)
+                and (current_owner_source_conflicts(current,question=partial_question) or unresolved_bot)):
+            # This final boundary applies to every completing recovery path.
+            # Retain independent plan/score facts, never a contradicted bot join
+            # or a Paper valuation from an explicitly Live source declaration.
+            independent = conflict_safe_read_evidence(partial_question,current)
+            if not unresolved_bot and result.reason=='current_plan_source_resolved':
+                from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, render_resolved_plan_sources
+                resolved=resolve_current_plan_sources(message,current,getattr(prepared.response,'turn_contract',None) or {},
+                    previous=getattr(prepared,'previous_response',None),owner_user_id=owner_user_id,conversation_id=conversation_id)
+                projected=render_resolved_plan_sources(resolved,user_time_zone=user_time_zone) if resolved and resolved.get('status')=='conflicting_relevant_sources' else None
+                if projected and result.text==projected and source_supported(projected,current) and FinnResponsesAnswerVerifier._amounts_supported(
+                        answer=projected,message=message,previous_answer='',evidence=independent):
+                    return result
+            assets = mentioned_catalog_symbols(message)
+            pairs = sorted({row['data'].get('pair') for row in independent
+                if row.get('scope') in {'read_active_setup','read_asset_scores'}
+                and isinstance(row.get('data'),dict) and isinstance(row['data'].get('pair'),str)
+                and (not assets or row['data'].get('symbol') in assets)})
+            bot_ids = set(re.findall(r'\bbot\s*#?\s*(\d+)\b',partial_question,re.I))
+            subjects=[]
+            for pair in pairs:
+                base,quote=pair.split('/',1)
+                ids=bot_ids if len(bot_ids)==1 else {str(bot['bot_id']) for row in independent
+                    if row.get('scope')=='read_portfolio' for bot in row['data'].get('bots',[])
+                    if type(bot.get('bot_id')) is int and bot['bot_id']>0 and bot.get('symbol')==base
+                    and bot.get('price_quote_currency') in (None,quote)}
+                subjects.extend((pair,pair+' bot '+identity) for identity in sorted(ids))
+                if not ids:subjects.append((pair,pair))
+            lines = list(dict.fromkeys(fact for pair,subject in subjects for fact in known_read_facts(subject,
+                tuple(row for row in independent if row.get('scope')=='read_portfolio'
+                      or isinstance(row.get('data'),dict) and row['data'].get('pair') == pair),
+                getattr(prepared,'locale','nl'), user_time_zone)))
+            draft='\n'.join(lines)
+            if not source_supported(draft,independent):
+                lines=[]
+            if re.search(r'automatische\s+stop|stopbescherming|actieve\s+stoporder',message,re.I):
+                lines.append('Dit bevestigt geen automatische stopbescherming; ook de valuta van een eventueel stopniveau is hiermee niet bevestigd.')
+            question = ('Welke opgeslagen bot bedoel je? Er zijn meerdere passende bots in je account.' if unresolved_bot
+                else 'Wil je de koppeling tussen het opgeslagen plan en de botgegevens opnieuw laten controleren?')
+            reason='current_owner_bot_ambiguous' if unresolved_bot else 'current_owner_sources_conflict'
+            heading='Ik kan nog niet vaststellen welke van je bots je bedoelt.' if unresolved_bot else 'De gelezen plan- en botgegevens spreken elkaar tegen.'
+            text = '\n'.join([heading, *lines,
+                'Ik behandel deze afzonderlijke feiten daarom niet als één bewezen koppeling.', question])
+            return FinnResponsesVerifiedAnswer('clarification_required',text,reason,current,
+                clarification={'question':question,'reason':reason,'choices':[]})
+        return result
+
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
+    from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+    from backend.services.finn_v2_turn_contract import turn_contract_gap
+
+    def supported(text):
+        return (portfolio_cost_wording_gap(text, current) is None
+                and saved_score_condition_answer_gap(question=message, answer=text, evidence=current) is None
+                and current_source_moments_supported(text, current, question=message,
+                    typed_recovery=True, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(text, current, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(text, current)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(text, current, user_message=message)
+                and FinnResponsesAnswerVerifier._amounts_supported(answer=text, message=message, previous_answer="", evidence=current)
+                and FinnResponsesAnswerVerifier._currency_units_supported(answer=text, message=message, previous_answer="", evidence=current))
+
+    # All successful read renderers share the explicit risk-question coverage.
+    # A configured stop level never proves a live stop order or its currency.
+    from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
+    current_source_body = result.text if result.status == "completed" else None
+    if (result.status == "completed" and getattr(prepared, "proposal_analysis", None) is None
+            and facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent
+            and not mutation_requested and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+            and current_position_plan_request(message)
+            and re.search(r"automatische\s+stop|stopbescherming|actieve\s+stoporder", message, re.I)):
+        # No tool in this contract attests a live protective order. Rebuild
+        # from typed owner reads; never retain arbitrary renderer prose and
+        # attempt to remove unsafe claims through a synonym denylist.
+        from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, render_resolved_plan_sources
+        resolution = resolve_current_plan_sources(message, current,
+            getattr(prepared.response, "turn_contract", None) or {},
+            previous=getattr(prepared, "previous_response", None),
+            owner_user_id=owner_user_id, conversation_id=conversation_id)
+        body = render_resolved_plan_sources(resolution, user_time_zone=user_time_zone) if resolution else None
+        risk_setup_id = ((resolution or {}).get("parent") or {}).get("setup_id") if body else None
+        if not body:
+            from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+            from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+            contract = getattr(prepared.response, "turn_contract", None) or {}
+            subject = ordinary_coach_recovery_subject(message, contract, current,
+                tool_trace=tuple(getattr(prepared.response, "tool_trace", ()) or ()))
+            assets = mentioned_catalog_symbols(message)
+            if subject and len(assets) == 1:
+                risk_setup_id = subject[0]
+                body = render_coach_source_fallback(asset=next(iter(assets)),
+                    topics=tuple((contract.get("coach_evidence_plan") or {}).get("topics") or ()),
+                    evidence=subject[1], question=message, user_time_zone=user_time_zone,
+                    selected_setup_id=subject[0])
+        text = body.rsplit("Volgende controle:", 1)[0].rstrip() if body else ""
+        linked_stop_rows = [row["data"] for row in current
+            if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict) and row["data"].get("setup_id") == risk_setup_id
+            and type(row["data"].get("strategy_id")) is int]
+        no_saved_stop = (body and type(risk_setup_id) is int and linked_stop_rows
+            and all("stop_loss" in row and row["stop_loss"] is None for row in linked_stop_rows)
+            and len({row["strategy_id"] for row in linked_stop_rows}) == 1)
+        text += (("\nVoor deze huidige opgeslagen strategie ontbreekt een stopniveau. "
+                  "Dit bewijst niet of er een externe stoporder actief is of in welke valuta die zou gelden.")
+                 if no_saved_stop else
+                 "\nDeze bronlezing bevestigt geen automatische stopbescherming. Een stopniveau in een plan "
+                 "bewijst op zichzelf geen actieve stoporder of de valuta daarvan.")
+        text += ("\nVolgende controle: controleer voor deze bestaande positie of er daadwerkelijk een stoporder actief is "
+                 "en in welke valuta het stopniveau geldt, voordat je van automatische bescherming uitgaat.")
+        if body and supported(text) and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True) is None:
+            result = replace(result, text=text)
+        else:
+            result = replace(result, status="clarification_required", text="Welke actieve stoporder en stopvaluta wil je voor deze positie laten controleren?",
+                reason="stop_protection_unverified")
+    if result.status == "completed" and result.text.strip() in {
+        "Ik kan dit nog niet onderbouwen met betrouwbare gegevens.",
+        "Ik kan de bronmomenten in dit antwoord niet verifiëren.",
+    }:
+        result = replace(result, status="unavailable", reason="source_answer_unavailable")
+    if source_only_paper_history and result.status == "completed":
+        # A history read can contain an incidental fill during a current
+        # coach turn. Preserve only a freshly recomputed owner-source answer;
+        # arbitrary model execution prose cannot qualify for this exception.
+        from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_execution_readback
+        from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject, saved_score_condition_answer_gap
+        from backend.services.finn_v2_coach_source_fallback import (
+            coach_source_coverage_gap, portfolio_cost_wording_gap, render_coach_source_fallback,
+        )
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        from backend.services.asset_catalog_service import positive_catalog_symbol_mentions
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        coach = contract.get("coach_evidence_plan") or {}
+        assets = positive_catalog_symbol_mentions(message)
+        from backend.services.finn_live_diagnostic_sdk import (
+            decision_capture_active, mark_decision_capture_incomplete, observe_source_moment,
+        )
+        capture_policy = decision_capture_active()
+        evaluated_policy = []
+        def observed_gate(name, value):
+            # The original predicate is evaluated before this call, exactly
+            # once. Only its already computed boolean is copied privately.
+            if capture_policy:
+                try:
+                    if type(value) is not bool:
+                        raise ValueError("diagnostic_policy_predicate_not_boolean")
+                    evaluated_policy.append({"name": name, "result": value})
+                except Exception:
+                    mark_decision_capture_incomplete()
+            return value
+        proof = (ordinary_coach_recovery_subject(
+            message, contract, current, tool_trace=tuple(prepared.response.tool_trace),
+        ) if observed_gate("base.single_asset", len(assets) == 1)
+            and observed_gate("base.coach_present", bool(coach))
+            and observed_gate("base.non_execution_request", not asks_bot_execution_readback(
+            message, allow_other_domains=True, include_inflected_past=True,
+        )) else None)
+        projected = (render_coach_source_fallback(
+            asset=next(iter(assets)), topics=tuple(coach.get("topics") or ()),
+            evidence=proof[1], question=message, user_time_zone=user_time_zone,
+            selected_setup_id=proof[0],
+        ) if proof else None)
+        typed_current = bool(observed_gate("base.projection_present", bool(projected))
+            and observed_gate("base.answer_equals_projection", current_source_body == projected)
+            and observed_gate("base.owner_sources_coherent",
+                not current_owner_source_conflicts(current, question=message))
+            and observed_gate("base.coverage_complete", coach_source_coverage_gap(
+                asset=next(iter(assets)), topics=tuple(coach.get("topics") or ()),
+                evidence=proof[1], answer=projected, question=message,
+                user_time_zone=user_time_zone, selected_setup_id=proof[0],
+            ) is None)
+            and observed_gate("base.portfolio_cost_supported",
+                portfolio_cost_wording_gap(projected, proof[1]) is None)
+            and observed_gate("base.score_condition_supported", saved_score_condition_answer_gap(
+                question=message, answer=projected, evidence=proof[1],
+            ) is None)
+            and observed_gate("base.source_supported", source_supported(projected, current))
+            and observed_gate("base.turn_contract_supported",
+                turn_contract_gap(contract, projected, typed_recovery=True) is None))
+        if not typed_current and observed_gate("resolved.reason_eligible",
+                result.reason == "current_plan_source_resolved"):
+            from backend.services.finn_v2_guided_read_scope import (
+                resolve_current_plan_sources, render_resolved_plan_sources,
+            )
+            resolution = resolve_current_plan_sources(
+                message, current, contract, previous=getattr(prepared, "previous_response", None),
+                owner_user_id=owner_user_id, conversation_id=conversation_id,
+            )
+            resolved_text = (render_resolved_plan_sources(resolution, user_time_zone=user_time_zone)
+                             if resolution and resolution.get("status") == "unique_current_parent" else None)
+            typed_current = bool(
+                observed_gate("resolved.projection_present", bool(resolved_text))
+                and observed_gate("resolved.answer_equals_projection",
+                    current_source_body == resolved_text)
+                and observed_gate("resolved.owner_sources_coherent",
+                    not current_owner_source_conflicts(current, question=message))
+                and observed_gate("resolved.source_supported", source_supported(resolved_text, current))
+                and observed_gate("resolved.amounts_supported",
+                    FinnResponsesAnswerVerifier._amounts_supported(
+                        answer=resolved_text, message=message, previous_answer="", evidence=current))
+                and observed_gate("resolved.units_supported",
+                    FinnResponsesAnswerVerifier._currency_units_supported(
+                        answer=resolved_text, message=message, previous_answer="", evidence=current))
+                and observed_gate("resolved.turn_contract_supported",
+                    turn_contract_gap(contract, resolved_text, typed_recovery=True) is None)
+            )
+        if (not typed_current and observed_gate("page.coach_present", bool(coach))
+                and observed_gate("page.non_execution_request", not asks_bot_execution_readback(
+                    message, allow_other_domains=True, include_inflected_past=True))):
+            page = _verified_page_bot_render_question(
+                message, prepared.response.tool_trace, owner_user_id)
+            if observed_gate("page.reference_present", bool(page)):
+                page_question, page_bot_id = page
+                setups = [row["data"] for row in current if row.get("scope") == "read_active_setup"
+                    and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+                bots = [row["data"] for row in current if row.get("scope") == "read_linked_bot"
+                    and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+                strategies = [row["data"] for row in current if row.get("scope") == "read_linked_strategy"
+                    and row.get("status") == "completed" and isinstance(row.get("data"), dict)]
+                # The Responses loop can reread one owner node in several
+                # calls. Coherent copies do not create a second setup/bot;
+                # conflicting copies cannot be chosen by read order.
+                unique_setup = setups[0] if setups and all(row == setups[0] for row in setups) else None
+                unique_bot = bots[0] if bots and all(row == bots[0] for row in bots) else None
+                unique_strategy = (strategies[0] if strategies
+                    and all(row == strategies[0] for row in strategies) else None)
+                if (observed_gate("page.unique_setup", unique_setup is not None)
+                        and observed_gate("page.unique_bot", unique_bot is not None)
+                        and observed_gate("page.unique_strategy", unique_strategy is not None)
+                        and observed_gate("page.owner_sources_coherent",
+                            not current_owner_source_conflicts(current, question=message))
+                        and observed_gate("page.bot_matches_reference",
+                            unique_bot.get("bot_id") == page_bot_id)
+                        and observed_gate("page.setup_id_typed", type(unique_setup.get("setup_id")) is int)
+                        and observed_gate("page.setup_id_positive", unique_setup["setup_id"] > 0)
+                        and observed_gate("page.bot_parent_matches",
+                            unique_bot.get("setup_id") == unique_setup["setup_id"])
+                        and observed_gate("page.strategy_parent_matches",
+                            unique_strategy.get("setup_id") == unique_setup["setup_id"])
+                        and observed_gate("page.strategy_id_typed",
+                            type(unique_strategy.get("strategy_id")) is int)
+                        and observed_gate("page.strategy_id_positive", unique_strategy["strategy_id"] > 0)
+                        and observed_gate("page.bot_strategy_matches",
+                            unique_bot.get("strategy_id") == unique_strategy["strategy_id"])
+                        and observed_gate("page.setup_symbol_typed",
+                            isinstance(unique_setup.get("symbol"), str))):
+                    page_asset = unique_setup["symbol"].upper()
+                    page_projection = render_coach_source_fallback(
+                        asset=page_asset, topics=tuple(coach.get("topics") or ()),
+                        evidence=current, question=page_question,
+                        user_time_zone=user_time_zone)
+                    typed_current = bool(observed_gate("page.projection_present", bool(page_projection))
+                        and observed_gate("page.answer_equals_projection",
+                            current_source_body == page_projection)
+                        and observed_gate("page.projected_sources_coherent",
+                            not current_owner_source_conflicts(current, question=message))
+                        and observed_gate("page.coverage_complete", coach_source_coverage_gap(
+                            asset=page_asset, topics=tuple(coach.get("topics") or ()),
+                            evidence=current, answer=page_projection, question=page_question,
+                            user_time_zone=user_time_zone) is None)
+                        and observed_gate("page.portfolio_cost_supported",
+                            portfolio_cost_wording_gap(page_projection, current) is None)
+                        and observed_gate("page.score_condition_supported",
+                            saved_score_condition_answer_gap(
+                                question=message, answer=page_projection, evidence=current) is None)
+                        and observed_gate("page.source_supported",
+                            source_supported(page_projection, current))
+                        and observed_gate("page.turn_contract_supported",
+                            turn_contract_gap(contract, page_projection, typed_recovery=True) is None))
+        if not typed_current:
+            language = str(getattr(prepared, "locale", "nl") or "nl").lower().split("-", 1)[0]
+            question = {
+                "nl": "Welke uitvoeringsdatum of welk uitvoerings-ID wil je voor deze bot laten controleren?",
+                "en": "Which execution date or execution ID should I check for this bot?",
+                "de": "Welches Ausführungsdatum oder welche Ausführungs-ID soll ich für diesen Bot prüfen?",
+            }.get(language, "Which execution date or execution ID should I check for this bot?")
+            policy_names = (
+                "base.single_asset", "base.coach_present", "base.non_execution_request",
+                "base.projection_present", "base.answer_equals_projection",
+                "base.owner_sources_coherent", "base.coverage_complete",
+                "base.portfolio_cost_supported", "base.score_condition_supported",
+                "base.source_supported", "base.turn_contract_supported",
+                "resolved.reason_eligible", "resolved.projection_present",
+                "resolved.answer_equals_projection", "resolved.owner_sources_coherent",
+                "resolved.source_supported", "resolved.amounts_supported",
+                "resolved.units_supported", "resolved.turn_contract_supported",
+                "page.coach_present", "page.non_execution_request", "page.reference_present",
+                "page.unique_setup", "page.unique_bot", "page.unique_strategy",
+                "page.owner_sources_coherent", "page.bot_matches_reference",
+                "page.setup_id_typed", "page.setup_id_positive", "page.bot_parent_matches",
+                "page.strategy_parent_matches", "page.strategy_id_typed",
+                "page.strategy_id_positive", "page.bot_strategy_matches",
+                "page.setup_symbol_typed", "page.projection_present",
+                "page.answer_equals_projection", "page.projected_sources_coherent",
+                "page.coverage_complete", "page.portfolio_cost_supported",
+                "page.score_condition_supported", "page.source_supported",
+                "page.turn_contract_supported",
+            )
+            def policy_details():
+                seen = {item["name"] for item in evaluated_policy}
+                return {"evaluated_predicates": (
+                    {"name": "source_only_paper_history", "result": True},
+                    {"name": "result_completed", "result": True},
+                    *evaluated_policy,
+                    *({"name": name, "result": "not_evaluated"}
+                      for name in policy_names if name not in seen),
+                    {"name": "typed_current", "result": False},
+                )}
+            policy_checkpoint = decision_checkpoint()
+            observe_source_moment(stage="paper_history_policy",
+                rule="policy_gate_no_temporal_comparison", outcome="policy_gate",
+                answer=result.text, output_answer=question,
+                temporal_comparison_performed=False,
+                details_factory=policy_details)
+            paper_policy_order = paper_policy_order_since(
+                policy_checkpoint, output_answer=question)
+            result = FinnResponsesVerifiedAnswer(
+                "clarification_required", question, "source_moment_conflicts_with_source", current,
+                clarification={"question": question, "reason": "source_moment_conflicts_with_source", "choices": []},
+            )
+    references = [(call.get("result") or {}).get("workspace_bot_reference")
+                  for call in prepared.response.tool_trace
+                  if (call.get("result") or {}).get("workspace_bot_reference")]
+    selected_bot_id = None
+    partial_question = message
+    if (facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent and not mutation_requested
+            and not FinnResponsesFrontDoor._has_explicit_bot_name(message)
+            and FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message)
+            and getattr(prepared, "proposal_analysis", None) is None
+            and type(owner_user_id) is int and owner_user_id > 0 and references
+            and all(isinstance(ref, dict) and ref == references[0]
+                    and ref.get("owner_user_id") == owner_user_id for ref in references)
+            and type(references[0].get("bot_id")) is int and references[0]["bot_id"] > 0):
+        candidate = references[0]["bot_id"]
+        from backend.services.asset_catalog_service import positive_trading_pair_mentions
+        named_pairs = positive_trading_pair_mentions(message)
+        bots = [item["data"] for item in current if item.get("scope") == "read_linked_bot"
+                and item.get("status") == "completed" and isinstance(item.get("data"), dict)
+                and type(item["data"].get("bot_id")) is int and item["data"]["bot_id"] == candidate]
+        named_pair = next(iter(named_pairs)) if len(named_pairs) == 1 else None
+        current_bot = bots[0] if bots and all(bot == bots[0] for bot in bots) else None
+        subject_asset = (str((current_bot or {}).get("symbol") or "").upper()
+                         or references[0].get("asset"))
+        if (named_pair and subject_asset == named_pair[0]
+                and (current_bot is None or str(current_bot.get("pair") or current_bot.get("trading_pair") or "").upper()
+                     != "/".join(named_pair))):
+            selected_bot_id = candidate
+            partial_question += f"\nBot {candidate}."
+            result = FinnResponsesVerifiedAnswer("clarification_required",
+                f"De gelezen bronnen verbinden het genoemde scorepaar nog niet eenduidig met bot {candidate}. "
+                f"Wil je eerst de eigen bronnen en benchmarkkoppeling van bot {candidate} laten controleren?",
+                "workspace_bot_pair_unverified" if current_bot else "workspace_bot_sources_unverified", current)
+    recoverable = {"stop_protection_unverified", "portfolio_acquisition_unverified", "saved_entity_type_unverified",
+                   "price_relation_conflicts_with_source", "coach_source_incomplete",
+                   "bot_plan_lineage_unverified",
+                   "source_moment_conflicts_with_source", "turn_contract_mismatch", "workspace_bot_pair_unverified",
+                   "workspace_bot_sources_unverified", "source_answer_unavailable"}
+    if (result.status not in {"unavailable", "clarification_required"}
+            or not (result.reason in recoverable or str(result.reason or "").startswith("score_condition_"))
+            or getattr(prepared, "proposal_analysis", None) is not None
+            or facts.action_polarity not in {"read", "evaluate"}
+            or facts.financial_execution_intent
+            or mutation_requested
+            or not str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+            or not (source_only_paper_history or set(facts.explicit_entities)
+                    & {"plan", "setup", "strategy", "portfolio", "bot"})):
+        return finalize(result)
+    source_questions = [partial_question]
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    # A deictic position follow-up can have no workspace marker in this turn.
+    # Reprove the sole held Paper actor from the full owner account and saved
+    # inventory before asking known_read_facts for bot-specific facts.
+    held_subject = None
+    if (not references and not positive_bot_ids(message)
+            and not FinnResponsesFrontDoor._has_explicit_bot_name(message)
+            and not re.search(r"\b(?:ander\w*|other|another|vergelijk\w*)\b", message, re.I)
+            and not re.search(r"\b(?:plan|setup|strategie)\b[^.!?]{0,40}[‘'\"“]", message, re.I)
+            and re.search(
+            r"\b(?:positie\w*|botkas|kostprijs|voorstel)\b", message, re.I)):
+        from backend.services.finn_v2_guided_read_scope import unique_held_paper_read_subject
+        held_subject = unique_held_paper_read_subject(message, current)
+        if held_subject is not None:
+            parent, held_bot, _ = held_subject
+            source_questions = [f"{partial_question} Bot {held_bot['bot_id']} {parent['pair']}."]
+    from backend.services.asset_catalog_service import (
+        positive_catalog_symbol_mentions, excluded_catalog_symbol_mentions, DEFAULT_ASSET_CATALOG,
+    )
+    assets = positive_catalog_symbol_mentions(message) - excluded_catalog_symbol_mentions(message)
+    if len(assets) == 1 and not re.search(r"\b\w+/\w+\b", message):
+        asset = next(iter(assets))
+        names = [asset, (DEFAULT_ASSET_CATALOG.get(asset) or {}).get("display_name", ""),
+                 *((DEFAULT_ASSET_CATALOG.get(asset) or {}).get("aliases") or [])]
+        excluded = any(re.search(r"\b(?:niet|geen|not|no|zonder)\s+" + re.escape(name) + r"\b", message, re.I)
+                       for name in names if name)
+        if not excluded:
+            # These are independently labelled score subjects already read,
+            # not a choice of the position's plan, market or order history.
+            pairs = {item["data"].get("pair") for item in current
+                     if item.get("scope") == "read_asset_scores" and item.get("status") == "completed"
+                     and isinstance(item.get("data"), dict) and item["data"].get("symbol") == asset}
+            source_questions.extend(partial_question + " " + pair for pair in sorted(p for p in pairs
+                if isinstance(p, str) and re.fullmatch(re.escape(asset) + r"/(?:EUR|USD|USDT)", p)))
+    from backend.services.finn_v2_bot_position_coach_answer import current_position_plan_request
+    known = list(dict.fromkeys(line for question in source_questions
+        for line in known_read_facts(question, current, "nl", user_time_zone,
+            position_subject=current_position_plan_request(message)) if supported(line)))
+    if held_subject is not None:
+        from backend.services.finn_v2_coach_source_fallback import _money, _paper_bot_valuation_certificate
+        parent, held_bot, portfolio = held_subject
+        cash = _money(held_bot.get("paper_cash_eur"))
+        portfolio_views = [item["data"] for item in current
+            if item.get("scope") == "read_portfolio" and item.get("status") == "completed"
+            and isinstance(item.get("data"), dict)]
+        valuation = _paper_bot_valuation_certificate(portfolio_views, held_bot.get("bot_id"))
+        value = valuation[0] if valuation else None
+        cost = _money(held_bot.get("invested_eur"))
+        if (cash is not None and held_bot.get("cash_eur") == held_bot.get("paper_cash_eur")
+                and re.search(r"\bbotkas\b", message, re.I)):
+            line = f"De botkas van Paper-bot {held_bot['bot_id']} is €{cash}; dit is niet de totale Paper-kas."
+            if supported(line):
+                known.append(line)
+        if (value is not None and cost is not None
+                and re.search(r"\b(?:positiewaarde|kostprijs)\b", message, re.I)):
+            from backend.services.finn_v2_coach_source_fallback import _source_moment
+            valuation_at = _source_moment(valuation[1], user_time_zone)
+            line = (f"De huidige Paper-positie van bot {held_bot['bot_id']} voor {parent['pair']} "
+                    f"heeft een gelezen positiewaarde van €{value} en een geregistreerde kostprijs van €{cost}."
+                    + (f" Paper-waardering op {valuation_at}." if valuation_at else ""))
+            if supported(line):
+                known.append(line)
+    if not known:
+        return finalize(result)
+    from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+    explicit_bot_ids = positive_bot_ids(message)
+    read_explicit_bot = len(explicit_bot_ids) == 1 and any(
+        item.get("status") == "completed" and isinstance(item.get("data"), dict)
+        and ((item.get("scope") == "read_portfolio" and any(
+            isinstance(bot, dict) and type(bot.get("bot_id")) is int
+            and bot["bot_id"] in explicit_bot_ids and bot.get("is_live") is False
+            for bot in item["data"].get("bots") or []))
+            or (item.get("scope") == "read_review_history" and any(
+                isinstance(row, dict) and type(row.get("bot_id")) is int
+                and row["bot_id"] in explicit_bot_ids and type(row.get("is_live")) is bool
+                for row in item["data"].get("latest_bot_decisions") or [])))
+        for item in current)
+    owner_position_subject = current_position_plan_request(message)
+    if (FinnResponsesFrontDoor._has_explicit_bot_name(message)
+            or (not owner_position_subject and not read_explicit_bot
+                and re.search(r"\b(?:bot|weekbot|robot)\b", message, re.I)
+                and not FinnResponsesFrontDoor._page_bot_reference_is_unqualified(message))):
+        question = "Welke opgeslagen bot bedoel je met de opgegeven naam of beschrijving? Ik gebruik daarvoor niet automatisch de bot van de geopende pagina."
+    elif selected_bot_id is not None:
+        question = (f"Het genoemde scorepaar bewijst niet welk handelspaar bot {selected_bot_id} gebruikt. "
+                    f"Wil je eerst de vaste markt en de benchmarkkoppeling van bot {selected_bot_id} laten controleren?")
+    elif result.reason == "stop_protection_unverified":
+        question = "Welke actieve stoporder en stopvaluta wil je voor deze positie laten controleren?"
+    elif owner_position_subject:
+        question = "Wil je eerst de actuele voorwaarden en botstatus bij de geregistreerde positie laten controleren?"
+    elif re.search(r"\b(?:order|uitgevoer\w*|koopvoorstel|kostprijs)\b", message, re.I):
+        question = "Wil je eerst de koppeling tussen het opgeslagen voorstel, de uitvoering en de huidige positie laten controleren?"
+    else:
+        question = "Wil je eerst laten controleren welk opgeslagen plan bij deze positie of bot hoort?"
+    risk = (["Deze gedeeltelijke uitlezing bevestigt geen automatische bescherming; "
+             "controleer het risico en de uitvoering van een eventuele stop afzonderlijk."]
+            if re.search(r"\b(?:stop|risico)\b", message, re.I) else [])
+    text = "\n".join(["Ik kan deze afzonderlijke bronfeiten wel bevestigen:", *known, *risk,
+                      "De gevraagde samenhang tussen deze bronnen is nog niet bewezen.", question])
+    if not supported(text):
+        return finalize(result)
+    gap = turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, text, typed_recovery=True)
+    # A missing relationship stays incomplete, never a completed answer.
+    # Persist exactly the visible clarification and preserve the rejection.
+    partial_result = finalize(replace(result, status="clarification_required", text=text,
+        clarification={**(result.clarification or {}), "question": text,
+                       "reason": result.reason, "choices": (result.clarification or {}).get("choices", [])},
+        rejection_details={**(result.rejection_details or {}), "partial_current_facts": True,
+                           "unresolved_turn_contract": gap}))
+    if (paper_policy_order is not None
+            and result.reason == "source_moment_conflicts_with_source"
+            and partial_result.status == "clarification_required"
+            and partial_result.reason == result.reason
+            and partial_result.text == text):
+        observe_source_moment(stage="paper_history_partial",
+            rule="partial_current_facts", outcome="policy_gate",
+            answer=result.text, output_answer=partial_result.text,
+            temporal_comparison_performed=False,
+            source_decision_order=paper_policy_order)
+    return partial_result
+
+
+def _checked_minimal_read_answer(
+    *, message: str, prepared: FinnResponsesFrontDoorResult,
+    user_time_zone: str | None = None,
+    _legacy_historical_test: bool = False,
+    owner_user_id: int | None = None, conversation_id: str | None = None,
+) -> FinnResponsesVerifiedAnswer:
+    """Check source-bound read claims and replace unsupported advice."""
     current_evidence = tuple(
         item
         for call in prepared.response.tool_trace
@@ -2114,6 +3948,228 @@ def _minimal_read_answer(
             if isinstance(item, dict)
         )
     text = prepared.response.text.strip()
+    from backend.services.finn_v2_source_moment_claims import (
+        verified_score_read_comparison, render_verified_score_read_comparison,
+    )
+    comparison = verified_score_read_comparison(
+        question=message, current=current_evidence, previous=previous,
+        uses_previous_response=prepared.response.uses_previous_response,
+        owner_user_id=owner_user_id, conversation_id=conversation_id,
+        turn_contract=getattr(prepared.response, "turn_contract", None),
+    ) if getattr(prepared, "proposal_analysis", None) is None else None
+    if comparison and str(getattr(prepared, "locale", "nl")).lower().startswith("nl"):
+        from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+        from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
+        plan_question = bool(re.search(r"\b(?:plan|setup|strategie|strategy)\b", message, re.I))
+        body = (render_coach_source_fallback(
+            asset=comparison["symbol"], topics=("setup", "score") if plan_question else ("score",),
+            evidence=current_evidence, question=message, user_time_zone=user_time_zone,
+            selected_setup_id=comparison["setup_id"] if plan_question else None,
+        ) if not plan_question or comparison["setup_id"] is not None else None)
+        if not body:
+            body = render_source_moment_partial(
+                question=f"Wat is de laatst beschikbare benchmarkscore voor {comparison['pair']}?",
+                evidence=tuple(item for item in current_evidence if item.get("scope") in {
+                    "read_active_asset", "read_asset_scores"}),
+                locale=getattr(prepared, "locale", "nl"), require_facts=True,
+            )
+            if body and plan_question:
+                body += " Welk plan wil je hieraan toetsen?"
+        if body:
+            # Validate the current body with current evidence only. A dedicated
+            # typed comparison above proves the prior value; it never becomes
+            # a competing current score in the generic factual verifier.
+            shadow = FinnResponsesFrontDoorResult(
+                response=replace(prepared.response, text=body, uses_previous_response=False),
+                proposal_analysis=None, previous_response=None, locale=getattr(prepared, "locale", "nl"),
+            )
+            current_answer = _minimal_read_answer(
+                message=message, prepared=shadow, user_time_zone=user_time_zone,
+                owner_user_id=owner_user_id, conversation_id=conversation_id,
+            )
+            if current_answer.status in {"completed", "clarification_required"}:
+                prefix = render_verified_score_read_comparison(comparison, user_time_zone=user_time_zone)
+                delivered = prefix + "\n\n" + current_answer.text
+                reason = current_answer.reason if current_answer.status == "clarification_required" else "score_read_comparison"
+                clarification = ({**(current_answer.clarification or {}),
+                    "reason": reason, "question": delivered}
+                    if current_answer.status == "clarification_required" else None)
+                return replace(current_answer, text=delivered, clarification=clarification,
+                    reason=reason, evidence=current_evidence, used_previous_response=True,
+                    rejection_details={"score_read_comparison": {
+                        "pair": comparison["pair"], "previous_run_id": comparison["previous_run_id"],
+                        "previous_score": comparison["before"]["benchmark_score"],
+                        "current_score": comparison["after"]["benchmark_score"],
+                        "previous_oldest": comparison["before"]["oldest_indicator_source_observed_at"],
+                        "current_oldest": comparison["after"]["oldest_indicator_source_observed_at"],
+                    }})
+    # A question about change since the preceding *answer* cannot be answered
+    # "yes" from a score that was merely read in that turn's hidden trace.
+    # Preserve the current owner-bound plan/score facts when the prior visible
+    # answer supplied no verifiable numeric baseline for that same plan.
+    if (comparison is None and getattr(prepared, "proposal_analysis", None) is None
+            and re.search(r"\b(?:score|benchmarkscore)\b", message, re.I)
+            and re.search(r"\b(?:veranderd|gewijzigd|changed|different)\b", message, re.I)
+            and re.search(r"\b(?:vorige antwoord|previous answer)\b", message, re.I)
+            and previous.get("terminal_status") == "completed"
+            and previous.get("read_focus_is_immediate") is True
+            and type(owner_user_id) is int and owner_user_id > 0
+            and previous.get("owner_user_id") == owner_user_id
+            and conversation_id and previous.get("conversation_id") == conversation_id):
+        from backend.services.finn_v2_coach_source_fallback import render_coach_source_fallback
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_turn_contract import turn_contract_gap, _requested_fields
+        score_facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+        current_setups = [item["data"] for item in current_evidence
+            if item.get("scope") == "read_active_setup" and item.get("status") == "completed"
+            and isinstance(item.get("data"), dict)]
+        prior_setups = [item["data"] for call in previous.get("tool_trace") or []
+            for item in (call.get("result") or {}).get("results") or []
+            if isinstance(item, dict) and item.get("scope") == "read_active_setup"
+            and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+        scores = [item["data"] for item in current_evidence
+            if item.get("scope") == "read_asset_scores" and item.get("status") == "completed"
+            and isinstance(item.get("data"), dict)]
+        setup = current_setups[0] if current_setups and all(row == current_setups[0] for row in current_setups) else None
+        score = scores[0] if scores and all(row == scores[0] for row in scores) else None
+        prior_setup = prior_setups[0] if prior_setups and all(row == prior_setups[0] for row in prior_setups) else None
+        from backend.services.finn_v2_source_moment_claims import visible_score_baseline_asserted
+        prior_score_rows = [item["data"] for call in previous.get("tool_trace") or []
+            for item in (call.get("result") or {}).get("results") or []
+            if isinstance(item, dict) and item.get("scope") == "read_asset_scores"
+            and item.get("status") == "completed" and isinstance(item.get("data"), dict)]
+        prior_visible_score = any(
+            visible_score_baseline_asserted(previous.get("answer"),
+                pair=str(row.get("pair") or ""), value=row.get("benchmark_score"),
+                evidence=tuple(item for call in previous.get("tool_trace") or []
+                    for item in (call.get("result") or {}).get("results") or []
+                    if isinstance(item, dict)))
+            and score is not None
+            and all(row.get(key) == score.get(key)
+                    for key in ("symbol", "quote_currency", "market_id", "pair"))
+            for row in prior_score_rows)
+        if (setup and prior_setup and setup != prior_setup):
+            question = ("Ik kan niet bevestigen dat de huidige uitlezing over hetzelfde opgeslagen plan "
+                        "gaat als mijn vorige antwoord. Welk opgeslagen plan wil je vergelijken?")
+            return FinnResponsesVerifiedAnswer("clarification_required", question,
+                "score_comparison_plan_changed", current_evidence,
+                clarification={"question": question, "reason": "score_comparison_plan_changed", "choices": []})
+        if (score_facts.action_polarity in {"read", "evaluate"} and not score_facts.financial_execution_intent
+                and not (set(score_facts.explicit_entities) & {"bot", "portfolio", "report", "profile"})
+                and not _requested_fields(message)
+                and setup and prior_setup and score and not prior_visible_score
+                and type(setup.get("setup_id")) is int and setup["setup_id"] > 0
+                and setup == prior_setup
+                and all(setup.get(key) == score.get(key) for key in ("symbol", "quote_currency", "market_id", "pair"))):
+            body = render_coach_source_fallback(
+                asset=score["symbol"], topics=("setup", "score"),
+                evidence=current_evidence, question=message,
+                user_time_zone=user_time_zone, selected_setup_id=setup["setup_id"],
+            )
+            prefix = ("In mijn vorige antwoord stond geen verifieerbare score voor ditzelfde plan. "
+                      "Ik kan dus niet bevestigen of die sinds dat antwoord veranderde.\n\n")
+            delivered = prefix + body if body else None
+            if (delivered and current_source_moments_supported(
+                    delivered, current_evidence, question=message,
+                    typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                        delivered, current_evidence, user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(delivered, current_evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(
+                        delivered, current_evidence, user_message=message)
+                    and FinnResponsesAnswerVerifier._amounts_supported(
+                        answer=delivered, message=message, previous_answer="", evidence=current_evidence)
+                    and FinnResponsesAnswerVerifier._currency_units_supported(
+                        answer=delivered, message=message, previous_answer="", evidence=current_evidence)
+                    and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {},
+                        delivered, typed_recovery=True) is None):
+                return FinnResponsesVerifiedAnswer("clarification_required", delivered,
+                    "score_comparison_prior_answer_missing", current_evidence,
+                    clarification={"question": delivered,
+                        "reason": "score_comparison_prior_answer_missing", "choices": []})
+    from backend.services.finn_v2_source_moment_partial import (
+        factual_score_answer_needs_recovery, render_source_moment_partial,
+    )
+    if getattr(prepared, "proposal_analysis", None) is None and factual_score_answer_needs_recovery(message, current_evidence, text):
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        partial = render_source_moment_partial(question=message, evidence=current_evidence,
+            locale=getattr(prepared, "locale", "nl"), require_facts=True)
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        if (partial and current_source_moments_supported(partial, current_evidence, question=message,
+                typed_recovery=True, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(partial, current_evidence, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(partial, current_evidence)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(partial, current_evidence)
+                and FinnResponsesAnswerVerifier._amounts_supported(answer=partial, message=message, previous_answer="", evidence=current_evidence)
+                and FinnResponsesAnswerVerifier._currency_units_supported(answer=partial, message=message, previous_answer="", evidence=current_evidence)
+                and turn_contract_gap(contract, partial, typed_recovery=True) is None):
+            return FinnResponsesVerifiedAnswer("completed", partial, "score_read_scope_partial", current_evidence)
+    from backend.services.finn_v2_guided_read_scope import (
+        complete_score_source_moments, render_setup_inventory_source_question, known_read_facts,
+    )
+    inventory_question = render_setup_inventory_source_question(
+        current_evidence, getattr(prepared.response, "turn_contract", None),
+        locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+    )
+    if inventory_question:
+        # A default model-selected plan is not the user's choice. Resolve the
+        # real owner inventory before publishing advice about an arbitrary one.
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        known = [fact for fact in known_read_facts(message, current_evidence, getattr(prepared, "locale", "nl"), user_time_zone)
+                 if current_source_moments_supported(fact, current_evidence, question=message,
+                    typed_recovery=True, user_time_zone=user_time_zone)]
+        text = " ".join([*known, inventory_question])
+    from backend.services.finn_v2_source_moment_claims import score_evidence_for_followup
+    from backend.services.finn_v2_source_moment_claims import score_positive_pair_mentions
+    requested_score_pairs = score_positive_pair_mentions(message)
+    def requested_score_scope(rows):
+        if not requested_score_pairs:
+            return rows
+        return tuple(item for item in rows if isinstance(item.get("data"), dict)
+            and (str(item["data"].get("symbol") or "").upper(),
+                 str(item["data"].get("quote_currency") or "").upper()) in requested_score_pairs)
+    snapshot_evidence = (score_evidence_for_followup(current_evidence, previous)
+                         if prepared.response.uses_previous_response else current_evidence)
+    snapshot_evidence = requested_score_scope(snapshot_evidence)
+    text = complete_score_source_moments(text, snapshot_evidence, user_time_zone, question=message)
+    if prepared.response.uses_previous_response:
+        from backend.services.finn_v2_source_moment_claims import score_snapshot_claims_supported, score_evidence_for_followup
+        refreshed = {(item.get("data", {}).get("symbol"), item.get("data", {}).get("quote_currency"),
+                      item.get("data", {}).get("market_id")) for item in current_evidence
+                     if item.get("scope") in {"read_asset_scores", "read_setup_market_matches"}
+                     and item.get("status") == "completed" and isinstance(item.get("data"), dict)}
+        score_evidence = tuple(item for item in requested_score_scope(
+                               score_evidence_for_followup(current_evidence, previous))
+                               if (item.get("data", {}).get("symbol"), item.get("data", {}).get("quote_currency"),
+                                   item.get("data", {}).get("market_id")) not in refreshed)
+        if not score_snapshot_claims_supported(text, score_evidence):
+            # A rejected score claim must not erase a separately answerable
+            # style question. Reuse the existing fresh profile/inventory view;
+            # it makes no claim that a new score observation occurred.
+            from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+            from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+            from backend.services.finn_v2_turn_contract import turn_contract_gap
+            contract = getattr(prepared.response, "turn_contract", None) or {}
+            profile_readback = render_profile_plan_source_recovery(
+                current_evidence, contract, locale=getattr(prepared, "locale", "nl"),
+            )
+            if (profile_readback and current_source_moments_supported(profile_readback, current_evidence,
+                    question=message, typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(profile_readback, current_evidence, user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(profile_readback, current_evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(profile_readback, current_evidence)
+                    and turn_contract_gap(contract, profile_readback, typed_recovery=True) is None):
+                return FinnResponsesVerifiedAnswer("completed", profile_readback, "profile_plan_source_recovery", current_evidence)
+            question = {
+                "nl": "Wil je de laatst beschikbare score met zijn oorspronkelijke bronmoment bespreken, of eerst een nieuwe scoremeting laten controleren?",
+                "en": "Would you like to discuss the last available score with its original source time, or check a new score measurement first?",
+                "de": "Möchtest du den zuletzt verfügbaren Score mit seinem ursprünglichen Quellzeitpunkt besprechen oder zuerst eine neue Messung prüfen?",
+            }.get(str(getattr(prepared, "locale", "nl")).split("-")[0], "Welke scoremeting wil je laten controleren?")
+            return FinnResponsesVerifiedAnswer(
+                "clarification_required", question, "score_source_moment_required", current_evidence,
+                clarification={"question": question, "reason": "score_source_moment_required", "choices": []},
+            )
     from backend.services.finn_v2_source_moment_claims import repair_unbound_bot_pair_summary
     text = repair_unbound_bot_pair_summary(text, current_evidence, question=message)
     historical_read = any(
@@ -2272,6 +4328,49 @@ def _minimal_read_answer(
     # same turn successfully read, and this minimal path skips the semantic
     # answer verifier. Keep the result bound to the current owner's read.
     request_facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    contract = getattr(prepared.response, "turn_contract", None) or {}
+    targets = contract.get("targets") or []
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+    normalize_name = FinnV2EntityResolutionService._normalized_name
+    if (getattr(prepared,"proposal_analysis",None) is None
+            and request_facts.action_polarity in {"read","evaluate"} and not request_facts.financial_execution_intent
+            and len(targets) > 1 and all(isinstance(target,dict) and normalize_name(target.get("name")) == normalize_name(message)
+                                        for target in targets)
+            and any(row.get("scope") == "read_saved_setup_inventory" and row.get("status") == "completed"
+                    and isinstance(row.get("data"),dict) and row["data"].get("complete") is True
+                    and {"asset_filter","quote_currency_filter","timeframe_filter"} <= row["data"].keys()
+                    and all(row["data"][key] is None for key in ("asset_filter","quote_currency_filter","timeframe_filter"))
+                    for row in current_evidence)):
+        question = {
+            "en": "Several saved setups share this name. Which trading pair or distinct setup do you mean?",
+            "de": "Mehrere gespeicherte Setups haben diesen Namen. Welches Handelspaar oder welches Setup meinst du?",
+        }.get(str(getattr(prepared,"locale","nl")).split("-")[0].lower(),
+              "Er zijn meerdere opgeslagen setups met deze naam. Welk handelspaar of welke onderscheidende setup bedoel je?")
+        return FinnResponsesVerifiedAnswer("clarification_required",question,
+            "selected_setup_name_ambiguous",current_evidence)
+    from backend.services.finn_v2_coach_source_fallback import portfolio_value_cost_read_question, portfolio_cost_wording_gap
+    if (getattr(prepared, "proposal_analysis", None) is None
+            and request_facts.action_polarity in {"read", "evaluate"} and not request_facts.financial_execution_intent
+            and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+            and portfolio_value_cost_read_question(message)):
+        from backend.services.finn_v2_guided_read_scope import render_verified_portfolio_value_cost_read
+        from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
+        contract = getattr(prepared.response, "turn_contract", None) or {}
+        recovered = render_verified_portfolio_value_cost_read(question=message,evidence=current_evidence,
+            previous=previous,uses_previous_response=prepared.response.uses_previous_response,
+            owner_user_id=owner_user_id,conversation_id=conversation_id,contract=contract,
+            locale=getattr(prepared,"locale","nl"),user_time_zone=user_time_zone)
+        if (recovered and portfolio_cost_wording_gap(recovered,current_evidence) is None
+                and current_source_moments_supported(recovered,current_evidence,question=message,
+                    typed_recovery=True,user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered,current_evidence)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered,current_evidence,user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered,current_evidence)
+                and turn_contract_gap(contract,recovered,typed_recovery=True) is None):
+            return FinnResponsesVerifiedAnswer("completed",recovered,"portfolio_value_cost_projected",current_evidence)
+        question = "Welke Paper-positie bedoel je? Dan kan ik de huidige waarde, geregistreerde kostprijs en bijbehorende bot samen controleren."
+        return FinnResponsesVerifiedAnswer("clarification_required",question,"portfolio_value_cost_subject_unverified",current_evidence)
     if request_facts.action_polarity in {"read", "evaluate"} and not request_facts.financial_execution_intent:
         from backend.services.finn_v2_bot_decision_coach_answer import proposal_confirmation_read_answer
         confirmation_read = proposal_confirmation_read_answer(
@@ -2340,18 +4439,24 @@ def _minimal_read_answer(
     # The generic coach coverage check resolves one bound bot. A read-only
     # comparison names two bots, so run its own source-bound recovery before
     # that single-bot check can reject a valid owner history as ambiguous.
-    if (set(coach_plan.get("topics") or ()) == {"bot"}
-            and tuple(coach_plan.get("read_tools") or ()) == ("read_review_history",)
+    comparison_topics = set(coach_plan.get("topics") or ())
+    bot_only_comparison = (comparison_topics == {"bot"}
+                           and tuple(coach_plan.get("read_tools") or ()) == ("read_review_history",))
+    plan_bot_comparison = comparison_topics == {"setup", "bot"}
+    if (request_facts.action_polarity in {"read", "evaluate"}
+            and not request_facts.financial_execution_intent
+            and (bot_only_comparison or plan_bot_comparison)
             and len(set(re.findall(r"\bbot\s*#?\s*(\d+)\b", message, re.I))) > 1
             and len(set(re.findall(
                 r"\b[A-Z][A-Z0-9]*/(?:EUR|USD|USDT)\b", message, re.I,
-            ))) > 1):
+            ))) >= (1 if plan_bot_comparison else 2)):
         from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
         from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
         from backend.services.finn_v2_turn_contract import turn_contract_gap
         recovered = render_source_moment_partial(
             question=message, evidence=current_evidence,
             locale=getattr(prepared, "locale", "nl"), require_facts=True,
+            user_time_zone=user_time_zone,
         )
         contract = getattr(prepared.response, "turn_contract", None)
         if (recovered
@@ -2370,62 +4475,335 @@ def _minimal_read_answer(
                      if key != "coach_evidence_plan"},
                     recovered, typed_recovery=True,
                 ) is None)):
+            if plan_bot_comparison:
+                # The two stored decisions are separate facts. Their pair
+                # difference alone does not establish either plan relation.
+                question = ("Welke opgeslagen planrelatie wil je voor deze afzonderlijke besluiten "
+                            "laten controleren?")
+                delivered = recovered + "\n\n" + question
+                if (current_source_moments_supported(
+                        delivered, current_evidence, question=message,
+                        typed_recovery=True, user_time_zone=user_time_zone)
+                        and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                            delivered, evidence, user_message=message)
+                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(delivered, evidence)
+                        and turn_contract_gap({key: value for key, value in contract.items()
+                            if key != "coach_evidence_plan"}, delivered, typed_recovery=True) is None):
+                    return FinnResponsesVerifiedAnswer("clarification_required", delivered,
+                        "bot_plan_lineage_unverified", current_evidence,
+                        clarification={"question": question, "reason": "bot_plan_lineage_unverified", "choices": []})
             return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
-    def source_bound_coach_recovery() -> FinnResponsesVerifiedAnswer | None:
+    def current_ordinary_subject():
+        if (request_facts.action_polarity not in {"read", "evaluate"}
+                or request_facts.financial_execution_intent
+                or not coach_plan
+                or not str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
+            return None
+        from backend.services.finn_v2_coach_evidence_plan import ordinary_coach_recovery_subject
+        continued_id = None
+        if (previous.get("owner_user_id") == owner_user_id and type(owner_user_id) is int
+                and owner_user_id > 0 and conversation_id
+                and previous.get("conversation_id") == conversation_id
+                and previous.get("terminal_status") == "completed"
+                and previous.get("read_focus_is_immediate") is True):
+            from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
+            prior_target = verified_selected_setup(previous)
+            continued_id = prior_target[0] if prior_target else None
+        return ordinary_coach_recovery_subject(
+            message, getattr(prepared.response, "turn_contract", None) or {}, current_evidence,
+            tool_trace=tuple(getattr(prepared.response, "tool_trace", ()) or ()),
+            continued_setup_id=continued_id,
+        )
+
+    def source_bound_coach_recovery(*, score_condition_subject: bool = False,
+                                    hypothetical_score: Decimal | None = None,
+                                    hypothetical_minimum: Decimal | None = None,
+                                    ordinary_subject=None) -> FinnResponsesVerifiedAnswer | None:
+        if ordinary_subject is None and not score_condition_subject:
+            ordinary_subject = current_ordinary_subject()
+        recovery_evidence = ordinary_subject[1] if ordinary_subject else current_evidence
+        recovery_setup_id = ordinary_subject[0] if ordinary_subject else selected_setup_id
+        from backend.services.finn_v2_turn_contract import turn_contract_gap
         from backend.services.finn_v2_coach_source_fallback import (
             coach_source_coverage_gap, render_coach_source_fallback,
-            render_account_portfolio_source_fallback,
+            render_account_portfolio_source_fallback, portfolio_cost_wording_gap,
         )
+        effective_coach_plan = coach_plan or (
+            {"topics": ("setup", "score")} if score_condition_subject else None
+        )
+        if not effective_coach_plan:
+            from backend.services.finn_v2_coach_source_fallback import render_selected_setup_read_recovery
+            recovered = render_selected_setup_read_recovery(
+                question=message, evidence=recovery_evidence,
+                contract=getattr(prepared.response, "turn_contract", None),
+                locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+            )
+            if recovered:
+                from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+                contract = getattr(prepared.response, "turn_contract", None) or {}
+                if (portfolio_cost_wording_gap(recovered, recovery_evidence) is None
+                        and current_source_moments_supported(recovered, recovery_evidence,
+                            question=message, typed_recovery=True, user_time_zone=user_time_zone)
+                        and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
+                        and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, recovery_evidence, user_message=message)
+                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, recovery_evidence)
+                        and turn_contract_gap(contract, recovered, typed_recovery=True) is None):
+                    return FinnResponsesVerifiedAnswer("completed", recovered, None, recovery_evidence)
         # A saved-setup clarification reaches this layer as the user's short
         # choice (the setup name). The front door has already revalidated the
         # original pair question and selected setup ID in this turn.
         question = (getattr(prepared.response, "verification_message", None) or message
                     if selected_setup_id is not None else message)
+        # A server-owned marker identifies the open actor only. Fresh rows
+        # below must still prove its parent, instrument, score and status.
+        verified_page = (_verified_page_bot_render_question(
+            message, getattr(prepared.response, "tool_trace", ()), owner_user_id)
+            if question == message and effective_coach_plan else None)
+        verified_page_bot_id = verified_page[1] if verified_page else None
+        if verified_page:
+            question = verified_page[0]
         assets = mentioned_catalog_symbols(question)
-        if not assets and not coach_plan:
-            recovered = render_account_portfolio_source_fallback(
-                question=question, evidence=current_evidence,
-                locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
-            )
-            if recovered:
-                from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
-                from backend.services.finn_v2_turn_contract import turn_contract_gap
-                contract = getattr(prepared.response, "turn_contract", None)
-                if (current_source_moments_supported(
-                        recovered, current_evidence, question=question, typed_recovery=True,
-                        user_time_zone=user_time_zone,
-                    ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, current_evidence)
-                        and FinnResponsesAnswerVerifier._saved_entity_type_supported(
-                            recovered, current_evidence, user_message=question)
-                        and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, current_evidence)
-                        and (not contract or turn_contract_gap(contract, recovered, typed_recovery=True) is None)):
-                    return FinnResponsesVerifiedAnswer("completed", recovered, None, current_evidence)
-        if not assets and coach_plan:
+        from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+        if not assets and account_portfolio_coaching_request(question):
+            for inventory_only in (False, True):
+                recovered = render_account_portfolio_source_fallback(
+                    question=question, evidence=recovery_evidence,
+                    inventory_only=inventory_only,
+                    locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+                )
+                if recovered:
+                    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+                    from backend.services.finn_v2_turn_contract import turn_contract_gap
+                    contract = getattr(prepared.response, "turn_contract", None)
+                    from backend.services.finn_v2_coach_source_fallback import account_portfolio_coaching_gap
+                    if (account_portfolio_coaching_gap(question=question, evidence=recovery_evidence, answer=recovered) is None
+                        and portfolio_cost_wording_gap(recovered, recovery_evidence) is None
+                        and current_source_moments_supported(
+                            recovered, recovery_evidence, question=question, typed_recovery=True,
+                            user_time_zone=user_time_zone,
+                        ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
+                            and FinnResponsesAnswerVerifier._saved_entity_type_supported(
+                                recovered, recovery_evidence, user_message=question)
+                            and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, recovery_evidence)
+                            and (not contract or turn_contract_gap(contract, recovered, typed_recovery=True) is None)):
+                        return FinnResponsesVerifiedAnswer("completed", recovered, None, recovery_evidence)
+        if not assets and effective_coach_plan:
             targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
             target_ids = {row.get("setup_id") for row in targets if isinstance(row, dict)}
             selected = {(row["data"].get("setup_id"), str(row["data"].get("symbol") or "").upper())
-                        for row in current_evidence if row.get("scope") == "read_active_setup"
+                        for row in recovery_evidence if row.get("scope") == "read_active_setup"
                         and row.get("status") == "completed" and isinstance(row.get("data"), dict)
                         and type(row["data"].get("setup_id")) is int
                         and row["data"]["setup_id"] in target_ids}
             if len(targets) == 1 and len(target_ids) == 1 and len(selected) == 1:
                 assets = {next(iter(selected))[1]}
-        if len(assets) != 1 or not coach_plan:
+            if not assets and verified_page_bot_id is not None:
+                # The owner marker only selects an actor. A fresh exact
+                # parent and linked strategy must independently supply its
+                # instrument before the ordinary source renderer runs.
+                bots = [row["data"] for row in recovery_evidence
+                    if row.get("scope") == "read_linked_bot" and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)]
+                setups = [row["data"] for row in recovery_evidence
+                    if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)]
+                strategies = [row["data"] for row in recovery_evidence
+                    if row.get("scope") == "read_linked_strategy" and row.get("status") == "completed"
+                    and isinstance(row.get("data"), dict)]
+                if (len(bots) == len(setups) == len(strategies) == 1
+                        and bots[0].get("bot_id") == verified_page_bot_id
+                        and type(setups[0].get("setup_id")) is int
+                        and setups[0]["setup_id"] > 0
+                        and bots[0].get("setup_id") == setups[0]["setup_id"]
+                        and strategies[0].get("setup_id") == setups[0]["setup_id"]
+                        and type(strategies[0].get("strategy_id")) is int
+                        and strategies[0]["strategy_id"] > 0
+                        and bots[0].get("strategy_id") == strategies[0]["strategy_id"]
+                        and isinstance(setups[0].get("symbol"), str)
+                        and setups[0]["symbol"]):
+                    assets = {setups[0]["symbol"].upper()}
+        if len(assets) != 1 or not effective_coach_plan:
             return None
         asset = next(iter(assets))
-        topics = tuple(coach_plan.get("topics") or ())
+        topics = tuple(effective_coach_plan.get("topics") or ())
         recovered = render_coach_source_fallback(
             asset=asset, topics=topics,
-            evidence=current_evidence, question=question, user_time_zone=user_time_zone,
-            selected_setup_id=selected_setup_id,
+            evidence=recovery_evidence, question=question, user_time_zone=user_time_zone,
+            selected_setup_id=recovery_setup_id,
+            hypothetical_score=hypothetical_score,
+            hypothetical_minimum=hypothetical_minimum,
         )
         if recovered and not coach_source_coverage_gap(
-            asset=asset, topics=topics, evidence=current_evidence,
+            asset=asset, topics=topics, evidence=recovery_evidence,
             answer=recovered, question=question, user_time_zone=user_time_zone,
-            selected_setup_id=selected_setup_id,
+            selected_setup_id=recovery_setup_id,
         ):
-            return FinnResponsesVerifiedAnswer("completed", recovered, None, evidence)
+            from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+            if (portfolio_cost_wording_gap(recovered, recovery_evidence) is None
+                    and current_source_moments_supported(recovered, recovery_evidence, question=question,
+                    typed_recovery=True, user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(recovered, recovery_evidence, user_message=question)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(recovered, recovery_evidence)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(recovered, recovery_evidence)
+                    and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {}, recovered,
+                                         typed_recovery=True) is None):
+                return FinnResponsesVerifiedAnswer("completed", recovered,
+                    "verified_current_bot_plan_source_recovered" if verified_page_bot_id is not None else None,
+                    evidence)
         return None
+
+    from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, render_resolved_plan_sources
+    resolved_plan = resolve_current_plan_sources(message,current_evidence,
+        getattr(prepared.response,"turn_contract",None) or {},previous=previous,
+        owner_user_id=owner_user_id,conversation_id=conversation_id)
+    ordinary_held_subject=(current_ordinary_subject() if resolved_plan
+        and resolved_plan.get('kind')=='held_position' and resolved_plan.get('status')=='unique_current_parent' else None)
+    if (getattr(prepared,"proposal_analysis",None) is None
+            and request_facts.action_polarity in {"read","evaluate"} and not request_facts.financial_execution_intent
+            and str(getattr(prepared,"locale","nl")).lower().startswith("nl")
+            and resolved_plan and resolved_plan.get("status")!="unresolved_subject"):
+        projected = render_resolved_plan_sources(resolved_plan,user_time_zone=user_time_zone)
+        if projected:
+            from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+            from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
+            from backend.services.finn_v2_coach_evidence_plan import saved_score_condition_answer_gap
+            from backend.services.finn_v2_turn_contract import turn_contract_gap
+            rows=resolved_plan["evidence"]
+            if (portfolio_cost_wording_gap(projected,rows) is None
+                    and saved_score_condition_answer_gap(question=message,answer=projected,evidence=rows) is None
+                    and current_source_moments_supported(projected,rows,question=message,typed_recovery=True,user_time_zone=user_time_zone)
+                    and FinnResponsesAnswerVerifier._price_relation_claim_supported(projected,rows)
+                    and FinnResponsesAnswerVerifier._saved_entity_type_supported(projected,rows,user_message=message)
+                    and FinnResponsesAnswerVerifier._profile_presence_claim_supported(projected,rows)):
+                coverage_gap=turn_contract_gap(getattr(prepared.response,"turn_contract",None) or {},projected,typed_recovery=True)
+                if coverage_gap is None:
+                    recovery_reason="current_plan_source_resolved"
+                    if ordinary_held_subject and ordinary_held_subject[0]==resolved_plan['parent']['setup_id']:
+                        # Preserve the existing recovery classification when
+                        # the original whole-request proof already applies.
+                        recovery_reason=("coach_score_condition_source_recovered" if saved_score_condition_answer_gap(
+                            question=message,answer=text,evidence=rows) else None)
+                    return FinnResponsesVerifiedAnswer("completed",projected,recovery_reason,rows)
+                if resolved_plan["conflicts"]:
+                    question=f"Wil je eerst de tegenstrijdige bronlezingen voor {resolved_plan['parent']['pair']} en deze bot laten vergelijken?"
+                    return FinnResponsesVerifiedAnswer("clarification_required",projected+"\n"+question,
+                        "current_plan_sources_conflict",rows,clarification={"question":question,"reason":"current_plan_sources_conflict","choices":[]})
+
+    from backend.services.finn_v2_coach_source_fallback import account_inventory_plan_projection_needed
+    if (getattr(prepared, "proposal_analysis", None) is None
+            and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+            and account_inventory_plan_projection_needed(message,current_evidence)):
+        # A partial context read can prove the sole saved parent, not current
+        # eligibility. Project its known facts and exact missing next read;
+        # merely echoing the plan name in model prose is not coverage proof.
+        if projected := source_bound_coach_recovery():
+            return replace(projected, reason="account_inventory_plan_projected")
+        return FinnResponsesVerifiedAnswer("clarification_required",
+            "De rekening- en planbronnen sluiten nog niet eenduidig op elkaar aan. "
+            "Wil je eerst de huidige Paper-positie of de opgeslagen planvoorwaarden verder controleren?",
+            "account_inventory_sources_unverified",current_evidence)
+
+    from backend.services.finn_v2_coach_evidence_plan import (
+        saved_score_condition_answer_gap, saved_score_condition_recovery_subject_matches,
+        saved_score_condition_question,
+    )
+    condition_question = saved_score_condition_question(
+        message, getattr(prepared.response, "turn_contract", None) or {}, current_evidence,
+    )
+    if (getattr(prepared, "proposal_analysis", None) is None and not inventory_question
+            and condition_question is not None and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
+        # For a proven score-condition request, the existing typed projection
+        # owns the numeric interpretation. Free model wording is not its oracle.
+        if projected := source_bound_coach_recovery(
+                score_condition_subject=True, hypothetical_score=condition_question.hypothetical_score,
+                hypothetical_minimum=condition_question.hypothetical_minimum):
+            return replace(projected, reason="saved_score_condition_projected")
+    condition_evidence = current_evidence
+    if (not any(item.get("scope") == "read_active_setup" for item in current_evidence)
+            and prepared.response.uses_previous_response
+            and type(owner_user_id) is int and owner_user_id > 0
+            and previous.get("owner_user_id") == owner_user_id
+            and isinstance(conversation_id, str) and conversation_id
+            and previous.get("conversation_id") == conversation_id
+            and previous.get("terminal_status") == "completed"):
+        # A verified previous band may reject a contradiction in the quoted
+        # old context. It never establishes CURRENT plan fit or supplies the
+        # current-only recovery below; missing fresh reads yield a question.
+        condition_evidence = tuple(
+            item for call in previous.get("tool_trace") or []
+            for item in (call.get("result") or {}).get("results") or []
+            if isinstance(item, dict)
+        )
+    score_condition_gap = (saved_score_condition_answer_gap(
+        question=message, answer=text, evidence=condition_evidence,
+    ) if getattr(prepared, "proposal_analysis", None) is None else None)
+    if score_condition_gap:
+        subject_verified = saved_score_condition_recovery_subject_matches(
+            message, getattr(prepared.response, "turn_contract", None) or {}, current_evidence,
+        )
+        if subject_verified and str(getattr(prepared, "locale", "nl")).lower().startswith("nl"):
+            if recovered := source_bound_coach_recovery(score_condition_subject=True):
+                return replace(recovered, reason="saved_score_condition_recovered")
+        if (request_facts.action_polarity in {"read", "evaluate"}
+                and not request_facts.financial_execution_intent
+                and str(getattr(prepared, "locale", "nl")).lower().startswith("nl")):
+            from backend.services.finn_v2_coach_evidence_plan import account_portfolio_coaching_request
+            proof = current_ordinary_subject()
+            if proof or (not mentioned_catalog_symbols(message) and account_portfolio_coaching_request(message)):
+                if recovered := source_bound_coach_recovery(ordinary_subject=proof):
+                    return replace(recovered, reason="coach_score_condition_source_recovered")
+            if not coach_plan:
+                # A literal owner-resolved setup choice need not be an advice
+                # question. Reuse its existing exact-name/current-parent read
+                # recovery before asking the user to select that same plan.
+                if recovered := source_bound_coach_recovery():
+                    return replace(recovered, reason="saved_setup_score_condition_source_recovered")
+        question = {
+            "en": "Which saved plan should I check against its complete score range?",
+            "de": "Welchen gespeicherten Plan soll ich mit seinem vollständigen Score-Bereich prüfen?",
+        }.get(str(getattr(prepared, "locale", "nl")).split("-")[0],
+              "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?")
+        return FinnResponsesVerifiedAnswer(
+            "clarification_required", question, score_condition_gap, current_evidence,
+            clarification={"question": question, "reason": score_condition_gap, "choices": []},
+        )
+
+    from backend.services.finn_v2_coach_source_fallback import fixed_execution_amount_scope_gap
+    if amount_scope_gap := fixed_execution_amount_scope_gap(text,current_evidence):
+        if recovered := source_bound_coach_recovery():
+            return replace(recovered,reason="fixed_amount_scope_source_recovered")
+        if amount_scope_gap=="fixed_execution_amount_currency_unverified":
+            return FinnResponsesVerifiedAnswer("clarification_required",
+                "De gelezen bedragen hebben geen bewezen gezamenlijke valuta; zonder conversiebron kan ik die vergelijking niet bevestigen. "
+                "Wil je eerst de inlegvaluta en een passende conversiebron laten controleren?",
+                "fixed_amount_currency_unverified",current_evidence)
+        return FinnResponsesVerifiedAnswer("clarification_required",
+            "Het vaste strategiebedrag beschrijft de omvang per uitvoering; het bewijst geen totaalbudget of verbod op een extra aankoop. "
+            "Wil je de instapvoorwaarden of de afzonderlijke bestedingslimiet laten controleren?",
+            "fixed_amount_scope_unverified",current_evidence)
+    from backend.services.finn_v2_coach_source_fallback import portfolio_cost_wording_gap
+    if portfolio_cost_wording_gap(text, current_evidence):
+        if recovered := source_bound_coach_recovery():
+            return recovered
+        clarification = {
+            "en": "A cost basis alone does not prove a purchase. Shall I check the portfolio or purchase history?",
+            "de": "Ein Einstandswert allein belegt keinen Kauf. Soll ich das Portfolio oder die Kaufhistorie prüfen?",
+        }.get(str(getattr(prepared, "locale", "nl")).split("-")[0].lower(),
+              "Een kostprijs alleen bewijst geen aankoop. Wil je dat ik de portefeuille of de aankoopgeschiedenis verder controleer?")
+        return FinnResponsesVerifiedAnswer(
+            "clarification_required", clarification, "portfolio_acquisition_unverified", current_evidence,
+        )
+
+    from backend.services.finn_v2_coach_source_fallback import account_portfolio_coaching_gap
+    if account_portfolio_coaching_gap(question=message, evidence=current_evidence, answer=text):
+        if recovered := source_bound_coach_recovery():
+            return recovered
+        return FinnResponsesVerifiedAnswer(
+            "clarification_required",
+            "Ik kan je Paper-verdeling en opgeslagen voorkeuren in deze uitlezing niet samen verifiëren. "
+            "Wil je eerst je actuele Paper-portefeuille of je opgeslagen handelsprofiel controleren?",
+            "account_coaching_sources_unverified", current_evidence,
+        )
 
     if selected_setup_id is not None:
         # A saved-setup choice may still produce model prose about another bot
@@ -2508,17 +4886,60 @@ def _minimal_read_answer(
             "latest_quote_conflicts_with_source", evidence,
             rejection_details={"fact_mismatch": "latest_market_quote"},
         )
-    if coach_plan and len(mentioned_assets) == 1:
+    coverage_assets = set(mentioned_assets)
+    coverage_setup_id = selected_setup_id
+    from backend.services.finn_v2_coach_source_fallback import _asks_personal_risk_explanation
+    if coach_plan and not coverage_assets and _asks_personal_risk_explanation(message):
+        # A style follow-up may omit the asset. Carry only the immediate,
+        # owner-verified prior setup identity; fresh current rows must still
+        # prove that exact target and every fact in the answer.
+        from backend.services.finn_v2_verified_setup_reference import verified_selected_setup
+        prior_subject = (verified_selected_setup(previous)
+            if previous.get("owner_user_id") == owner_user_id
+            and previous.get("conversation_id") == conversation_id
+            and previous.get("read_focus_is_immediate") is True
+            and previous.get("terminal_status") == "completed" else None)
+        targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
+        matching = [row["data"] for row in current_evidence
+            if row.get("scope") == "read_active_setup" and row.get("status") == "completed"
+            and isinstance(row.get("data"), dict) and prior_subject
+            and row["data"].get("setup_id") == prior_subject[0]
+            and row["data"].get("name") == prior_subject[1]]
+        if (len(targets) == 1 and isinstance(targets[0], dict) and prior_subject
+                and targets[0].get("setup_id") == prior_subject[0]
+                and matching and all(row == matching[0] for row in matching)
+                and isinstance(matching[0].get("symbol"), str)):
+            coverage_assets = {matching[0]["symbol"].upper()}
+            coverage_setup_id = prior_subject[0]
+    if coach_plan and len(coverage_assets) == 1:
         from backend.services.finn_v2_coach_source_fallback import coach_source_coverage_gap
         gap = coach_source_coverage_gap(
-            asset=next(iter(mentioned_assets)), topics=tuple(coach_plan.get("topics") or ()),
+            asset=next(iter(coverage_assets)), topics=tuple(coach_plan.get("topics") or ()),
             evidence=current_evidence, answer=text, question=message,
             user_time_zone=user_time_zone,
-            selected_setup_id=selected_setup_id,
+            selected_setup_id=coverage_setup_id,
+            strict_current_position_body=True,
         )
         if gap:
             if recovered := source_bound_coach_recovery():
                 return recovered
+            from backend.services.asset_catalog_service import (
+                excluded_catalog_symbol_mentions, excluded_trading_pair_mentions,
+                positive_catalog_symbol_mentions, positive_trading_pair_mentions,
+            )
+            excluded_pairs = excluded_trading_pair_mentions(message)
+            positive_goal = (positive_trading_pair_mentions(message)
+                or positive_catalog_symbol_mentions(message)
+                   - excluded_catalog_symbol_mentions(message)
+                   - {base for base, _quote in excluded_pairs})
+            if (not positive_goal and (excluded_catalog_symbol_mentions(message)
+                    or excluded_pairs)):
+                question = "Welk ander eigen bot of handelspaar bedoel je?"
+                return FinnResponsesVerifiedAnswer(
+                    "clarification_required", question, "coach_subject_excluded",
+                    current_evidence,
+                    clarification={"question": question, "reason": "coach_subject_excluded", "choices": []},
+                )
             return FinnResponsesVerifiedAnswer(
                 "unavailable", "Ik kan de gevraagde bot- en Paper-bronnen niet eenduidig verifiëren.",
                 "coach_source_incomplete", current_evidence,
@@ -2529,6 +4950,27 @@ def _minimal_read_answer(
     )
     source_moment_diagnostics: list[str] = []
     typed_source_moment_recovery = forced_source_partial
+    from backend.services.finn_v2_source_moment_claims import repair_score_source_clause
+    if not current_source_moments_supported(
+        text, current_evidence, question=message,
+        user_time_zone=user_time_zone,
+    ):
+        source_targets = (getattr(prepared.response, "turn_contract", None) or {}).get("targets") or []
+        source_subject_id = None
+        if len(source_targets) == 1 and isinstance(source_targets[0], dict):
+            source_subject = source_targets[0]
+            if (type(source_subject.get("setup_id")) is int
+                    and isinstance(source_subject.get("name"), str)
+                    and " ".join(source_subject["name"].split()).casefold() == " ".join(message.split()).casefold()):
+                source_subject_id = source_subject["setup_id"]
+        corrected = repair_score_source_clause(
+            text, current_evidence, user_time_zone=user_time_zone, question=message,
+            selected_setup_id=source_subject_id,
+        )
+        if corrected != text and current_source_moments_supported(
+            corrected, current_evidence, question=message, user_time_zone=user_time_zone,
+        ):
+            text = corrected
     if not current_source_moments_supported(
         text, current_evidence, question=message, diagnostics=source_moment_diagnostics,
         user_time_zone=user_time_zone,
@@ -2536,7 +4978,11 @@ def _minimal_read_answer(
         if recovered := source_bound_coach_recovery():
             return recovered
         from backend.services.finn_v2_source_moment_partial import render_source_moment_partial
-        partial = render_source_moment_partial(
+        from backend.services.finn_v2_guided_read_scope import render_selected_setup_source_recovery
+        partial = render_selected_setup_source_recovery(
+            current_evidence, getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"), user_time_zone=user_time_zone,
+        ) or render_source_moment_partial(
             question=message, evidence=current_evidence,
             locale=getattr(prepared, "locale", "nl"),
         )
@@ -2552,6 +4998,13 @@ def _minimal_read_answer(
             text = partial
             typed_source_moment_recovery = True
         else:
+            from backend.services.finn_v2_source_moment_partial import _factual_score_request_fields
+            if (str(getattr(prepared, "locale", "nl")).lower().startswith("nl")
+                    and _factual_score_request_fields(message) == frozenset({"oldest_indicator_score"})):
+                question = "Wil je de toegekende indicatorscore of de oorspronkelijke meetwaarde van de oudste bron weten?"
+                reason = "indicator_score_relation_unverified"
+                return FinnResponsesVerifiedAnswer("clarification_required", question, reason, current_evidence,
+                    clarification={"question": question, "reason": reason, "choices": []})
             return FinnResponsesVerifiedAnswer(
                 "unavailable", "Ik kan de bronmomenten in dit antwoord niet verifiëren.",
                 "source_moment_conflicts_with_source", evidence,
@@ -2578,7 +5031,40 @@ def _minimal_read_answer(
             }.get(language, "Dit antwoord klopt niet met je opgeslagen profiel."),
             "profile_presence_conflicts_with_source", evidence,
         )
-    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence):
+    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence, user_message=message):
+        if recovered := source_bound_coach_recovery():
+            return recovered
+        from backend.services.finn_v2_guided_read_scope import render_strategy_configuration_source_readback
+        current_readback = (render_strategy_configuration_source_readback(
+            question=message, evidence=current_evidence,
+            contract=getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"),
+        ) if getattr(prepared, "proposal_analysis", None) is None else None)
+        if (current_readback and current_source_moments_supported(current_readback, current_evidence,
+                question=message, typed_recovery=True, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(current_readback, current_evidence, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(current_readback, current_evidence)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(current_readback, current_evidence)
+                and FinnResponsesAnswerVerifier._amounts_supported(answer=current_readback,
+                    message=message, previous_answer="", evidence=current_evidence,
+                    trusted_strategy_readback=True)
+                and FinnResponsesAnswerVerifier._currency_units_supported(answer=current_readback,
+                    message=message, previous_answer="", evidence=current_evidence)
+                and turn_contract_gap(getattr(prepared.response, "turn_contract", None) or {},
+                                      current_readback, typed_recovery=True) is None):
+            return FinnResponsesVerifiedAnswer("completed", current_readback, "saved_strategy_current_readback", current_evidence)
+        from backend.services.finn_v2_guided_read_scope import render_profile_plan_source_recovery
+        partial = render_profile_plan_source_recovery(
+            current_evidence, getattr(prepared.response, "turn_contract", None),
+            locale=getattr(prepared, "locale", "nl"),
+        )
+        if (partial and current_source_moments_supported(
+                partial, current_evidence, question=message, user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(partial, evidence, user_message=message)
+                and FinnResponsesAnswerVerifier._profile_presence_claim_supported(partial, evidence)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(partial, evidence)):
+            text = partial
+    if not FinnResponsesAnswerVerifier._price_relation_claim_supported(text, evidence, user_message=message):
         if recovered := source_bound_coach_recovery():
             return recovered
         return FinnResponsesVerifiedAnswer(
@@ -2692,19 +5178,27 @@ def _guided_read_recovery(
     if answer.status != "unavailable" or (not incomplete_contract and answer.reason not in {
         "coach_source_incomplete", "selected_setup_portfolio_unverified",
         "bot_plan_lineage_unverified", "mixed_bot_position_source_incomplete",
+        "source_moment_conflicts_with_source", "price_relation_conflicts_with_source",
+        "latest_quote_conflicts_with_source",
     }):
         return answer
     facts = FinnV2RequestPreprocessorService().preprocess(message=message)
     if facts.action_polarity not in {"read", "evaluate"} or facts.financial_execution_intent:
         return answer
     if getattr(prepared.response, "answer_kind", None) not in {
-        "free_text", "selected_portfolio_plan_read",
+        "free_text", "selected_portfolio_plan_read", "selected_setup_read",
     }:
         return answer
     plan = (getattr(prepared.response, "turn_contract", None) or {}).get(
         "coach_evidence_plan",
     ) or {}
     allowed = set(plan.get("read_tools") or ())
+    if not allowed:
+        # A read contract, not one particular coach-question classifier,
+        # determines which completed owner sources can support a partial.
+        allowed = {row.get("scope") for row in
+                   (getattr(prepared.response, "turn_contract", None) or {}).get("evidence_fields") or []
+                   if isinstance(row, dict)}
     if not allowed:
         return answer
     # Only offer a choice when its safe, narrower follow-up can preserve the
@@ -2731,21 +5225,42 @@ def _guided_read_recovery(
     }
     readable = [scope for scope in labels if scope in observed
                 and narrowed_read_question(message, scope, language) is not None]
+    if "read_active_setup" in readable and re.search(r"\b(?:plan\w*|setup\w*)\b", message, re.I):
+        readable = ["read_active_setup", *(scope for scope in readable if scope != "read_active_setup")]
     if not readable:
         return answer
     completed = tuple(
         item for call in prepared.response.tool_trace
         for item in (call.get("result") or {}).get("results") or []
-        if isinstance(item, dict) and item.get("scope") in allowed
+        if isinstance(item, dict) and (item.get("scope") in allowed or
+            item.get("scope") == "read_saved_setup_inventory" and "read_active_setup" in allowed)
         and item.get("status") == "completed" and isinstance(item.get("data"), dict)
     )
     known = known_read_facts(message, completed, language, user_time_zone)
+    from backend.services.finn_v2_source_moment_claims import current_source_moments_supported
+    # A rejected score/source clock must not re-enter through its partial
+    # summary. Only independently supported typed facts survive recovery.
+    known = [fact for fact in known if current_source_moments_supported(
+        fact, completed, question=message, typed_recovery=True, user_time_zone=user_time_zone,
+    ) and FinnResponsesAnswerVerifier._price_relation_claim_supported(fact, completed)]
+    from backend.services.finn_v2_guided_read_scope import render_setup_inventory_source_question
+    inventory_question = render_setup_inventory_source_question(
+        completed, getattr(prepared.response, "turn_contract", None), locale=language, user_time_zone=user_time_zone,
+    )
+    if inventory_question:
+        text = " ".join([*known, inventory_question])
+        if (current_source_moments_supported(text, completed, question=message, typed_recovery=True,
+                                          user_time_zone=user_time_zone)
+                and FinnResponsesAnswerVerifier._saved_entity_type_supported(text, completed, user_message=message)
+                and FinnResponsesAnswerVerifier._price_relation_claim_supported(text, completed)):
+            return FinnResponsesVerifiedAnswer("completed", text, "saved_setup_collection", completed)
     score_followup_needed = (
         language == "nl"
         and "read_asset_scores" in allowed
         and re.search(r"\b(?:score\w*|benchmark\w*)\b", message, re.I)
         and (any(fact.startswith(("Een geverifieerde score", "De gelezen scores"))
                  for fact in known)
+             or not any(fact.startswith("Laatst gelezen score") for fact in known)
              or (re.search(r"\b(?:actuele|huidige)\s+(?:benchmark)?score\b", message, re.I)
                  and any(fact.startswith("Laatst gelezen score") for fact in known)))
         and narrowed_read_question(message, "read_asset_scores", language) is not None
@@ -2785,6 +5300,13 @@ def _guided_read_recovery(
             "en": f"I read {first} and {second} separately, but cannot reliably combine them into one answer. Would you like me to discuss {first} or {second} first?",
             "de": f"Ich habe {first} und {second} einzeln gelesen, kann sie aber nicht verlässlich zu einer Antwort verbinden. Soll ich zuerst {first} oder {second} besprechen?",
         }[language]
+        if language == "nl" and any(fact.startswith("In je huidige Paper-portefeuille staat") for fact in known):
+            text = ("De huidige positie-koppeling bewijst niet welk plan dit eerdere besluit gebruikte. "
+                    "Wil je dat ik eerst de huidige regels van je opgeslagen setup controleer, "
+                    "of de herkomst van het botbesluit bespreek?")
+        elif language == "nl" and any(fact.startswith("Volgens de opgeslagen koppeling") for fact in known):
+            text = ("Controleer voor een volgende stap de instapregels van deze gekoppelde setup. "
+                    f"Wil je dat ik eerst {first} of {second} bespreek?")
     if known:
         text = " ".join(known) + " " + text
     return FinnResponsesVerifiedAnswer(
@@ -2855,6 +5377,7 @@ def _simple_coach_structural_violations(
     return tuple(name for name, supported in checks if not supported)
 
 
+@with_capture_purpose("capability_explanation")
 async def _explain_execution_capability(
     *, message: str, locale: str, separate_setup: bool,
     guided_entry_question: bool = False,
@@ -2941,6 +5464,7 @@ def _capability_turn_locale(run: FinnV2Run, context: dict, preferred: str | None
     )
 
 
+@with_capture_purpose("answer_repair")
 async def _simple_coach_experiment_answer(
     *, message: str, prepared: FinnResponsesFrontDoorResult,
 ) -> tuple[FinnResponsesVerifiedAnswer, str, str | None]:
@@ -3118,8 +5642,10 @@ class FinnV2RunService:
 
     @staticmethod
     def _unanalysed_proposal_selected(tool_trace: tuple[dict[str, Any], ...]) -> bool:
+        individual = FinnResponsesToolCatalog(individual_proposals=True)
         return any(
-            str(call.get("name") or "").endswith("_proposal")
+            (str(call.get("name") or "").endswith("_proposal")
+             or individual.is_proposal_tool(str(call.get("name") or "")))
             and str(call.get("status") or "") not in {"retry", "unavailable", "unsupported", "error"}
             for call in tool_trace
         )
@@ -3188,23 +5714,86 @@ class FinnV2RunService:
         previous_response: dict[str, Any] | None = None,
         locale: str | None = None,
         model_only_experiment: bool = False,
+        data_only_read: bool = False,
         persist_owner_bound_subject: bool = False,
         minimal_source_boundary: bool = False,
         verifier_ran: bool = True,
         reasoning_source: str = "responses_tool_loop",
         nominated_memory: MemoryNomination | None = None,
+        model_owned_read_admission: Any | None = None,
+        native_entry_snapshot: dict[str, Any] | None = None,
     ) -> None:
         """Publish a verified free-chat read through the same polling/SSE model."""
         run = await self.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
         if run is None:
             raise LookupError("FINN V2 run not found")
+        if data_only_read:
+            from backend.services.finn_v2_data_only_read import read_route_source
+            from backend.domain.finn_v2_read_route_contract import read_admission_matches
+            reasoning_source = read_route_source(user_id)
+            if reasoning_source is None:
+                raise RuntimeContractConflictError("data_only_read_ineligible")
+            admitted_contract = await self.runtime_contracts.get_for_run(run_id=run_id)
+            if (admitted_contract is None or not read_admission_matches(
+                    dict(admitted_contract.state_json or {}).get("read_route_admission"),
+                    run_id=run_id, conversation_id=run.conversation_id,
+                    user_id=user_id, source=reasoning_source)):
+                raise RuntimeContractConflictError("data_only_read_admission_missing")
+        model_owned_read = model_owned_read_admission is not None
+        if model_owned_read and (data_only_read or answer.status != "completed"
+                                 or verifier_ran or model_only_experiment):
+            raise RuntimeContractConflictError("model_owned_read_boundary_invalid")
+        if model_owned_read:
+            conversation = await self.conversations.get_by_id_for_user(
+                conversation_id=run.conversation_id, user_id=user_id, for_update=True,
+                populate_existing=True,
+            )
+            current_context = dict((conversation.context_json if conversation else None) or {})
+            clear_legacy_state = not (
+                current_context.get("open_proposal_id")
+                or current_context.get("proposal_revision")
+                or current_context.get("active_guided_operation")
+                or FinnV2OperationStateService.pending_operation_id(current_context)
+            )
+            snapshot_matches = (
+                isinstance(native_entry_snapshot, dict)
+                and native_entry_snapshot.get("owner_user_id") == user_id
+                and native_entry_snapshot.get("conversation_id") == run.conversation_id
+                and native_entry_snapshot.get("run_id") == run_id
+                and native_entry_snapshot.get("message") == run.message
+                and current_context == native_entry_snapshot.get("context")
+            )
+            if snapshot_matches:
+                from backend.services.finn_v2_canonical_entry_state import canonical_entry_state
+                snapshot_matches = (
+                    await canonical_entry_state(
+                        self.session, user_id=user_id,
+                        conversation_id=run.conversation_id, run_id=run_id, lock=True,
+                    ) == native_entry_snapshot.get("owner_state")
+                )
+            if (conversation is None or conversation.last_run_id != run_id
+                    or not (snapshot_matches if native_entry_snapshot is not None
+                            else clear_legacy_state)):
+                raise RuntimeContractConflictError("model_owned_read_conversation_state_changed")
         status = answer.status
         if status not in {"completed", "unavailable", "clarification_required"}:
             raise ValueError("responses_read_terminal_status_invalid")
         if is_terminal_status(run.status):
             raise RuntimeContractConflictError("runtime_contract_already_terminal")
         validate_run_transition(run.status, status)
-        if status == "completed":
+        if model_owned_read and isinstance(native_entry_snapshot, dict):
+            navigation = native_entry_snapshot.get("navigation")
+            guided = (navigation.get("active_guided_operation")
+                      if isinstance(navigation, dict) else None)
+            if (isinstance(guided, dict) and guided.get("status") == "collecting"
+                    and guided.get("missing_required_inputs")):
+                # This same transaction already owns the fresh conversation,
+                # parent-contract and proposal locks. A stale/failed Main turn
+                # must never donate an old draft to the next run contract.
+                await self.runtime_contracts.carry_guided_draft_through_read(
+                    run_id=run_id, user_id=user_id, guided_state=guided,
+                )
+        if status == "completed" and not data_only_read and not model_owned_read:
             from backend.services.finn_v2_saved_amount_provenance import append_saved_amount_provenance
 
             answer = replace(answer, text=append_saved_amount_provenance(
@@ -3248,12 +5837,23 @@ class FinnV2RunService:
                    and answer.rejection_details
                    and isinstance(answer.rejection_details.get("gap"), str)
                    and re.fullmatch(r"[a-z_]+(?::[a-z_]+)?", answer.rejection_details["gap"]) else {}),
-                **({"provider_response_id": response_id}
+                **({"score_read_comparison": answer.rejection_details["score_read_comparison"]}
+                   if answer.used_previous_response and answer.rejection_details
+                   and isinstance(answer.rejection_details.get("score_read_comparison"), dict) else {}),
+                **({} if data_only_read else
+                   {"provider_response_id": response_id}
                    if reasoning_source != "owner_scoped_account_projection" else
                    {"answer_boundary": "owner_scoped_account_bundle"}),
                 **({"answer_boundary": "minimal_typed_source"}
                    if minimal_source_boundary and reasoning_source != "owner_scoped_account_projection" else {}),
-                **({"local_model_only_experiment": True} if model_only_experiment else {}),
+                **({"answer_boundary": "model_owned_read_unverified"}
+                   if model_owned_read else {}),
+                **({"factual_verification_status": "not_run"}
+                   if model_owned_read else {}),
+                **({"local_model_only_experiment": True}
+                   if model_only_experiment and not data_only_read else {}),
+                **({"read_coach_qa_canary": True}
+                   if data_only_read and reasoning_source == "production_qa_read_canary" else {}),
             },
         }
         if status == "clarification_required" and answer.reason == "coach_read_scope_choice":
@@ -3302,52 +5902,168 @@ class FinnV2RunService:
                 previous_run_id=str(previous_response["run_id"]),
             )
         contract_before_terminal = await self.runtime_contracts.get_for_run(run_id=run_id)
+        if model_owned_read and any(
+            (contract_before_terminal.state_json or {}).get(key) is not None
+            for key in ("initial_operation_id", "final_operation_id", "proposal_id", "confirmation_id")
+        ):
+            raise RuntimeContractConflictError("model_owned_read_operation_metadata_present")
+        if data_only_read and any(
+            (contract_before_terminal.state_json or {}).get(key) is not None
+            for key in ("initial_operation_id", "final_operation_id", "proposal_id", "confirmation_id")
+        ):
+            raise RuntimeContractConflictError("data_only_read_operation_metadata_present")
         exchange = dict((contract_before_terminal.state_json or {}).get("responses_exchange") or {})
+        if model_owned_read:
+            from backend.services.finn_v2_model_owned_read import ModelOwnedReadAdmission
+            if (not isinstance(model_owned_read_admission, ModelOwnedReadAdmission)
+                    or contract_before_terminal.user_id != user_id
+                    or contract_before_terminal.conversation_id != run.conversation_id
+                    or exchange.get("conversation_id") != run.conversation_id
+                    or exchange.get("run_id") != run_id
+                    or exchange.get("answer") != answer.text
+                    or exchange.get("response_id") != response_id
+                    or exchange.get("model_owned_read_measurement")
+                    != model_owned_read_admission.private_measurement()
+                    or not model_owned_read_admission.matches_exchange(
+                        run_id=run_id, user_id=user_id, response_id=response_id,
+                        text=answer.text, trace=exchange.get("tool_trace") or ())):
+                raise RuntimeContractConflictError("model_owned_read_exchange_mismatch")
+        if (minimal_source_boundary and exchange.get("answer")
+                and exchange.get("response_id_reusable", True)
+                and exchange["answer"].strip() != answer.text.strip()):
+            # A typed replacement is the delivered truth. The provider cursor
+            # still contains the rejected draft and must not seed a follow-up.
+            contract_before_terminal = await self.runtime_contracts.record_responses_exchange(
+                run_id=run_id, user_id=user_id,
+                response_id=exchange["response_id"],
+                supersedes_response_id=exchange["response_id"],
+                tool_trace=list(exchange.get("tool_trace") or []), answer=answer.text,
+                answer_kind=exchange.get("answer_kind"),
+                uses_previous_response=bool(exchange.get("uses_previous_response")),
+                response_id_reusable=False,
+                turn_contract=exchange.get("turn_contract"),
+                read_subject_scope=exchange.get("read_subject_scope"),
+            )
+            exchange = dict((contract_before_terminal.state_json or {}).get("responses_exchange") or {})
         subject: dict[str, Any] | None = None
-        if status == "completed" and (not model_only_experiment or persist_owner_bound_subject):
+        if status == "clarification_required" and not data_only_read and (not model_only_experiment or persist_owner_bound_subject):
+            from backend.services.finn_v2_verified_setup_reference import verified_partial_coach_subject
+            subject = verified_partial_coach_subject({
+                "terminal_status": status, "owner_user_id": user_id,
+                "answer": answer.text, "user_message": run.message,
+                "tool_trace": exchange.get("tool_trace") or [],
+                "turn_contract": exchange.get("turn_contract") or {},
+            })
+        if status == "completed" and not data_only_read and (not model_only_experiment or persist_owner_bound_subject):
             current_view = {
-                "terminal_status": "completed",
+                "terminal_status": "completed", "owner_user_id": user_id,
                 "terminal_kind": exchange.get("answer_kind"),
                 "answer": answer.text,
                 "user_message": run.message,
                 "tool_trace": exchange.get("tool_trace") or [],
                 "turn_contract": exchange.get("turn_contract") or {},
             }
-            selected = verified_selected_setup(current_view)
-            if selected:
-                subject = {
-                    "owner_id": user_id, "setup_id": selected[0], "name": selected[1],
-                    "symbol": verified_selected_setup_asset(current_view, selected[0]),
-                }
+            from backend.services.finn_v2_guided_read_scope import resolve_current_plan_sources, verified_plan_source_subject
+            focus_rows=tuple(row for call in current_view["tool_trace"]
+                for row in (call.get("result") or {}).get("results") or [] if isinstance(row,dict))
+            resolved_focus=resolve_current_plan_sources(run.message,focus_rows,current_view["turn_contract"],
+                previous=previous_response,owner_user_id=user_id,conversation_id=run.conversation_id)
+            if resolved_focus is not None:
+                subject=verified_plan_source_subject(resolved_focus,answer.text,user_id)
             else:
-                prior_subject = dict((previous_response or {}).get("verified_setup_subject") or {})
-                prior_asset = str(prior_subject.get("symbol") or "").upper()
-                mentioned_assets = mentioned_catalog_symbols(run.message)
-                current_target_ids = {
-                    target.get("setup_id")
-                    for target in (exchange.get("turn_contract") or {}).get("targets") or []
-                    if isinstance(target, dict) and isinstance(target.get("setup_id"), int)
-                }
-                if (
-                    prior_subject.get("owner_id") == user_id
-                    and isinstance(prior_subject.get("setup_id"), int)
-                    and isinstance(prior_subject.get("name"), str)
-                    and exchange.get("answer_kind") not in {
-                        "saved_setup_collection", "saved_confirmation_inventory",
-                        "cross_asset_rule_scope", "cross_asset_scope_unresolved",
+                selected = verified_selected_setup(current_view)
+                if selected:
+                    subject = {
+                        "owner_id": user_id, "setup_id": selected[0], "name": selected[1],
+                        "symbol": verified_selected_setup_asset(current_view, selected[0]),
                     }
-                    and (not mentioned_assets or mentioned_assets == {prior_asset})
-                    and (not current_target_ids or current_target_ids == {prior_subject["setup_id"]})
-                ):
-                    # A coach turn about the bot, risk or scores does not erase
-                    # the last owner-verified setup merely because it omits its
-                    # name. An explicit newly read setup takes precedence above.
-                    subject = prior_subject
+                else:
+                    prior_subject = (dict((previous_response or {}).get("verified_setup_subject") or {})
+                                     if (previous_response or {}).get("read_focus_is_immediate") is True else {})
+                    prior_asset = str(prior_subject.get("symbol") or "").upper()
+                    mentioned_assets = mentioned_catalog_symbols(run.message)
+                    current_target_ids = {
+                        target.get("setup_id")
+                        for target in (exchange.get("turn_contract") or {}).get("targets") or []
+                        if isinstance(target, dict) and isinstance(target.get("setup_id"), int)
+                    }
+                    if (
+                        prior_subject.get("owner_id") == user_id
+                        and isinstance(prior_subject.get("setup_id"), int)
+                        and isinstance(prior_subject.get("name"), str)
+                        and exchange.get("answer_kind") not in {
+                            "saved_setup_collection", "saved_confirmation_inventory",
+                            "cross_asset_rule_scope", "cross_asset_scope_unresolved",
+                        }
+                        and (not mentioned_assets or mentioned_assets == {prior_asset})
+                        and (not current_target_ids or current_target_ids == {prior_subject["setup_id"]})
+                    ):
+                        # A coach turn about the bot, risk or scores does not erase
+                        # the last owner-verified setup merely because it omits its
+                        # name. An explicit newly read setup takes precedence above.
+                        subject = prior_subject
+        if status in {"completed", "clarification_required"} and not data_only_read and run.conversation_id:
+            from backend.services.finn_v2_verified_setup_reference import verified_owner_graph_subject
+            prior_graph = (dict((previous_response or {}).get("verified_setup_subject") or {})
+                           if (previous_response or {}).get("read_focus_is_immediate") is True else {})
+            if ((previous_response or {}).get("run_id") not in (
+                    prior_graph.get("source_run_id"), prior_graph.get("carried_in_run_id"))
+                    or (previous_response or {}).get("owner_user_id") != user_id
+                    or (previous_response or {}).get("conversation_id") != run.conversation_id):
+                prior_graph = {}
+            mentioned_assets = mentioned_catalog_symbols(run.message)
+            trace = tuple(exchange.get("tool_trace") or ())
+            direct_targets = [row["data"].get("setup_id") for call in trace
+                              for row in (call.get("result") or {}).get("results") or []
+                              if isinstance(row, dict) and row.get("scope") == "read_active_setup"
+                              and row.get("status") == "completed"
+                              and isinstance(row.get("data"), dict)]
+            malformed_target = any(type(target) is not int or target <= 0
+                                   for target in direct_targets)
+            direct_ids = {target for target in direct_targets
+                          if type(target) is int and target > 0}
+            from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+            stated_bot_ids = positive_bot_ids(run.message)
+            collection_answer = exchange.get("answer_kind") in {
+                "saved_setup_collection", "saved_confirmation_inventory",
+                "cross_asset_rule_scope", "cross_asset_scope_unresolved",
+            }
+            collection_read = any(call.get("name") == "get_saved_setup_inventory"
+                                  and call.get("status") == "completed" for call in trace)
+            if (exchange.get("read_subject_scope") == "unchanged"
+                    and prior_graph.get("subject_origin") == "owner_graph_current"
+                    and not direct_targets
+                    and (not stated_bot_ids or stated_bot_ids == {prior_graph.get("bot_id")})
+                    and (not mentioned_assets or mentioned_assets == {prior_graph.get("symbol")})):
+                # Identity remains a historical reference, not a fresh value.
+                # The next subject-bearing read must revalidate the owner graph.
+                subject = {**prior_graph, "carried_in_run_id": run_id,
+                           "resolution_origin": "historical_reference"}
+            elif (exchange.get("read_subject_scope") != "single_candidate" or collection_answer
+                    or (collection_read and not direct_ids)
+                    or malformed_target or len(direct_ids) > 1):
+                subject = None
+            else:
+                if (prior_graph and direct_ids and direct_ids != {prior_graph.get("setup_id")}
+                        and isinstance(subject, dict)
+                        and subject.get("setup_id") == prior_graph.get("setup_id")):
+                    subject = None
+                graph_subject = verified_owner_graph_subject(
+                    trace, owner_id=user_id, conversation_id=run.conversation_id,
+                    source_run_id=run_id,
+                    prior_subject=prior_graph if not mentioned_assets else None,
+                )
+                if graph_subject is not None:
+                    subject = graph_subject
+                else:
+                    # A model-selected scope is not an owner-graph identity.
+                    # No old answer prose or ancestor subject can certify it.
+                    subject = None
         await self.runtime_contracts.record_verified_setup_subject(
             run_id=run_id, user_id=user_id, subject=subject,
         )
         if (
-            status == "completed" and subject
+            status == "completed" and subject and not data_only_read
             and (contract_before_terminal.state_json or {}).get("initial_operation_id") in {
                 None, "read_active_setup",
             }
@@ -3410,13 +6126,23 @@ class FinnV2RunService:
             error_code=answer.reason, retryable=False,
             completed_at=datetime.now(timezone.utc),
         )
+        if model_owned_read:
+            from backend.services.finn_live_diagnostic_sdk import observe_decision
+            observe_decision({
+                "kind": "model_owned_read_publication", "stage": "terminal_publication",
+                "rule": "server_read_catalog_admission", "outcome": "published_unverified_prose",
+                "provider_response_id": response_id,
+                "source_count": len(exchange.get("tool_trace") or ()),
+                "original_public_text_sha256": hashlib.sha256(answer.text.encode()).hexdigest(),
+                "final_text_sha256": hashlib.sha256(answer.text.encode()).hexdigest(),
+            })
         await self.traces.append_event(
             run_id=run.id, user_id=run.user_id, trace_id=run.trace_id,
             event_type=TRACE_EVENT_BY_STATUS[status],
             payload_json=self._trace_payload(run, status=status, response_source="v2_runtime"),
         )
         feed_item_id = str((run.client_context_json or {}).get("feed_item_id") or "").strip()
-        if feed_item_id and run.conversation_id:
+        if feed_item_id and run.conversation_id and not data_only_read:
             from backend.services.finn_coach_feed_service import FinnCoachFeedService
             feed_service = FinnCoachFeedService(self.session)
             item = await feed_service.detail(
@@ -3428,12 +6154,12 @@ class FinnV2RunService:
                     conversation_id=run.conversation_id, user_id=user_id,
                     run_id=run_id, feed_event=selected["feed_event"],
                 )
-                if (item.get("event_type") != "proposal_pending"
+                if (not model_owned_read and item.get("event_type") != "proposal_pending"
                         and (run.client_context_json or {}).get("feed_draft_edited") is not True):
                     await feed_service.record_discussion_outcome(
                         user_id=user_id, item_id=feed_item_id, terminal_status=status,
                     )
-        if status in {"completed", "clarification_required"} and run.conversation_id:
+        if status in {"completed", "clarification_required"} and run.conversation_id and not data_only_read:
             await self.conversations.set_responses_cursor(
                 conversation_id=run.conversation_id, user_id=user_id,
                 run_id=run_id, response_id=response_id, locale=locale,
@@ -3486,11 +6212,9 @@ class FinnV2RunService:
             # binds it only to an owner-scoped read.
             message, smart_dca_clarification_name = _smart_dca_identity_resume_input(context, message)
             if conversation_id:
-                message = (await _verified_feed_strategy_affirmative_message(
+                message = (await _verified_affirmative_continuation_message(
                     session, context=context, message=message, user_id=user_id,
                     conversation_id=conversation_id,
-                ) or await _verified_journey_affirmative_message(
-                    session, context=context, message=message, user_id=user_id,
                 )) or message
             # The sealed prior run can rehydrate a card through
             # proposal_revision even without an active guided projection.
@@ -4073,41 +6797,43 @@ class FinnV2RunService:
                         locale=locale,
                     ), message
             previous_response = None
+            latest_contract = await orchestrator.runtime_contracts.get_latest_for_conversation(
+                conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
+            ) if conversation_id else None
+            ordinary_read = FinnResponsesFrontDoor.native_read_server_capability(
+                message=message, context=context, facts=None,
+                model_led_coach=True, force_read_repair=force_read_repair,
+                user_id=user_id,
+            )
+            preceding_read = (await orchestrator.runtime_contracts.get_preceding_read_turn(
+                conversation_id=conversation_id, user_id=user_id,
+                before_created_at=run.created_at, before_run_id=run_id,
+            ) if ordinary_read and conversation_id
+               and isinstance(getattr(run, "created_at", None), datetime)
+               else None)
+            confirmed_strategy_reference = _confirmed_strategy_read_reference(
+                context=context, preceding_contract=preceding_read,
+                user_id=user_id, conversation_id=conversation_id,
+                current_created_at=getattr(run, "created_at", None),
+            )
+            prior_contract = preceding_read if ordinary_read else latest_contract
             # Keep verified conversation facts across a language switch. Only
-            # the provider continuation belongs to the previous language.
-            if cursor.get("run_id") and cursor.get("response_id"):
-                prior_contract = await orchestrator.runtime_contracts.get_for_run(
-                    run_id=str(cursor["run_id"]),
-                )
+            # the provider continuation belongs to the previous language. A
+            # cursor from an older updated run cannot replace the preceding
+            # owner/conversation turn as the subject of this question.
+            if (prior_contract is not None and cursor.get("run_id") == prior_contract.run_id
+                    and cursor.get("response_id")):
                 previous_response = _trusted_cursor_previous_response(
                     prior_contract, cursor, user_id=user_id,
                     conversation_id=conversation_id, locale=locale,
                 )
-            prior_contract = await orchestrator.runtime_contracts.get_latest_for_conversation(
-                conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
-            ) if conversation_id else None
-            prior_state = dict((prior_contract.state_json or {}) if prior_contract else {})
-            if previous_response is None and prior_state.get("terminal_status") in {
-                "unavailable", "clarification_required",
-            }:
-                safe_answer = str(dict(prior_state.get("terminal_response") or {}).get("content") or "").strip()
-                if safe_answer:
-                    exchange = dict(prior_state.get("responses_exchange") or {})
-                    progress = dict(prior_state.get("responses_progress") or {})
-                    previous_response = {
-                        "run_id": prior_contract.run_id,
-                        "response_id": None,
-                        "answer": safe_answer,
-                        "terminal_kind": exchange.get("answer_kind") or prior_state.get("terminal_status"),
-                        "terminal_status": prior_state.get("terminal_status"),
-                        "open_choice": dict(prior_state.get("responses_clarification") or {}).get("question"),
-                        "terminal_reason": (
-                            dict(prior_state.get("responses_clarification") or {}).get("reason")
-                            or next(iter(dict(prior_state.get("terminal_response") or {}).get("uncertainty") or []), None)
-                        ),
-                        "tool_trace": list(exchange.get("tool_trace") or progress.get("tool_trace") or []),
-                        "turn_contract": exchange.get("turn_contract"),
-                    }
+            prior_visible_turns = (await _owner_visible_turns(
+                orchestrator, run, user_id=user_id,
+            ))[0] if ordinary_read else ()
+            if previous_response is None:
+                previous_response = _trusted_noncompleted_previous_response(
+                    prior_contract, user_id=user_id, conversation_id=conversation_id,
+                )
             if previous_response is None:
                 previous_response = _trusted_latest_factual_response(
                     prior_contract, user_id=user_id, conversation_id=conversation_id,
@@ -4130,6 +6856,7 @@ class FinnV2RunService:
                 )
                 if preceding_run is not None and preceding_run.conversation_id == conversation_id:
                     previous_response["user_message"] = preceding_run.message
+                    previous_response["conversation_id"] = conversation_id
                     # A completed, owner-verified prior turn can supply a
                     # previously read report even when it had no setup subject.
                     # The report itself is still re-read through the owner's
@@ -4142,12 +6869,13 @@ class FinnV2RunService:
                 preceding_state = dict((preceding_contract.state_json or {}) if preceding_contract else {})
                 subject = dict(preceding_state.get("verified_setup_subject") or {})
                 if (
-                    previous_response.get("terminal_status") == "completed"
+                    previous_response.get("terminal_status") in {"completed", "clarification_required"}
                     and subject.get("owner_id") == user_id
                     and isinstance(subject.get("setup_id"), int)
                 ):
                     previous_response["verified_setup_subject"] = subject
-                ancestor_run_id = preceding_state.get("conversation_reference")
+                ancestor_run_id = (None if previous_response.get("unverified_native_read")
+                                   else preceding_state.get("conversation_reference"))
                 for _ in range(3):
                     if not ancestor_run_id or preceding_state.get("conversation_reference_kind") != "previous_verified_response":
                         break
@@ -4159,6 +6887,8 @@ class FinnV2RunService:
                     ):
                         break
                     ancestor_state = dict(ancestor.state_json or {})
+                    if _native_unverified_read_state(ancestor_state):
+                        break
                     ancestor_trace = dict(ancestor_state.get("responses_exchange") or {}).get("tool_trace") or []
                     source_calls = [
                         call for call in ancestor_trace
@@ -4205,10 +6935,10 @@ class FinnV2RunService:
         # Financial execution is a policy boundary, not a candidate proposal.
         # Use the existing request fact and registry contract before any model
         # tool can turn an autonomous order into an unrelated clarification.
-        if cls._requests_unconfirmed_financial_execution(message):
+        if (not ordinary_read and cls._requests_unconfirmed_financial_execution(message)):
             FinnV2OperationRegistry().require_supported("unsupported_financial_operation")
             raise FinnResponsesError("financial_execution_not_available")
-        if cls._requests_live_bot_activation(message):
+        if not ordinary_read and cls._requests_live_bot_activation(message):
             raise FinnResponsesError("live_bot_activation_disabled")
         client = openai_client.async_client
         if client is None:
@@ -4351,20 +7081,16 @@ class FinnV2RunService:
             explicit_targets = [
                 target for target in explicit_targets
                 if target.resolution_status == "resolved" and target.source == "explicit_name"
+                and target.owner_id == user_id
             ]
             longest_name = max((len(target.display_name or "") for target in explicit_targets), default=0)
             longest_targets = [
                 target for target in explicit_targets
                 if len(target.display_name or "") == longest_name
             ]
-            exact_owner_slot_choice = bool(
-                requested_slot in {"setup_id", "strategy_id", "bot_id"}
-                and any(
-                    target.entity_type == contract.domain
-                    and str(target.display_name or "").strip().casefold()
-                    == message.strip(" \t\r\n\"'“”‘’.").casefold()
-                    for target in explicit_targets
-                )
+            exact_owner_slot_choice = _exact_guided_owner_slot_choice(
+                requested_slot=requested_slot, contract_domain=contract.domain,
+                explicit_targets=explicit_targets, message=message, owner_user_id=user_id,
             )
             if complete_named_guided_strategy:
                 continuation = True
@@ -4397,7 +7123,9 @@ class FinnV2RunService:
                     )
             elif exact_owner_slot_choice:
                 continuation = True
-            elif len(longest_targets) == 1 and longest_targets[0].entity_type != contract.domain:
+            elif (len(longest_targets) == 1
+                  and longest_targets[0].entity_type != _guided_slot_entity_domain(
+                      requested_slot, contract.domain)):
                 corrected_domain = longest_targets[0].entity_type
                 if contract.action_polarity and await FinnResponsesToolRelevanceGuard(client).corrects_guided_target(
                     message=message, original_operation=pending_guided,
@@ -4499,16 +7227,34 @@ class FinnV2RunService:
                 previous_response = None
                 verified_asset = None
         selector_started.set()
+        native_entry_snapshot = None
         async with async_session_factory() as session:
+            if ordinary_read and conversation_id:
+                row = await FinnV2ConversationRepository(session).get_by_id_for_user(
+                    conversation_id=conversation_id, user_id=user_id,
+                    populate_existing=True,
+                )
+                if row is None or row.last_run_id != run_id:
+                    raise RuntimeContractConflictError("model_entry_conversation_stale")
+                native_entry_snapshot = {
+                    "owner_user_id": user_id, "conversation_id": conversation_id,
+                    "run_id": run_id, "context": deepcopy(dict(row.context_json or {})),
+                }
             await FinnV2RuntimeContractRepository(session).record_phase_timestamp(
                 run_id=run_id, phase="selector_started",
             )
             await session.commit()
+        from backend.services.finn_v2_data_only_read import workspace_navigation_hint
         result = await FinnResponsesFrontDoor(
             client=client, session_factory=async_session_factory,
             user_id=user_id, run_id=run_id, model_led_coach=True,
+            conversation_id=conversation_id,
         ).run(
             message=message,
+            confirmed_strategy_reference=confirmed_strategy_reference,
+            prior_visible_turns=prior_visible_turns,
+            workspace_context=workspace_navigation_hint(
+                getattr(run, "workspace_hints_json", None)),
             verified_memory_candidate_text=verified_memory_candidate_text,
             clarification_name=smart_dca_clarification_name,
             workspace_hints=dict(getattr(run, "workspace_hints_json", None) or {}),
@@ -4696,6 +7442,9 @@ class FinnV2RunService:
                 "Continue an active guided operation with the same proposal tool and the user's answer "
                 "for its pending contract input. Never claim a change is saved before explicit "
                 "user confirmation and backend execution. Never invent prices, evidence, ownership or IDs. "
+                "Portfolio holdings and registered cost basis do not prove a historical purchase. "
+                "Describe those amounts as registered cost, not as what the position was bought for. "
+                "A separately verified fill is a separate record; do not infer its link to the current position. "
                 "When a tool returns partial, unavailable or stale data, describe only what the typed "
                 "result establishes and what is still missing. Do not infer live indicator values, "
                 "market causes, portfolio effects or a personal recommendation from generic knowledge. "
@@ -4805,6 +7554,7 @@ class FinnV2RunService:
                 )
             ),
             conversation_context=context,
+            native_entry_snapshot=native_entry_snapshot,
             feed_evidence=feed_prompt_facts,
             verified_asset=verified_asset,
             previous_response_id=(
@@ -4832,7 +7582,7 @@ class FinnV2RunService:
                 monotonic() - exchange_started,
             )
             contracts = FinnV2RuntimeContractRepository(session)
-            if design_focus_changed or design_focus_superseded_strategy:
+            if (design_focus_changed or design_focus_superseded_strategy) and result.model_owned_read_admission is None:
                 conversations = FinnV2ConversationRepository(session)
                 saved_context = await conversations.get_context(
                     conversation_id=conversation_id, user_id=user_id,
@@ -4859,6 +7609,11 @@ class FinnV2RunService:
                 uses_previous_response=result.response.uses_previous_response,
                 response_id_reusable=result.response.response_id_reusable,
                 turn_contract=result.response.turn_contract,
+                read_subject_scope=result.response.read_subject_scope,
+                model_owned_read_measurement=(
+                    result.model_owned_read_admission.private_measurement()
+                    if result.model_owned_read_admission is not None else None
+                ),
             )
             if (
                 guided.get("status") == "collecting"
@@ -4873,15 +7628,16 @@ class FinnV2RunService:
                 await contracts.carry_guided_draft_through_read(
                     run_id=run_id, user_id=user_id, guided_state=guided,
                 )
-                conversations = FinnV2ConversationRepository(session)
-                saved_context = await conversations.get_context(
-                    conversation_id=conversation_id, user_id=user_id,
-                )
-                saved_context["active_guided_operation"] = guided
-                await conversations.update_context(
-                    conversation_id=conversation_id, user_id=user_id,
-                    context=saved_context,
-                )
+                if result.model_owned_read_admission is None:
+                    conversations = FinnV2ConversationRepository(session)
+                    saved_context = await conversations.get_context(
+                        conversation_id=conversation_id, user_id=user_id,
+                    )
+                    saved_context["active_guided_operation"] = guided
+                    await conversations.update_context(
+                        conversation_id=conversation_id, user_id=user_id,
+                        context=saved_context,
+                    )
             if (
                 guided.get("status") == "collecting"
                 and "name" in set(guided.get("missing_required_inputs") or ())
@@ -4918,6 +7674,246 @@ class FinnV2RunService:
             message=message, locale=result.locale,
         )
         return result, verification_message
+
+    @classmethod
+    async def prepare_canonical_model_turn(
+        cls, *, run_id: str, user_id: int,
+        selector_started: asyncio.Event, selection_ready: asyncio.Event,
+    ) -> FinnResponsesFrontDoorResult:
+        """Offer ordinary chat to Main without running legacy semantic selectors."""
+        from backend.services.finn_v2_data_only_read import workspace_navigation_hint
+
+        async with async_session_factory() as session:
+            service = cls(session)
+            run = await service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
+            if run is None or run.status != "planned" or not service._is_visible_run(run):
+                raise RuntimeContractConflictError("canonical_model_run_unavailable")
+            conversation_id = run.conversation_id
+            if not conversation_id:
+                raise RuntimeContractConflictError("canonical_model_conversation_missing")
+            orchestrator = FinnV2OrchestratorService(session)
+            context = await orchestrator._load_continuation_context(
+                conversation_id=conversation_id, user_id=user_id, run_id=run_id,
+                message=run.message,
+                has_prior_run=(run.client_context_json or {}).get("_conversation_has_prior_run"),
+            )
+            latest = await service.runtime_contracts.get_latest_for_conversation(
+                conversation_id=conversation_id, user_id=user_id, exclude_run_id=run_id,
+            )
+            previous_guided = dict((getattr(latest, "state_json", None) or {}).get("guided_state") or {})
+            if (not context.get("active_guided_operation")
+                    and previous_guided.get("status") == "collecting"
+                    and previous_guided.get("missing_required_inputs")):
+                context["active_guided_operation"] = previous_guided
+            preceding = (await service.runtime_contracts.get_preceding_read_turn(
+                conversation_id=conversation_id, user_id=user_id,
+                before_created_at=run.created_at, before_run_id=run_id,
+            ) if isinstance(getattr(run, "created_at", None), datetime) else None)
+            confirmed_strategy_reference = _confirmed_strategy_read_reference(
+                context=context, preceding_contract=preceding,
+                user_id=user_id, conversation_id=conversation_id,
+                current_created_at=getattr(run, "created_at", None),
+            )
+            confirmed_action_next_step = await _confirmed_action_next_step_context(
+                session, context=context, preceding_contract=preceding,
+                user_id=user_id, conversation_id=conversation_id,
+                current_created_at=getattr(run, "created_at", None),
+            )
+            prior_visible_turns = (await _owner_visible_turns(
+                orchestrator, run, user_id=user_id,
+            ))[0]
+            previous = (_trusted_noncompleted_previous_response(
+                latest, user_id=user_id, conversation_id=conversation_id,
+            ) or _trusted_latest_factual_response(
+                latest, user_id=user_id, conversation_id=conversation_id,
+            ))
+            user = await session.get(User, user_id)
+            locale = _capability_turn_locale(
+                run, context, (user.ai_preferences or {}).get("locale") if user else None,
+            )
+            owner_row = await FinnV2ConversationRepository(session).get_by_id_for_user(
+                conversation_id=conversation_id, user_id=user_id,
+                populate_existing=True,
+            )
+            if owner_row is None or owner_row.last_run_id != run_id:
+                raise RuntimeContractConflictError("canonical_model_conversation_stale")
+            snapshot = {"owner_user_id": user_id, "conversation_id": conversation_id,
+                        "run_id": run_id, "message": run.message,
+                        "context": deepcopy(dict(owner_row.context_json or {})),
+                        "navigation": deepcopy(context),
+                        "immediate_preceding_run_id": (
+                            preceding.run_id
+                            if preceding is not None
+                            and preceding.user_id == user_id
+                            and preceding.conversation_id == conversation_id
+                            and preceding.run_id != run_id else None
+                        )}
+            from backend.services.finn_v2_canonical_entry_state import canonical_entry_state
+            snapshot["owner_state"] = await canonical_entry_state(
+                session, user_id=user_id, conversation_id=conversation_id, run_id=run_id,
+            )
+            message = run.message
+            workspace_hints = dict(run.workspace_hints_json or {})
+            proposal_capability = (
+                getattr(run, "feature_mode", None) != "visible_readonly"
+                and service.tools.flags.is_proposals_enabled()
+                and service.tools.flags.is_visible_proposals_enabled()
+            )
+            selector_started.set()
+            await service.runtime_contracts.record_phase_timestamp(
+                run_id=run_id, phase="selector_started",
+            )
+            await session.commit()
+        if openai_client.async_client is None:
+            raise FinnResponsesError("responses_provider_unconfigured")
+        result = await FinnResponsesFrontDoor(
+            client=openai_client.async_client, session_factory=async_session_factory,
+            user_id=user_id, run_id=run_id, model_led_coach=True,
+            conversation_id=conversation_id,
+        ).run(
+            message=message, conversation_context=context,
+            native_entry_snapshot=snapshot,
+            previous_response=previous, prior_visible_turns=prior_visible_turns,
+            workspace_hints=workspace_hints,
+            workspace_context=workspace_navigation_hint(workspace_hints),
+            confirmed_strategy_reference=confirmed_strategy_reference,
+            confirmed_action_next_step=confirmed_action_next_step,
+            proposal_capability=proposal_capability,
+            locale=locale,
+        )
+        if result.proposal_analysis is None and result.model_owned_read_admission is None:
+            raise RuntimeContractConflictError("canonical_model_selection_unverified")
+        async with async_session_factory() as session:
+            contracts = FinnV2RuntimeContractRepository(session)
+            await contracts.record_responses_exchange(
+                run_id=run_id, user_id=user_id,
+                response_id=result.response.response_id,
+                tool_trace=list(result.response.tool_trace), answer=result.response.text,
+                answer_kind=result.response.answer_kind,
+                uses_previous_response=result.response.uses_previous_response,
+                response_id_reusable=result.response.response_id_reusable,
+                turn_contract=result.response.turn_contract,
+                read_subject_scope=result.response.read_subject_scope,
+                model_owned_read_measurement=(
+                    result.model_owned_read_admission.private_measurement()
+                    if result.model_owned_read_admission is not None else None
+                ),
+            )
+            await contracts.record_phase_timestamp(run_id=run_id, phase="selector_completed")
+            await session.commit()
+        selection_ready.set()
+        return result
+
+    @classmethod
+    async def prepare_data_only_read_turn(
+        cls, *, run_id: str, user_id: int,
+        selector_started: asyncio.Event, selection_ready: asyncio.Event,
+    ) -> tuple[FinnResponsesFrontDoorResult, str]:
+        """Local-only READ preparation that does not invoke legacy topic selectors."""
+        from backend.services.finn_v2_data_only_read import (
+            eligible, read_route_source, workspace_navigation_hint,
+        )
+
+        async with async_session_factory() as session:
+            service = cls(session)
+            run = await service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
+            if run is None or run.status != "planned":
+                raise LookupError("responses_run_not_planned_or_unowned")
+            context = (await service.conversations.get_context(
+                conversation_id=run.conversation_id, user_id=user_id,
+            )) if run.conversation_id else {}
+            prior_contract = (await service.runtime_contracts.get_latest_for_conversation(
+                conversation_id=run.conversation_id, user_id=user_id,
+                exclude_run_id=run_id,
+            )) if run.conversation_id else None
+            open_proposals = (await FinnV2ProposalRepository(session).list_open_for_conversation(
+                conversation_id=run.conversation_id, user_id=user_id,
+            )) if run.conversation_id else []
+            if open_proposals or not eligible(run.message, context, user_id=user_id,
+                            prior_state=dict(getattr(prior_contract, "state_json", None) or {})):
+                raise RuntimeContractConflictError("data_only_read_ineligible")
+            previous = None
+            prior_visible_turns: list[dict[str, str]] = []
+            before_created_at, before_run_id = run.created_at, run_id
+            if run.conversation_id:
+                # The actual preceding owner/conversation runs supply ordinary
+                # visible dialogue only. Their answers, traces and model cursor
+                # do not certify a current value or selected actor.
+                for _ in range(3):
+                    prior_contract = await service.runtime_contracts.get_preceding_read_turn(
+                        conversation_id=run.conversation_id, user_id=user_id,
+                        before_created_at=before_created_at, before_run_id=before_run_id,
+                    )
+                    if prior_contract is None:
+                        break
+                    prior_run = await service.runs.get_by_id_for_user(
+                        run_id=prior_contract.run_id, user_id=user_id,
+                    )
+                    if (prior_run is None or prior_run.conversation_id != run.conversation_id
+                            or (prior_run.created_at, prior_run.id)
+                            >= (before_created_at, before_run_id)):
+                        break
+                    before_created_at, before_run_id = prior_run.created_at, prior_run.id
+                    prior_state = dict(prior_contract.state_json or {})
+                    if prior_state.get("terminal_status") not in {
+                        "completed", "clarification_required", "unavailable",
+                    }:
+                        continue
+                    prior_answer = dict(prior_state.get("terminal_response") or {}).get("content")
+                    if not isinstance(prior_answer, str) or not prior_answer:
+                        continue
+                    prior_visible_turns[0:0] = [
+                        {"role": "user", "text": prior_run.message[:4000]},
+                        {"role": "assistant", "text": prior_answer[:4000]},
+                    ]
+                    if previous is None:
+                        previous = {"run_id": prior_run.id, "owner_user_id": user_id,
+                                    "conversation_id": run.conversation_id,
+                                    "user_message": prior_run.message,
+                                    "answer": prior_answer,
+                                    "terminal_status": prior_state["terminal_status"]}
+            locale = _capability_turn_locale(run, context, None)
+            conversation_id = run.conversation_id
+            message = run.message
+            workspace_context = workspace_navigation_hint(
+                getattr(run, "workspace_hints_json", None))
+            route_source = read_route_source(user_id)
+            if route_source is None:
+                raise RuntimeContractConflictError("data_only_read_ineligible")
+            await service.runtime_contracts.record_read_route_admission(
+                run_id=run_id, user_id=user_id,
+                conversation_id=conversation_id, route_source=route_source,
+            )
+            selector_started.set()
+            await service.runtime_contracts.record_phase_timestamp(
+                run_id=run_id, phase="selector_started",
+            )
+            await session.commit()
+        result = await FinnResponsesFrontDoor(
+            client=openai_client.async_client, session_factory=async_session_factory,
+            user_id=user_id, run_id=run_id, model_led_coach=True,
+        ).run(
+            message=message, instructions="", conversation_context=context,
+            verified_asset=None, previous_response=previous, locale=locale,
+            prior_visible_turns=tuple(prior_visible_turns),
+            workspace_context=workspace_context,
+            data_only_read_authorized=True,
+        )
+        if result.response.answer_kind != "data_only_read" or result.proposal_analysis is not None:
+            raise RuntimeContractConflictError("data_only_read_route_changed")
+        async with async_session_factory() as session:
+            contracts = FinnV2RuntimeContractRepository(session)
+            await contracts.record_responses_exchange(
+                run_id=run_id, user_id=user_id,
+                response_id=result.response.response_id,
+                tool_trace=list(result.response.tool_trace), answer=result.response.text,
+                answer_kind="data_only_read", uses_previous_response=bool(previous),
+                response_id_reusable=False,
+            )
+            await contracts.record_phase_timestamp(run_id=run_id, phase="selector_completed")
+            await session.commit()
+        selection_ready.set()
+        return result, message
 
     async def transition_run(
         self,
@@ -5504,11 +8500,15 @@ class FinnV2RunService:
                     raise
                 logger.info("FINN V2 failure cleanup found an existing terminal run", extra={"run_id": run_id})
                 return
+            response_json = dict(contract.terminal_projection_json["response"])
             response_json["_runtime_contract_projection"] = contract.terminal_projection_json
             await self.persist_transition(
                 run_id,
                 user_id,
                 next_status="failed",
+                **({"interaction_mode": "UNAVAILABLE"}
+                   if response_json.get("reasoning_provenance", {}).get("selected_read_route")
+                   else {}),
                 error_code=error_code,
                 error_message=error_message,
                 retryable=retryable,
@@ -5550,6 +8550,7 @@ class FinnV2RunService:
                 raise
             logger.info("FINN V2 unavailable terminalizer found an existing terminal run", extra={"run_id": run_id})
             return
+        response_json = dict(contract.terminal_projection_json["response"])
         response_json["_runtime_contract_projection"] = contract.terminal_projection_json
         await self.persist_transition(
             run_id, user_id, next_status="unavailable", interaction_mode="UNAVAILABLE",
@@ -5687,7 +8688,35 @@ class FinnV2RunService:
             )
 
     @classmethod
-    async def run_foundation_lifecycle_owned(cls, *, run_id: str, user_id: int) -> None:
+    async def _visible_run_and_diagnostic_buffer(cls, *, run_id: str, user_id: int,
+                                                 diagnostic_observation: bool):
+        """Release the candidate run's DB unit before diagnostic lease lookup.
+
+        The lease lookup validates the SID in a separate unit of work. Only
+        immutable visibility and conversation identity cross this boundary.
+        """
+        async with async_session_factory() as session:
+            candidate_run = await cls(session).runs.get_by_id_for_user(
+                run_id=run_id, user_id=user_id)
+            if candidate_run is None:
+                raise LookupError("FINN V2 run not found")
+            responses_visible = cls._is_visible_run(candidate_run)
+            conversation_id = getattr(candidate_run, "conversation_id", None)
+        diagnostic_buffer = None
+        if diagnostic_observation is True and responses_visible and conversation_id:
+            from backend.services.finn_live_diagnostic_worker import prepare_buffer
+            try:
+                diagnostic_buffer = await asyncio.wait_for(prepare_buffer(
+                    owner_id=user_id, conversation_id=conversation_id,
+                    run_id=run_id,
+                ), timeout=0.75)
+            except Exception:
+                diagnostic_buffer = None
+        return responses_visible, diagnostic_buffer
+
+    @classmethod
+    async def run_foundation_lifecycle_owned(cls, *, run_id: str, user_id: int,
+                                             diagnostic_observation: bool = False) -> None:
         """Run each lifecycle boundary in a fresh database unit of work.
 
         The coordinator only exchanges immutable ids and a typed phase outcome
@@ -5697,6 +8726,7 @@ class FinnV2RunService:
         selection_ready = asyncio.Event()
         flags = FinnV2FlagService()
         lifecycle: asyncio.Task | None = None
+        diagnostic_buffer = None
         selector_started_waiter: asyncio.Task | None = None
         selection_waiter: asyncio.Task | None = None
         lifecycle_released = asyncio.Event()
@@ -5716,13 +8746,11 @@ class FinnV2RunService:
                             response_source="foundation_placeholder",
                         )
 
-                async with async_session_factory() as session:
-                    service = cls(session)
-                    run = await service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
+                    # Refuse before both the canonical model turn and the local READ branch.
+                    run = await transition_service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
                     if run is None:
                         raise LookupError("FINN V2 run not found")
-                    visible = service._is_visible_run(run)
-                    run_shadow = service.tools.flags.should_run_block4_shadow(user_id)
+                    visible = transition_service._is_visible_run(run)
                     run_message = run.message
                     from backend.services.finn_v2_privacy_scope import (
                         foreign_account_data_requested, foreign_account_data_refusal,
@@ -5735,7 +8763,7 @@ class FinnV2RunService:
                             ),
                             run_message,
                         )
-                        await service.complete_responses_read(
+                        await transition_service.complete_responses_read(
                             run_id=run_id, user_id=user_id,
                             response_id=f"privacy-scope-{run_id}",
                             answer=FinnResponsesVerifiedAnswer(
@@ -5748,6 +8776,175 @@ class FinnV2RunService:
                         selector_started.set()
                         selection_ready.set()
                         return
+
+                # Route the local READ experiment before any legacy question,
+                # page, prior-action or source selector can alter the request.
+                    from backend.services.finn_v2_data_only_read import (
+                    designated_owner as data_only_read_designated_owner,
+                    eligible as data_only_read_eligible,
+                        read_route_source,
+                )
+                local_read = False
+                lab_owned = data_only_read_designated_owner(user_id)
+                if lab_owned:
+                    async with async_session_factory() as session:
+                        service = cls(session)
+                        gate_run = await service.runs.get_by_id_for_user(
+                            run_id=run_id, user_id=user_id,
+                        )
+                        if gate_run is None:
+                            raise LookupError("FINN V2 run not found")
+                        if service._is_visible_run(gate_run) and gate_run.conversation_id:
+                            gate_context = (await service.conversations.get_context(
+                                conversation_id=gate_run.conversation_id, user_id=user_id,
+                            )) if gate_run.conversation_id else {}
+                            gate_prior = (await service.runtime_contracts.get_latest_for_conversation(
+                                conversation_id=gate_run.conversation_id, user_id=user_id,
+                                exclude_run_id=run_id,
+                            )) if gate_run.conversation_id else None
+                            gate_open = await FinnV2ProposalRepository(session).list_open_for_conversation(
+                                conversation_id=gate_run.conversation_id, user_id=user_id,
+                            )
+                            local_read = not gate_open and data_only_read_eligible(
+                                gate_run.message, gate_context, user_id=user_id,
+                                prior_state=dict(getattr(gate_prior, "state_json", None) or {}),
+                            )
+                    if not local_read:
+                        selector_started.set()
+                        selection_ready.set()
+                        async with async_session_factory() as session:
+                            await cls(session).terminalize_unavailable(
+                                run_id=run_id, user_id=user_id,
+                                error_code="data_only_read_lab_scope_unavailable",
+                            )
+                            await session.commit()
+                        return
+                if local_read:
+                    from backend.services.ai_usage_observability_service import ai_usage_context
+                    try:
+                        with ai_usage_context(entry_point="finn_v2_responses", user_id=user_id):
+                            prepared, _ = await cls.prepare_data_only_read_turn(
+                                run_id=run_id, user_id=user_id,
+                                selector_started=selector_started,
+                                selection_ready=selection_ready,
+                            )
+                    except RuntimeContractConflictError as exc:
+                        if str(exc) != "data_only_read_ineligible":
+                            raise
+                        selector_started.set()
+                        selection_ready.set()
+                        async with async_session_factory() as session:
+                            await cls(session).terminalize_unavailable(
+                                run_id=run_id, user_id=user_id,
+                                error_code="data_only_read_lab_scope_unavailable",
+                            )
+                            await session.commit()
+                        return
+                    async with async_session_factory() as session:
+                        await cls(session).complete_responses_read(
+                            run_id=run_id, user_id=user_id,
+                            response_id=prepared.response.response_id,
+                            answer=FinnResponsesVerifiedAnswer(
+                                "completed", prepared.response.text, None, (),
+                            ),
+                            previous_response=prepared.previous_response,
+                            locale=prepared.locale,
+                            model_only_experiment=True,
+                            data_only_read=True,
+                            verifier_ran=False,
+                            reasoning_source=read_route_source(user_id),
+                        )
+                        await session.commit()
+                    return
+
+                # This is the ordinary coaching entry. It precedes the
+                # legacy topic, capability, correction and answer terminals
+                # below. Main chooses a READ/EVALUATE or one existing proposal;
+                # the selected branch still uses its owner-bound publisher.
+                async with async_session_factory() as session:
+                    candidate = await cls(session).runs.get_by_id_for_user(
+                        run_id=run_id, user_id=user_id,
+                    )
+                    if candidate is None:
+                        raise LookupError("FINN V2 run not found")
+                    canonical_visible = cls._is_visible_run(candidate)
+                if canonical_visible:
+                    from backend.services.ai_usage_observability_service import ai_usage_context
+                    with ai_usage_context(entry_point="finn_v2_responses", user_id=user_id):
+                        prepared = await cls.prepare_canonical_model_turn(
+                            run_id=run_id, user_id=user_id,
+                            selector_started=selector_started,
+                            selection_ready=selection_ready,
+                        )
+                    if prepared.proposal_analysis is None:
+                        admission = prepared.model_owned_read_admission
+                        if admission is None or not admission.matches(
+                            run_id=run_id, user_id=user_id, response=prepared.response,
+                        ) or cls._unanalysed_proposal_selected(prepared.response.tool_trace):
+                            raise RuntimeContractConflictError("canonical_model_read_unverified")
+                        async with async_session_factory() as session:
+                            await cls(session).complete_responses_read(
+                                run_id=run_id, user_id=user_id,
+                                response_id=prepared.response.response_id,
+                                answer=FinnResponsesVerifiedAnswer(
+                                    "completed", prepared.response.text, None, (),
+                                ),
+                                previous_response=prepared.previous_response,
+                                locale=prepared.locale,
+                                verifier_ran=False,
+                                model_owned_read_admission=admission,
+                                native_entry_snapshot=prepared.native_entry_snapshot,
+                            )
+                            await session.commit()
+                        return
+                    async with async_session_factory() as session:
+                        run = await cls(session).runs.get_by_id_for_user(
+                            run_id=run_id, user_id=user_id,
+                        )
+                        if run is None:
+                            raise LookupError("FINN V2 run not found")
+
+                        async def transition_phase(**kwargs) -> None:
+                            async with async_session_factory() as transition_session:
+                                await cls(transition_session).persist_transition(**kwargs)
+
+                        async def selection_persisted() -> None:
+                            selection_ready.set()
+
+                        async def selector_phase_started() -> None:
+                            selector_started.set()
+
+                        orchestrator = FinnV2OrchestratorService(
+                            session, phase_transition=transition_phase,
+                            selector_started=selector_phase_started,
+                            selection_persisted=selection_persisted,
+                        )
+                        await orchestrator.execute_run(
+                            run_id=run_id, user_id=user_id, trace_id=run.trace_id,
+                            analysis_override=prepared.proposal_analysis,
+                            shared_main_proposal_handoff=prepared.shared_main_proposal_handoff,
+                            native_entry_snapshot=prepared.native_entry_snapshot,
+                        )
+                        if is_terminal_status(run.status):
+                            return
+                        phase_outcome = orchestrator.consume_phase_outcome()
+                    async with async_session_factory() as session:
+                        await cls(session).complete_run(
+                            run_id=run_id, user_id=user_id,
+                            phase_outcome=phase_outcome,
+                            responses_response_id=prepared.response.response_id,
+                            responses_locale=prepared.locale,
+                        )
+                    return
+
+                async with async_session_factory() as session:
+                    service = cls(session)
+                    run = await service.runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
+                    if run is None:
+                        raise LookupError("FINN V2 run not found")
+                    visible = service._is_visible_run(run)
+                    run_shadow = service.tools.flags.should_run_block4_shadow(user_id)
+                    run_message = run.message
                     conversation_id = run.conversation_id
                     capability_locale = None
                     guided_entry_question = False
@@ -6236,7 +9433,10 @@ class FinnV2RunService:
                         await session.commit()
                     return
 
-                if visible and (guided_entry_question or requests_execution_capability_question(run_message, context)):
+                if (visible and (guided_entry_question or requests_execution_capability_question(run_message, context))
+                        and not FinnResponsesFrontDoor.native_read_server_capability(
+                            message=run_message, context=context, facts=None,
+                            model_led_coach=True, user_id=user_id)):
                     # Compare the proposed rule with the executable contracts
                     # before any action selection can produce a card.
                     focus_changed = False
@@ -6727,6 +9927,13 @@ class FinnV2RunService:
                                 strategy_name=str(strategy_inputs.get("name") or ""),
                             ):
                                 coverage = "none"
+                            elif _verified_journey_strategy_collecting_without_rule(
+                                prepared=prepared, context=context, run_id=run_id,
+                                run_message=run_message, expanded_message=message,
+                                owner_user_id=user_id, owner_setup_name=owner_setup_name,
+                                rule_block=strategy_rule_block,
+                            ):
+                                coverage = "none"
                             elif guided_origin and _strategy_rule_is_unencoded(guided_origin):
                                 coverage = "unsupported_required_rule"
                             elif _plain_strategy_execution_mode_reply(run_message) and not guided_messages:
@@ -6838,6 +10045,15 @@ class FinnV2RunService:
                                         conversation_id=conversation_id, user_id=user_id, context=context,
                                     )
                                     await session.commit()
+                        from backend.services.finn_live_diagnostic_sdk import (
+                            decision_checkpoint, paper_policy_order_since,
+                            verifier_return_order_since, observe_source_moment,
+                        )
+                        policy_candidate_answer = None
+                        policy_candidate_order = None
+                        verifier_candidate_answer = None
+                        verifier_candidate_order = None
+                        read_admission = getattr(prepared, "model_owned_read_admission", None)
                         if prepared.proposal_analysis is None:
                             responses_stage_started = monotonic()
                             logger.info(
@@ -6848,7 +10064,18 @@ class FinnV2RunService:
                                 len(prepared.response.tool_trace),
                                 extra={"run_id": run_id},
                             )
-                            if prepared.response.answer_kind in {
+                            if read_admission is not None:
+                                if (not read_admission.matches(
+                                        run_id=run_id, user_id=user_id,
+                                        response=prepared.response)
+                                        or cls._unanalysed_proposal_selected(
+                                            prepared.response.tool_trace)):
+                                    raise RuntimeContractConflictError(
+                                        "model_owned_read_admission_mismatch")
+                                answer = FinnResponsesVerifiedAnswer(
+                                    "completed", prepared.response.text, None, (),
+                                )
+                            elif prepared.response.answer_kind in {
                                 "unsupported_execution", "manual_trade_wait",
                             }:
                                 # These are server-owned, typed policy decisions.
@@ -6860,17 +10087,25 @@ class FinnV2RunService:
                             elif (
                                 _minimal_read_answers_enabled()
                                 and (prepared.response.model_led_coach
-                                     or prepared.response.answer_kind == "selected_portfolio_plan_read")
+                                     or prepared.response.answer_kind in {"selected_portfolio_plan_read", "selected_setup_read"})
                                 and prepared.response.answer_kind in {
-                                    "free_text", "selected_portfolio_plan_read",
+                                    "free_text", "selected_portfolio_plan_read", "selected_setup_read",
                                 }
                                 and prepared.response.text.strip()
                             ):
                                 minimal_read_used = True
+                                policy_checkpoint = decision_checkpoint()
                                 answer = _minimal_read_answer(
                                     message=message, prepared=prepared,
                                     user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
+                                    owner_user_id=user_id, conversation_id=conversation_id,
                                 )
+                                if (answer.status == "clarification_required"
+                                        and answer.reason == "source_moment_conflicts_with_source"):
+                                    policy_candidate_order = paper_policy_order_since(
+                                        policy_checkpoint, output_answer=answer.text)
+                                    if policy_candidate_order is not None:
+                                        policy_candidate_answer = answer
                             elif _simple_coach_experiment_enabled() and prepared.response.text.strip():
                                 answer, final_response_id, revised_text = await _simple_coach_experiment_answer(
                                     message=message, prepared=prepared,
@@ -6889,6 +10124,7 @@ class FinnV2RunService:
                                         )
                                         await session.commit()
                             else:
+                                verifier_checkpoint = decision_checkpoint()
                                 answer = await FinnResponsesAnswerVerifier(client=openai_client.async_client).verify(
                                     message=_responses_verifier_message(
                                         run_message=run.message, prepared_message=message,
@@ -6899,6 +10135,12 @@ class FinnV2RunService:
                                     locale=prepared.locale,
                                     user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                                 )
+                                if (answer.status == "unavailable"
+                                        and answer.reason == "source_moment_conflicts_with_source"):
+                                    verifier_candidate_order = verifier_return_order_since(
+                                        verifier_checkpoint, output_answer=answer.text)
+                                    if verifier_candidate_order is not None:
+                                        verifier_candidate_answer = answer
                             logger.info(
                                 "FINN Responses verification completed in %.2fs status=%s reason=%s",
                                 monotonic() - responses_stage_started,
@@ -6931,6 +10173,10 @@ class FinnV2RunService:
                                 and cls._read_only_repair_eligible(prepared.response.tool_trace)
                                 and cls._read_repair_has_budget(remaining, explain_limit=explain_limit)
                             ):
+                                policy_candidate_answer = None
+                                policy_candidate_order = None
+                                verifier_candidate_answer = None
+                                verifier_candidate_order = None
                                 prepared, message = await cls.prepare_responses_turn(
                                     run_id=run_id, user_id=user_id,
                                     selector_started=selector_started,
@@ -6962,10 +10208,18 @@ class FinnV2RunService:
                                     and prepared.response.text.strip()
                                 ):
                                     minimal_read_used = True
+                                    policy_checkpoint = decision_checkpoint()
                                     answer = _minimal_read_answer(
                                         message=message, prepared=prepared,
                                         user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
+                                        owner_user_id=user_id, conversation_id=conversation_id,
                                     )
+                                    if (answer.status == "clarification_required"
+                                            and answer.reason == "source_moment_conflicts_with_source"):
+                                        policy_candidate_order = paper_policy_order_since(
+                                            policy_checkpoint, output_answer=answer.text)
+                                        if policy_candidate_order is not None:
+                                            policy_candidate_answer = answer
                                 elif _simple_coach_experiment_enabled():
                                     answer, final_response_id, revised_text = await _simple_coach_experiment_answer(
                                         message=message, prepared=prepared,
@@ -6984,6 +10238,7 @@ class FinnV2RunService:
                                             )
                                             await session.commit()
                                 else:
+                                    verifier_checkpoint = decision_checkpoint()
                                     answer = await FinnResponsesAnswerVerifier(client=openai_client.async_client).verify(
                                         message=_responses_verifier_message(
                                             run_message=run.message, prepared_message=message,
@@ -6994,10 +10249,16 @@ class FinnV2RunService:
                                         locale=prepared.locale,
                                         user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                                     )
+                                    if (answer.status == "unavailable"
+                                            and answer.reason == "source_moment_conflicts_with_source"):
+                                        verifier_candidate_order = verifier_return_order_since(
+                                            verifier_checkpoint, output_answer=answer.text)
+                                        if verifier_candidate_order is not None:
+                                            verifier_candidate_answer = answer
                         else:
                             answer = None
                     if answer is not None:
-                        if prepared.proposal_analysis is None:
+                        if prepared.proposal_analysis is None and read_admission is None:
                             if answer.status == "completed":
                                 from backend.services.finn_v2_guided_read_scope import qualify_current_score_wording
                                 answer = replace(answer, text=qualify_current_score_wording(
@@ -7008,10 +10269,23 @@ class FinnV2RunService:
                                 message=run.message, prepared=prepared, answer=answer,
                                 user_time_zone=(getattr(run, "workspace_hints_json", None) or {}).get("time_zone"),
                             )
+                        if answer is policy_candidate_answer and policy_candidate_order is not None:
+                            observe_source_moment(stage="terminal_selection",
+                                rule="selected_paper_history_policy", outcome="policy_gate",
+                                answer=answer.text, output_answer=answer.text,
+                                temporal_comparison_performed=False,
+                                source_decision_order=policy_candidate_order)
+                        if answer is verifier_candidate_answer and verifier_candidate_order is not None:
+                            observe_source_moment(stage="terminal_selection",
+                                rule="selected_verifier_return", outcome="policy_gate",
+                                answer=answer.text, output_answer=answer.text,
+                                temporal_comparison_performed=None,
+                                source_decision_order=verifier_candidate_order)
                         nominated_memory = None
                         if (
                             answer.status == "completed"
                             and prepared.response.answer_kind == "free_text"
+                            and read_admission is None
                             and not _simple_coach_experiment_enabled()
                             and not (_raw_coach_experiment_enabled() and minimal_read_used)
                         ):
@@ -7070,6 +10344,9 @@ class FinnV2RunService:
                                     if prepared.response.account_source_projection else "responses_tool_loop"
                                 ),
                                 nominated_memory=nominated_memory,
+                                verifier_ran=read_admission is None,
+                                model_owned_read_admission=read_admission,
+                                native_entry_snapshot=getattr(prepared, "native_entry_snapshot", None),
                             )
                         return
 
@@ -7100,6 +10377,10 @@ class FinnV2RunService:
                         await orchestrator.execute_run(
                             run_id=run_id, user_id=user_id, trace_id=trace_id,
                             analysis_override=prepared.proposal_analysis if prepared else None,
+                            shared_main_proposal_handoff=bool(
+                                prepared and prepared.shared_main_proposal_handoff
+                            ),
+                            native_entry_snapshot=(prepared.native_entry_snapshot if prepared else None),
                         )
                         # The orchestrator has committed every persistence
                         # boundary it owns. Do not refresh the original ORM
@@ -7177,11 +10458,10 @@ class FinnV2RunService:
                     lifecycle.result()
 
         try:
-            async with async_session_factory() as session:
-                candidate_run = await cls(session).runs.get_by_id_for_user(run_id=run_id, user_id=user_id)
-                if candidate_run is None:
-                    raise LookupError("FINN V2 run not found")
-                responses_visible = cls._is_visible_run(candidate_run)
+            responses_visible, diagnostic_buffer = await cls._visible_run_and_diagnostic_buffer(
+                run_id=run_id, user_id=user_id,
+                diagnostic_observation=diagnostic_observation,
+            )
             # Context hydration, selector, and post-selection work have
             # separate budgets.  The provider watchdog begins only after
             # context hydration has completed and the selector is about to
@@ -7200,7 +10480,12 @@ class FinnV2RunService:
             from backend.services.ai_usage_observability_service import ai_usage_context
             with ai_usage_context(user_id=user_id, trace_id=run_id, entry_point="finn_v2_responses",
                                   run_kind="interactive"):
-                lifecycle = asyncio.create_task(_run_owned_lifecycle())
+                if diagnostic_buffer is None:
+                    lifecycle = asyncio.create_task(_run_owned_lifecycle())
+                else:
+                    from backend.services.finn_live_diagnostic_sdk import capture_calls
+                    with capture_calls(diagnostic_buffer):
+                        lifecycle = asyncio.create_task(_run_owned_lifecycle())
             selector_started_waiter = asyncio.create_task(selector_started.wait())
             selection_waiter = asyncio.create_task(selection_ready.wait())
             # One absolute budget prevents a selector allowance followed by a
@@ -7306,6 +10591,15 @@ class FinnV2RunService:
                 selection_waiter.cancel()
                 with suppress(asyncio.CancelledError, asyncio.TimeoutError):
                     await selection_waiter
+            if diagnostic_buffer is not None:
+                try:
+                    from backend.services.finn_live_diagnostic_worker import flush_buffer
+                    await asyncio.wait_for(flush_buffer(
+                        diagnostic_buffer,
+                        lifecycle_done=lifecycle is not None and lifecycle.done(),
+                    ), timeout=3.0)
+                except Exception:
+                    logger.warning("FINN live diagnostic worker capture incomplete")
 
     @staticmethod
     def _is_visible_run(run) -> bool:
@@ -7331,6 +10625,16 @@ class FinnV2RunService:
             SET advice_snapshot='[redacted]'
             WHERE decided_at < :cutoff AND advice_snapshot <> '[redacted]'
         """), {"cutoff": message_cutoff})
+        # Private source/model observations follow the shorter of the chat
+        # and trace retention windows, without altering public run state.
+        private_audit_retention = await self.session.execute(text("""
+            UPDATE finn_v2_runtime_contracts AS contract
+            SET state_json = contract.state_json - '_private_coach_audit'
+            FROM finn_v2_runs AS run
+            WHERE contract.run_id = run.id AND contract.user_id = run.user_id
+                AND run.created_at < :cutoff
+                AND contract.state_json ? '_private_coach_audit'
+        """), {"cutoff": max(message_cutoff, trace_cutoff)})
         redacted = await self.runs.redact_messages_older_than(message_cutoff)
         deleted = await self.runs.delete_traces_older_than(trace_cutoff)
         tool_retention = await self.tools.apply_retention()
@@ -7339,6 +10643,7 @@ class FinnV2RunService:
             extra={"message_redacted": redacted, "traces_deleted": deleted, **tool_retention},
         )
         return {"messages_redacted": redacted, "traces_deleted": deleted,
+                "private_coach_audits_redacted": private_audit_retention.rowcount,
                 "memory_candidates_expired": candidate_retention.rowcount,
                 "advice_snapshots_redacted": advice_retention.rowcount,
                 **tool_retention}

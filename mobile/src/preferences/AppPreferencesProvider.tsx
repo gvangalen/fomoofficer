@@ -31,7 +31,7 @@ const AppPreferencesContext = createContext<AppPreferencesContextValue | undefin
 
 export function AppPreferencesProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<AppLanguage>(DEFAULT_APP_LANGUAGE);
-  const [appearance, setAppearanceState] = useState<AppAppearance>('system');
+  const [appearance, setAppearanceState] = useState<AppAppearance>('light');
   const [loadingPreferences, setLoadingPreferences] = useState(true);
 
   useEffect(() => {
@@ -180,20 +180,20 @@ export function preferenceColors(appearance: AppAppearance) {
 
   return {
     background: '#FFFFFF',
-    backgroundSoft: '#FFFFFF',
-    border: '#D7E0EA',
-    borderStrong: '#A5B4C7',
-    borderSubtle: '#E9EEF5',
+    backgroundSoft: '#F8FAFC',
+    border: '#E2E8F0',
+    borderStrong: '#94A3B8',
+    borderSubtle: '#F1F5F9',
     surface: '#FFFFFF',
-    surfaceElevated: '#FFFFFF',
-    surfaceMuted: '#F7FAFC',
+    surfaceElevated: '#F8FAFC',
+    surfaceMuted: '#F8FAFC',
     text: '#0F172A',
     textDim: '#64748B',
-    textMuted: '#526276',
-    textSoft: '#1E293B',
+    textMuted: '#64748B',
+    textSoft: '#334155',
     accent: '#2563EB',
     success: '#10B981',
     warning: '#F59E0B',
-    danger: '#E11D48',
+    danger: '#EF4444',
   };
 }

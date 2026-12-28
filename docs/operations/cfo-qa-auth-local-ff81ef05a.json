@@ -1,0 +1,26 @@
+{
+  "synthetic_local_only": true,
+  "checks": {
+    "legacy_without_sid_denied": true,
+    "normal_session_authenticated": true,
+    "revoked_session_denied": true,
+    "one_session": true,
+    "all_sessions_revoked": true,
+    "bounded_ttl": true
+  },
+  "passed": true,
+  "auth_preflight": {
+    "http_status": 200,
+    "latency_ms": 7.79,
+    "error_category": null,
+    "fixture_authenticated": true,
+    "attempt_count": 1,
+    "auth_sessions_created": 1,
+    "auth_session_revoked": true,
+    "revoked_session_http_status": 401,
+    "business_fixture_writes": 0,
+    "passed": true
+  },
+  "legacy_http_status": 401,
+  "production_connections": 0
+}

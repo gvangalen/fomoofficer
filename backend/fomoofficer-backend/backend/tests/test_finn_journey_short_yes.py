@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 import asyncio
+import json
+from contextlib import asynccontextmanager
+from copy import deepcopy
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 from backend.services.finn_v2_execution_service import FinnV2ExecutionService
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
@@ -8,7 +13,43 @@ from backend.services.finn_v2_run_service import (
     _complete_named_guided_strategy_proposal,
     _verified_feed_strategy_affirmative_message,
     _verified_journey_affirmative_message,
+    _verified_journey_strategy_collecting_without_rule,
 )
+
+
+def _main_selects_existing_strategy(monkeypatch, *, message, context, run_id):
+    from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
+    from backend.infrastructure.repositories.finn_v2_runtime_contract_repository import FinnV2RuntimeContractRepository
+
+    requests = []
+    class Responses:
+        async def create(self, **kwargs):
+            requests.append(kwargs)
+            return SimpleNamespace(id="main-strategy-choice", status="completed", output_text="",
+                output=[SimpleNamespace(type="function_call", call_id="strategy-choice",
+                    name="begin_existing_proposal",
+                    arguments=json.dumps({"operation_id": "create_strategy"}))])
+
+    @asynccontextmanager
+    async def session_factory():
+        yield SimpleNamespace(commit=AsyncMock())
+
+    monkeypatch.setattr(FinnV2ConversationRepository, "get_by_id_for_user", AsyncMock(
+        return_value=SimpleNamespace(last_run_id=run_id, context_json=context)))
+    monkeypatch.setattr(FinnV2RuntimeContractRepository, "record_responses_progress", AsyncMock())
+    front = FinnResponsesFrontDoor(
+        client=SimpleNamespace(responses=Responses()), session_factory=session_factory,
+        user_id=42, run_id=run_id, conversation_id="owner-journey",
+        model_led_coach=True,
+    )
+    prepared = asyncio.run(front.run(
+        message=message, instructions="", conversation_context=context,
+        verified_asset="BTC", locale="nl",
+    ))
+    assert len(requests) == 1 and requests[0]["input"][-1]["content"] == message
+    assert prepared.shared_main_proposal_handoff is True
+    assert prepared.proposal_analysis.request_plan.operation_id == "create_strategy"
+    return prepared
 
 
 def _context(operation: str, *, owner: int = 42, entity_id: str = "17",
@@ -78,23 +119,70 @@ def test_short_yes_resumes_confirmed_strategy_without_authorizing_trade(monkeypa
     assert "Activeer niets en plaats geen order" in answer
 
 
-def test_verified_short_yes_selects_next_contract_without_model_owned_parent():
+def test_verified_short_yes_selects_next_contract_without_model_owned_parent(monkeypatch):
     context = _context("create_setup")
     context["verified_journey_affirmative"] = {
         "operation_id": "create_strategy", "setup_id": 17,
     }
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=42,
-                                   run_id="journey-strategy-test", model_led_coach=True)
-    prepared = asyncio.run(front.run(
+    prepared = _main_selects_existing_strategy(monkeypatch, run_id="journey-strategy-test",
         message=("Bereid een strategie voor mijn bestaande BTC/USDT-setup met ID 17 voor. "
                  "Maak geen nieuwe setup. Vraag naar ontbrekende keuzes en leg de strategie ter bevestiging voor."),
-        instructions="", conversation_context=context, verified_asset="BTC", locale="nl",
-    ))
+        context=context)
     assert prepared.proposal_analysis is not None
     plan = prepared.proposal_analysis.request_plan
     assert plan.operation_id == "create_strategy"
     assert plan.operation_state.get("collected_inputs", {}).get("setup_id") == 17
     assert prepared.response.response_id_reusable is False
+
+
+def test_postselection_short_yes_keeps_verified_parent_when_rule_review_is_unavailable(monkeypatch):
+    context = _context("create_setup")
+    context["verified_journey_affirmative"] = {
+        "operation_id": "create_strategy", "setup_id": 17,
+    }
+    message = ("Bereid een strategie voor mijn bestaande BTC/USDT-setup met ID 17 voor. "
+               "Maak geen nieuwe setup. Vraag naar ontbrekende keuzes en leg de strategie ter bevestiging voor.")
+    prepared = _main_selects_existing_strategy(monkeypatch, run_id="journey-rule-gate",
+        message=message, context=context)
+    state = prepared.proposal_analysis.request_plan.operation_state
+    assert state["status"] == "collecting"
+    assert state["collected_inputs"]["setup_id"] == 17
+    assert "name" in state["missing_required_inputs"]
+    assert _verified_journey_strategy_collecting_without_rule(
+        prepared=prepared, context=context, run_id="journey-rule-gate",
+        run_message="ja", expanded_message=message, owner_user_id=42,
+        owner_setup_name="Matrix Nieuwe Setup", rule_block={})
+
+    for changed in (
+        {"owner_user_id": 43},
+        {"run_message": "ja, koop alleen als RSI onder 30 staat"},
+        {"rule_block": {"original_message": "koop alleen als RSI onder 30 staat"}},
+        {"run_id": "another-run"},
+        {"owner_setup_name": ""},
+    ):
+        arguments = dict(prepared=prepared, context=context,
+            run_id="journey-rule-gate", run_message="ja", expanded_message=message,
+            owner_user_id=42, owner_setup_name="Matrix Nieuwe Setup", rule_block={})
+        arguments.update(changed)
+        assert not _verified_journey_strategy_collecting_without_rule(**arguments)
+    for changed in (
+        {"strict_immediate_action_lineage": False},
+        {"verified_journey_affirmative": {"operation_id": "create_strategy", "setup_id": 18}},
+        {"immediate_previous_action_result": {**context["immediate_previous_action_result"],
+            "operation_id": "update_setup"}},
+        {"immediate_previous_action_result": {**context["immediate_previous_action_result"],
+            "canonical_entity": {"strategy_id": 44}}},
+    ):
+        assert not _verified_journey_strategy_collecting_without_rule(
+            prepared=prepared, context={**context, **changed}, run_id="journey-rule-gate",
+            run_message="ja", expanded_message=message, owner_user_id=42,
+            owner_setup_name="Matrix Nieuwe Setup", rule_block={})
+    unsafe = deepcopy(prepared)
+    unsafe.proposal_analysis.request_plan.operation_state["collected_inputs"]["entry_signal"] = "RSI < 30"
+    assert not _verified_journey_strategy_collecting_without_rule(
+        prepared=unsafe, context=context, run_id="journey-rule-gate",
+        run_message="ja", expanded_message=message, owner_user_id=42,
+        owner_setup_name="Matrix Nieuwe Setup", rule_block={})
 
 
 def test_short_yes_rejects_combined_or_resolved_journey(monkeypatch):
@@ -153,12 +241,8 @@ def test_feed_discussion_short_yes_prepares_only_owner_bound_strategy(monkeypatc
         "operation_id": "create_strategy", "setup_id": 11,
         "source_run_id": "discussion-run",
     }
-    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=42,
-                                   run_id="feed-strategy-test", model_led_coach=True)
-    prepared = asyncio.run(front.run(
-        message=answer, instructions="", conversation_context=context,
-        verified_asset="BTC", locale="nl",
-    ))
+    prepared = _main_selects_existing_strategy(monkeypatch,
+        run_id="feed-strategy-test", message="ja", context=context)
     assert prepared.proposal_analysis is not None
     assert prepared.proposal_analysis.request_plan.operation_id == "create_strategy"
     assert prepared.proposal_analysis.request_plan.operation_state.get(

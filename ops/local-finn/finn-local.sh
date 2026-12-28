@@ -49,12 +49,16 @@ case "${1:-}" in
     spawn_detached "$PID_DIR/backend.log" "$PID_DIR/backend.pid" env TRADAMIND_BUILD_SERVICE=backend python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 18000
     # macOS Python 3.13 extension modules are not fork-safe. Keep the production
     # Celery app and queue path, but use its supported single-process pool locally.
-    spawn_detached "$PID_DIR/finn-worker.log" "$PID_DIR/finn-worker.pid" celery -A backend.celery_task.celery_app worker --pool=solo --loglevel=info -Ofair --concurrency=1 -Q local-finn-finn_interactive -n local-finn-interactive@%h
+    # This role selects the durable asyncio loop; never inherit the API role.
+    spawn_detached "$PID_DIR/finn-worker.log" "$PID_DIR/finn-worker.pid" env TRADAMIND_BUILD_SERVICE=celery-worker-finn-interactive celery -A backend.celery_task.celery_app worker --pool=solo --loglevel=info -Ofair --concurrency=1 -Q local-finn-finn_interactive -n local-finn-interactive@%h
     for _ in $(seq 1 30); do
       if curl -fsS http://127.0.0.1:18000/api/health >/dev/null 2>&1; then "$0" health; exit 0; fi
       sleep 1
     done
     echo "local_finn_backend_start_timeout" >&2; exit 1 ;;
+  reports-schema)
+    require_env; load_env
+    (cd "$BACKEND" && PYTHONPATH=. python3 backend/scripts/bootstrap_local_report_schema.py) ;;
   health)
     curl -fsS http://127.0.0.1:18000/api/health >/dev/null; docker compose -f "$ROOT/docker-compose.finn-local.yml" ps ;;
   logs) tail -n 100 "$PID_DIR"/*.log ;;
@@ -75,5 +79,5 @@ case "${1:-}" in
     (cd "$BACKEND" && FINN_V2_REAL_SELECTOR_EVAL=1 PYTHONPATH=. python3 backend/scripts/run_finn_v2_selector_eval.py "$@") ;;
   stop) stop_local_processes; docker compose -f "$ROOT/docker-compose.finn-local.yml" down ;;
   reset) "$0" stop; docker compose -f "$ROOT/docker-compose.finn-local.yml" down -v; find "$PID_DIR" -type f -maxdepth 1 -delete 2>/dev/null || true; rmdir "$PID_DIR" 2>/dev/null || true ;;
-  *) echo "usage: $0 {start|health|logs|matrix|selector-eval|stop|reset}" >&2; exit 2 ;;
+  *) echo "usage: $0 {start|health|reports-schema|logs|matrix|selector-eval|stop|reset}" >&2; exit 2 ;;
 esac

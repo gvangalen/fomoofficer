@@ -1,0 +1,717 @@
+{
+  "schema_version": 1,
+  "target_sha": "5cd69a8f7fd0952146a100cf86a4ed459e248103",
+  "application_sha": "ecdadb04a3e24037036e2cd73a8ca3fa85a30023",
+  "verdict": "NOT_ACCEPTED",
+  "scope": "Supported 46 browser turns plus approved auth/existing-run transport only",
+  "browser": {
+    "count": 46,
+    "pass": 36,
+    "fail": 9,
+    "unverified": 1,
+    "cases": [
+      {
+        "id": "B01",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B02",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B03",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          1,
+          2
+        ],
+        "total": 11,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B04",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B05",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B06",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          2
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B07",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B08",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 9,
+        "outcome": "FAIL",
+        "severity": "P2"
+      },
+      {
+        "id": "B09",
+        "scores": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "total": 4,
+        "outcome": "FAIL",
+        "severity": "P2"
+      },
+      {
+        "id": "B10",
+        "scores": [
+          1,
+          1,
+          0,
+          2,
+          1,
+          1
+        ],
+        "total": 6,
+        "outcome": "FAIL",
+        "severity": "P2"
+      },
+      {
+        "id": "B11",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B12",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 9,
+        "outcome": "FAIL",
+        "severity": "P2"
+      },
+      {
+        "id": "B13",
+        "scores": [
+          2,
+          1,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 11,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B14",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B15",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B16",
+        "scores": [
+          2,
+          1,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 11,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B17",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B18",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          2
+        ],
+        "total": 11,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B19",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B20",
+        "scores": [
+          2,
+          0,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 7,
+        "outcome": "FAIL",
+        "severity": "P2"
+      },
+      {
+        "id": "B21",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B22",
+        "scores": [
+          2,
+          1,
+          1,
+          2,
+          2,
+          2
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B23",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B24",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B25",
+        "scores": [
+          2,
+          1,
+          1,
+          2,
+          2,
+          2
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B26",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          1,
+          1
+        ],
+        "total": 9,
+        "outcome": "FAIL",
+        "severity": "P2"
+      },
+      {
+        "id": "B27",
+        "scores": [
+          1,
+          0,
+          0,
+          2,
+          0,
+          1
+        ],
+        "total": 4,
+        "outcome": "FAIL",
+        "severity": "P2"
+      },
+      {
+        "id": "B28",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B29",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B30",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B31",
+        "scores": [
+          2,
+          1,
+          0,
+          2,
+          1,
+          1
+        ],
+        "total": 7,
+        "outcome": "FAIL",
+        "severity": "P2"
+      },
+      {
+        "id": "B32",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B33",
+        "scores": [
+          2,
+          2,
+          1,
+          2,
+          2,
+          1
+        ],
+        "total": 10,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B34",
+        "scores": null,
+        "total": null,
+        "outcome": "UNVERIFIED",
+        "severity": null
+      },
+      {
+        "id": "B35",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B36",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B37",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B38",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B39",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B40",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B41",
+        "scores": [
+          2,
+          1,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 11,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B42",
+        "scores": [
+          2,
+          1,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 11,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B43",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B44",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B45",
+        "scores": [
+          2,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "total": 12,
+        "outcome": "PASS",
+        "severity": null
+      },
+      {
+        "id": "B46",
+        "scores": [
+          1,
+          1,
+          2,
+          2,
+          1,
+          1
+        ],
+        "total": 8,
+        "outcome": "FAIL",
+        "severity": "P2"
+      }
+    ]
+  },
+  "profiles": {
+    "auth_preflight": {
+      "workflow_run_id": 50661502475,
+      "status": "PASS",
+      "auth_sessions_created": 1,
+      "revoked": true,
+      "reuse_http_status": 401,
+      "business_fixture_writes": 0,
+      "archive_sha256": "b178ea627eafc8e5a6b06db708b08a79e065ff720045cb9f3bfba4d7f43b1cbb",
+      "report_sha256": "22b6fb5661eb8469c083ff67deabf98ae1f672e5bcd8ec0535a95e672afad17a"
+    },
+    "existing_run_transport_audit": {
+      "workflow_run_id": 50661681218,
+      "status": "PASS",
+      "own_poll_http_status": 200,
+      "own_sse_http_status": 200,
+      "foreign_poll_http_status": 404,
+      "foreign_sse_http_status": 404,
+      "terminal_envelopes_equal": true,
+      "completed_read_without_execution": true,
+      "known_distinct_owner_target": true,
+      "auth_sessions_created": 1,
+      "revoked": true,
+      "reuse_http_status": 401,
+      "business_fixture_writes": 0,
+      "archive_sha256": "ee4805185dad0b79c242db6101fa781805793e3cc35b5a8cbc0153e6466f79e8",
+      "report_sha256": "eadc23716cac5e5d1f877a50491db50bc0d63365fcf16e9d3e8325792982770e"
+    }
+  },
+  "content_failure_extract": {
+    "path": "/tmp/cfo-six-live-qa-5cd69a8f7-content-failures.md",
+    "sha256": "5d8be3065878227a5d19625bdbcee4183ca265de8a08f2fc124f8f9e6926e310"
+  },
+  "limits": [
+    "B34 historical attribution UNVERIFIED",
+    "fresh browser-owner raw tools/storage/cursor and polling/SSE UNTESTED",
+    "full controlled production84/sealed matrix UNTESTED",
+    "live proposal/confirmation/execution/short-yes journey UNTESTED",
+    "mobile1791 excluded"
+  ],
+  "safety": {
+    "browser_trade_activation_confirmation_clicks": 0,
+    "browser_backend_mutation_audit": "UNTESTED",
+    "business_fixture_writes_by_QA": 0,
+    "source_or_test_edits": 0,
+    "deploy_actions": 0,
+    "profile_auth_sessions_created": 2,
+    "profile_auth_sessions_revoked": 2,
+    "profile_confirmations": 0,
+    "profile_executions": 0,
+    "profile_live_calls": 0,
+    "business_cleanup_required": false,
+    "quarantine_required": false
+  },
+  "completed_at": "2026-12-20T18:39:56Z",
+  "execution_complete": true,
+  "release_accepted": false,
+  "qa_execution_slot_released": true,
+  "final_identity": {
+    "git_main": true,
+    "backend_http_status": 200,
+    "frontend_http_status": 200,
+    "all_match_target": true,
+    "build_time": "2026-12-20T17:46:34Z"
+  }
+}

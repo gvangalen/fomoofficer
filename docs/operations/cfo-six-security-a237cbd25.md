@@ -1,0 +1,9 @@
+# Interim Security source review — a237cbd25
+
+**Pin:** `a237cbd25d994320a9f5d7b367e36937f862bfca`, clean worktree `/Users/gvangalen/.codex/worktrees/cfo-known-context-fill-clock-local/fomoofficer`. Read-only incremental review from blocked `46365671a46cb32e436da88689edab060034006d`.
+
+**Verdict: NOT CLEARED (P2).** The new typed-only free-clock boundary rejects the retained Paperboekhouding, transaction NL/EN/DE, same-clause quote/report/portfolio, and correct-typed-plus-wrong-free-clock variants. My targeted test run on this exact pin: 92 passed across fill-clock, captured wrong-zone, and partial-context tests. Correct typed UTC/CET event and the captured typed-recovery answer remain positive.
+
+The literal-mask exception is too broad. `_source_repair_protected_spans(answer,evidence,include_quote_delimiters=False)` masks a saved description's exact text wherever it occurs in the model answer; it does not require the text to be a bounded, attributed quote. Measured evidence: completed active setup description `de transactie werd uitgevoerd om 10:09:17 UTC` and completed Paper fill executed_at `2026-11-27T09:09:17+00:00`. The unquoted assistant assertion `de transactie werd uitgevoerd om 10:09:17 UTC.` passes `current_source_moments_supported=True`, as does `Mijn plan zegt het: de transactie werd uitgevoerd om 10:09:17 UTC.`. Both wrongly promote untrusted stored text into verified fill-time authority. The attributed quoted source text `De opgeslagen planbeschrijving luidt ‘...’.` can remain a positive control when it is clearly presented as stored data.
+
+Mask only exact source text in a bounded attributed quotation, or exclude source literals from this clock-protection mask and handle the genuine quote through a separate attribution proof. An arbitrary model quote or unquoted assertion must not be enough. No product files were edited; no provider, production, or protected QA calls were made.

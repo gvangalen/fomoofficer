@@ -1,10 +1,15 @@
-import { useCallback, useEffect, useState } from 'react';
+import { ResourceStatus } from '../components/layout/ResourceStatus';
+import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { TraderProfileEditor } from '../components/profile/TraderProfileEditor';
+import { PortfolioPreferencesCard } from '../components/portfolio/PortfolioPreferencesCard';
+import { apiClient } from '../services/apiClient';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../auth/AuthProvider';
 import { CardShell } from '../components/cards/CardShell';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { SectionHeader } from '../components/layout/SectionHeader';
 import { StatusChip } from '../components/layout/StatusChip';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { theme } from '../constants/theme';
@@ -18,9 +23,8 @@ import {
   unregisterMobilePushToken,
 } from '../services/pushNotifications';
 import { triggerHaptic } from '../utils/haptics';
-import { useFinnOverlay } from '../contexts/FinnOverlayContext';
 
-type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'exchange' | 'session' | 'delete' | null;
+type SettingsSheet = 'profile' | 'language' | 'theme' | 'push' | 'exchange' | 'session' | 'delete' | 'trader' | 'portfolio' | null;
 
 const exchangeCopy = {
   nl: {
@@ -92,26 +96,68 @@ const accountDeletionCopy = {
 } as const;
 
 export function SettingsScreen() {
-  const { openFinn } = useFinnOverlay();
+  const navigation=useNavigation<any>();
+  const route=useRoute();
+  const routeParams=route.params as {portfolioEnvironment?:'live'|'paper';section?:'portfolio'|'trader';returnToPortfolio?:boolean}|undefined;
+  const [portfolioEnvironment,setPortfolioEnvironment]=useState<'live'|'paper'>(routeParams?.portfolioEnvironment || 'live');
+  const [localeSaving,setLocaleSaving]=useState(false);
+  const [localeError,setLocaleError]=useState('');
+  const localeLock=useRef(false);
+
   const { loading, logout, refreshUser, user } = useAuth();
+  const localeOwner=useRef(user?.id);localeOwner.current=user?.id;
+  const localeMounted=useRef(true);useEffect(()=>{localeMounted.current=true;return()=>{localeMounted.current=false;};},[]);
   const { appearance, language, setAppearance, setLanguage } = useAppPreferences();
   const [sheet, setSheet] = useState<SettingsSheet>(null);
+  const [preferencesSaving, setPreferencesSaving] = useState(false);
+  const preferencesBusy = useRef(false);
+  const onPreferencesSaving = useCallback((busy: boolean) => { preferencesBusy.current = busy; setPreferencesSaving(busy); }, []);
+  const returnToPortfolio = useRef(false);
+  const openPreferences = (nextSheet: 'portfolio' | 'trader') => {
+    returnToPortfolio.current = false;
+    setSheet(nextSheet);
+  };
+  const closePreferences = () => {
+    if (preferencesBusy.current) return;
+    setSheet(null);
+    const returnToSource = returnToPortfolio.current;
+    returnToPortfolio.current = false;
+    if (returnToSource) navigation.navigate('Portfolio');
+  };
+  useEffect(() => {
+    if (preferencesBusy.current || (!routeParams?.section && !routeParams?.portfolioEnvironment)) return;
+    returnToPortfolio.current = routeParams?.section === 'portfolio' && routeParams.returnToPortfolio === true;
+    if (routeParams.portfolioEnvironment) setPortfolioEnvironment(routeParams.portfolioEnvironment);
+    if (routeParams.section) setSheet(routeParams.section);
+    navigation.setParams({ section: undefined, portfolioEnvironment: undefined, returnToPortfolio: undefined });
+  }, [navigation, preferencesSaving, routeParams?.section, routeParams?.portfolioEnvironment, routeParams?.returnToPortfolio]);
+
   const [pushToken, setPushToken] = useState<string | null>(null);
   const [pushStatus, setPushStatus] = useState('');
   const [pushLoading, setPushLoading] = useState(false);
+  const [selectedExchange, setSelectedExchange] = useState<'bitvavo' | 'bybit'>('bitvavo');
   const [bitvavoConnected, setBitvavoConnected] = useState<boolean | null>(null);
   const [exchangeRefreshKey, setExchangeRefreshKey] = useState(0);
   const [exchangeLoading, setExchangeLoading] = useState(false);
   const [exchangeMessage, setExchangeMessage] = useState('');
+  const [brokerSelection,setBrokerSelection]=useState<{owner:unknown;exchange:string;id:number}|null>(null);
   const [apiKey, setApiKey] = useState('');
   const [apiSecret, setApiSecret] = useState('');
+  const [apiPassphrase, setApiPassphrase] = useState('');
   const [deletionPassword, setDeletionPassword] = useState('');
   const [deletionConfirmation, setDeletionConfirmation] = useState('');
   const [deletionBusy, setDeletionBusy] = useState(false);
   const [deletionMessage, setDeletionMessage] = useState('');
   const labels = preferenceLabels(language);
+  const groups = language === 'nl'
+    ? { trading: 'Handelen', trader: 'Traderprofiel', traderHint: 'Voorkeuren, doelen en tijdzone', portfolio: 'Portefeuille', portfolioHint: 'Gewenste verdeling en cashmeldingen', connections: 'Koppelingen', app: 'App en meldingen', subscription: 'Abonnement', usage: 'AI-verzoeken vandaag' }
+    : language === 'de'
+      ? { trading: 'Trading', trader: 'Traderprofil', traderHint: 'Präferenzen, Ziele und Zeitzone', portfolio: 'Portfolio', portfolioHint: 'Zielverteilung und Cashmeldungen', connections: 'Verbindungen', app: 'App und Mitteilungen', subscription: 'Abonnement', usage: 'KI-Anfragen heute' }
+      : { trading: 'Trading', trader: 'Trader profile', traderHint: 'Preferences, goals and time zone', portfolio: 'Portfolio', portfolioHint: 'Target allocation and cash alerts', connections: 'Connections', app: 'App and notifications', subscription: 'Subscription', usage: 'AI requests today' };
+
   const deletionCopy = accountDeletionCopy[language];
-  const bitvavoCopy = exchangeCopy[language];
+  const exchangeName = selectedExchange === 'bybit' ? 'Bybit EU' : 'Bitvavo';
+  const bitvavoCopy = Object.fromEntries(Object.entries(exchangeCopy[language]).map(([key, value]) => [key, value.replaceAll('Bitvavo', exchangeName)])) as Record<keyof typeof exchangeCopy.nl, string>;
   const colors = preferenceColors(appearance);
   const fetchHealth = useCallback(() => authApi.health(), []);
   const healthResource = useApiResource({
@@ -125,67 +171,81 @@ export function SettingsScreen() {
 
   useEffect(() => {
     if (sheet !== 'exchange') return;
-    let active = true;
-    setBitvavoConnected(null);
+    let active = true; const owner=user?.id;
+    const current=()=>active&&localeOwner.current===owner;
+    setBitvavoConnected(null); setBrokerSelection(null);
     setExchangeLoading(true);
     setExchangeMessage('');
     intelligenceApi.exchangeConnections()
       .then((connections) => {
-        if (active) setBitvavoConnected(connections.some((item) => item.exchange.toLowerCase() === 'bitvavo' && item.is_connected));
+        if (current()) { const matching=connections.filter(item=>item.exchange.toLowerCase()===selectedExchange&&item.status!=='disabled');
+          const account=matching.length===1?matching[0]:null;
+          setBrokerSelection(account?{owner,exchange:selectedExchange,id:account.broker_connection_id}:null);
+          setBitvavoConnected(account?account.is_connected:false); }
       })
-      .catch(() => { if (active) setExchangeMessage(bitvavoCopy.unknown); })
-      .finally(() => { if (active) setExchangeLoading(false); });
-    return () => { active = false; setApiKey(''); setApiSecret(''); };
-  }, [sheet, exchangeRefreshKey, bitvavoCopy.unknown]);
+      .catch(() => { if (current()) setExchangeMessage(bitvavoCopy.unknown); })
+      .finally(() => { if (current()) setExchangeLoading(false); });
+    return () => { active = false; setApiKey(''); setApiSecret(''); setApiPassphrase(''); };
+  }, [sheet, exchangeRefreshKey, bitvavoCopy.unknown, selectedExchange, user?.id]);
 
   async function handleConnectBitvavo() {
-    if (exchangeLoading || bitvavoConnected !== false || !apiKey.trim() || !apiSecret.trim()) return;
+    const owner=user?.id;
+    if (!owner || localeOwner.current!==owner || exchangeLoading || brokerSelection || bitvavoConnected !== false || !apiKey.trim() || !apiSecret.trim()) return;
     setExchangeLoading(true);
     setExchangeMessage('');
     try {
-      await intelligenceApi.connectBitvavo(apiKey.trim(), apiSecret.trim());
-      setBitvavoConnected(true);
+      await intelligenceApi.connectExchange(selectedExchange, apiKey.trim(), apiSecret.trim(), apiPassphrase.trim());
+      if(localeOwner.current!==owner)return;
+      setExchangeRefreshKey(value=>value+1);
     } catch {
+      if(localeOwner.current!==owner)return;
       // The write may have succeeded while its response was lost. Re-read the
       // owner-bound status before allowing another key submission.
       setBitvavoConnected(null);
       try {
         const connections = await intelligenceApi.exchangeConnections();
-        const connected = connections.some((item) => item.exchange.toLowerCase() === 'bitvavo' && item.is_connected);
-        setBitvavoConnected(connected);
+        const connected = connections.some((item) => item.exchange.toLowerCase() === selectedExchange && item.is_connected);
+        if(localeOwner.current!==owner)return;
+        setBitvavoConnected(connected); setExchangeRefreshKey(value=>value+1);
         if (!connected) setExchangeMessage(bitvavoCopy.failed);
       } catch {
         setExchangeMessage(bitvavoCopy.unknown);
       }
     } finally {
+      if(localeOwner.current!==owner)return;
       setApiKey('');
-      setApiSecret('');
+      setApiSecret(''); setApiPassphrase('');
       setExchangeLoading(false);
     }
   }
 
   function handleDisconnectBitvavo() {
-    if (exchangeLoading) return;
+    const owner=user?.id; const selected=brokerSelection;
+    if (exchangeLoading || !owner || !selected || selected.owner!==owner || selected.exchange!==selectedExchange) return;
     Alert.alert(bitvavoCopy.disconnectTitle, bitvavoCopy.disconnectBody, [
       { text: bitvavoCopy.cancel, style: 'cancel' },
       { text: bitvavoCopy.disconnect, style: 'destructive', onPress: async () => {
+        if(localeOwner.current!==owner)return;
         setExchangeLoading(true);
         setExchangeMessage('');
         try {
-          await intelligenceApi.disconnectBitvavo();
-          setBitvavoConnected(false);
+          await intelligenceApi.disconnectExchange(selected.id);
+          if(localeOwner.current!==owner)return;
+          setBrokerSelection(null); setBitvavoConnected(false);
         } catch {
+          if(localeOwner.current!==owner)return;
           setBitvavoConnected(null);
           try {
             const connections = await intelligenceApi.exchangeConnections();
-            const connected = connections.some((item) => item.exchange.toLowerCase() === 'bitvavo' && item.is_connected);
-            setBitvavoConnected(connected);
+            const connected = connections.some((item) => item.exchange.toLowerCase() === selectedExchange && item.is_connected);
+            if(localeOwner.current!==owner)return;
+            setBitvavoConnected(connected); setExchangeRefreshKey(value=>value+1);
             if (connected) setExchangeMessage(bitvavoCopy.disconnectFailed);
           } catch {
             setExchangeMessage(bitvavoCopy.unknown);
           }
         } finally {
-          setExchangeLoading(false);
+          if(localeOwner.current===owner)setExchangeLoading(false);
         }
       } },
     ]);
@@ -258,87 +318,64 @@ export function SettingsScreen() {
         <Pressable
           onPress={async () => {
             await triggerHaptic('selection');
-            openFinn();
+            if(navigation.canGoBack()) navigation.goBack(); else navigation.navigate('Portfolio');
           }}
           style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
         >
           <Text style={styles.backText}>{labels.back}</Text>
         </Pressable>
-        <StatusChip
-          compact
-          label={healthResource.isStale ? 'API stale' : 'API live'}
-          tone={healthResource.isStale ? 'warning' : 'success'}
-        />
+        <ResourceStatus loading={healthResource.loading} refreshing={healthResource.refreshing} failed={healthResource.isStale} received={Boolean(healthResource.data)}/>
+
       </View>
 
-      <SectionHeader
-        label={labels.profileLabel}
-        title={labels.accountTitle}
-        description={labels.accountDescription}
-      />
+      <DesktopPageHeader page="profile" />
 
       <ProfileCard colors={colors} labels={labels} user={user} />
-
       <CardShell>
-        <Text style={styles.cardLabel}>{labels.profileMenu}</Text>
-        <MenuRow
-          colors={colors}
-          icon="PR"
-          title={labels.profile}
-          subtitle={user?.email || labels.emailFallback}
-          onPress={() => setSheet('profile')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="NL"
-          title={labels.languageTitle}
-          subtitle={languageLabel(language)}
-          onPress={() => setSheet('language')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="DM"
-          title={labels.appearanceTitle}
-          subtitle={appearanceLabel(appearance, labels)}
-          onPress={() => setSheet('theme')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="PS"
-          title={labels.pushTitle}
-          subtitle={pushToken ? (language === 'nl' ? 'Ingeschakeld op dit device' : 'Enabled on this device') : labels.pushSubtitle}
-          onPress={() => setSheet('push')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="BV"
-          title={bitvavoCopy.title}
-          subtitle={bitvavoConnected === null ? bitvavoCopy.unknown : bitvavoConnected ? bitvavoCopy.connected : bitvavoCopy.disconnected}
-          onPress={() => setSheet('exchange')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="SE"
-          title={labels.session}
-          subtitle={healthResource.isStale ? labels.sessionChecking : labels.sessionActive}
-          onPress={() => setSheet('session')}
-        />
-        <MenuRow
-          colors={colors}
-          icon="×"
-          title={deletionCopy.title}
-          subtitle={user?.deletion_requested_at
-            ? deletionCopy.pending
-            : deletionCopy.menu}
-          onPress={() => setSheet('delete')}
-        />
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.trading}</Text>
+        <MenuRow colors={colors} icon="TP" title={groups.trader} subtitle={groups.traderHint} onPress={() => openPreferences('trader')} />
+        <MenuRow colors={colors} icon="PF" title={groups.portfolio} subtitle={groups.portfolioHint} onPress={() => openPreferences('portfolio')} />
       </CardShell>
+      <CardShell>
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.connections}</Text>
+        <MenuRow colors={colors} icon="BV" title={bitvavoCopy.title} subtitle={bitvavoConnected === null ? bitvavoCopy.unknown : bitvavoConnected ? bitvavoCopy.connected : bitvavoCopy.disconnected} onPress={() => setSheet('exchange')} />
+      </CardShell>
+      <CardShell>
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.app}</Text>
+        <MenuRow colors={colors} icon="NL" title={labels.languageTitle} subtitle={languageLabel(language)} onPress={() => setSheet('language')} />
+        <MenuRow colors={colors} icon="DM" title={labels.appearanceTitle} subtitle={appearanceLabel(appearance, labels)} onPress={() => setSheet('theme')} />
+        <MenuRow colors={colors} icon="PS" title={labels.pushTitle} subtitle={pushToken ? (language === 'nl' ? 'Ingeschakeld op dit device' : 'Enabled on this device') : labels.pushSubtitle} onPress={() => setSheet('push')} />
+        <MenuRow colors={colors} icon="SE" title={labels.session} subtitle={healthResource.isStale ? labels.sessionChecking : labels.sessionActive} onPress={() => setSheet('session')} />
+      </CardShell>
+      <CardShell>
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>Account</Text>
+        <MenuRow colors={colors} icon="PR" title={labels.profile} subtitle={user?.email || labels.emailFallback} onPress={() => setSheet('profile')} />
+        <MenuRow colors={colors} icon="×" title={deletionCopy.title} subtitle={user?.deletion_requested_at ? deletionCopy.pending : deletionCopy.menu} onPress={() => setSheet('delete')} />
+      </CardShell>
+      <CardShell>
+        <Text style={[styles.cardLabel, { color: colors.textDim }]}>{groups.subscription}</Text>
+        <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700' }}>{user?.ai_plan ? `${user.ai_plan} Plan` : '—'}</Text>
+        <Text style={{ color: colors.textDim, marginTop: 8 }}>{groups.usage}: {user?.ai_requests_used_day ?? '—'} / {user?.ai_requests_limit_day ?? '—'}</Text>
+      </CardShell>
+      {user?.role === 'admin' ? <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Admin')} style={{ padding: 12, minHeight: 44 }}><Text style={{ color: colors.accent, fontWeight: '600' }}>Beheer: AI, telemetrie, gebruikers en systeemlogs →</Text></Pressable> : null}
+
+      <BottomSheet visible={sheet === 'trader'} title={groups.trader} onClose={closePreferences} allowClose={!preferencesSaving}>
+        {sheet === 'trader' ? <TraderProfileEditor flat initialEditing onSavingChange={onPreferencesSaving} /> : null}
+      </BottomSheet>
+      <BottomSheet visible={sheet === 'portfolio'} title={groups.portfolio} onClose={closePreferences} allowClose={!preferencesSaving}>
+        {sheet === 'portfolio' ? <>
+          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 16 }}>{(['live','paper'] as const).map(env => <Pressable key={env} disabled={preferencesSaving} accessibilityRole="tab" accessibilityState={{ selected: portfolioEnvironment === env, disabled: preferencesSaving }} onPress={() => { if (!preferencesBusy.current) setPortfolioEnvironment(env); }} style={{ minHeight: 44, padding: 12, borderRadius: 12, backgroundColor: portfolioEnvironment === env ? colors.accent : colors.surface }}><Text style={{ color: portfolioEnvironment === env ? '#fff' : colors.text }}>{env === 'live' ? 'Live' : 'Paper'}</Text></Pressable>)}</View>
+          <PortfolioPreferencesCard environment={portfolioEnvironment} editor flat onSavingChange={onPreferencesSaving} />
+        </> : null}
+      </BottomSheet>
 
       <BottomSheet visible={sheet === 'profile'} title={labels.profile} onClose={() => setSheet(null)}>
         <ProfileDetail colors={colors} labels={labels} user={user} />
       </BottomSheet>
 
-      <BottomSheet visible={sheet === 'language'} title={labels.languageTitle} onClose={() => setSheet(null)}>
+      <BottomSheet visible={sheet === 'language'} title={labels.languageTitle} onClose={() => setSheet(null)} allowClose={!localeSaving}>
+        {localeSaving?<ActivityIndicator color={colors.accent}/>:null}
+        {localeError?<Text accessibilityRole="alert" style={{color:colors.danger}}>{localeError}</Text>:null}
         <OptionList
           colors={colors}
           labels={labels}
@@ -349,8 +386,8 @@ export function SettingsScreen() {
             { label: labels.german, value: 'de' },
           ]}
           onSelect={async (nextValue) => {
-            await setLanguage(nextValue);
-            setSheet(null);
+            if(localeLock.current)return;const requestOwner=localeOwner.current;localeLock.current=true;setLocaleSaving(true);setLocaleError('');
+            try { await apiClient.patch('/api/assistant/preferences',{locale:nextValue}); if(localeMounted.current&&localeOwner.current===requestOwner){await setLanguage(nextValue);setSheet(null);} } catch {if(localeMounted.current&&localeOwner.current===requestOwner)setLocaleError('Taal opslaan is niet gelukt. Probeer opnieuw.');} finally {localeLock.current=false;if(localeMounted.current&&localeOwner.current===requestOwner)setLocaleSaving(false);}
           }}
         />
       </BottomSheet>
@@ -437,6 +474,7 @@ export function SettingsScreen() {
         onClose={() => setSheet(null)}
         allowClose={!exchangeLoading}
       >
+        <View style={{flexDirection: 'row', gap: 16}}>{(['bitvavo', 'bybit'] as const).map(exchange => <Pressable key={exchange} accessibilityRole="radio" accessibilityState={{checked: selectedExchange === exchange}} disabled={exchangeLoading} onPress={() => {setApiKey('');setApiSecret(''); setApiPassphrase('');setBitvavoConnected(null);setSelectedExchange(exchange);}} style={{minHeight:44,justifyContent:'center'}}><Text style={{color:selectedExchange === exchange?colors.accent:colors.text,fontWeight:'600'}}>{exchange === 'bybit' ? 'Bybit EU' : 'Bitvavo'}</Text></Pressable>)}</View>
         <Text style={[styles.sheetCopy, { color: colors.textMuted }]}>{bitvavoCopy.description}</Text>
         <Text style={[styles.pushStatus, { color: colors.textSoft }]}>
           {exchangeLoading ? bitvavoCopy.checking : bitvavoConnected === null ? bitvavoCopy.unknown : bitvavoConnected ? bitvavoCopy.connected : bitvavoCopy.disconnected}
@@ -448,7 +486,7 @@ export function SettingsScreen() {
             <Text style={styles.secondaryButtonText}>{bitvavoCopy.retry}</Text>
           </Pressable>
         ) : null}
-        {bitvavoConnected === false && !exchangeLoading ? (
+        {bitvavoConnected === false && !brokerSelection && !exchangeLoading ? (
           <>
             <TextInput autoCapitalize="none" autoCorrect={false} autoComplete="off"
               placeholder={bitvavoCopy.key} placeholderTextColor={colors.textDim}
@@ -458,13 +496,14 @@ export function SettingsScreen() {
               placeholder={bitvavoCopy.secret} placeholderTextColor={colors.textDim}
               secureTextEntry style={[styles.deletionInput, { borderColor: colors.border, color: colors.text }]}
               value={apiSecret} onChangeText={setApiSecret} />
+            <TextInput autoCapitalize="none" autoCorrect={false} autoComplete="off" placeholder="API-passphrase (optioneel)" accessibilityLabel="API-passphrase (optioneel)" placeholderTextColor={colors.textDim} secureTextEntry style={[styles.deletionInput, {borderColor: colors.border, color: colors.text}]} value={apiPassphrase} onChangeText={setApiPassphrase}/>
             <Pressable disabled={!apiKey.trim() || !apiSecret.trim()} onPress={handleConnectBitvavo}
               style={({ pressed }) => [styles.secondaryButton, (!apiKey.trim() || !apiSecret.trim()) && styles.disabled, pressed && styles.pressed]}>
               <Text style={styles.secondaryButtonText}>{bitvavoCopy.connect}</Text>
             </Pressable>
           </>
         ) : null}
-        {bitvavoConnected === true && !exchangeLoading ? (
+        {brokerSelection?.owner === user?.id && brokerSelection?.exchange === selectedExchange && !exchangeLoading ? (
           <Pressable onPress={handleDisconnectBitvavo}
             style={({ pressed }) => [styles.secondaryButton, styles.warningButton, pressed && styles.pressed]}>
             <Text style={styles.secondaryButtonText}>{bitvavoCopy.disconnect}</Text>
@@ -529,10 +568,10 @@ function ProfileCard({ colors, labels, user }: { colors: PreferenceColors; label
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'Mobile user';
 
   return (
-    <CardShell emphasis="primary">
+    <CardShell emphasis="primary" style={{borderRadius:16,borderWidth:1,padding:16}}>
       <View style={styles.profileRow}>
-        <View style={[styles.avatarLarge, { backgroundColor: colors.surfaceMuted, borderColor: theme.colors.accent }]}>
-          <Text style={styles.avatarLargeText}>{initials}</Text>
+        <View style={[styles.avatarLarge, { backgroundColor: colors.accent, borderColor: 'transparent', borderRadius:16, width:48, height:48 }]}>
+          <Text style={[styles.avatarLargeText,{color:'#FFFFFF',fontSize:20,fontWeight:'900'}]}>{initials}</Text>
         </View>
         <View style={styles.profileCopy}>
           <Text style={[styles.profileName, { color: colors.text }]}>{fullName}</Text>
@@ -543,6 +582,7 @@ function ProfileCard({ colors, labels, user }: { colors: PreferenceColors; label
           </View>
         </View>
       </View>
+      <Text style={{ marginTop: 12, color: colors.textDim, fontSize: 12 }}>{user?.role || '—'}</Text>
     </CardShell>
   );
 }
@@ -562,6 +602,7 @@ function MenuRow({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={async () => {
         await triggerHaptic('selection');
         onPress();
@@ -684,7 +725,7 @@ const styles = StyleSheet.create({
   avatarLargeText: {
     color: theme.colors.text,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   backButton: {
     alignItems: 'center',
@@ -698,15 +739,15 @@ const styles = StyleSheet.create({
   backText: {
     color: theme.colors.textSoft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 38,
     textTransform: 'uppercase',
   },
   cardLabel: {
     color: theme.colors.accent,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.7,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   disabled: {
@@ -716,12 +757,12 @@ const styles = StyleSheet.create({
     color: theme.colors.textDim,
     fontSize: 22,
     fontWeight: '700',
-    lineHeight: 22,
+    lineHeight: 30,
   },
   detailLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
@@ -739,7 +780,7 @@ const styles = StyleSheet.create({
   detailValue: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 22,
   },
   logoutButton: {
@@ -753,7 +794,7 @@ const styles = StyleSheet.create({
   logoutText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -772,8 +813,8 @@ const styles = StyleSheet.create({
   },
   menuIconText: {
     color: theme.colors.accent,
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
   },
   menuRow: {
     alignItems: 'center',
@@ -787,13 +828,13 @@ const styles = StyleSheet.create({
   menuSubtitle: {
     color: theme.colors.textDim,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 2,
   },
   menuTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   pressed: {
     opacity: 0.84,
@@ -802,7 +843,7 @@ const styles = StyleSheet.create({
   optionMarker: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     textTransform: 'uppercase',
   },
   optionRow: {
@@ -823,7 +864,7 @@ const styles = StyleSheet.create({
   optionText: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   optionTextActive: {
     color: theme.colors.accent,
@@ -845,9 +886,9 @@ const styles = StyleSheet.create({
   },
   profileName: {
     color: theme.colors.text,
-    fontSize: theme.typography.title,
+    fontSize: 24,
     fontWeight: '900',
-    lineHeight: 27,
+    lineHeight: 30,
   },
   profileRow: {
     alignItems: 'center',
@@ -875,7 +916,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     borderWidth: 1,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.sm,
     padding: theme.spacing.md,
@@ -883,7 +924,7 @@ const styles = StyleSheet.create({
   secondaryButtonText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },

@@ -8,9 +8,10 @@ type StatusChipProps = {
   label: string;
   tone?: StatusTone;
   compact?: boolean;
+  wrap?: boolean;
 };
 
-export function StatusChip({ label, tone = 'neutral', compact = false }: StatusChipProps) {
+export function StatusChip({ label, tone = 'neutral', compact = false, wrap = false }: StatusChipProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
 
@@ -30,7 +31,7 @@ export function StatusChip({ label, tone = 'neutral', compact = false }: StatusC
       ]}
     >
       <View style={[styles.dot, { backgroundColor: baseColor }]} />
-      <Text style={[styles.label, { color: baseColor }]} numberOfLines={1}>
+      <Text style={[styles.label, wrap && styles.wrappingLabel, { color: baseColor }]} numberOfLines={wrap ? undefined : 1}>
         {label}
       </Text>
     </View>
@@ -59,6 +60,10 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.pill,
     height: 3,
     width: 3,
+  },
+  wrappingLabel: {
+    minWidth: 0,
+    flexShrink: 1,
   },
   label: {
     ...typography.chipLabelCompact,

@@ -41,3 +41,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Local simulator builds and synthetic screenshots
+.local-builds/

@@ -1,0 +1,204 @@
+{
+  "question": "En hoe zit dat met ETH/EUR? Lees alleen.",
+  "tool_trace": [
+    {
+      "name": "get_saved_setup_inventory",
+      "result": {
+        "tool": "get_saved_setup_inventory",
+        "status": "completed",
+        "results": [
+          {
+            "data": {
+              "setups": [
+                {
+                  "name": "Quality ETH EUR Weekopbouw",
+                  "pair": "ETH/EUR",
+                  "symbol": "ETH",
+                  "dca_day": "monday",
+                  "setup_id": 25833,
+                  "market_id": 1,
+                  "timeframe": "4H",
+                  "setup_type": "dca",
+                  "description": null,
+                  "linked_bots": [
+                    {
+                      "mode": "manual",
+                      "name": "Quality ETH EUR Weekopbouw Bot",
+                      "bot_id": 12032,
+                      "is_live": false,
+                      "strategy_id": 18688
+                    }
+                  ],
+                  "setup_style": null,
+                  "dca_day_name": "monday",
+                  "dca_frequency": "weekly",
+                  "dca_month_day": null,
+                  "min_investment": null,
+                  "quote_currency": "EUR",
+                  "max_macro_score": null,
+                  "min_macro_score": null,
+                  "dca_trigger_mode": "calendar",
+                  "max_market_score": null,
+                  "min_market_score": null,
+                  "linked_strategies": [
+                    {
+                      "name": "Quality ETH EUR Weekopbouw Strategie",
+                      "currency": "EUR",
+                      "base_amount": "10",
+                      "strategy_id": 18688,
+                      "execution_mode": "fixed"
+                    }
+                  ],
+                  "max_benchmark_score": "100",
+                  "max_technical_score": null,
+                  "min_benchmark_score": "0",
+                  "min_technical_score": null,
+                  "saved_market_condition": {
+                    "kind": "custom",
+                    "effect": "setup_eligibility_only",
+                    "source": "saved_score_bounds",
+                    "benchmark_score_max": 100.0,
+                    "benchmark_score_min": 0.0,
+                    "purchase_guaranteed": false
+                  }
+                }
+              ],
+              "complete": true,
+              "setup_count": 1,
+              "asset_filter": "ETH",
+              "timeframe_filter": null,
+              "quote_currency_filter": "EUR",
+              "confirmation_rule_field_available": false
+            },
+            "as_of": null,
+            "asset": "ETH",
+            "scope": "read_saved_setup_inventory",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          }
+        ]
+      },
+      "status": "completed",
+      "call_id": "call_3e0076d4bf0a4543b8e2181009d67d50",
+      "arguments": {
+        "asset": "ETH",
+        "timeframe": null,
+        "answer_mode": "list",
+        "setup_names": null,
+        "strategy_name": null,
+        "quote_currency": "EUR"
+      },
+      "tool_elapsed_ms": 57.8,
+      "provider_elapsed_ms": 805.82
+    },
+    {
+      "name": "get_portfolio_and_exposure",
+      "result": {
+        "tool": "get_portfolio_and_exposure",
+        "status": "completed",
+        "results": [
+          {
+            "data": {
+              "bots": [
+                {
+                  "mode": "manual",
+                  "name": "Quality ETH EUR Weekopbouw Bot",
+                  "bot_id": 12032,
+                  "equity": 250.0,
+                  "symbol": "ETH",
+                  "is_live": false,
+                  "cash_eur": 250.0,
+                  "fx_as_of": null,
+                  "setup_id": 25833,
+                  "is_active": false,
+                  "result_eur": 0.0,
+                  "setup_name": "Quality ETH EUR Weekopbouw",
+                  "price_as_of": null,
+                  "strategy_id": 18688,
+                  "invested_eur": 0.0,
+                  "position_qty": 0.0,
+                  "strategy_name": "Quality ETH EUR Weekopbouw Strategie",
+                  "paper_cash_eur": 250.0,
+                  "fx_eur_per_unit": null,
+                  "budget_total_eur": 100.0,
+                  "realized_pnl_eur": 0.0,
+                  "valuation_status": "available",
+                  "operational_status": "paused",
+                  "position_value_eur": 0.0,
+                  "source_price_as_of": null,
+                  "unrealized_pnl_eur": 0.0,
+                  "valuation_available": true,
+                  "budget_limit_enabled": true,
+                  "price_quote_currency": "EUR",
+                  "portfolio_initialized": true
+                }
+              ],
+              "global": {
+                "currency": "EUR",
+                "cash_balance": 250.0,
+                "realized_pnl": 0.0,
+                "total_equity": 250.0,
+                "invested_value": 0.0,
+                "unrealized_pnl": 0.0,
+                "allocations_pct": {
+                  "ETH": 0.0,
+                  "Cash": 100.0
+                },
+                "total_budget_limit": 100.0,
+                "current_position_value": 0.0
+              },
+              "read_at": "2026-12-21T03:09:17.739854+00:00",
+              "environment": "paper",
+              "read_at_utc": "2026-12-21T03:09:17+00:00",
+              "exchange_name": null,
+              "covered_scopes": [
+                "paper_bot_portfolio_valuation",
+                "budget",
+                "exposure"
+              ],
+              "broker_holdings": [],
+              "excluded_scopes": [
+                "broker_account_total",
+                "trade_transaction_history",
+                "tax_records",
+                "tax_calculations"
+              ],
+              "valuation_as_of": "2026-12-21T03:09:17.739854+00:00",
+              "valuation_status": "available",
+              "read_at_amsterdam": "2026-12-21 04:09:17 CET",
+              "reserved_cash_eur": null,
+              "available_cash_eur": null,
+              "balance_time_basis": null,
+              "historical_snapshot": null,
+              "valuation_as_of_utc": "2026-12-21T03:09:17+00:00",
+              "valuation_available": true,
+              "unallocated_cash_eur": null,
+              "valuation_as_of_amsterdam": "2026-12-21 04:09:17 CET"
+            },
+            "as_of": "2026-12-21 03:09:17.739854+00:00",
+            "asset": "ETH",
+            "scope": "read_portfolio",
+            "reason": null,
+            "source": "bot_portfolios",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          }
+        ],
+        "evidence_boundary": "For a saved bot, bots[].operational_status=paused means it is paused; do not call that bot inactive, removed, or broken. Each bots[].budget_total_eur is that saved bot's own budget limit. For a manual Paper bot, budget_total_eur=0 disables only that optional cap; it does not itself prevent orders and does not supply cash. A paused bot or missing Paper cash is a separate reason why an order cannot run. global.total_budget_limit is the sum across the selected bots, not a separate budget for one bot. When asked about a particular bot's budget, use its matching bot row and never say its budget is missing when that field is present. A budget limit is not available cash or invested capital. bots[].paper_cash_eur, when present, is virtual simulation cash for that specific Paper bot, never broker cash. When global.cash_balance is present for Paper, it is already the account-wide total; bot cash rows are components or separate views and must not be added to it. A null global.cash_balance may mean Paper and Live balances have different meanings; do not add or infer them. For Live, the full broker account is counted once. available_cash_eur is broker free EUR, while reserved_cash_eur is not available to allocate. A Live bot's cash_eur is an explicit display allocation of free EUR, not an exchange reservation or permission to spend. A Live bot without an allocation has unknown cash. If a broker holding cannot be priced or reconciled, do not infer the missing total from bot budgets. balance_time_basis=retrieval means the balance time is when FINN fetched it, not a provider timestamp. When price_quote_currency is not EUR, a raw market price cannot be treated as a EUR position value without a verified FX conversion; explain the unavailable valuation plainly. A result_eur is realized plus unrealized ledger P&L, not a return percentage. Never call a change in equity investment return without accounting for deposits and withdrawals. For a named bot, use that bot row's strategy_name, setup_name and mode when present; missing fields do not prove that no link exists. data.read_at is when FINN fetched the records, not the date of a market price. Use data.read_at_amsterdam for the user-facing Paper portfolio read time; if also stating UTC, use data.read_at_utc for that same instant. A bot's price_as_of is its market-price date; the outer as_of is the oldest required price date when a valuation is available. If valuation_available is false, do not infer cash or equity from budgets. Translate technical field names such as as_of into natural language. A bot portfolio row with valuation_available=true, symbol and price_quote_currency identifies its CURRENT valuation pair. State that known valuation pair before asking which saved plan should guide a future decision. Do not describe that planning choice as missing current position identity. This valuation pair does not prove the pair of a historical purchase: only an owner-read filled order with its own market binding proves that. Keep cost, current value and fills separate. The position bot's setup_id and strategy_id are its EXISTING plan parent links. When those links identify one saved plan, assess that current linked plan first and give its concrete next check. Several saved plans do not make that current parent unknown. A possible future plan switch is a separate choice; do not make the user choose a parent again instead of answering about the linked position."
+      },
+      "status": "completed",
+      "call_id": "call_fca2f045074e4c79a08fa35a68b4b6f8",
+      "arguments": {
+        "asset": "ETH",
+        "timeframe": null,
+        "environment": "paper"
+      },
+      "tool_elapsed_ms": 103.55,
+      "provider_elapsed_ms": 805.82
+    }
+  ]
+}

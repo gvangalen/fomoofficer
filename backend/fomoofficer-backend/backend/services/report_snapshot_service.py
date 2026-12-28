@@ -20,6 +20,11 @@ def create_report_snapshot(
     Creates a snapshot AND triggers PDF generation.
     """
 
+    if type(report_id) is not int or report_id <= 0:
+        raise ValueError("A saved report identity is required")
+    if not isinstance(report_json, dict) or not report_json:
+        raise ValueError("Complete report content is required")
+
     conn = get_db_connection()
     if not conn:
         raise RuntimeError("DB unavailable")
@@ -61,7 +66,7 @@ def create_report_snapshot(
                     valid_until,
                     status
                 )
-                VALUES (%s,%s,%s,%s,%s,%s,'pending')
+                VALUES (%s,%s,%s,%s,%s,%s,'ready')
                 RETURNING id
                 """,
                 (

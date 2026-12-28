@@ -1,0 +1,51 @@
+{
+  "application_source": "1a389eb5053ad6a12acb1d91ca25acb96dcd0ba2",
+  "backend_suite_source": "8e573f9aaf25a4dabc2ba334e70ac0fa0abf3885",
+  "backend_tree": "84d1b2f6b27a2bc54c3e6a6bdcdc02c999dfbaf4",
+  "backend_full": {
+    "passed": 10234,
+    "skipped": 35,
+    "seconds": 594.82,
+    "exit_code": 0,
+    "all_12_feature_postgres_cases_enabled": true,
+    "log_sha256": "e50c8b06d7134185a67a94135e890c049267be2630715b3e2b2ac3f3b9c93743"
+  },
+  "mobile": {
+    "typecheck": 0,
+    "lint": 0,
+    "existing_warnings": 78,
+    "tests_passed": 153,
+    "tests_failed": 0,
+    "smoke_web": 0,
+    "smoke_ios": 0,
+    "smoke_android": 0
+  },
+  "frontend_identical_tree_gates": {
+    "typecheck": 0,
+    "lint_i18n": 0,
+    "test_i18n": 0,
+    "test_commands": 0,
+    "command_cases": 178,
+    "test_proposals": 0,
+    "audit_high": 0,
+    "vulnerabilities": 0,
+    "production_build_export": 0
+  },
+  "independent_source": {
+    "qa": "NO_BLOCKER_SOURCE",
+    "security": "NO_BLOCKER_SOURCE",
+    "architecture": "SOURCE_CLEAR"
+  },
+  "native_artifact": {
+    "archive_exit": 0,
+    "export_exit": 0,
+    "verifier_exit": 0,
+    "build": "9",
+    "independent_review": "ACCEPTED_LOCAL_ARTIFACT",
+    "installed": false
+  },
+  "merge": false,
+  "deploy": false,
+  "live_broker_acceptance": false,
+  "protected_or_business_writes": false
+}

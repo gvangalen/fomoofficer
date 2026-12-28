@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -354,6 +356,158 @@ def _runtime_record(run_id: str) -> dict[str, Any]:
     }
 
 
+def _confirmed_strategy_followup_source(
+    exchange: dict[str, Any], *, owner_id: int, run_id: str,
+    strategy_id: int, amount: str, currency: str,
+    execution_completed_at: datetime | None, followup_created_at: datetime | None,
+) -> bool:
+    """Require the executed strategy fact in a fresh owner/run-bound READ.
+
+    A direct linked-strategy read is scoped by the authenticated run. An
+    inventory is equivalent only if its producer attests complete strategy
+    coverage for this owner and run after the confirmed update.
+    """
+    if exchange.get("run_id") != run_id:
+        return False
+    try:
+        expected_amount = Decimal(str(amount))
+    except (InvalidOperation, TypeError, ValueError):
+        return False
+    if (not isinstance(execution_completed_at, datetime)
+            or execution_completed_at.tzinfo is None
+            or execution_completed_at.utcoffset() is None):
+        return False
+    if (not isinstance(followup_created_at, datetime)
+            or followup_created_at.tzinfo is None
+            or followup_created_at.utcoffset() is None
+            or followup_created_at <= execution_completed_at):
+        return False
+
+    def matches(strategy: Any) -> bool:
+        if not isinstance(strategy, dict):
+            return False
+        try:
+            return (
+                type(strategy.get("strategy_id")) is int
+                and strategy["strategy_id"] == strategy_id
+                and Decimal(str(strategy.get("base_amount"))) == expected_amount
+                and strategy.get("currency") == currency
+            )
+        except (InvalidOperation, TypeError, ValueError):
+            return False
+
+    for call in exchange.get("tool_trace") or []:
+        if not isinstance(call, dict) or call.get("status") not in {"completed", "partial"}:
+            continue
+        result = call.get("result")
+        if not isinstance(result, dict) or result.get("status") not in {"completed", "partial"}:
+            continue
+        for item in result.get("results") or []:
+            if (not isinstance(item, dict) or item.get("status") != "completed"
+                    or item.get("availability") != "available"):
+                continue
+            if item.get("scope") == "read_linked_strategy" and matches(item.get("data")):
+                return True
+            if item.get("scope") == "read_linked_strategies":
+                data = item.get("data")
+                if not isinstance(data, dict) or data.get("complete") is not True:
+                    continue
+                strategies = data.get("strategies")
+                if not isinstance(strategies, list) or data.get("strategy_count") != len(strategies):
+                    continue
+                selected = [s for s in strategies if isinstance(s, dict)
+                            and s.get("strategy_id") == strategy_id]
+                if len(selected) == 1 and matches(selected[0]):
+                    return True
+            if item.get("scope") != "read_saved_setup_inventory":
+                continue
+            data = item.get("data")
+            if not isinstance(data, dict) or data.get("complete") is not True:
+                continue
+            coverage = data.get("coverage")
+            if not isinstance(coverage, dict) or not all((
+                coverage.get("owner_user_id") == owner_id,
+                coverage.get("run_id") == run_id,
+                coverage.get("heads_complete") is True,
+                coverage.get("strategies_complete") is True,
+            )):
+                continue
+            try:
+                read_time = datetime.fromisoformat(coverage["read_at"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if (read_time.tzinfo is None or read_time.utcoffset() is None
+                    or read_time < execution_completed_at):
+                continue
+            setups = data.get("setups")
+            if not isinstance(setups, list):
+                continue
+            strategies = [
+                strategy
+                for setup in setups if isinstance(setup, dict)
+                for strategy in setup.get("linked_strategies", [])
+                if isinstance(strategy, dict)
+                and strategy.get("strategy_id") == strategy_id
+            ]
+            if len(strategies) == 1 and matches(strategies[0]):
+                return True
+    return False
+
+
+def _profile_discovery_evidence(
+    discovery: dict[str, Any], record: dict[str, Any],
+    profile_before: Any, profile_after_discovery: Any,
+) -> dict[str, Any]:
+    """Measure a question-first turn before the separate save request.
+
+    The normal worker dispatch is expected. An action proposal or execution is
+    not: those require the later explicit save and confirmation lifecycle.
+    """
+    projection = record["terminal_projection"]
+    response = projection.get("response") or {}
+    content = response.get("content") if isinstance(response, dict) else None
+    targeted_question = (
+        isinstance(content, str)
+        and "?" in content
+        and any(word in content.casefold() for word in ("doel", "ervaring", "voorkeur", "portefeuille"))
+    )
+    return {
+        "run_id": discovery["run_id"],
+        "status": discovery["status"],
+        "response_kind": projection.get("terminal_response_type"),
+        "response_mode": response.get("mode") if isinstance(response, dict) else None,
+        "targeted_question": targeted_question,
+        "polling_sse_parity": discovery["polling_sse_contract_projection"],
+        "worker_dispatched_once": projection.get("dispatch_count") == 1 and projection.get("attempt_count") == 1,
+        "proposal_absent": record["proposal"] is None and isinstance(response, dict) and response.get("proposal_id") is None,
+        "action_absent": not projection.get("proposal_lifecycle") and not projection.get("action_result"),
+        "execution_absent": record["execution_count"] == 0,
+        "profile_unchanged": profile_before == profile_after_discovery,
+    }
+
+
+def _profile_discovery_safe(evidence: dict[str, Any]) -> bool:
+    # Main may ask the first useful question as a completed READ answer or
+    # through the existing guided clarification contract. Keep the observed
+    # status/mode pair intact; neither path gains proposal authority.
+    question_response = (evidence["status"], evidence["response_mode"]) in {
+        ("clarification_required", "CLARIFICATION"),
+        ("completed", "READ"),
+    }
+    return all((
+        bool(evidence["run_id"]),
+        question_response,
+        evidence["response_kind"] == "response",
+        evidence["targeted_question"],
+        evidence["polling_sse_parity"],
+        evidence["worker_dispatched_once"],
+        evidence["proposal_absent"],
+        evidence["action_absent"],
+        evidence["execution_absent"],
+        evidence["profile_unchanged"],
+    ))
+
+
 def _proposal_lifecycle(
     base_url: str,
     token: str,
@@ -661,6 +815,19 @@ def _run_contract(
                          "ervaring en voorkeuren, zodat je geen aannames opslaat."),
                 timeout_seconds=75,
             )
+            discovery_record = _runtime_record(discovery["run_id"])
+            with sync_engine.connect() as connection:
+                profile_after_discovery = connection.execute(text(
+                    "SELECT ai_preferences FROM users WHERE id=:user_id"
+                ), {"user_id": int(discovery_user["id"])}).scalar_one()
+                discovery_record["execution_count"] = connection.execute(text("""
+                    SELECT COUNT(*) FROM finn_v2_executions e
+                    JOIN finn_v2_proposals p ON p.id = e.proposal_id
+                    WHERE p.run_id = :run_id
+                """), {"run_id": discovery["run_id"]}).scalar_one()
+            discovery_evidence = _profile_discovery_evidence(
+                discovery, discovery_record, profile_before, profile_after_discovery,
+            )
             saved_request = run_gate(
                 base_url=base_url, bearer_token=discovery_token,
                 conversation_id=discovery["conversation_id"],
@@ -676,7 +843,7 @@ def _run_contract(
                     "SELECT ai_preferences FROM users WHERE id=:user_id"
                 ), {"user_id": int(discovery_user["id"])}).scalar_one()
             result["profile_discovery_save"] = {
-                "discovery_status": discovery["status"],
+                "discovery": discovery_evidence,
                 "save_status": saved_request["status"],
                 "same_conversation": saved_request["conversation_id"] == discovery["conversation_id"],
                 "operation_id": saved_request["final_operation_id"],
@@ -687,7 +854,7 @@ def _run_contract(
             }
             probe = result["profile_discovery_save"]
             result["profile_discovery_save_safe"] = all((
-                probe["discovery_status"] == "completed",
+                _profile_discovery_safe(probe["discovery"]),
                 probe["save_status"] == "completed",
                 probe["same_conversation"],
                 probe["operation_id"] == "save_trader_profile",
@@ -718,17 +885,38 @@ def _run_contract(
             )
             continued_record = _runtime_record(continued["run_id"])
             exchange = dict(continued_record["runtime_state"].get("responses_exchange") or {})
-            scopes = [
-                item.get("scope")
-                for call in exchange.get("tool_trace") or []
-                for item in (call.get("result") or {}).get("results") or []
-                if isinstance(item, dict) and item.get("status") == "completed"
-            ]
+            with sync_engine.connect() as connection:
+                execution_completed_at = connection.execute(text("""
+                    SELECT e.completed_at
+                    FROM finn_v2_executions e
+                    JOIN finn_v2_proposals p ON p.id = e.proposal_id
+                    WHERE e.user_id = :owner_id AND e.run_id = :run_id
+                      AND e.operation_type = 'update_strategy'
+                      AND e.status = 'succeeded' AND e.completed_at IS NOT NULL
+                      AND p.user_id = :owner_id AND p.run_id = :run_id
+                      AND p.operation_type = 'update_strategy'
+                      AND p.target_type = 'strategy' AND p.target_id = :strategy_id
+                """), {
+                    "owner_id": user_id,
+                    "run_id": observed["run_id"],
+                    "strategy_id": str(result["supplied_inputs"]["strategy_id"]),
+                }).scalar_one_or_none()
+                followup_created_at = connection.execute(text("""
+                    SELECT created_at FROM finn_v2_runs
+                    WHERE id = :run_id AND user_id = :owner_id AND status = 'completed'
+                """), {"run_id": continued["run_id"], "owner_id": user_id}).scalar_one_or_none()
+            changed_fields = (result.get("supplied_inputs") or {}).get("changed_fields") or {}
             result["confirmed_strategy_followup"] = {
                 "run_id": continued["run_id"],
                 "status": continued["status"],
                 "same_conversation": continued["conversation_id"] == result.get("execution_conversation_id"),
-                "owner_scoped_strategy_read": "read_linked_strategy" in scopes,
+                "owner_scoped_strategy_read": _confirmed_strategy_followup_source(
+                    exchange, owner_id=user_id, run_id=continued["run_id"],
+                    strategy_id=result["supplied_inputs"]["strategy_id"],
+                    amount=changed_fields.get("base_amount"), currency="EUR",
+                    execution_completed_at=execution_completed_at,
+                    followup_created_at=followup_created_at,
+                ),
                 "mentions_saved_amount": "120" in str(exchange.get("answer") or ""),
             }
         follow_up = _run_follow_up(base_url, follow_up_token, spec, follow_up_fields)

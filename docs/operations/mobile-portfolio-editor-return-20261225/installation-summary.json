@@ -1,0 +1,12 @@
+{
+  "recorded_at_utc": "2026-12-25T08:16:29.833832+00:00",
+  "source": "d4255caadede488135b6e6cdf3a16160cd076fae",
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "7",
+  "install_status": "success-in-place",
+  "launch_status": "success",
+  "uninstall_or_data_erase": false,
+  "production_preference_changes_requested": false,
+  "physical_navigation_acceptance": "not_claimed"
+}

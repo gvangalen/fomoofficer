@@ -1,0 +1,33 @@
+{
+  "source": "dde7ae97ec4fb79c278e29623521e1009e1de767",
+  "baseline": "1d65fcfff0f0244acc65ffde61e37155339ae26b",
+  "files_sha256": {
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_sdk.py": "7373d1cbd3ea71ed1f0b960b321e5a9b64b66bc27aaced1a9a4ade4bad8d893e",
+    "backend/fomoofficer-backend/backend/services/finn_live_diagnostic_worker.py": "7576279bc1aa42c952bdbd4ec3f1ec470383b1fd58c3a04b37fca2ec37916fee",
+    "backend/fomoofficer-backend/backend/services/finn_v2_responses_front_door.py": "ae5cfbf1b607c349f9b636bf3ae3cebdfee127b2eecd7c463957d065e6210a69",
+    "backend/fomoofficer-backend/backend/tests/test_finn_live_diagnostic_observation_repair.py": "775f0b4281e7115f6ce5f4c4883cb72a04cbfc99675a4934602f7a7cd3b2c564",
+    "backend/fomoofficer-backend/backend/tests/test_finn_personal_coaching_context.py": "d05d21f48d07b4b10f4eb5e19a7fb49bf656e92d573b5c6456416141ea9e3cbd",
+    "backend/fomoofficer-backend/backend/tests/test_finn_source_moment_observation.py": "cb041e27dd0e8f4712ac739189407f0ccc012acd6e9edfab7fa4bada3ee9a81c",
+    "backend/fomoofficer-backend/backend/tests/test_finn_v2_responses_tool_runtime.py": "2fba43a6fd8852a3c756ec63e2bccb95105f5e12c5f2073b66b114d2a1e78e96",
+    "backend/fomoofficer-backend/backend/tests/test_qa_backend_runtime_contract.py": "c2ce0ae5436f449e3624563f9e248fd605e3ffdd10f3f7395be1880af86358a7"
+  },
+  "unchanged_tree_oids": {
+    "frontend": "510dced2d9df337a5680c74b8bce5b88ef814f42",
+    "mobile": "552dde2d62c488eddc51731223834039fe5357f1",
+    "ops": "0958b614593927a153faae9f2536109cc8e82d04",
+    ".github": "0631ee99286837ed1788c1a4fccb9b19c3c5f96c"
+  },
+  "full_backend": {
+    "passed": 11240,
+    "failed": 0,
+    "skipped": 2,
+    "log_sha256": "cd0a12520c8981e2cbdf0b69edc5c58de3771606aadcc12d2e6136b21096b3de"
+  },
+  "local_capture": {
+    "complete": 4,
+    "total": 4,
+    "result_sha256": "a1ea195cb91b59b8ea8b0e908729c3339087c4283e638ab740099c1ef8d5bd09",
+    "scope": "own local HTTP and actual provider; no DOM or coaching-content acceptance"
+  },
+  "independent_qa_sha256": "106143a9beed1736ac0a0476ade9398589abe82c9964796f7fa0f2184af80953"
+}

@@ -19,6 +19,7 @@ export type MobileNotificationData = {
   event_id?: number;
   bot_id?: number;
   strategy_id?: number;
+  trade_review_id?:number;
   report_type?: string;
 };
 
@@ -85,6 +86,7 @@ export function normalizeNotificationData(data: Record<string, unknown> | undefi
   if (!data) return {};
 
   return {
+    trade_review_id: Number.isSafeInteger(numberValue(data.trade_review_id))&&Number(data.trade_review_id)>0?Number(data.trade_review_id):undefined,
     bot_id: numberValue(data.bot_id),
     description: stringValue(data.description),
     event_id: numberValue(data.event_id),
@@ -109,6 +111,7 @@ export function routeForNotification(data: MobileNotificationData): Notification
     };
   }
 
+  if (type === 'trade_review_ready') {return {screen:'Report',params:{notificationType:type,symbol,tradeReviewId:data.trade_review_id}};}
   if (type === 'report_ready') {
     return {
       screen: 'Report',
@@ -156,6 +159,7 @@ function notificationTitle(type: string, symbol: string) {
   if (type === 'bot_action_ready') return `${symbol} bot decision ready`;
   if (type === 'risk_warning') return `${symbol} risk warning`;
   if (type === 'strategy_invalidated') return `${symbol} strategy needs review`;
+  if (type === 'trade_review_ready') return 'Trade review ready';
   if (type === 'report_ready') return 'Report ready';
   if (type === 'draft_needs_review') return 'Draft needs review';
   return 'Fomo Officer update';

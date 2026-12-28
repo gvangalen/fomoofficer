@@ -1,0 +1,14 @@
+{
+  "source_sha": "5c17de92e815b898b467a1e729946ccbfe6762f7",
+  "command": "validationvenv/python -m pytest -q -ra",
+  "exit_code": 1,
+  "failed": 1,
+  "passed": 9659,
+  "skipped": 11,
+  "warnings": 2839,
+  "seconds": 486.73,
+  "failed_test": "test_finn_v2_btc_bot_coach_answer.py::test_position_parent_read_target_never_borrows_a_sibling_quote",
+  "observed": "Explicit ownBTC/USDT parentreadtarget becomesNone when optionalposition_qty missing; originalpositiveassert expects exactUSDTtarget. EURsiblingnegative stillpasses.",
+  "log": "/tmp/cfo-context-parity-backend-5c17de92e.log",
+  "limits": "Fullbackend blocked; sourceQA/Security and workerpasses do not waive. No provider/PR/deploy."
+}

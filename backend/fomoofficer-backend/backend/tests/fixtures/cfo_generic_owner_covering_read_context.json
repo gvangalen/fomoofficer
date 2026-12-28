@@ -1,0 +1,1863 @@
+{
+  "synthetic_local_only": true,
+  "question": "Apple is vandaag goedkoper, maar mijn Paper-bot koopt niet. Zou jij nu handmatig instappen of wachten? En wat moet ik met mijn plan doen?",
+  "turn_contract": {
+    "targets": [
+      {
+        "name": "Quality AAPL USD Rustig plan",
+        "evidence": {
+          "symbol": "AAPL",
+          "timeframe": "4H",
+          "setup_type": "trade"
+        },
+        "setup_id": 17241,
+        "strategy": {
+          "name": "Quality AAPL USD Rustig plan Strategie",
+          "entry": "100",
+          "stop_loss": "70"
+        },
+        "asset_alias_unique": true
+      }
+    ],
+    "question": "Apple is vandaag goedkoper, maar mijn Paper-bot koopt niet. Zou jij nu handmatig instappen of wachten? En wat moet ik met mijn plan doen?",
+    "answer_type": "explain",
+    "evidence_fields": [
+      {
+        "scope": "read_active_setup",
+        "fields": [
+          "dca_day",
+          "dca_day_name",
+          "dca_frequency",
+          "dca_month_day",
+          "dca_trigger_mode",
+          "description",
+          "market_id",
+          "max_benchmark_score",
+          "max_macro_score",
+          "max_market_score",
+          "max_technical_score",
+          "min_benchmark_score",
+          "min_investment",
+          "min_macro_score",
+          "min_market_score",
+          "min_technical_score",
+          "name",
+          "pair",
+          "quote_currency",
+          "saved_market_condition",
+          "setup_count",
+          "setup_id",
+          "setup_style",
+          "setup_type",
+          "setups",
+          "symbol",
+          "timeframe"
+        ]
+      },
+      {
+        "scope": "read_linked_strategy",
+        "fields": [
+          "base_amount",
+          "benchmark_zone_percents",
+          "currency",
+          "dca_amount_mode",
+          "dca_score_bands",
+          "entry",
+          "entry_signal",
+          "entry_type",
+          "execution_mode",
+          "high_score_percent",
+          "high_threshold",
+          "level_geometry",
+          "low_score_percent",
+          "low_threshold",
+          "market_id",
+          "market_price_comparison",
+          "mid_score_percent",
+          "name",
+          "pair",
+          "price_currency",
+          "price_currency_status",
+          "quote_currency",
+          "risk_profile",
+          "score_source",
+          "score_weights",
+          "score_weights_policy",
+          "setup_id",
+          "setup_name",
+          "setup_type",
+          "stop_loss",
+          "strategy_id",
+          "symbol",
+          "targets",
+          "timeframe"
+        ]
+      },
+      {
+        "scope": "read_asset_scores",
+        "fields": [
+          "as_of",
+          "benchmark_score",
+          "benchmark_weights",
+          "component_indicator_source_status",
+          "component_source_observed_at",
+          "component_source_status",
+          "component_status_explanation",
+          "indicator_evidence",
+          "market_id",
+          "market_quote_source_ref",
+          "oldest_indicator_source_observed_at",
+          "pair",
+          "quote_currency",
+          "reported_scores",
+          "source_status",
+          "symbol"
+        ]
+      },
+      {
+        "scope": "read_market_snapshot",
+        "fields": [
+          "as_of",
+          "change_24h",
+          "market_id",
+          "pair",
+          "price",
+          "price_provider",
+          "quote_currency",
+          "source",
+          "source_observed_at",
+          "source_observed_at_amsterdam",
+          "source_observed_at_utc",
+          "source_ref",
+          "symbol",
+          "volume"
+        ]
+      },
+      {
+        "scope": "read_linked_bot",
+        "fields": [
+          "bot_id",
+          "budget_limit_enabled",
+          "budget_total_eur",
+          "is_active",
+          "is_live",
+          "market_id",
+          "mode",
+          "name",
+          "operational_status",
+          "pair",
+          "paper_initial_cash_eur",
+          "quote_currency",
+          "setup_id",
+          "setup_name",
+          "strategy_id",
+          "strategy_name",
+          "symbol"
+        ]
+      },
+      {
+        "scope": "read_bot_status",
+        "fields": [
+          "bot_id",
+          "cadence",
+          "is_active",
+          "is_live",
+          "last_run",
+          "latest_decision",
+          "mode",
+          "operational_status",
+          "read_at"
+        ]
+      },
+      {
+        "scope": "read_review_history",
+        "fields": [
+          "closed_trade_coverage",
+          "closed_trade_review_ids",
+          "closed_trade_status",
+          "closed_trades",
+          "items",
+          "latest_bot_decisions",
+          "paper_fills",
+          "referenced_bot_decisions",
+          "selected_feed_decision",
+          "weekly_reflection"
+        ]
+      },
+      {
+        "scope": "read_active_asset",
+        "fields": [
+          "asset_class",
+          "display_name",
+          "exchange",
+          "market_id",
+          "market_region",
+          "pair",
+          "provider",
+          "quote_currency",
+          "refresh_policy",
+          "symbol",
+          "timezone"
+        ]
+      },
+      {
+        "scope": "read_saved_setup_inventory",
+        "fields": [
+          "asset_filter",
+          "complete",
+          "confirmation_rule_field_available",
+          "quote_currency_filter",
+          "setup_count",
+          "setups",
+          "timeframe_filter"
+        ]
+      },
+      {
+        "scope": "read_profile",
+        "fields": [
+          "has_profile",
+          "live_cash_alert_below_pct",
+          "paper_cash_alert_below_pct",
+          "portfolio_goal",
+          "trader_context",
+          "trader_profile"
+        ]
+      },
+      {
+        "scope": "read_portfolio",
+        "fields": [
+          "available_cash_eur",
+          "balance_time_basis",
+          "bots",
+          "broker_holdings",
+          "covered_scopes",
+          "environment",
+          "exchange_name",
+          "excluded_scopes",
+          "global",
+          "historical_snapshot",
+          "read_at",
+          "read_at_amsterdam",
+          "read_at_utc",
+          "reserved_cash_eur",
+          "unallocated_cash_eur",
+          "valuation_as_of",
+          "valuation_as_of_amsterdam",
+          "valuation_as_of_utc",
+          "valuation_available",
+          "valuation_status"
+        ]
+      },
+      {
+        "scope": "read_active_asset",
+        "fields": [
+          "asset_class",
+          "display_name",
+          "exchange",
+          "market_id",
+          "market_region",
+          "pair",
+          "provider",
+          "quote_currency",
+          "refresh_policy",
+          "symbol",
+          "timezone"
+        ]
+      },
+      {
+        "scope": "read_asset_scores",
+        "fields": [
+          "as_of",
+          "benchmark_score",
+          "benchmark_weights",
+          "component_indicator_source_status",
+          "component_source_observed_at",
+          "component_source_status",
+          "component_status_explanation",
+          "indicator_evidence",
+          "market_id",
+          "market_quote_source_ref",
+          "oldest_indicator_source_observed_at",
+          "pair",
+          "quote_currency",
+          "reported_scores",
+          "source_status",
+          "symbol"
+        ]
+      },
+      {
+        "scope": "read_active_setup",
+        "fields": [
+          "dca_day",
+          "dca_day_name",
+          "dca_frequency",
+          "dca_month_day",
+          "dca_trigger_mode",
+          "description",
+          "market_id",
+          "max_benchmark_score",
+          "max_macro_score",
+          "max_market_score",
+          "max_technical_score",
+          "min_benchmark_score",
+          "min_investment",
+          "min_macro_score",
+          "min_market_score",
+          "min_technical_score",
+          "name",
+          "pair",
+          "quote_currency",
+          "saved_market_condition",
+          "setup_count",
+          "setup_id",
+          "setup_style",
+          "setup_type",
+          "setups",
+          "symbol",
+          "timeframe"
+        ]
+      },
+      {
+        "scope": "read_linked_strategy",
+        "fields": [
+          "base_amount",
+          "benchmark_zone_percents",
+          "currency",
+          "dca_amount_mode",
+          "dca_score_bands",
+          "entry",
+          "entry_signal",
+          "entry_type",
+          "execution_mode",
+          "high_score_percent",
+          "high_threshold",
+          "level_geometry",
+          "low_score_percent",
+          "low_threshold",
+          "market_id",
+          "market_price_comparison",
+          "mid_score_percent",
+          "name",
+          "pair",
+          "price_currency",
+          "price_currency_status",
+          "quote_currency",
+          "risk_profile",
+          "score_source",
+          "score_weights",
+          "score_weights_policy",
+          "setup_id",
+          "setup_name",
+          "setup_type",
+          "stop_loss",
+          "strategy_id",
+          "symbol",
+          "targets",
+          "timeframe"
+        ]
+      },
+      {
+        "scope": "read_bot_status",
+        "fields": [
+          "bot_id",
+          "cadence",
+          "is_active",
+          "is_live",
+          "last_run",
+          "latest_decision",
+          "mode",
+          "operational_status",
+          "read_at"
+        ]
+      },
+      {
+        "scope": "read_review_history",
+        "fields": [
+          "closed_trade_coverage",
+          "closed_trade_review_ids",
+          "closed_trade_status",
+          "closed_trades",
+          "items",
+          "latest_bot_decisions",
+          "paper_fills",
+          "referenced_bot_decisions",
+          "selected_feed_decision",
+          "weekly_reflection"
+        ]
+      },
+      {
+        "scope": "read_saved_setup_inventory",
+        "fields": [
+          "asset_filter",
+          "complete",
+          "confirmation_rule_field_available",
+          "quote_currency_filter",
+          "setup_count",
+          "setups",
+          "timeframe_filter"
+        ]
+      },
+      {
+        "scope": "read_market_snapshot",
+        "fields": [
+          "as_of",
+          "change_24h",
+          "market_id",
+          "pair",
+          "price",
+          "price_provider",
+          "quote_currency",
+          "source",
+          "source_observed_at",
+          "source_observed_at_amsterdam",
+          "source_observed_at_utc",
+          "source_ref",
+          "symbol",
+          "volume"
+        ]
+      },
+      {
+        "scope": "read_linked_bot",
+        "fields": [
+          "bot_id",
+          "budget_limit_enabled",
+          "budget_total_eur",
+          "is_active",
+          "is_live",
+          "market_id",
+          "mode",
+          "name",
+          "operational_status",
+          "pair",
+          "paper_initial_cash_eur",
+          "quote_currency",
+          "setup_id",
+          "setup_name",
+          "strategy_id",
+          "strategy_name",
+          "symbol"
+        ]
+      },
+      {
+        "scope": "read_profile",
+        "fields": [
+          "has_profile",
+          "live_cash_alert_below_pct",
+          "paper_cash_alert_below_pct",
+          "portfolio_goal",
+          "trader_context",
+          "trader_profile"
+        ]
+      },
+      {
+        "scope": "read_portfolio",
+        "fields": [
+          "available_cash_eur",
+          "balance_time_basis",
+          "bots",
+          "broker_holdings",
+          "covered_scopes",
+          "environment",
+          "exchange_name",
+          "excluded_scopes",
+          "global",
+          "historical_snapshot",
+          "read_at",
+          "read_at_amsterdam",
+          "read_at_utc",
+          "reserved_cash_eur",
+          "unallocated_cash_eur",
+          "valuation_as_of",
+          "valuation_as_of_amsterdam",
+          "valuation_as_of_utc",
+          "valuation_available",
+          "valuation_status"
+        ]
+      }
+    ],
+    "attempted_scopes": [
+      "read_active_asset",
+      "read_active_setup",
+      "read_asset_scores",
+      "read_bot_status",
+      "read_confirmed_lessons",
+      "read_linked_bot",
+      "read_linked_strategy",
+      "read_market_snapshot",
+      "read_portfolio",
+      "read_profile",
+      "read_review_history",
+      "read_saved_setup_inventory"
+    ],
+    "focused_setup_id": null,
+    "paper_cash_total": 240.0,
+    "requested_fields": [],
+    "coach_evidence_plan": {
+      "topics": [
+        "setup",
+        "bot",
+        "score"
+      ],
+      "read_tools": [
+        "read_active_setup",
+        "read_linked_strategy",
+        "read_bot_status",
+        "read_review_history",
+        "read_asset_scores",
+        "read_active_asset",
+        "read_saved_setup_inventory",
+        "read_market_snapshot",
+        "read_linked_bot",
+        "read_profile",
+        "read_portfolio"
+      ],
+      "source_path": {
+        "not_read": [],
+        "unavailable": [],
+        "required_tool": "get_active_plan_and_strategy",
+        "source_states": {
+          "read_profile": "completed",
+          "read_portfolio": "completed",
+          "read_bot_status": "completed",
+          "read_linked_bot": "completed",
+          "read_active_asset": "completed",
+          "read_active_setup": "completed",
+          "read_asset_scores": "completed",
+          "read_review_history": "completed",
+          "read_linked_strategy": "completed",
+          "read_market_snapshot": "completed",
+          "read_saved_setup_inventory": "completed"
+        },
+        "selected_tools": [
+          "get_active_plan_and_strategy",
+          "get_current_asset_scores"
+        ],
+        "source_statuses": {
+          "read_profile": [
+            "completed"
+          ],
+          "read_portfolio": [
+            "completed"
+          ],
+          "read_bot_status": [
+            "completed"
+          ],
+          "read_linked_bot": [
+            "completed"
+          ],
+          "read_active_asset": [
+            "completed"
+          ],
+          "read_active_setup": [
+            "completed"
+          ],
+          "read_asset_scores": [
+            "completed"
+          ],
+          "read_review_history": [
+            "completed"
+          ],
+          "read_linked_strategy": [
+            "completed"
+          ],
+          "read_market_snapshot": [
+            "completed"
+          ],
+          "read_saved_setup_inventory": [
+            "completed"
+          ]
+        },
+        "required_sources": [
+          "read_active_setup",
+          "read_linked_strategy",
+          "read_bot_status",
+          "read_review_history",
+          "read_asset_scores",
+          "read_active_asset",
+          "read_saved_setup_inventory",
+          "read_market_snapshot",
+          "read_linked_bot",
+          "read_profile",
+          "read_portfolio"
+        ]
+      },
+      "benchmark_score": 50.0,
+      "decision_required": false,
+      "next_step_required": true,
+      "personal_plan_advice": true
+    },
+    "focused_strategy_id": null,
+    "saved_subject_reference": true,
+    "comparison_targets_inherited": false
+  },
+  "tool_trace": [
+    {
+      "name": "get_active_plan_and_strategy",
+      "result": {
+        "tool": "get_active_plan_and_strategy",
+        "status": "completed",
+        "results": [
+          {
+            "data": {
+              "name": "Quality AAPL USD Rustig plan",
+              "pair": "AAPL/USD",
+              "setups": [],
+              "symbol": "AAPL",
+              "dca_day": null,
+              "setup_id": 17241,
+              "market_id": null,
+              "timeframe": "4H",
+              "setup_type": "trade",
+              "description": null,
+              "setup_count": null,
+              "setup_style": null,
+              "dca_day_name": null,
+              "dca_frequency": null,
+              "dca_month_day": null,
+              "min_investment": null,
+              "quote_currency": "USD",
+              "max_macro_score": null,
+              "min_macro_score": null,
+              "dca_trigger_mode": "calendar",
+              "max_market_score": null,
+              "min_market_score": null,
+              "max_benchmark_score": 100.0,
+              "max_technical_score": null,
+              "min_benchmark_score": 90.0,
+              "min_technical_score": null,
+              "saved_market_condition": {
+                "kind": "custom",
+                "effect": "setup_eligibility_only",
+                "source": "saved_score_bounds",
+                "benchmark_score_max": 100.0,
+                "benchmark_score_min": 90.0,
+                "purchase_guaranteed": false
+              }
+            },
+            "as_of": null,
+            "asset": "AAPL",
+            "scope": "read_active_setup",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "name": "Quality AAPL USD Rustig plan Strategie",
+              "pair": "AAPL/USD",
+              "entry": "100",
+              "symbol": "AAPL",
+              "targets": [
+                "120"
+              ],
+              "currency": "EUR",
+              "setup_id": 17241,
+              "market_id": null,
+              "stop_loss": "70",
+              "timeframe": "4H",
+              "entry_type": null,
+              "setup_name": "Quality AAPL USD Rustig plan",
+              "setup_type": "trade",
+              "base_amount": 10.0,
+              "strategy_id": 12602,
+              "entry_signal": null,
+              "risk_profile": null,
+              "score_source": null,
+              "low_threshold": null,
+              "score_weights": null,
+              "execution_mode": "fixed",
+              "high_threshold": null,
+              "level_geometry": {
+                "status": "completed",
+                "targets": [
+                  {
+                    "price": "120",
+                    "reward_to_risk": "0.67",
+                    "reward_per_unit": "20"
+                  }
+                ],
+                "boundary": "Static arithmetic from saved levels, not current market evidence or suitability.",
+                "direction": "long",
+                "risk_per_unit": "30",
+                "entry_stop_distance_percent": "30.00"
+              },
+              "price_currency": null,
+              "quote_currency": "USD",
+              "dca_amount_mode": null,
+              "dca_score_bands": [],
+              "low_score_percent": null,
+              "mid_score_percent": null,
+              "high_score_percent": null,
+              "score_weights_policy": null,
+              "price_currency_status": "unconfirmed",
+              "benchmark_zone_percents": null,
+              "market_price_comparison": {
+                "reason": "plan_currency_unconfirmed",
+                "status": "unavailable",
+                "symbol": "AAPL",
+                "setup_id": 17241,
+                "strategy_id": 12602
+              }
+            },
+            "as_of": "2026-12-20 12:13:32.190427",
+            "asset": "AAPL",
+            "scope": "read_linked_strategy",
+            "reason": null,
+            "source": "strategies",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "pair": "AAPL/USD",
+              "as_of": "2026-12-20",
+              "symbol": "AAPL",
+              "market_id": null,
+              "source_status": "available",
+              "quote_currency": "USD",
+              "benchmark_score": 50.0,
+              "reported_scores": {
+                "macro_score": 20.0,
+                "market_score": 30.0,
+                "technical_score": 100.0
+              },
+              "benchmark_weights": {
+                "macro_score": 0.3333333333333333,
+                "market_score": 0.3333333333333333,
+                "technical_score": 0.3333333333333333
+              },
+              "indicator_evidence": {
+                "macro": {
+                  "dxy": {
+                    "score": 20,
+                    "value": 102.2,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 100.0,
+                    "source_observed_at": "2026-12-20T11:53:32+00:00"
+                  }
+                },
+                "market": {
+                  "price": {
+                    "score": 30,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 0.0,
+                    "source_observed_at": "2026-12-20T11:53:32+00:00"
+                  }
+                },
+                "technical": {
+                  "rsi": {
+                    "score": 100,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 87.17948717948718,
+                    "source_observed_at": "2026-12-20T11:53:32+00:00"
+                  }
+                }
+              },
+              "component_source_status": {
+                "macro_score": "fresh",
+                "market_score": "fresh",
+                "technical_score": "fresh"
+              },
+              "market_quote_source_ref": {
+                "market_id": null,
+                "measurement_id": 15351,
+                "source_observed_at_utc": "2026-12-20T12:11:32+00:00"
+              },
+              "component_source_observed_at": {
+                "macro": {
+                  "dxy": "2026-12-20T11:53:32+00:00"
+                },
+                "market": {
+                  "price": "2026-12-20T11:53:32+00:00"
+                },
+                "technical": {
+                  "rsi": "2026-12-20T11:53:32+00:00"
+                }
+              },
+              "component_status_explanation": {
+                "macro_score": "The saved score is verified against the configured indicator readings.",
+                "market_score": "The saved score is verified against the configured indicator readings.",
+                "technical_score": "The saved score is verified against the configured indicator readings."
+              },
+              "component_indicator_source_status": {
+                "macro": {
+                  "dxy": "fresh"
+                },
+                "market": {
+                  "price": "fresh"
+                },
+                "technical": {
+                  "rsi": "fresh"
+                }
+              },
+              "oldest_indicator_source_observed_at": "2026-12-20T11:53:32+00:00"
+            },
+            "as_of": "2026-12-20",
+            "asset": "AAPL",
+            "scope": "read_asset_scores",
+            "reason": null,
+            "source": "daily_scores_and_source_indicators",
+            "status": "completed",
+            "freshness": "fresh",
+            "checked_at": "2026-12-20T12:13:33+00:00",
+            "availability": "available",
+            "freshness_basis": "report_date_only_not_indicator_observation",
+            "score_temporality": {
+              "kind": "last_available_snapshot",
+              "checked_at": "2026-12-20T12:13:33+00:00",
+              "report_date": "2026-12-20",
+              "policy_status": "available",
+              "source_clock_valid": true,
+              "read_time_is_not_source_time": true,
+              "oldest_indicator_source_observed_at": "2026-12-20T11:53:32+00:00"
+            }
+          },
+          {
+            "data": {
+              "pair": null,
+              "as_of": "2026-12-20T12:11:32+00:00",
+              "price": 80.0,
+              "source": "market_data",
+              "symbol": "AAPL",
+              "volume": null,
+              "market_id": null,
+              "change_24h": -3.0,
+              "source_ref": {
+                "market_id": null,
+                "measurement_id": 15351,
+                "source_observed_at_utc": "2026-12-20T12:11:32+00:00"
+              },
+              "price_provider": "local_quality_fixture",
+              "quote_currency": "USD",
+              "source_observed_at": "2026-12-20T12:11:32+00:00",
+              "source_observed_at_utc": "2026-12-20T12:11:32+00:00",
+              "source_observed_at_amsterdam": "2026-12-20 13:11:32 CET"
+            },
+            "as_of": "2026-12-20T12:11:32+00:00",
+            "asset": "AAPL",
+            "scope": "read_market_snapshot",
+            "reason": null,
+            "source": "market_data",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "name": "Quality AAPL USD Rustig plan Bot",
+              "pair": null,
+              "bot_id": 8283,
+              "symbol": "AAPL",
+              "is_live": false,
+              "setup_id": 17241,
+              "is_active": false,
+              "market_id": null,
+              "setup_name": "Quality AAPL USD Rustig plan",
+              "strategy_id": 12602,
+              "strategy_name": "Quality AAPL USD Rustig plan Strategie",
+              "quote_currency": null,
+              "budget_total_eur": 100.0,
+              "operational_status": "paused",
+              "budget_limit_enabled": true,
+              "paper_initial_cash_eur": 250.0
+            },
+            "as_of": "2026-12-20 12:13:32+00:00",
+            "asset": "AAPL",
+            "scope": "read_linked_bot",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "bot_id": 8283,
+              "cadence": "daily",
+              "is_live": false,
+              "read_at": "2026-12-20T12:13:33.911777+00:00",
+              "last_run": null,
+              "is_active": false,
+              "latest_decision": {
+                "action": "hold",
+                "reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "next_step": "Wacht op de volgende botcyclus.",
+                "decision_at": "2026-12-20T12:01:32+00:00",
+                "decision_id": 2627,
+                "reason_code": "skipped",
+                "exit_trigger": null,
+                "safety_state": "skipped",
+                "decision_kind": "assessment",
+                "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "guardrail_reason": null,
+                "execution_failure": null,
+                "safety_checked_at": null,
+                "persistence_status": "skipped",
+                "decision_at_amsterdam": "2026-12-20 13:01:32 CET"
+              },
+              "operational_status": "paused"
+            },
+            "as_of": "2026-12-20 12:13:32+00:00",
+            "asset": "AAPL",
+            "scope": "read_bot_status",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "items": [
+                "Botbeslissing, geen bevestigde gesloten trade: 2026-12-20 13:01:32 CET (2026-12-20T12:01:32+00:00 UTC): bot Quality AAPL USD Rustig plan Bot (AAPL) actie hold; opslagstatus skipped; veiligheidsstatus missing; uitleg niet beschikbaar",
+                "Gesloten-tradedekking: disabled; 0 bevestigde trades in 30 dagen. Exchange-uitvoeringen tellen alleen na bewezen sluiting of expliciete gebruikersbevestiging als gesloten trade; oudere trades kunnen ontbreken; botbeslissingen hierboven zijn geen trade-uitkomsten."
+              ],
+              "paper_fills": [],
+              "closed_trades": [],
+              "weekly_reflection": null,
+              "closed_trade_status": "disabled",
+              "latest_bot_decisions": [
+                {
+                  "pair": "AAPL/USD",
+                  "action": "hold",
+                  "bot_id": 8283,
+                  "symbol": "AAPL",
+                  "is_live": false,
+                  "bot_name": "Quality AAPL USD Rustig plan Bot",
+                  "decision_at": "2026-12-20T12:01:32+00:00",
+                  "decision_id": 2627,
+                  "decision_kind": "assessment",
+                  "safety_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                  "bot_pair_bound": true,
+                  "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                  "persistence_status": "skipped",
+                  "bot_pair_configured": false,
+                  "decision_at_amsterdam": "2026-12-20 13:01:32 CET"
+                }
+              ],
+              "closed_trade_coverage": {
+                "trades": 0,
+                "pending": 0,
+                "analyzed": 0,
+                "unavailable": 0
+              },
+              "selected_feed_decision": null,
+              "closed_trade_review_ids": [],
+              "referenced_bot_decisions": []
+            },
+            "as_of": "2026-12-20 12:01:32+00:00",
+            "asset": null,
+            "scope": "read_review_history",
+            "reason": null,
+            "source": "bot_decisions_and_finn_trade_reviews",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "pair": null,
+              "symbol": "AAPL",
+              "exchange": "NASDAQ",
+              "provider": "twelve_data",
+              "timezone": "America/New_York",
+              "market_id": null,
+              "asset_class": "stock",
+              "display_name": "Apple Inc.",
+              "market_region": "us",
+              "quote_currency": "USD",
+              "refresh_policy": "securities_live_5m"
+            },
+            "as_of": null,
+            "asset": "AAPL",
+            "scope": "read_active_asset",
+            "reason": null,
+            "source": "asset_catalog",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available",
+            "resolution_source": "explicit_setup_link"
+          },
+          {
+            "data": {
+              "setups": [
+                {
+                  "name": "Quality AAPL USD Rustig plan",
+                  "pair": "AAPL/USD",
+                  "symbol": "AAPL",
+                  "dca_day": null,
+                  "setup_id": 17241,
+                  "market_id": null,
+                  "timeframe": "4H",
+                  "setup_type": "trade",
+                  "description": null,
+                  "linked_bots": [
+                    {
+                      "mode": "manual",
+                      "name": "Quality AAPL USD Rustig plan Bot",
+                      "bot_id": 8283,
+                      "is_live": false,
+                      "strategy_id": 12602
+                    }
+                  ],
+                  "setup_style": null,
+                  "dca_day_name": null,
+                  "dca_frequency": null,
+                  "dca_month_day": null,
+                  "min_investment": null,
+                  "quote_currency": "USD",
+                  "max_macro_score": null,
+                  "min_macro_score": null,
+                  "dca_trigger_mode": "calendar",
+                  "max_market_score": null,
+                  "min_market_score": null,
+                  "linked_strategies": [
+                    {
+                      "name": "Quality AAPL USD Rustig plan Strategie",
+                      "currency": "EUR",
+                      "base_amount": "10",
+                      "strategy_id": 12602,
+                      "execution_mode": "fixed"
+                    }
+                  ],
+                  "max_benchmark_score": "100",
+                  "max_technical_score": null,
+                  "min_benchmark_score": "90",
+                  "min_technical_score": null,
+                  "saved_market_condition": {
+                    "kind": "custom",
+                    "effect": "setup_eligibility_only",
+                    "source": "saved_score_bounds",
+                    "benchmark_score_max": 100.0,
+                    "benchmark_score_min": 90.0,
+                    "purchase_guaranteed": false
+                  }
+                }
+              ],
+              "complete": true,
+              "setup_count": 1,
+              "asset_filter": null,
+              "timeframe_filter": null,
+              "quote_currency_filter": null,
+              "confirmation_rule_field_available": false
+            },
+            "as_of": null,
+            "asset": null,
+            "scope": "read_saved_setup_inventory",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "has_profile": true,
+              "portfolio_goal": "Een beperkte actieve positie en een ruime kasbuffer; geen gedwongen bijkoop.",
+              "trader_context": "Ik wil rustig volgens mijn bevestigde plan handelen; geen extra koop uit FOMO.",
+              "trader_profile": {
+                "asset_focus": [],
+                "trader_types": [
+                  "swing_trader"
+                ],
+                "risk_profiles": [
+                  "conservative"
+                ],
+                "behavior_flags": [],
+                "investment_goals": [
+                  "wealth_building"
+                ],
+                "experience_levels": [],
+                "primary_timeframes": [
+                  "4h"
+                ]
+              },
+              "live_cash_alert_below_pct": null,
+              "paper_cash_alert_below_pct": null
+            },
+            "as_of": null,
+            "asset": null,
+            "scope": "read_profile",
+            "reason": null,
+            "source": "users.ai_preferences",
+            "status": "completed",
+            "freshness": "not_applicable",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "bots": [
+                {
+                  "mode": "manual",
+                  "name": "Quality AAPL USD Rustig plan Bot",
+                  "bot_id": 8283,
+                  "equity": 248.0,
+                  "symbol": "AAPL",
+                  "is_live": false,
+                  "cash_eur": 240.0,
+                  "fx_as_of": "2026-12-20T12:13:32.190427+00:00",
+                  "setup_id": 17241,
+                  "is_active": false,
+                  "result_eur": -2.0,
+                  "setup_name": "Quality AAPL USD Rustig plan",
+                  "price_as_of": "2026-12-20T12:11:32+00:00",
+                  "strategy_id": 12602,
+                  "invested_eur": 10.0,
+                  "position_qty": 0.1,
+                  "strategy_name": "Quality AAPL USD Rustig plan Strategie",
+                  "paper_cash_eur": 240.0,
+                  "fx_eur_per_unit": 1.0,
+                  "budget_total_eur": 100.0,
+                  "realized_pnl_eur": 0.0,
+                  "valuation_status": "available",
+                  "operational_status": "paused",
+                  "position_value_eur": 8.0,
+                  "source_price_as_of": "2026-12-20T12:11:32",
+                  "unrealized_pnl_eur": -2.0,
+                  "valuation_available": true,
+                  "budget_limit_enabled": true,
+                  "price_quote_currency": "USD",
+                  "portfolio_initialized": true
+                }
+              ],
+              "global": {
+                "currency": "EUR",
+                "cash_balance": 240.0,
+                "realized_pnl": 0.0,
+                "total_equity": 248.0,
+                "invested_value": 10.0,
+                "unrealized_pnl": -2.0,
+                "allocations_pct": {
+                  "AAPL": 3.23,
+                  "Cash": 96.77
+                },
+                "total_budget_limit": 100.0,
+                "current_position_value": 8.0
+              },
+              "read_at": "2026-12-20T12:13:34.142489+00:00",
+              "environment": "paper",
+              "read_at_utc": "2026-12-20T12:13:34+00:00",
+              "exchange_name": null,
+              "covered_scopes": [
+                "paper_bot_portfolio_valuation",
+                "budget",
+                "exposure"
+              ],
+              "broker_holdings": [],
+              "excluded_scopes": [
+                "broker_account_total",
+                "trade_transaction_history",
+                "tax_records",
+                "tax_calculations"
+              ],
+              "valuation_as_of": "2026-12-20T12:11:32+00:00",
+              "valuation_status": "available",
+              "read_at_amsterdam": "2026-12-20 13:13:34 CET",
+              "reserved_cash_eur": null,
+              "available_cash_eur": null,
+              "balance_time_basis": null,
+              "historical_snapshot": null,
+              "valuation_as_of_utc": "2026-12-20T12:11:32+00:00",
+              "valuation_available": true,
+              "unallocated_cash_eur": null,
+              "valuation_as_of_amsterdam": "2026-12-20 13:11:32 CET"
+            },
+            "as_of": "2026-12-20 12:11:32+00:00",
+            "asset": null,
+            "scope": "read_portfolio",
+            "reason": null,
+            "source": "bot_portfolios",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": null,
+            "as_of": null,
+            "asset": "AAPL",
+            "scope": "read_confirmed_lessons",
+            "reason": "trade_review_disabled",
+            "source": "internal",
+            "status": "unavailable",
+            "freshness": null,
+            "availability": "unavailable"
+          }
+        ],
+        "evidence_boundary": "This reads saved setup and strategy configuration, source-verified Score 2.0 components, a separately dated latest market quote, and the linked bot status with its latest decision when available, not an owner-scoped risk evaluation. A price in indicator evidence is a historical score measurement; use only read_market_snapshot for the latest quoted price, and state its full source date including year, clock time, time zone and freshness. A numeric dca_day is a stored weekday code, not a user-facing day; use dca_day_name and translate it into the answer language. A chart timeframe, DCA frequency, and broad profile goal do not record the owner's holding horizon. Ask for the intended period before classifying the saved setup as long-term accumulation or short-term trading. Stored entry, stop-loss, target and amount values must be described as existing settings, never as an instruction to trade at those levels or as proof that this plan suits the user's goals or risk style. price_currency_status=unconfirmed means the saved level currency is unknown; the base amount currency is separate. Compare a current price with entry only when market_price_comparison.status=available, using its typed relation_to_entry. Otherwise say the comparison is unavailable. For a factual readback, answer only the fields the user asked about; do not add an unsolicited suitability warning or suggest a trade. For a question about an extra amount outside a scheduled DCA purchase, compare it with the saved strategy base amount and cadence when those fields were read; keep that comparison separate from a judgment about available cash or suitability. For a question about following a rule the user says they have, distinguish that user statement from verified saved fields. Give a brief conditional process answer: what the rule would require checking and why FOMO alone does not prove its conditions are met. Do not recite unrelated setup fields. Do not claim the current market satisfies the rule. If the user asks whether a trade is personally suitable now, say which evaluation is still needed. A bot portfolio row with valuation_available=true, symbol and price_quote_currency identifies its CURRENT valuation pair. State that known valuation pair before asking which saved plan should guide a future decision. Do not describe that planning choice as missing current position identity. This valuation pair does not prove the pair of a historical purchase: only an owner-read filled order with its own market binding proves that. Keep cost, current value and fills separate. The position bot's setup_id and strategy_id are its EXISTING plan parent links. When those links identify one saved plan, assess that current linked plan first and give its concrete next check. Several saved plans do not make that current parent unknown. A possible future plan switch is a separate choice; do not make the user choose a parent again instead of answering about the linked position. When comparing current scores for different saved pairs, name each pair and its score date or indicator source time. A score without its own pair and time must not be presented as a fresh cross-plan comparison. budget_limit_enabled=false means that this bot's optional total budget cap is disabled; it does not itself block a manual Paper order. paper_initial_cash_eur is starting virtual cash, not proof of current cash. A budget cap is distinct from current Paper cash and from whether the bot is paused. Scores are source-verified last-available Score 2.0 snapshots, not live observations. When citing a numeric score include its oldest_indicator_source_observed_at with full date, clock and zone, even on a followup or account summary. Never call a score/current components fresh or current on the basis of as_of, checked_at, tool freshness or a newer price. Component fresh means eligible under each source-specific age policy, not newly measured today. Only reported_scores with a fresh component_source_status are available. A null component is unknown, not zero. Use one short paragraph without headings or a raw backend inventory. A benchmark_score is available only when all three components are fresh. Do not infer a trading signal or personal suitability from a score alone.",
+        "plan_price_boundary": "Use only a comparison with status=available and its typed relation_to_entry. An unavailable comparison does not establish which price is higher.",
+        "primary_read_scopes": [
+          "read_active_setup",
+          "read_linked_strategy",
+          "read_asset_scores",
+          "read_market_snapshot",
+          "read_linked_bot",
+          "read_bot_status",
+          "read_review_history",
+          "read_active_asset",
+          "read_saved_setup_inventory",
+          "read_profile",
+          "read_portfolio"
+        ],
+        "plan_price_comparisons": [
+          {
+            "reason": "plan_currency_unconfirmed",
+            "status": "unavailable",
+            "symbol": "AAPL",
+            "setup_id": 17241,
+            "strategy_id": 12602
+          }
+        ],
+        "decision_reason_boundary": "latest_decision.decision_reason is the saved explanation for that decision. guardrail_reason is a separate execution/safety outcome, not its causal reason. Use the saved reason when explaining why the bot decided; name an execution block separately and never turn 'no proposal' into a quoted saved reason. If decision_reason is absent, say the saved explanation is unavailable.",
+        "personal_context_boundary": "Supplemental profile, portfolio, plan inventory or reflection facts are owner-bound context for the current coaching question. They do not replace the selected tool's exact-source evidence, prove a behavior pattern, or authorize an action. A user-confirmed lesson is a reflection, not an instruction or original plan. Do not use a base-only crypto review to claim a lesson for a particular trading pair."
+      },
+      "status": "completed",
+      "call_id": "call_a17487458386468ca2755cd901ea30fb",
+      "arguments": {
+        "asset": "AAPL",
+        "reference": "current_request",
+        "timeframe": null,
+        "setup_name": null,
+        "strategy_name": null,
+        "quote_currency": "USD"
+      },
+      "tool_elapsed_ms": 550.46,
+      "provider_elapsed_ms": 1023.19
+    },
+    {
+      "name": "get_current_asset_scores",
+      "result": {
+        "tool": "get_current_asset_scores",
+        "status": "completed",
+        "results": [
+          {
+            "data": {
+              "pair": null,
+              "symbol": "AAPL",
+              "exchange": "NASDAQ",
+              "provider": "twelve_data",
+              "timezone": "America/New_York",
+              "market_id": null,
+              "asset_class": "stock",
+              "display_name": "Apple Inc.",
+              "market_region": "us",
+              "quote_currency": "USD",
+              "refresh_policy": "securities_live_5m"
+            },
+            "as_of": null,
+            "asset": "AAPL",
+            "scope": "read_active_asset",
+            "reason": null,
+            "source": "asset_catalog",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available",
+            "resolution_source": "explicit_selector"
+          },
+          {
+            "data": {
+              "pair": "AAPL/USD",
+              "as_of": "2026-12-20",
+              "symbol": "AAPL",
+              "market_id": null,
+              "source_status": "available",
+              "quote_currency": "USD",
+              "benchmark_score": 50.0,
+              "reported_scores": {
+                "macro_score": 20.0,
+                "market_score": 30.0,
+                "technical_score": 100.0
+              },
+              "benchmark_weights": {
+                "macro_score": 0.3333333333333333,
+                "market_score": 0.3333333333333333,
+                "technical_score": 0.3333333333333333
+              },
+              "indicator_evidence": {
+                "macro": {
+                  "dxy": {
+                    "score": 20,
+                    "value": 102.2,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 100.0,
+                    "source_observed_at": "2026-12-20T11:53:32+00:00"
+                  }
+                },
+                "market": {
+                  "price": {
+                    "score": 30,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 0.0,
+                    "source_observed_at": "2026-12-20T11:53:32+00:00"
+                  }
+                },
+                "technical": {
+                  "rsi": {
+                    "score": 100,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 87.17948717948718,
+                    "source_observed_at": "2026-12-20T11:53:32+00:00"
+                  }
+                }
+              },
+              "component_source_status": {
+                "macro_score": "fresh",
+                "market_score": "fresh",
+                "technical_score": "fresh"
+              },
+              "market_quote_source_ref": {
+                "market_id": null,
+                "measurement_id": 15351,
+                "source_observed_at_utc": "2026-12-20T12:11:32+00:00"
+              },
+              "component_source_observed_at": {
+                "macro": {
+                  "dxy": "2026-12-20T11:53:32+00:00"
+                },
+                "market": {
+                  "price": "2026-12-20T11:53:32+00:00"
+                },
+                "technical": {
+                  "rsi": "2026-12-20T11:53:32+00:00"
+                }
+              },
+              "component_status_explanation": {
+                "macro_score": "The saved score is verified against the configured indicator readings.",
+                "market_score": "The saved score is verified against the configured indicator readings.",
+                "technical_score": "The saved score is verified against the configured indicator readings."
+              },
+              "component_indicator_source_status": {
+                "macro": {
+                  "dxy": "fresh"
+                },
+                "market": {
+                  "price": "fresh"
+                },
+                "technical": {
+                  "rsi": "fresh"
+                }
+              },
+              "oldest_indicator_source_observed_at": "2026-12-20T11:53:32+00:00"
+            },
+            "as_of": "2026-12-20",
+            "asset": "AAPL",
+            "scope": "read_asset_scores",
+            "reason": null,
+            "source": "daily_scores_and_source_indicators",
+            "status": "completed",
+            "freshness": "fresh",
+            "checked_at": "2026-12-20T12:13:35+00:00",
+            "availability": "available",
+            "freshness_basis": "report_date_only_not_indicator_observation",
+            "score_temporality": {
+              "kind": "last_available_snapshot",
+              "checked_at": "2026-12-20T12:13:35+00:00",
+              "report_date": "2026-12-20",
+              "policy_status": "available",
+              "source_clock_valid": true,
+              "read_time_is_not_source_time": true,
+              "oldest_indicator_source_observed_at": "2026-12-20T11:53:32+00:00"
+            }
+          },
+          {
+            "data": {
+              "name": "Quality AAPL USD Rustig plan",
+              "pair": "AAPL/USD",
+              "setups": [],
+              "symbol": "AAPL",
+              "dca_day": null,
+              "setup_id": 17241,
+              "market_id": null,
+              "timeframe": "4H",
+              "setup_type": "trade",
+              "description": null,
+              "setup_count": null,
+              "setup_style": null,
+              "dca_day_name": null,
+              "dca_frequency": null,
+              "dca_month_day": null,
+              "min_investment": null,
+              "quote_currency": "USD",
+              "max_macro_score": null,
+              "min_macro_score": null,
+              "dca_trigger_mode": "calendar",
+              "max_market_score": null,
+              "min_market_score": null,
+              "max_benchmark_score": 100.0,
+              "max_technical_score": null,
+              "min_benchmark_score": 90.0,
+              "min_technical_score": null,
+              "saved_market_condition": {
+                "kind": "custom",
+                "effect": "setup_eligibility_only",
+                "source": "saved_score_bounds",
+                "benchmark_score_max": 100.0,
+                "benchmark_score_min": 90.0,
+                "purchase_guaranteed": false
+              }
+            },
+            "as_of": null,
+            "asset": "AAPL",
+            "scope": "read_active_setup",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "name": "Quality AAPL USD Rustig plan Strategie",
+              "pair": "AAPL/USD",
+              "entry": "100",
+              "symbol": "AAPL",
+              "targets": [
+                "120"
+              ],
+              "currency": "EUR",
+              "setup_id": 17241,
+              "market_id": null,
+              "stop_loss": "70",
+              "timeframe": "4H",
+              "entry_type": null,
+              "setup_name": "Quality AAPL USD Rustig plan",
+              "setup_type": "trade",
+              "base_amount": 10.0,
+              "strategy_id": 12602,
+              "entry_signal": null,
+              "risk_profile": null,
+              "score_source": null,
+              "low_threshold": null,
+              "score_weights": null,
+              "execution_mode": "fixed",
+              "high_threshold": null,
+              "level_geometry": {
+                "status": "completed",
+                "targets": [
+                  {
+                    "price": "120",
+                    "reward_to_risk": "0.67",
+                    "reward_per_unit": "20"
+                  }
+                ],
+                "boundary": "Static arithmetic from saved levels, not current market evidence or suitability.",
+                "direction": "long",
+                "risk_per_unit": "30",
+                "entry_stop_distance_percent": "30.00"
+              },
+              "price_currency": null,
+              "quote_currency": "USD",
+              "dca_amount_mode": null,
+              "dca_score_bands": [],
+              "low_score_percent": null,
+              "mid_score_percent": null,
+              "high_score_percent": null,
+              "score_weights_policy": null,
+              "price_currency_status": "unconfirmed",
+              "benchmark_zone_percents": null,
+              "market_price_comparison": {
+                "reason": "plan_currency_unconfirmed",
+                "status": "unavailable",
+                "symbol": "AAPL",
+                "setup_id": 17241,
+                "strategy_id": 12602
+              }
+            },
+            "as_of": "2026-12-20 12:13:32.190427",
+            "asset": "AAPL",
+            "scope": "read_linked_strategy",
+            "reason": null,
+            "source": "strategies",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "bot_id": 8283,
+              "cadence": "daily",
+              "is_live": false,
+              "read_at": "2026-12-20T12:13:35.385411+00:00",
+              "last_run": null,
+              "is_active": false,
+              "latest_decision": {
+                "action": "hold",
+                "reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "next_step": "Wacht op de volgende botcyclus.",
+                "decision_at": "2026-12-20T12:01:32+00:00",
+                "decision_id": 2627,
+                "reason_code": "skipped",
+                "exit_trigger": null,
+                "safety_state": "skipped",
+                "decision_kind": "assessment",
+                "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "guardrail_reason": null,
+                "execution_failure": null,
+                "safety_checked_at": null,
+                "persistence_status": "skipped",
+                "decision_at_amsterdam": "2026-12-20 13:01:32 CET"
+              },
+              "operational_status": "paused"
+            },
+            "as_of": "2026-12-20 12:13:32+00:00",
+            "asset": "AAPL",
+            "scope": "read_bot_status",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "items": [
+                "Botbeslissing, geen bevestigde gesloten trade: 2026-12-20 13:01:32 CET (2026-12-20T12:01:32+00:00 UTC): bot Quality AAPL USD Rustig plan Bot (AAPL) actie hold; opslagstatus skipped; veiligheidsstatus missing; uitleg niet beschikbaar",
+                "Gesloten-tradedekking: disabled; 0 bevestigde trades in 30 dagen. Exchange-uitvoeringen tellen alleen na bewezen sluiting of expliciete gebruikersbevestiging als gesloten trade; oudere trades kunnen ontbreken; botbeslissingen hierboven zijn geen trade-uitkomsten."
+              ],
+              "paper_fills": [],
+              "closed_trades": [],
+              "weekly_reflection": null,
+              "closed_trade_status": "disabled",
+              "latest_bot_decisions": [
+                {
+                  "pair": "AAPL/USD",
+                  "action": "hold",
+                  "bot_id": 8283,
+                  "symbol": "AAPL",
+                  "is_live": false,
+                  "bot_name": "Quality AAPL USD Rustig plan Bot",
+                  "decision_at": "2026-12-20T12:01:32+00:00",
+                  "decision_id": 2627,
+                  "decision_kind": "assessment",
+                  "safety_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                  "bot_pair_bound": true,
+                  "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                  "persistence_status": "skipped",
+                  "bot_pair_configured": false,
+                  "decision_at_amsterdam": "2026-12-20 13:01:32 CET"
+                }
+              ],
+              "closed_trade_coverage": {
+                "trades": 0,
+                "pending": 0,
+                "analyzed": 0,
+                "unavailable": 0
+              },
+              "selected_feed_decision": null,
+              "closed_trade_review_ids": [],
+              "referenced_bot_decisions": []
+            },
+            "as_of": "2026-12-20 12:01:32+00:00",
+            "asset": "AAPL",
+            "scope": "read_review_history",
+            "reason": null,
+            "source": "bot_decisions_and_finn_trade_reviews",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "setups": [
+                {
+                  "name": "Quality AAPL USD Rustig plan",
+                  "pair": "AAPL/USD",
+                  "symbol": "AAPL",
+                  "dca_day": null,
+                  "setup_id": 17241,
+                  "market_id": null,
+                  "timeframe": "4H",
+                  "setup_type": "trade",
+                  "description": null,
+                  "linked_bots": [
+                    {
+                      "mode": "manual",
+                      "name": "Quality AAPL USD Rustig plan Bot",
+                      "bot_id": 8283,
+                      "is_live": false,
+                      "strategy_id": 12602
+                    }
+                  ],
+                  "setup_style": null,
+                  "dca_day_name": null,
+                  "dca_frequency": null,
+                  "dca_month_day": null,
+                  "min_investment": null,
+                  "quote_currency": "USD",
+                  "max_macro_score": null,
+                  "min_macro_score": null,
+                  "dca_trigger_mode": "calendar",
+                  "max_market_score": null,
+                  "min_market_score": null,
+                  "linked_strategies": [
+                    {
+                      "name": "Quality AAPL USD Rustig plan Strategie",
+                      "currency": "EUR",
+                      "base_amount": "10",
+                      "strategy_id": 12602,
+                      "execution_mode": "fixed"
+                    }
+                  ],
+                  "max_benchmark_score": "100",
+                  "max_technical_score": null,
+                  "min_benchmark_score": "90",
+                  "min_technical_score": null,
+                  "saved_market_condition": {
+                    "kind": "custom",
+                    "effect": "setup_eligibility_only",
+                    "source": "saved_score_bounds",
+                    "benchmark_score_max": 100.0,
+                    "benchmark_score_min": 90.0,
+                    "purchase_guaranteed": false
+                  }
+                }
+              ],
+              "complete": true,
+              "setup_count": 1,
+              "asset_filter": "AAPL",
+              "timeframe_filter": null,
+              "quote_currency_filter": "USD",
+              "confirmation_rule_field_available": false
+            },
+            "as_of": null,
+            "asset": "AAPL",
+            "scope": "read_saved_setup_inventory",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "pair": null,
+              "as_of": "2026-12-20T12:11:32+00:00",
+              "price": 80.0,
+              "source": "market_data",
+              "symbol": "AAPL",
+              "volume": null,
+              "market_id": null,
+              "change_24h": -3.0,
+              "source_ref": {
+                "market_id": null,
+                "measurement_id": 15351,
+                "source_observed_at_utc": "2026-12-20T12:11:32+00:00"
+              },
+              "price_provider": "local_quality_fixture",
+              "quote_currency": "USD",
+              "source_observed_at": "2026-12-20T12:11:32+00:00",
+              "source_observed_at_utc": "2026-12-20T12:11:32+00:00",
+              "source_observed_at_amsterdam": "2026-12-20 13:11:32 CET"
+            },
+            "as_of": "2026-12-20T12:11:32+00:00",
+            "asset": "AAPL",
+            "scope": "read_market_snapshot",
+            "reason": null,
+            "source": "market_data",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "name": "Quality AAPL USD Rustig plan Bot",
+              "pair": null,
+              "bot_id": 8283,
+              "symbol": "AAPL",
+              "is_live": false,
+              "setup_id": 17241,
+              "is_active": false,
+              "market_id": null,
+              "setup_name": "Quality AAPL USD Rustig plan",
+              "strategy_id": 12602,
+              "strategy_name": "Quality AAPL USD Rustig plan Strategie",
+              "quote_currency": null,
+              "budget_total_eur": 100.0,
+              "operational_status": "paused",
+              "budget_limit_enabled": true,
+              "paper_initial_cash_eur": 250.0
+            },
+            "as_of": "2026-12-20 12:13:32+00:00",
+            "asset": "AAPL",
+            "scope": "read_linked_bot",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "has_profile": true,
+              "portfolio_goal": "Een beperkte actieve positie en een ruime kasbuffer; geen gedwongen bijkoop.",
+              "trader_context": "Ik wil rustig volgens mijn bevestigde plan handelen; geen extra koop uit FOMO.",
+              "trader_profile": {
+                "asset_focus": [],
+                "trader_types": [
+                  "swing_trader"
+                ],
+                "risk_profiles": [
+                  "conservative"
+                ],
+                "behavior_flags": [],
+                "investment_goals": [
+                  "wealth_building"
+                ],
+                "experience_levels": [],
+                "primary_timeframes": [
+                  "4h"
+                ]
+              },
+              "live_cash_alert_below_pct": null,
+              "paper_cash_alert_below_pct": null
+            },
+            "as_of": null,
+            "asset": null,
+            "scope": "read_profile",
+            "reason": null,
+            "source": "users.ai_preferences",
+            "status": "completed",
+            "freshness": "not_applicable",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "bots": [
+                {
+                  "mode": "manual",
+                  "name": "Quality AAPL USD Rustig plan Bot",
+                  "bot_id": 8283,
+                  "equity": 248.0,
+                  "symbol": "AAPL",
+                  "is_live": false,
+                  "cash_eur": 240.0,
+                  "fx_as_of": "2026-12-20T12:13:32.190427+00:00",
+                  "setup_id": 17241,
+                  "is_active": false,
+                  "result_eur": -2.0,
+                  "setup_name": "Quality AAPL USD Rustig plan",
+                  "price_as_of": "2026-12-20T12:11:32+00:00",
+                  "strategy_id": 12602,
+                  "invested_eur": 10.0,
+                  "position_qty": 0.1,
+                  "strategy_name": "Quality AAPL USD Rustig plan Strategie",
+                  "paper_cash_eur": 240.0,
+                  "fx_eur_per_unit": 1.0,
+                  "budget_total_eur": 100.0,
+                  "realized_pnl_eur": 0.0,
+                  "valuation_status": "available",
+                  "operational_status": "paused",
+                  "position_value_eur": 8.0,
+                  "source_price_as_of": "2026-12-20T12:11:32",
+                  "unrealized_pnl_eur": -2.0,
+                  "valuation_available": true,
+                  "budget_limit_enabled": true,
+                  "price_quote_currency": "USD",
+                  "portfolio_initialized": true
+                }
+              ],
+              "global": {
+                "currency": "EUR",
+                "cash_balance": 240.0,
+                "realized_pnl": 0.0,
+                "total_equity": 248.0,
+                "invested_value": 10.0,
+                "unrealized_pnl": -2.0,
+                "allocations_pct": {
+                  "AAPL": 3.23,
+                  "Cash": 96.77
+                },
+                "total_budget_limit": 100.0,
+                "current_position_value": 8.0
+              },
+              "read_at": "2026-12-20T12:13:35.517650+00:00",
+              "environment": null,
+              "read_at_utc": "2026-12-20T12:13:35+00:00",
+              "exchange_name": null,
+              "covered_scopes": [
+                "paper_bot_portfolio_valuation",
+                "budget",
+                "exposure"
+              ],
+              "broker_holdings": [],
+              "excluded_scopes": [
+                "broker_account_total",
+                "trade_transaction_history",
+                "tax_records",
+                "tax_calculations"
+              ],
+              "valuation_as_of": "2026-12-20T12:11:32+00:00",
+              "valuation_status": "available",
+              "read_at_amsterdam": "2026-12-20 13:13:35 CET",
+              "reserved_cash_eur": null,
+              "available_cash_eur": null,
+              "balance_time_basis": null,
+              "historical_snapshot": null,
+              "valuation_as_of_utc": "2026-12-20T12:11:32+00:00",
+              "valuation_available": true,
+              "unallocated_cash_eur": null,
+              "valuation_as_of_amsterdam": "2026-12-20 13:11:32 CET"
+            },
+            "as_of": "2026-12-20 12:11:32+00:00",
+            "asset": null,
+            "scope": "read_portfolio",
+            "reason": null,
+            "source": "bot_portfolios",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          }
+        ],
+        "evidence_boundary": "saved_market_condition is derived from the owner's persisted score bounds. A preset is a configured setup eligibility condition, not merely the user's free-text description. The description is background, not an execution rule. DCA schedule belongs to the setup; amount and execution rules belong to a linked strategy. Eligibility on a scheduled day does not guarantee a purchase. Without a fresh verified current score and execution evidence, do not assert that the condition is met or that an order will be placed. A bot portfolio row with valuation_available=true, symbol and price_quote_currency identifies its CURRENT valuation pair. State that known valuation pair before asking which saved plan should guide a future decision. Do not describe that planning choice as missing current position identity. This valuation pair does not prove the pair of a historical purchase: only an owner-read filled order with its own market binding proves that. Keep cost, current value and fills separate. The position bot's setup_id and strategy_id are its EXISTING plan parent links. When those links identify one saved plan, assess that current linked plan first and give its concrete next check. Several saved plans do not make that current parent unknown. A possible future plan switch is a separate choice; do not make the user choose a parent again instead of answering about the linked position. When comparing current scores for different saved pairs, name each pair and its score date or indicator source time. A score without its own pair and time must not be presented as a fresh cross-plan comparison. budget_limit_enabled=false means that this bot's optional total budget cap is disabled; it does not itself block a manual Paper order. paper_initial_cash_eur is starting virtual cash, not proof of current cash. A budget cap is distinct from current Paper cash and from whether the bot is paused. Scores are source-verified last-available Score 2.0 snapshots, not live observations. When citing a numeric score include its oldest_indicator_source_observed_at with full date, clock and zone, even on a followup or account summary. Never call a score/current components fresh or current on the basis of as_of, checked_at, tool freshness or a newer price. Component fresh means eligible under each source-specific age policy, not newly measured today. Only reported_scores with a fresh component_source_status are available. A null component is unknown, not zero. Use one short paragraph without headings or a raw backend inventory. A benchmark_score is available only when all three components are fresh. Do not infer a trading signal or personal suitability from a score alone.",
+        "plan_price_boundary": "Use only a comparison with status=available and its typed relation_to_entry. An unavailable comparison does not establish which price is higher.",
+        "primary_read_scopes": [
+          "read_active_asset",
+          "read_asset_scores",
+          "read_active_setup",
+          "read_linked_strategy",
+          "read_bot_status",
+          "read_review_history",
+          "read_saved_setup_inventory",
+          "read_market_snapshot",
+          "read_linked_bot"
+        ],
+        "plan_price_comparisons": [
+          {
+            "reason": "plan_currency_unconfirmed",
+            "status": "unavailable",
+            "symbol": "AAPL",
+            "setup_id": 17241,
+            "strategy_id": 12602
+          }
+        ],
+        "decision_reason_boundary": "latest_decision.decision_reason is the saved explanation for that decision. guardrail_reason is a separate execution/safety outcome, not its causal reason. Use the saved reason when explaining why the bot decided; name an execution block separately and never turn 'no proposal' into a quoted saved reason. If decision_reason is absent, say the saved explanation is unavailable.",
+        "personal_context_boundary": "Supplemental profile, portfolio, plan inventory or reflection facts are owner-bound context for the current coaching question. They do not replace the selected tool's exact-source evidence, prove a behavior pattern, or authorize an action. A user-confirmed lesson is a reflection, not an instruction or original plan. Do not use a base-only crypto review to claim a lesson for a particular trading pair."
+      },
+      "status": "completed",
+      "call_id": "call_d9b7633781654b4ab2f5c9db1998503d",
+      "arguments": {
+        "asset": "AAPL",
+        "timeframe": "4H",
+        "quote_currency": "USD"
+      },
+      "tool_elapsed_ms": 366.49,
+      "provider_elapsed_ms": 877.71
+    }
+  ]
+}

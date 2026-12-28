@@ -160,6 +160,32 @@ class FinnV2GatewayService:
             },
             commit=False,
         )
+        # A diagnostic lease observes this already-created owner run. It is
+        # never a route, tool or model input and must not affect dispatch.
+        from backend.services.finn_live_diagnostic_contract import current_binding
+        diagnostic = current_binding()
+        if diagnostic is not None and diagnostic.owner_id == user_id:
+            try:
+                from backend.services.finn_live_diagnostic_store import claim_run, append_event
+                async def capture_entry() -> None:
+                    lease_id = await claim_run(
+                        owner_id=user_id, session_id=diagnostic.session_id,
+                        conversation_id=conversation.id, run_id=run.id,
+                    )
+                    if lease_id is not None:
+                        await append_event({
+                            "kind": "api_entry",
+                            "submitted": diagnostic.client_request,
+                            "effective_workspace_hints": redacted_workspace_hints,
+                            "effective_client_context": redacted_client_context,
+                            "runtime_selection": diagnostic.server_selection,
+                        }, owner_id=user_id, conversation_id=conversation.id,
+                            run_id=run.id, lease_id=lease_id)
+                await asyncio.wait_for(capture_entry(), timeout=0.75)
+            except Exception:
+                # The answer remains the ordinary FINN result; the private
+                # diagnosis will be marked incomplete by its later checks.
+                logger.warning("FINN live diagnostic entry capture incomplete")
         if feature_mode == "visible_runtime":
             await self.conversations.register_setup_strategy_score_task(
                 conversation_id=conversation.id, user_id=user_id,
@@ -316,10 +342,19 @@ class FinnV2GatewayService:
             publish_started = monotonic()
             # Celery's broker client is synchronous. It must never hold the
             # request event loop after the run and outbox record are durable.
+            from backend.services.finn_live_diagnostic_contract import current_binding
+            diagnostic_binding = current_binding()
+            diagnostic_requested = diagnostic_binding is not None and diagnostic_binding.owner_id == user_id
+            task_kwargs = {"run_id": run_id}
+            if diagnostic_requested:
+                # This task hint only avoids a Redis lookup for ordinary runs.
+                # Worker capture still requires the server-created lease/run
+                # binding and a current owner session.
+                task_kwargs["diagnostic_observation"] = True
             await asyncio.wait_for(
                 asyncio.to_thread(
                     process_finn_v2_run.apply_async,
-                    kwargs={"run_id": run_id},
+                    kwargs=task_kwargs,
                     task_id=dispatch.task_id,
                     queue=dispatch.queue,
                 ),

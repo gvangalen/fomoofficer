@@ -319,17 +319,19 @@ async def assistant_chat(
             prompt_text=request.query,
             metadata=_trader_profile_event_metadata(context_payload),
         )
-        v2_visible = await _try_v2_visible_delivery(
-            db=db,
-            user_id=user_id,
-            message=request.query,
-            context_payload=context_payload,
-            transport="chat",
-            request_path=_safe_request_path(raw_request, "/api/assistant/chat"),
-            request_id=_safe_request_trace_id(raw_request, trace_id),
-            trace_id=trace_id,
-            runtime_selection=runtime_selection,
-        )
+        with _live_diagnostic_request_scope(raw_request, user_id, request,
+                                            context_payload, runtime_selection):
+            v2_visible = await _try_v2_visible_delivery(
+                db=db,
+                user_id=user_id,
+                message=request.query,
+                context_payload=context_payload,
+                transport="chat",
+                request_path=_safe_request_path(raw_request, "/api/assistant/chat"),
+                request_id=_safe_request_trace_id(raw_request, trace_id),
+                trace_id=trace_id,
+                runtime_selection=runtime_selection,
+            )
         return AssistantChatResponse(
             response=v2_visible.get("response") or "",
             intent=v2_visible.get("intent") or "unavailable",
@@ -425,6 +427,34 @@ def _sse_event(event_name: str, data_val) -> str:
     else:
         data_str = str(data_val)
     return f"event: {event_name}\ndata: {data_str}\n\n"
+
+
+def _live_diagnostic_request_scope(raw_request, user_id, request,
+                                   context_payload, selection):
+    """Opt-in observation only; never alters FINN input or route selection."""
+    from contextlib import nullcontext
+    from backend.services.finn_live_diagnostic_contract import (
+        DiagnosticBinding, diagnostic_context, enabled,
+    )
+    # This client hint selects a consented tab for observation. It is never
+    # itself an owner, route or lease authority.
+    if not enabled() or raw_request.headers.get("x-finn-diagnostic-observe") != "1":
+        return nullcontext()
+    try:
+        from backend.api.finn_live_diagnostic_api import _ordinary_sid
+        sid = _ordinary_sid(raw_request, user_id)
+    except Exception:
+        return nullcontext()
+    return diagnostic_context(DiagnosticBinding(
+        owner_id=user_id, session_id=sid,
+        client_request={"query": request.query,
+                        "context": (request.context.model_dump(mode="json")
+                                    if request.context is not None else None),
+                        "history": request.history, "session_id": request.session_id,
+                        "feed_item_id": request.feed_item_id,
+                        "timeframe": request.timeframe},
+        server_selection=selection.dict() if hasattr(selection, "dict") else None,
+    ))
 
 
 async def _try_v2_visible_delivery(
@@ -645,17 +675,19 @@ async def assistant_chat_stream(
             # Send a first byte before the durable run/worker handoff. Keep
             # the proxy connection active while that handoff completes.
             yield ": connected\n\n"
-            delivery = asyncio.create_task(_try_v2_visible_delivery(
-                db=db,
-                user_id=user_id,
-                message=request.query,
-                context_payload=context_payload,
-                transport="stream",
-                request_path=_safe_request_path(raw_request, "/api/assistant/chat/stream"),
-                request_id=_safe_request_trace_id(raw_request, trace_id),
-                trace_id=trace_id,
-                runtime_selection=runtime_selection,
-            ))
+            with _live_diagnostic_request_scope(raw_request, user_id, request,
+                                                context_payload, runtime_selection):
+                delivery = asyncio.create_task(_try_v2_visible_delivery(
+                    db=db,
+                    user_id=user_id,
+                    message=request.query,
+                    context_payload=context_payload,
+                    transport="stream",
+                    request_path=_safe_request_path(raw_request, "/api/assistant/chat/stream"),
+                    request_id=_safe_request_trace_id(raw_request, trace_id),
+                    trace_id=trace_id,
+                    runtime_selection=runtime_selection,
+                ))
             try:
                 while not delivery.done():
                     done, _ = await asyncio.wait({delivery}, timeout=15)

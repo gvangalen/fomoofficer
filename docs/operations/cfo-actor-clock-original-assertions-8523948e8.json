@@ -1,0 +1,11 @@
+{
+  "source_sha": "8523948e8c2033e6cc9dc0d4ae17681c87f486b1",
+  "original_assertions_retained_against": "67ba50e8001553d4ccbc6cbce6993e6a33d32138",
+  "modules": [
+    "backend/fomoofficer-backend/backend/tests/test_cfo_coach_fact_boundaries.py",
+    "backend/fomoofficer-backend/backend/tests/test_cfo_live_partial_context_regressions.py",
+    "backend/fomoofficer-backend/backend/tests/test_cfo_provider100_risk_lineage_position.py",
+    "backend/fomoofficer-backend/backend/tests/test_cfo_runtime_parent_regressions.py",
+    "backend/fomoofficer-backend/backend/tests/test_finn_coach_evidence_plan.py"
+  ]
+}

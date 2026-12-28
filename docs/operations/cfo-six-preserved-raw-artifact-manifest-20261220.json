@@ -1,0 +1,55 @@
+{
+  "public_synthetic_local_evidence_only": true,
+  "artifacts": [
+    {
+      "name": "cfo-six-provider-full84-577d1d61e.json",
+      "sha256": "d585a75204b504385aff27c2f4c246064a82c2d4451703c9f25a0e385c3a4a9d",
+      "bytes": 5819907
+    },
+    {
+      "name": "cfo-six-provider-full84-3611fcfa6.json",
+      "sha256": "17e03de6e5fbec63acbefc6fd1dfef1469c6daa452ad46b77be36bcf775f92e8",
+      "bytes": 5424994
+    },
+    {
+      "name": "cfo-six-provider-full84-db51f1868.json",
+      "sha256": "f63f24f0c7923c0ca6d890ec85f12ad355c08e4984e255ae1f3f7950abe8c6b5",
+      "bytes": 5537024
+    },
+    {
+      "name": "cfo-six-provider-full84-9b7c2f81f.json",
+      "sha256": "96aa39821e2e4fe18017797de3c60332d0ac8e71d10da776d56c7ca0f3a3a15d",
+      "bytes": 5586905
+    },
+    {
+      "name": "cfo-six-provider-full84-d40a0ed03.json",
+      "sha256": "7ce3e9a53575995592298b7d47ee2b9842b8e2a843d6ac94944c7346d35497e6",
+      "bytes": 5517854
+    },
+    {
+      "name": "cfo-six-provider-full84-ecdadb04a.json",
+      "sha256": "4f68b4938d6911d41548baaaa0ff94379b6df16be5ac75496f03f412948eafe1",
+      "bytes": 5588714
+    },
+    {
+      "name": "cfo-six-action-matrix-46365671a.json",
+      "sha256": "3415a724ba27a6cb0c67017edaf971c49572a6801c974181f4fd0722e2933a49",
+      "bytes": 119624
+    },
+    {
+      "name": "cfo-six-action-create-setup-diagnostic-46365671a.json",
+      "sha256": "38045540821464fabb430d81e21ff52cd4d9cfce609a3116183bb19d4af41a60",
+      "bytes": 8225
+    },
+    {
+      "name": "cfo-six-action-matrix-3e68029fc.json",
+      "sha256": "bb92ed8a1a9d95238ad433859c7e99bd6e222e04aea1206dc64ea8a7d13ac379",
+      "bytes": 120048
+    },
+    {
+      "name": "cfo-six-action-matrix-ecdadb04a.json",
+      "sha256": "b58d7224c7e31d7e0e98ababb99c34e551c6d8b22d70b83ac9b130d1a45addc3",
+      "bytes": 120048
+    }
+  ]
+}

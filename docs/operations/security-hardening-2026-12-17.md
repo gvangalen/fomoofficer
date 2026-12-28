@@ -167,3 +167,50 @@ minimized projections are the application controls. No ZDR claim is made.
 Actual push delivery remains unavailable with unconfigured VAPID keys; this
 release does not silently enroll browsers or send test notifications. Native
 bundle exports do not constitute a physical-device test or a store release.
+
+## Broker compatibility recovery (historical initial attempts)
+
+The initial attempt below was superseded by the completed binary-based,
+queue-preserving Redis recovery in [the 18 December runbook](redis-broker-upgrade-2026-12-18.md).
+Redis 7.2.17 and Python 3.11.18 are already live; PR #1769 does not migrate
+the broker again. This section retains the failed attempt and its boundaries
+as historical evidence, not the current cutover procedure.
+
+
+The first release failed against the actual Redis 6.0.16 broker. Celery 5.7
+requires Kombu >=5.7 and Redis >=6.2; pairing Celery 5.7 with old Kombu is not a
+supported repair. The installed Ubuntu package was `5:6.0.16-1ubuntu1.2`, with
+Ubuntu Pro unattached, so the newer ESM fixes were not present. See
+[Celery 5.7 requirements](https://docs.celeryq.dev/en/stable/history/whatsnew-5.7.html)
+and [Ubuntu Redis notice](https://ubuntu.com/security/notices/USN-9528-1).
+
+The vetted migration target is `6:7.2.17-1rl1~jammy1` from official signed APT.
+The replacement key fingerprint is `7D18B3118601AE8E7164060C1DAFBC586C45B649`;
+the old key was revoked. Signature verification stays enabled. See
+[the current Redis APT instructions](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/apt/).
+Host-private old/new debs, SHA-indexed cold RDB/AOF/config snapshots and failed
+operator logs reside under `/var/backups/fomo-redis-20261217` (root-only).
+
+The operator refuses unmanaged clients, replicas, staging or incomplete legacy
+process sets; pauses API/beat, drains active tasks, stops workers and fences
+all non-root TCP/6379 clients on both IP families. It snapshots while stopped,
+retains the old config, suppresses package autostart, pins the 7.2 series and
+validates bind/protected-mode/AOF plus persistent key counts before writers
+resume. `probe_broker_protocol.py` touches only a previously empty local DB 15
+and its private synthetic namespace; it never flushes a database. The probe
+checks real unacked recovery and the actual stream-admission Lua. It also runs
+against a separate Redis 7.2.17 instance **before** pausing production.
+
+The legacy config has `daemonize yes`/`supervised no`; the new package unit is
+notify-based without overriding those values. A root-owned systemd drop-in
+explicitly supplies `--supervised systemd --daemonize no`, preserving the
+security/data config. The exact command was tested using the signed package
+binary, a private runtime directory and Type=notify, with active/PONG verified.
+
+A Redis 7 snapshot must never be loaded by Redis 6. A pre-commit failure
+restores old packages plus the SHA-verified cold snapshot while writers remain
+fenced. Once writers resume, recovery is forward-only. A power loss/SIGKILL
+requires operator recovery from the recorded phase, fence and root-private
+snapshots; never automatically overwrite newer data. Broker maintenance and
+Auto Deploy must have one exclusive owner. On 18 December the other Build
+chat agreed to pause deployments while PR #1769 completes its release and QA.

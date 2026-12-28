@@ -26,7 +26,8 @@ def test_paper_order_insert_and_replay_use_canonical_bot_orders_columns():
                 updated_at TEXT, idempotency_key TEXT,
                 execution_environment TEXT, exchange_name TEXT,
                 exchange_symbol TEXT, exchange_order_id TEXT,
-                exchange_client_order_id TEXT
+                exchange_client_order_id TEXT, broker_connection_id INTEGER,
+                broker_credential_version INTEGER, broker_credential_id INTEGER, broker_region TEXT
             )
         """))
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, market_id INTEGER)"))
@@ -97,7 +98,12 @@ def test_paper_execution_ledger_keeps_the_order_pair():
                 # against a real table to check persisted pair lineage.
                 if "INSERT INTO bot_portfolios" in str(query):
                     return None
-                return connection.execute(query, parameters)
+                # SQLite lacks PostgreSQL AT TIME ZONE. Keep exercising the
+                # real lineage/idempotency SQL with its UTC NOW() function;
+                # the PostgreSQL producer contract is checked separately.
+                sql = str(query)
+                assert "(NOW() AT TIME ZONE 'UTC')" in sql
+                return connection.execute(text(sql.replace("(NOW() AT TIME ZONE 'UTC')", "NOW()")), parameters)
 
         repo = BotRepository(LedgerSession())
         asyncio.run(repo.insert_bot_ledger(7, 9, 17, "BTC", -5, 0.00005, 100000))

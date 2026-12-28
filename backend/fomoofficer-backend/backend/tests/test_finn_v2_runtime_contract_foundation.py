@@ -210,7 +210,8 @@ def test_model_nominated_memory_requires_same_owner_run_message_and_verified_rea
     assert offer.await_count == int(expected_offer)
 
 
-def test_read_only_bot_turn_keeps_the_owner_verified_setup_for_next_score_question():
+@pytest.mark.parametrize("source_case", ["fresh_owner_graph", "attested_prior", "unbound_prior"])
+def test_read_only_bot_turn_keeps_only_fresh_owner_graph_subject(source_case):
     run = SimpleNamespace(
         id="bot-turn", conversation_id="conversation-1", trace_id="trace-1",
         user_id=7, status="planned", message="Koopt de Paper-bot automatisch op vrijdag?",
@@ -220,10 +221,32 @@ def test_read_only_bot_turn_keeps_the_owner_verified_setup_for_next_score_questi
     service.runs = SimpleNamespace(
         get_by_id_for_user=AsyncMock(return_value=run), update_status=AsyncMock(),
     )
+    trace = [{"name": "get_active_plan_and_strategy", "status": "completed",
+              "arguments": {"selection_scope": "single_subject"}, "result": {
+                  "verified_current_bot_plan": {"owner_user_id": 7, "bot_id": 33},
+                  "results": [
+                      {"scope": "read_active_setup", "status": "completed", "data": {
+                          "setup_id": 11, "name": "QA Vrijdag", "symbol": "BTC",
+                          "pair": "BTC/EUR", "quote_currency": "EUR", "market_id": 9,
+                      }},
+                      {"scope": "read_linked_strategy", "status": "completed", "data": {
+                          "strategy_id": 22, "setup_id": 11, "symbol": "BTC",
+                          "pair": "BTC/EUR", "quote_currency": "EUR", "market_id": 9,
+                      }},
+                      {"scope": "read_linked_bot", "status": "completed", "data": {
+                          "bot_id": 33, "strategy_id": 22, "setup_id": 11, "is_live": False,
+                          "symbol": "BTC", "pair": "BTC/EUR", "quote_currency": "EUR",
+                          "market_id": 9,
+                      }},
+                  ],
+              }}]
     service.runtime_contracts = SimpleNamespace(
         record_previous_response_reference=AsyncMock(),
         get_for_run=AsyncMock(return_value=SimpleNamespace(state_json={
-            "responses_exchange": {"answer_kind": "free_text", "tool_trace": [], "turn_contract": {}},
+            "responses_exchange": {"answer_kind": "free_text",
+                "tool_trace": trace if source_case == "fresh_owner_graph" else [],
+                "read_subject_scope": "single_candidate" if source_case == "fresh_owner_graph" else "unchanged",
+                "turn_contract": {}},
         })),
         record_verified_setup_subject=AsyncMock(),
         materialize_terminal=AsyncMock(return_value=SimpleNamespace(terminal_projection_json={})),
@@ -233,17 +256,48 @@ def test_read_only_bot_turn_keeps_the_owner_verified_setup_for_next_score_questi
     service._trace_payload = lambda *_args, **_kwargs: {}
     service._commit_session_if_possible = AsyncMock()
     subject = {"owner_id": 7, "setup_id": 11, "name": "QA Vrijdag", "symbol": "BTC"}
+    previous_response = {"run_id": "plan-turn", "verified_setup_subject": subject}
+    if source_case == "attested_prior":
+        from backend.services.finn_v2_verified_setup_reference import verified_owner_graph_subject
+
+        prior_subject = verified_owner_graph_subject(
+            tuple(trace), owner_id=7, conversation_id=run.conversation_id,
+            source_run_id="plan-turn",
+        )
+        assert prior_subject is not None
+        previous_response = {
+            "run_id": "plan-turn", "owner_user_id": 7,
+            "conversation_id": run.conversation_id,
+            "read_focus_is_immediate": True,
+            "verified_setup_subject": prior_subject,
+        }
     asyncio.run(service.complete_responses_read(
         run_id=run.id, user_id=7, response_id="response-bot",
         answer=FinnResponsesVerifiedAnswer(
             "completed", "De bot blijft handmatig in Paper.", None, (),
         ),
-        previous_response={"run_id": "plan-turn", "verified_setup_subject": subject},
+        previous_response=previous_response,
         locale="nl",
     ))
-    service.runtime_contracts.record_verified_setup_subject.assert_awaited_once_with(
-        run_id=run.id, user_id=7, subject=subject,
-    )
+    recorded = service.runtime_contracts.record_verified_setup_subject.await_args.kwargs
+    assert recorded["run_id"] == run.id and recorded["user_id"] == 7
+    if source_case == "fresh_owner_graph":
+        assert recorded["subject"] == {
+            "owner_id": 7, "conversation_id": "conversation-1", "source_run_id": run.id,
+            "subject_origin": "owner_graph_current", "selection_scope": "single",
+            "resolution_origin": "fresh_owner_graph", "subject_kind": "paper_bot",
+            "setup_id": 11, "strategy_id": 22, "bot_id": 33, "name": "QA Vrijdag",
+            "symbol": "BTC", "pair": "BTC/EUR", "quote_currency": "EUR",
+            "market_id": 9, "is_live": False,
+        }
+    elif source_case == "attested_prior":
+        assert recorded["subject"] == {
+            **prior_subject, "carried_in_run_id": run.id,
+            "resolution_origin": "historical_reference",
+        }
+    else:
+        # The old unstamped prior claim remains a negative witness.
+        assert recorded["subject"] is None
 
 
 def test_owner_account_projection_has_server_provenance_without_provider_answer_id():
@@ -2049,3 +2103,36 @@ def test_worker_dispatch_keeps_the_created_contract_attached_to_the_same_run(mon
         ("lifecycle", run.id, 7),
         ("completed", "dispatch-worker-1"),
     ]
+
+
+def test_typed_replacement_invalidates_provider_cursor_but_retains_delivered_facts():
+    from backend.services.finn_v2_run_service import _trusted_cursor_previous_response
+    run=SimpleNamespace(id='typed-score',conversation_id='conversation-1',trace_id='trace-1',
+        user_id=7,status='planned',message='de score',client_context_json={})
+    service=FinnV2RunService.__new__(FinnV2RunService)
+    service.runs=SimpleNamespace(get_by_id_for_user=AsyncMock(return_value=run),update_status=AsyncMock())
+    raw={'response_id':'provider-draft','answer':'Er is geen totaalscore.',
+        'response_id_reusable':True,'answer_kind':'free_text','tool_trace':[],'turn_contract':{}}
+    contract=SimpleNamespace(state_json={'responses_exchange':raw},run_id=run.id,
+        user_id=7,conversation_id=run.conversation_id)
+    async def replace_exchange(**kwargs):
+        contract.state_json['responses_exchange']=dict(kwargs)
+        return contract
+    service.runtime_contracts=SimpleNamespace(get_for_run=AsyncMock(return_value=contract),
+        record_responses_exchange=AsyncMock(side_effect=replace_exchange),
+        record_verified_setup_subject=AsyncMock(),
+        materialize_terminal=AsyncMock(return_value=SimpleNamespace(terminal_projection_json={})))
+    service.traces=SimpleNamespace(append_event=AsyncMock())
+    service.conversations=SimpleNamespace(set_responses_cursor=AsyncMock())
+    service._trace_payload=lambda *_a,**_k:{}
+    service._commit_session_if_possible=AsyncMock()
+    delivered='Voor BTC/USDT kan ik de benchmark in deze uitlezing niet verifiëren.'
+    asyncio.run(service.complete_responses_read(run_id=run.id,user_id=7,response_id='provider-draft',
+        answer=FinnResponsesVerifiedAnswer('completed',delivered,'score_read_scope_partial',()),
+        locale='nl',minimal_source_boundary=True))
+    assert contract.state_json['responses_exchange']['response_id_reusable'] is False
+    assert contract.state_json['responses_exchange']['answer']==delivered
+    contract.state_json.update(terminal_status='completed',terminal_response={'content':delivered})
+    prior=_trusted_cursor_previous_response(contract,{'response_id':'provider-draft','locale':'nl'},
+        user_id=7,conversation_id=run.conversation_id,locale='nl')
+    assert prior['response_id'] is None and prior['answer']==delivered

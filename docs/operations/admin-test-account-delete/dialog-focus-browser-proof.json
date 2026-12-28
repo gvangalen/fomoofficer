@@ -1,0 +1,10 @@
+{
+  "measured_at": "2026-12-24T15:42:58.775801+00:00",
+  "environment": "local fake read-only API19103 and actual admin React component19102",
+  "baseline533": "pressSequentially once failed with lost focus; activeElement reverted to opener",
+  "corrected": "full email sequential typing retained input focus; submit disabled before acknowledgement; enabled after acknowledgement; Cancel closed and restored opener",
+  "email_dom_value": "browser privacy redaction prevents direct value equality; enabled exact-email gate supplies UI evidence",
+  "production_writes": 0,
+  "fixture_POST_DELETE": "405 refused",
+  "mainCI51614891817": "cancelled before deploy"
+}

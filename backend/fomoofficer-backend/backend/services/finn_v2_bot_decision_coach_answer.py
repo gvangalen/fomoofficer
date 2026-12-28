@@ -287,6 +287,31 @@ def _render_bot_decision_coach_answer(
         isinstance(bot, dict) and bot.get("bot_id") == row.get("bot_id")
         for bot in setup.get("linked_bots") or [])]
     setup = matching[0] if len(matching) == 1 else None
+    # A legacy bot can have an owner-proved saved parent even when its
+    # decision has no fixed trading pair. Keep that saved rule as a separate
+    # fact; it must never certify the decision's market or a visible score.
+    saved_parent = None
+    if setup is not None and inventory and all(
+            source.get("complete") is True
+            and type(source.get("setup_count")) is int
+            and isinstance(source.get("setups"), list)
+            and source["setup_count"] == len(source["setups"])
+            and source.get("asset_filter") in (None, asset)
+            and source.get("timeframe_filter") is None
+            and source.get("quote_currency_filter") is None
+            for source in inventory):
+        observations = [candidate for source in inventory
+            for candidate in source["setups"] if isinstance(candidate, dict)
+            and any(isinstance(child, dict) and child.get("bot_id") == row.get("bot_id")
+                    and child.get("is_live") == row.get("is_live")
+                    for child in candidate.get("linked_bots") or [])]
+        if (len(observations) == len(inventory)
+                and all(candidate.get("setup_id") == setup.get("setup_id")
+                        and candidate.get("name") == setup.get("name")
+                        and candidate.get("min_benchmark_score") == setup.get("min_benchmark_score")
+                        and candidate.get("max_benchmark_score") == setup.get("max_benchmark_score")
+                        for candidate in observations)):
+            saved_parent = setup
     name = f"bot {row['bot_id']}"
     personal = _personal_decision_context(
         trace, asset=asset, bot_id=row["bot_id"], is_live=row.get("is_live") is True,
@@ -406,6 +431,18 @@ def _render_bot_decision_coach_answer(
     else:
         decision_text = f"{name} heeft een opgeslagen beslissing"
     opening = f"{decision_text}{f' op {at}' if at else ''}."
+    if saved_parent is not None and setup is None:
+        minimum = saved_parent.get("min_benchmark_score")
+        maximum = saved_parent.get("max_benchmark_score")
+        try:
+            low, high = Decimal(str(minimum)), Decimal(str(maximum))
+        except (InvalidOperation, TypeError, ValueError):
+            low = high = None
+        if (low is not None and high is not None and low.is_finite() and high.is_finite()
+                and 0 <= low <= high <= 100):
+            opening += (f" De opgeslagen setup ‘{saved_parent['name']}’ die bij deze bot staat "
+                        f"heeft scoreband {low:g}–{high:g}. Dit bevestigt niet welk handelspaar "
+                        "het opgeslagen botbesluit gebruikte.")
     if re.search(r"\b(?:dagrapport|ochtendrapport|rapport|report)\b", message, re.I):
         opening += (" Het genoemde rapport is een aparte momentopname; "
                     "voor deze koop-of-wachtvraag gebruik ik het opgeslagen botbesluit en plan.")

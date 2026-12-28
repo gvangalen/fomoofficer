@@ -18,6 +18,7 @@ export type FinnV2ConversationDetail = {
       reason: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null;
     };
     pending_proposal?: { proposal_id: string };
+    guided_draft?: Record<string, unknown>;
   }[];
 };
 
@@ -80,6 +81,7 @@ export type PortfolioOverviewBot = {
 };
 
 export type PortfolioOverviewData = {
+  broker_accounts?: PortfolioBrokerAccount[];
   environment: 'paper' | 'live' | null;
   valuation_available: boolean;
   valuation_status: string;
@@ -102,7 +104,10 @@ export type PortfolioOverviewData = {
 };
 
 export type PortfolioOverviewResponse = { data: PortfolioOverviewData; as_of: string | null };
-export type ExchangeConnectionStatus = { exchange: string; is_connected: boolean; message: string | null };
+export type ExchangeConnectionStatus = { exchange: string; is_connected: boolean; message: string | null;
+ broker_connection_id:number;broker_credential_version:number|null;broker_region:string;display_label:string;status:string };
+export type BrokerAccountMetadata = {broker_connection_id:number;broker_credential_version:number|null;broker_name:string;broker_region:string;display_label:string;status:string};
+export type PortfolioBrokerAccount = BrokerAccountMetadata & {equity_eur:number|null;cash_eur:number|null;position_value_eur:number|null;as_of:string|null;holdings:{asset:string;quantity:number|null;value_eur:number|null}[]};
 export type PortfolioValueHistory = {
   environment: 'paper' | 'live';
   currency: 'EUR';
@@ -133,7 +138,7 @@ export type MobileCoachFeedItem = {
   symbol?: string | null;
   title: string;
   description: string;
-  evidence?: { subject?: string; trading_pair?: string; setup_name?: string; score_as_of?: string; action?: string; status?: string; order_status?: string; report_date?: string; report_type?: 'daily' | 'weekly' | 'monthly' | 'quarterly'; attention_kind?: 'benchmark_unavailable' | 'benchmark_available'; attention_pair?: string };
+  evidence?: { review_id?:number; subject?: string; trading_pair?: string; setup_name?: string; score_as_of?: string; action?: string; status?: string; order_status?: string; report_date?: string; report_type?: 'daily' | 'weekly' | 'monthly' | 'quarterly'; attention_kind?: 'benchmark_unavailable' | 'benchmark_available'; attention_pair?: string };
   status: 'unread' | 'read' | 'handled' | 'archived' | 'resolved';
   priority: number;
   created_at: string;
@@ -409,6 +414,10 @@ export const assistantApi = {
     return apiClient.get<FinnV2ProposalSummary>(`/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}`);
   },
 
+  cancelV2Proposal(proposalId: string) {
+    return apiClient.post(`/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}/cancel`, {});
+  },
+
   async confirmAndExecuteV2Proposal(proposalId: string, expectedReviewTargetName?: string | null, expectedReviewPayloadHash?: string | null) {
     const path = `/api/assistant/v2/proposals/${encodeURIComponent(proposalId)}`;
     const publication = await apiClient.post<{ confirmation_token: string; payload_hash: string }>(`${path}/publish`, {});
@@ -497,6 +506,12 @@ export const intelligenceApi = {
     return apiClient.request<MarketChartPoint[]>('/api/market_data/7d', {
       query: { symbol },
       timeoutMs: 30000,
+    });
+  },
+
+  forwardReturns(symbol: string, horizon: 'week' | 'maand' | 'kwartaal' | 'jaar') {
+    return apiClient.request<ForwardReturnChartResponse[]>(`/api/market_data/forward/${horizon}`, {
+      query: { symbol }, timeoutMs: 25000,
     });
   },
 
@@ -655,9 +670,23 @@ export const intelligenceApi = {
     return apiClient.get<ExchangeConnectionStatus[]>('/api/exchange/status');
   },
 
+  brokerAccounts() { return apiClient.get<{accounts:BrokerAccountMetadata[]}>('/api/exchange/connections'); },
+
+  brokerAccountHistory(connectionId:number,credentialVersion:number) { return apiClient.get<PortfolioValueHistory>(`/api/exchange/connections/${connectionId}/history`,{credential_version:credentialVersion}); },
+
+  connectExchange(exchange: 'bitvavo' | 'bybit', apiKey: string, apiSecret: string, apiPassphrase?: string) {
+    return apiClient.post<{ status: string }>('/api/exchange/connections', {
+      broker_name: exchange, region:'eu', display_label:exchange === 'bybit' ? 'Bybit EU' : 'Bitvavo', api_key: apiKey, api_secret: apiSecret, api_passphrase: apiPassphrase || undefined,
+    });
+  },
+
+  disconnectExchange(connectionId: number) {
+    return apiClient.delete<{ status: string }>(`/api/exchange/connections/${connectionId}`);
+  },
+
   connectBitvavo(apiKey: string, apiSecret: string) {
-    return apiClient.post<{ status: string }>('/api/exchange/keys', {
-      exchange_name: 'bitvavo', api_key: apiKey, api_secret: apiSecret,
+    return apiClient.post<{ status: string }>('/api/exchange/connections', {
+      broker_name: 'bitvavo', region:'eu', display_label:'Bitvavo', api_key: apiKey, api_secret: apiSecret,
     });
   },
 

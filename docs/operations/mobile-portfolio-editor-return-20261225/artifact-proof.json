@@ -1,0 +1,51 @@
+{
+  "source": "d4255caadede488135b6e6cdf3a16160cd076fae",
+  "codesign_strict_exit": 0,
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "7",
+  "families": [
+    1,
+    2
+  ],
+  "team": [
+    "6Z4CZM4X5Q"
+  ],
+  "application_identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+  "profile_expires_utc": "2026-12-26T12:06:47",
+  "profile_device_count": 1,
+  "signed_entitlements": {
+    "application-identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+    "com.apple.developer.team-identifier": "6Z4CZM4X5Q",
+    "get-task-allow": true
+  },
+  "signed_entitlements_equal_build6": true,
+  "profile_entitlements_equal_build6": true,
+  "keychain_groups_equal_build6": true,
+  "aps_environment": null,
+  "ipa_sha256": "82344e4bdbcb9a9123c50573a8e67445244265a0436bc0b21124292ba79df1ce",
+  "js_sha256": "835f67b2aba0f4ca633d2082aebdbd7210c5db84260bc122d74e42fbca1ba0d4",
+  "archive_export_js_equal": true,
+  "ats_arbitrary_loads": false,
+  "production_https_present": true,
+  "known_local_origins_absent": true,
+  "compiled_edit_return_keys": true,
+  "entrypoint_current_worktree": true,
+  "release_bundle_dev_false": true,
+  "pre_hermes_default_production": true,
+  "pre_hermes_configured_production": true,
+  "source_hashes": {
+    "mobile/app.json": "da1f75e60846f7c49da9d1ee31d2d0562e7dd73dbf84dd31a3656c990830aed7",
+    "mobile/scripts/portfolioCashSummary.test.mjs": "b1aa8240198464d7763a1b94aab8188f99e55b21eded25ea9344e95860d57923",
+    "mobile/scripts/portfolioEditorReturn.test.mjs": "c6de05e73ee900c5da865b8b337006b8414f5ebbdf40f3b9c40f31caf0e38600",
+    "mobile/src/components/portfolio/PortfolioPreferencesCard.tsx": "d38490aed92d0b5a6c241497a8a2da53e27e3a0825c14f43556916cf83028bf6",
+    "mobile/src/i18n/index.ts": "884a4f1fe28ae1c53796cb9fb438fd2cc14d479c06543eb4eaae1ee580c965e3",
+    "mobile/src/navigation/MainTabNavigator.tsx": "79e7b056e61f54f279082c101af448477b66be13ae1d012f842bd71aefefc2b9",
+    "mobile/src/screens/PortfolioScreen.tsx": "ef38f56cd7dff2decdab03695a9f713268bdb0695516ddf18eeea8e71c776b7c",
+    "mobile/src/screens/SettingsScreen.tsx": "5d7004307a38e89726692ceff8ecadf7d7e34848522a90bfb2652e3fb88c49ed"
+  },
+  "source_hashes_match_build_record": true,
+  "zip_bad_member": null,
+  "payload_files_compared": 78,
+  "payload_mismatches": []
+}

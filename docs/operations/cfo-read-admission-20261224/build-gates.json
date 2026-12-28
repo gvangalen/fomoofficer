@@ -1,0 +1,105 @@
+{
+  "tested_runtime_candidate": "c44b88f37e34a7d432970a160352961112797813",
+  "product_source_pin": "f1dd5e7935a6f5dbcc8d13dbaf9b640a9e495185",
+  "test_only_successor": "19a2d52ada3decc14d8ee4f5355864caa1aace93",
+  "source_qa": {
+    "f1": "scopedCLEAR62tests",
+    "19a": "test-onlyCLEAR44tests"
+  },
+  "source_security_architecture": {
+    "f1": "scopedCLEAR102tests",
+    "19a": "test-onlyCLEAR44tests"
+  },
+  "root_focused": {
+    "passed": 303,
+    "seconds": 9.58
+  },
+  "root_full_19a": {
+    "passed": 10069,
+    "existing_skips": 10,
+    "seconds": 557.58,
+    "exit_code": 0,
+    "sha256": "27e7a0a3a0376864e3a8ff7433efc09361018965ba9d7c2fe116a3b4930b5ff8"
+  },
+  "provider14plus4": {
+    "artifact": "facts14-lab/diagnostic14-read-admission-raw-c44.json",
+    "sha256": "ea44b46e1c8a6e7e0094ad4915ee7ef8f541b551b39c1283c683e919dacf8d2e",
+    "technical_ok": true,
+    "completed": 18,
+    "business_unchanged": true,
+    "source_unchanged": true,
+    "foreign_conversation_run_stream": [
+      404,
+      404,
+      404
+    ],
+    "revoked_reuse": [
+      401,
+      401
+    ],
+    "independent_content_verdict": "ACCEPTED_LOCAL14/14+4precursors",
+    "min_score": 11,
+    "per_axis_min": 1,
+    "report_sha256": "828e461c08f5478ada9aa39e704c6e6b7b9edb04da2329edfd8e82dd1dbd5b4a"
+  },
+  "realpg_temp_proof": {
+    "scope_negatives_denied": 8,
+    "unrelated_5000digit_numeric_projection": "pass",
+    "real_owner_records_touched": 0,
+    "sha256": "e364ddbc1a9f44e023442304436ad9f698799a902cba8c18c28dbd3d812c620d"
+  },
+  "worker18": {
+    "complete": true,
+    "passed": 18,
+    "failed": 0,
+    "broker_orders": 0,
+    "live_bot_count": 0,
+    "live_trading_calls": 0,
+    "production_connections": 0,
+    "sha256": "53188fa5138ad1f7b6a223fd0ff7ae986f424c07d15d5c60f7d53d2c41db2509",
+    "old_db0_16_queue_bytes_unchanged": true,
+    "db0_db1_preserved": true
+  },
+  "retained_reds": [
+    "ffc030 protectedP0routeunverified/enc0/full14+4notstarted",
+    "7c unavailable countedpassed correctedf1",
+    "d813fullintentionallyinterrupted",
+    "c44full foundationfakepartialprojection corrected19a",
+    "first ownproviderarm legacyroute technicalfalse/INCOMPLETE",
+    "ownPGhelpercatalogtypeassertion corrected SQLcast v2",
+    "actionhelper DB0 nonempty16 refused; DB1 singlepingreadiness failed beforecases; freshDB2 nowrunning"
+  ],
+  "main_deploy_slot": "joint coordinated release; no merge until both final exact PR CI gates are green",
+  "official_live_qa": "not_started; priorffc030BLOCKED retained",
+  "all_four_verified_own_services_stopped": true,
+  "integrated_application_pin": "b03a494cc9e833ab60be545b9294f76108329676",
+  "backend_tree_equals_full_test_author19a": true,
+  "exact_candidate_ci": "pending new final docs head",
+  "combined_full_backend": {
+    "tested_pin": "e8896e710266a2adbd10a494f1028ec2d6b79404",
+    "backend_tree": "10359608c09e09bbeedbdc77fdbe6044051bc2fd",
+    "passed": 10090,
+    "skipped": 35,
+    "skip_breakdown": "10 existing +25 admin opt-inPG separately tested",
+    "seconds": 546.76,
+    "exit_code": 0,
+    "log_sha256": "9094e237410ae12f10369628b081756e8e1d1c13aa9d33d3f16e99fcc85ce486",
+    "unchanged_after_ui_hotfix": true
+  },
+  "integration_reviews_e889": {
+    "qa": "scopedCLEAR133tests",
+    "security_architecture": "scopedCLEAR117tests"
+  },
+  "frozen_ui_parent": {
+    "pr": 1804,
+    "head": "0441b41149e32d609cb69881bd29567d850dcf80",
+    "frontend_tree": "eb2614a79a954731dc4fbf065e643b09be1bb77c",
+    "source_browser_qa": "ACCEPTED_LOCAL",
+    "ui_exact_ci": 51617838005,
+    "ci_status": "running"
+  },
+  "prior_e889_ci": {
+    "run_id": 51615452549,
+    "result": "cancelled for UI parent correction, not a pass"
+  }
+}

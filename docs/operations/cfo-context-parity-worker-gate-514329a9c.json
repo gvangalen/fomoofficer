@@ -1,0 +1,29 @@
+{
+  "source_sha": "514329a9cb9d2835c5624bc651249e2b584fdf98",
+  "command": "PATH=/tmp/cfo-integrated-validation-venv/bin:$PATH ops/local-finn/finn-local.sh matrix",
+  "exit_code": 0,
+  "contracts": {
+    "passed": 18,
+    "total": 18,
+    "complete": true
+  },
+  "registry": {
+    "passed": 28,
+    "warnings": 46
+  },
+  "additional_checks": {
+    "smart_dca_schedule_migration": "PASS legacy rejection, benchmark insert, calendar guard and replay",
+    "smart_dca_confirmed_runtime": "PASS proposal, confirmation, save and replay",
+    "calendar_dca_confirmed_runtime": "PASS fixed Friday proposal, save and replay"
+  },
+  "safety": {
+    "broker_orders": 0,
+    "live_bot_count": 0,
+    "live_trading_calls": 0,
+    "production_connections": 0,
+    "synthetic_local_only": true
+  },
+  "artifact_sha256": "7353a4e3e24fc9248d653b38e3212d7232c93b319bec72727a80b05ba78806ef",
+  "local_proof": "cfo-context-parity-local-source-proof-514329a9c.json",
+  "limits": "Local synthetic real worker evidence only, not production acceptance; raw matrix and complete command log preserved"
+}

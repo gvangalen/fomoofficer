@@ -48,6 +48,9 @@ if [ "${backend_needs_install}" = "true" ]; then
   printf '%s\n' "${backend_hash}" > "${backend_hash_file}"
 fi
 
+# Check the actual server protocol, not merely the installed redis-py client.
+"${BACKEND_PYTHON_BIN}" "${REPO_ROOT}/ops/deploy/check_backend_broker_version.py"
+
 frontend_needs_install=false
 if [ ! -d "${FRONTEND_DIR}/node_modules" ]; then
   frontend_needs_install=true

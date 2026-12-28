@@ -82,7 +82,7 @@ export function BotDecisionCard({
 function Metric({ label, value, colors }: { label: string; value: string; color: string; colors: ReturnType<typeof preferenceColors> }) {
   return (
     <View style={{ flex: 1, gap: 2 }}>
-      <Text style={{ fontSize: 11, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
+      <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
       <Text style={{ fontSize: 16, color: colors.text, fontWeight: '700' }}>{value}</Text>
     </View>
   );
@@ -109,20 +109,20 @@ const styles = StyleSheet.create({
   },
   guardrailLabel: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   guardrailText: {
     color: theme.colors.textSoft,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 20,
     marginTop: 4,
   },
   guardrailKicker: {
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
@@ -135,8 +135,8 @@ const styles = StyleSheet.create({
   },
   guardrailValue: {
     fontSize: 15,
-    fontWeight: '800',
-    lineHeight: 20,
+    fontWeight: '700',
+    lineHeight: 21,
   },
   header: {
     alignItems: 'flex-start',
@@ -150,8 +150,8 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.accent,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.7,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   metric: {
@@ -165,13 +165,13 @@ const styles = StyleSheet.create({
   metricLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   metricValue: {
     fontSize: 23,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 5,
   },
   pressed: {

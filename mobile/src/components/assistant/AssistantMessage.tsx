@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   messageAuthor: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     marginBottom: 6,
     textTransform: 'uppercase',
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
   },
   operatorEyebrow: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -135,12 +135,12 @@ const styles = StyleSheet.create({
   },
   operatorHeadline: {
     fontSize: theme.typography.body,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 20,
   },
   operatorLabel: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },

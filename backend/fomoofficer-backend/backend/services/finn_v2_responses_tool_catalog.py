@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
+import re
 from typing import Any
 
 from backend.domain.finn_v2_setup_input_catalog import FinnV2SetupInputCatalog
@@ -19,6 +21,7 @@ _READ_SCOPES: dict[str, tuple[str, ...]] = {
     "get_profile_portfolio_and_bots": ("profile", "portfolio"),
     "get_active_asset_context": ("active_asset", "watchlist"),
     "get_active_plan_and_strategy": ("active_setup", "linked_strategy"),
+    "get_previous_confirmed_strategy": ("active_setup", "linked_strategy"),
     "get_market_snapshot": ("market_snapshot", "macro_snapshot"),
     "get_indicator_snapshot": ("indicator_configuration",),
     "get_current_technical_snapshot": ("technical_snapshot",),
@@ -86,14 +89,42 @@ class FinnResponsesToolCall:
     target_reference: str | None = None
     personal_context_reads: tuple[str, ...] = ()
     primary_read_tools: tuple[str, ...] = ()
+    user_reference: tuple[dict[str, str], ...] = ()
+    selection_scope: str | None = None
+    field_evidence: tuple[dict[str, str], ...] = ()
+    # Server-only source restriction; not a model argument or action right.
+    excluded_read_environments: tuple[str, ...] = ()
+    reference_source: str = "user_request"
 
 
 class FinnResponsesToolCatalog:
+    @staticmethod
+    def canonical_report_date(value: Any) -> str | None:
+        """A calendar query, never ownership or evidence that a report exists."""
+        if value is None:
+            return None
+        if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value.strip()):
+            raise FinnResponsesToolError("read_report_date_invalid")
+        normalized = value.strip()
+        try:
+            date.fromisoformat(normalized)
+        except ValueError as exc:
+            raise FinnResponsesToolError("read_report_date_invalid") from exc
+        return normalized
+
     def __init__(
         self, registry: FinnV2OperationRegistry | None = None, *, individual_proposals: bool = False,
+        allow_handoff: bool = False,
+        verified_parent_ids: dict[str, int] | None = None,
+        available_followup_operation_id: str | None = None,
     ) -> None:
         self.registry = registry or FinnV2OperationRegistry()
         self.individual_proposals = individual_proposals
+        self.allow_handoff = allow_handoff
+        if available_followup_operation_id not in {None, "create_strategy", "create_bot"}:
+            raise FinnResponsesToolError("proposal_handoff_reference_invalid")
+        self.available_followup_operation_id = available_followup_operation_id
+        self.verified_parent_ids = dict(verified_parent_ids or {})
         self.proposal_operations = (
             {f"propose_{operation_id}": (operation_id,)
              for operations in _PROPOSAL_OPERATIONS.values() for operation_id in operations}
@@ -118,6 +149,8 @@ class FinnResponsesToolCatalog:
             "read_asset_scores", "read_market_snapshot",
             "read_linked_bot", "read_bot_status",
         )
+        self.read_tools["get_previous_confirmed_strategy"] = self.read_tools[
+            "get_active_plan_and_strategy"]
         # A price or configured-indicator read can be used to answer a question
         # about that indicator's score. Carry the same verified Score 2.0 row
         # that Analyse uses instead of leaving the model to infer absence.
@@ -160,12 +193,57 @@ class FinnResponsesToolCatalog:
                 return name
         raise FinnResponsesToolError("guided_operation_not_in_tool_catalog")
 
+    def handoff_operations(self) -> tuple[str, ...]:
+        """Existing proposal contracts selectable without model-supplied inputs."""
+        return tuple(sorted({operation_id
+                             for operations in self.proposal_operations.values()
+                             for operation_id in operations
+                             if (contract := self.registry.require_supported(operation_id)).supported
+                             and contract.mode in {"CREATE_PROPOSAL", "ACTION_PROPOSAL"}}))
+
     def definitions(
         self, *, guided_operation_id: str | None = None,
         retry_target_domain: str | None = None,
         retry_operation_id: str | None = None,
+        include_handoff: bool = False,
     ) -> list[dict[str, Any]]:
         definitions: list[dict[str, Any]] = []
+        if include_handoff and self.allow_handoff and self.individual_proposals and not guided_operation_id:
+            definitions.append({
+                "type": "function", "name": "begin_existing_proposal",
+                "description": (
+                    "Choose the existing FINN proposal workflow for one change the user wants. "
+                    "This selects only a registered operation; FINN collects and validates all "
+                    "targets and values separately, then requires user confirmation. "
+                    "For an explicit request to cancel the current unsaved guided draft, "
+                    "select that draft's existing operation. FINN checks the current "
+                    "owner-bound draft and applies its existing cancel contract; "
+                    "a persisted proposal card is cancelled only through its separate UI contract. "
+                    "Use a READ or EVALUATE tool for questions and discussion."
+                    " This tool uses the current user's request as its source; "
+                    "it supplies no target ID."
+                ),
+                "strict": True,
+                "parameters": {"type": "object", "properties": {
+                    "operation_id": {"type": "string", "enum": list(self.handoff_operations()),
+                                     "description": "One supported existing proposal operation."},
+                    "reference_source": {"type": "string",
+                                         "enum": ["user_request"]},
+                }, "required": ["operation_id", "reference_source"], "additionalProperties": False},
+            })
+            if self.available_followup_operation_id is not None:
+                definitions.append({
+                    "type": "function", "name": "begin_available_proposal",
+                    "description": (
+                        "Select the verified available next proposal step after the immediately "
+                        "preceding saved action. FINN binds its operation and current owner target "
+                        "server-side, then uses the existing draft and confirmation workflow. "
+                        "Use a READ or EVALUATE tool for questions and discussion."
+                    ),
+                    "strict": True,
+                    "parameters": {"type": "object", "properties": {},
+                                   "required": [], "additionalProperties": False},
+                })
         definitions.append({
             "type": "function",
             "name": "ask_for_clarification",
@@ -303,7 +381,9 @@ class FinnResponsesToolCatalog:
                     "bots could match, ask which one. is_live=false means Paper even when "
                     "is_active=true. operational_status=paused means the saved bot is paused, "
                     "not deleted or broken. Use the matching row's mode for manual versus automatic; "
-                    "do not infer it from Paper status. The budget is a limit, not available cash."
+                    "do not infer it from Paper status. The budget is a limit, not available cash. "
+                    "An asset may be a base symbol such as BTC or an exact saved market pair such as BTC/EUR. "
+                    "A pair selects only rows with that attested saved_pair; a marketless bot has no proven quote."
                 )
             if name == "get_portfolio_and_exposure":
                 description += (
@@ -326,11 +406,12 @@ class FinnResponsesToolCatalog:
                     "printing internal status codes; component_status_explanation gives "
                     "the plain meaning. component_indicator_source_status "
                     "shows freshness for each configured indicator; component_source_observed_at "
-                    "contains each configured indicator's actual source moment when available. "
-                    "oldest_indicator_source_observed_at names the oldest observed configured indicator source. "
-                    "When describing a score as current, give this source moment as well; "
-                    "a fresh market quote does not make every indicator observation new. "
-                    "The read result's checked_at is when source freshness was verified; "
+                    "contains only stored registration dates when original owner-row provenance is available. "
+                    "Its physical observation clock, precision and zone are unknown; "
+                    "source_registration_completeness counts returned rows, not all configured sources. "
+                    "There is no attested oldest physical indicator instant. "
+                    "A fresh market quote does not make every indicator observation new. "
+                    "The score_check_clock is the separately attested retrieval/check instant; "
                     "as_of is the daily report date, not the check time. "
                     "A missing score is not zero. "
                     "benchmark_score is null unless all three components are fresh. "
@@ -387,7 +468,11 @@ class FinnResponsesToolCatalog:
                     "saved score ranges. Neither establishes an entry trigger, strategy readiness "
                     "or permission to trade. reported_scores include only components whose "
                     "sources are currently verified, matching Analyse. Use "
-                    "component_source_status and as_of to explain that distinction. The saved "
+                    "component_source_status and as_of to explain that distinction. "
+                    "component_source_observed_at contains only stored registration dates "
+                    "when original owner-row provenance is available; observation time, "
+                    "precision, zone and oldest instant remain unknown. The score-check "
+                    "instant and report date are separate. The saved "
                     "score boundaries are in each match's conditions even when no match can be scored. "
                     "If source_status is not available, explain the data gap."
                 )
@@ -402,37 +487,104 @@ class FinnResponsesToolCatalog:
                 "asset": {"type": ["string", "null"], "description": "Asset named by the user, if any."},
                 "timeframe": {"type": ["string", "null"], "description": "A real timeframe such as 4H or 1D, never an object name."},
             }
+            if name in self.read_tools:
+                properties["selection_scope"] = {
+                    "type": ["string", "null"],
+                    "enum": ["single_subject", "collection", "collection_member", "unresolved", None],
+                    "description": (
+                        "Current user request scope, not an owner ID or action authority. "
+                        "single_subject means this request selects one subject; collection means "
+                        "the requested answer covers the collection; collection_member means this "
+                        "tool reads one member to support a collection answer; unresolved when "
+                        "the user's scope is unclear. An inventory read can support a single "
+                        "subject question without making it a collection request. The latest "
+                        "user request overrides earlier conversation or page context."
+                    ),
+                }
+            if name == "get_decision_history":
+                description += (
+                    " Optional report_date selects the owner's saved daily report by ISO "
+                    "calendar date YYYY-MM-DD. Select the report date independently of a "
+                    "bot decision's timestamp; null leaves the default report selection. "
+                    "A requested date does not prove that the report is available."
+                )
+                properties["report_date"] = {
+                    "type": ["string", "null"],
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+                    "description": "Requested saved-report calendar date, independently of bot and quote clocks; null for the default report.",
+                }
             if name in {"get_current_asset_scores", "get_setup_market_matches",
                         "get_market_snapshot", "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
                         "get_personal_asset_outlook",
                         "get_indicator_snapshot", "get_current_technical_snapshot"}:
                 properties["quote_currency"] = {
-                    "type": ["string", "null"], "enum": ["EUR", "USDT", None],
-                    "description": "Only the quote currency explicitly chosen by the user; the server resolves the market ID.",
+                    "type": ["string", "null"], "enum": ["EUR", "USD", "USDT", None],
+                    "description": "The quote currency of the user-selected or verified saved plan (including USD stock/ETF quotes); the server resolves and validates the exact market, never infer from the page.",
                 }
             if name in {"get_closed_trade_review", "get_personal_coaching_context"}:
                 # Both reads use owner-scoped records. The review selector is
                 # server-resolved; the broad coaching view must not inherit a
                 # workspace asset that hides other personal context.
                 properties = {}
+            if name in {"get_personal_coaching_context", "get_active_plan_and_strategy"}:
+                properties["user_reference"] = {
+                    "type": ["array", "null"],
+                    "items": {"type": "object", "additionalProperties": False,
+                              "properties": {
+                                  "kind": {"type": "string", "enum": [
+                                      "saved_setup_name", "saved_strategy_name",
+                                      "saved_bot_name", "predicate"]},
+                                  "span": {"type": "string", "maxLength": 160},
+                              }, "required": ["kind", "span"]},
+                    "maxItems": 3,
+                    "description": (
+                        "Intent hint only: copy exact words from the current user question. "
+                        "Use a saved_*_name for a user-asserted object name, predicate "
+                        "for an ordinary verb phrase about an already selected object, "
+                        "or null when neither is asserted. This never supplies an ID or fact. "
+                        "For a directly preceding confirmed action, use the separate "
+                        "get_previous_confirmed_strategy tool without a named selector."),
+                }
             if name in {"get_portfolio_and_exposure", "get_saved_bots", "get_profile_portfolio_and_bots"}:
                 properties["environment"] = {
                     "type": ["string", "null"], "enum": ["paper", "live", None],
                     "description": "Use live for the user's real broker account and paper for virtual bots; null when the user did not specify either.",
+                }
+            if name in {"get_portfolio_and_exposure", "get_saved_bots"}:
+                properties["quote_currency"] = {
+                    "type": ["string", "null"],
+                    "description": "Optional exact saved-market quote. An asset like BTC/EUR already supplies EUR; a conflicting quote is invalid.",
                 }
             if name in {"get_active_plan_and_strategy", "get_linked_strategies", "get_saved_setup"}:
                 properties.update({
                     "setup_name": {"type": ["string", "null"],
                                    "description": "Saved setup name explicitly selected by the user. FINN resolves ownership server-side."},
                     "reference": {"type": ["string", "null"],
-                                  "enum": ["current_request", "previous_response", None],
-                                  "description": "Use previous_response only to revisit the owner-scoped setup read in the preceding verified answer."},
+                                  "enum": (["current_request", "previous_response", None]
+                                           if name == "get_active_plan_and_strategy" else
+                                           ["current_request", "previous_response", None]),
+                                  "description": (
+                                      "Use previous_response only for the preceding owner-scoped setup read. "
+                                      "Use get_previous_confirmed_strategy for a directly preceding confirmed action."
+                                      if name == "get_active_plan_and_strategy" else
+                                      "Use previous_response only for the preceding owner-scoped setup read."
+                                  )},
                 })
             if name == "get_active_plan_and_strategy":
                 properties.update({
                     "strategy_name": {"type": ["string", "null"],
                                       "description": "Saved strategy name explicitly selected by the user, only when named in the latest request. FINN verifies its owner and setup link."},
                 })
+            if name == "get_previous_confirmed_strategy":
+                description = (
+                    "Re-read only the strategy changed by the directly preceding confirmed "
+                    "action in this owner conversation. Supply no name, ID, reference, or "
+                    "user_reference: this tool has no arguments. The server verifies the "
+                    "action lineage, current owner strategy and parent setup, then reads "
+                    "their current saved values. The action result is navigation only and "
+                    "does not prove a current amount or grant any action authority."
+                )
+                properties = {}
             if name == "get_saved_setup_inventory":
                 properties.update({
                     "quote_currency": {"type": ["string", "null"],
@@ -571,6 +723,33 @@ class FinnResponsesToolCatalog:
                         "additionalProperties": False,
                     },
                 }
+                if self.individual_proposals and contract.operation_id in {
+                    "update_setup", "update_strategy", "update_bot",
+                }:
+                    supported_fields = {
+                        "update_setup": {"name": {"type": "string"}, "timeframe": {"type": "string"}},
+                        "update_strategy": {"name": {"type": "string"}, "timeframe": {"type": "string"}},
+                        "update_bot": {"name": {"type": "string"}, "budget_total_eur": {"type": "number"},
+                                       "cadence": {"type": "string", "enum": ["hourly", "daily", "weekly", "monthly"]}},
+                    }[contract.operation_id]
+                    for field in ("budget_total_eur",):
+                        if field in supported_fields:
+                            supported_fields[field]["description"] = (
+                                "Only a number with EUR or € explicitly attached in the current user message."
+                            )
+                    properties["inputs"]["properties"]["changed_fields"] = {
+                        "type": "object", "properties": supported_fields,
+                        "minProperties": 1, "maxProperties": len(supported_fields),
+                        "additionalProperties": False,
+                    }
+                    properties["field_evidence"] = {
+                        "type": "array", "minItems": 1, "maxItems": 8,
+                        "description": "Copy one short exact quote from the current user message containing the complete changed value for each field. This is provenance, not a target ID.",
+                        "items": {"type": "object", "properties": {
+                            "field": {"type": "string", "enum": sorted(supported_fields)},
+                            "span": {"type": "string", "minLength": 1, "maxLength": 100},
+                        }, "required": ["field", "span"], "additionalProperties": False},
+                    }
                 if contract.operation_id == "save_trader_profile":
                     from backend.domain.finn_trader_profile_action_contract import PROFILE_FIELD_OPTIONS
 
@@ -596,6 +775,8 @@ class FinnResponsesToolCatalog:
                         "additionalProperties": False,
                     }
                 required = ["operation_id", "inputs", "draft_intent"]
+                if "field_evidence" in properties:
+                    required.append("field_evidence")
                 if contract.operation_id == "create_bot":
                     properties["target_reference"] = {
                         "type": "string",
@@ -665,11 +846,40 @@ class FinnResponsesToolCatalog:
         return definitions
 
     def is_proposal_tool(self, name: str) -> bool:
-        return name in self.proposal_operations
+        return (name in {"begin_existing_proposal", "begin_available_proposal"}
+                and self.allow_handoff) or name in self.proposal_operations
 
     def validate(self, name: str, arguments: dict[str, Any]) -> FinnResponsesToolCall:
         if not isinstance(arguments, dict):
             raise FinnResponsesToolError("tool_arguments_invalid")
+        if name == "get_previous_confirmed_strategy":
+            if arguments:
+                raise FinnResponsesToolError("confirmed_strategy_read_arguments_invalid")
+            return FinnResponsesToolCall(name, None, {}, self.read_tools[name], (), (),
+                                         selection_scope="single_subject")
+        if name == "begin_existing_proposal":
+            if (not self.allow_handoff or not self.individual_proposals
+                    or set(arguments).difference({"operation_id", "reference_source"})
+                    or "operation_id" not in arguments
+                    or type(arguments["operation_id"]) is not str
+                    or arguments["operation_id"] not in self.handoff_operations()):
+                raise FinnResponsesToolError("proposal_handoff_operation_invalid")
+            reference_source = arguments.get("reference_source", "user_request")
+            if (type(reference_source) is not str
+                    or reference_source != "user_request"):
+                raise FinnResponsesToolError("proposal_handoff_reference_invalid")
+            contract = self.registry.require_supported(arguments["operation_id"])
+            return FinnResponsesToolCall(name, contract.operation_id, {}, (),
+                                         contract.required_inputs, (),
+                                         reference_source=reference_source)
+        if name == "begin_available_proposal":
+            if (not self.allow_handoff or not self.individual_proposals
+                    or self.available_followup_operation_id is None or arguments):
+                raise FinnResponsesToolError("proposal_handoff_reference_invalid")
+            contract = self.registry.require_supported(self.available_followup_operation_id)
+            return FinnResponsesToolCall(name, contract.operation_id, {}, (),
+                                         contract.required_inputs, (),
+                                         reference_source="available_followup")
         if name == "answer_directly":
             if set(arguments).difference({"uses_previous_response"}) or any(
                 not isinstance(value, bool) for value in arguments.values()
@@ -705,6 +915,10 @@ class FinnResponsesToolCatalog:
             return FinnResponsesToolCall(name, None, {}, (), (), ())
         if name in self.read_tools or name in self.evaluation_contracts:
             allowed = {"asset", "timeframe"}
+            if name in self.read_tools:
+                allowed.add("selection_scope")
+            if name == "get_decision_history":
+                allowed.add("report_date")
             if name in {"get_current_asset_scores", "get_setup_market_matches",
                         "get_market_snapshot", "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
                         "get_personal_asset_outlook",
@@ -712,8 +926,12 @@ class FinnResponsesToolCatalog:
                 allowed.add("quote_currency")
             if name in {"get_closed_trade_review", "get_personal_coaching_context"}:
                 allowed = set()
+            if name in {"get_personal_coaching_context", "get_active_plan_and_strategy"}:
+                allowed.add("user_reference")
             if name in {"get_portfolio_and_exposure", "get_saved_bots", "get_profile_portfolio_and_bots"}:
                 allowed.add("environment")
+            if name in {"get_portfolio_and_exposure", "get_saved_bots"}:
+                allowed.add("quote_currency")
             if name in self.evaluation_contracts:
                 allowed.update(self.evaluation_contracts[name].optional_inputs)
             if name in {"get_active_plan_and_strategy", "get_linked_strategies", "get_saved_setup"}:
@@ -725,24 +943,58 @@ class FinnResponsesToolCatalog:
             if set(arguments).difference(allowed):
                 raise FinnResponsesToolError("read_arguments_invalid")
             raw_names = arguments.get("setup_names")
+            raw_references = arguments.get("user_reference")
+            if raw_references is not None and (
+                name not in {"get_personal_coaching_context", "get_active_plan_and_strategy"}
+                or not isinstance(raw_references, list) or len(raw_references) > 3
+                or any(not isinstance(item, dict) or set(item) != {"kind", "span"}
+                       or type(item["kind"]) is not str
+                       or item["kind"] not in {"saved_setup_name", "saved_strategy_name",
+                                                "saved_bot_name", "predicate"}
+                       or not isinstance(item["span"], str)
+                       or not 1 <= len(item["span"]) <= 160
+                       for item in raw_references)
+            ):
+                raise FinnResponsesToolError("read_user_reference_invalid")
             if raw_names is not None and (
                 name != "get_saved_setup_inventory" or not isinstance(raw_names, list)
                 or len(raw_names) > 2 or any(not isinstance(item, str) or not item.strip() for item in raw_names)
             ):
                 raise FinnResponsesToolError("read_arguments_invalid")
             if any(value is not None and not isinstance(value, str)
-                   for key, value in arguments.items() if key != "setup_names"):
+                   for key, value in arguments.items()
+                   if key not in {"setup_names", "user_reference"}):
                 raise FinnResponsesToolError("read_arguments_invalid")
             answer_mode = arguments.get("answer_mode")
             if answer_mode is not None and answer_mode not in {"list", "compare", "explain"}:
                 raise FinnResponsesToolError("read_answer_mode_invalid")
+            selection_scope = arguments.get("selection_scope")
+            if selection_scope is not None and selection_scope not in {
+                "single_subject", "collection", "collection_member", "unresolved",
+            }:
+                raise FinnResponsesToolError("read_selection_scope_invalid")
             supplied = {
                 key: value.strip() for key, value in arguments.items()
-                if key not in {"answer_mode", "setup_names"} and isinstance(value, str) and value.strip()
+                if key not in {"answer_mode", "setup_names", "user_reference", "selection_scope"}
+                and isinstance(value, str) and value.strip()
             }
+            if name in {"get_portfolio_and_exposure", "get_saved_bots"}:
+                from backend.services.portfolio_overview_service import canonical_portfolio_selector
+                try:
+                    base, quote = canonical_portfolio_selector(
+                        supplied.get("asset"), supplied.get("quote_currency"))
+                except ValueError as exc:
+                    raise FinnResponsesToolError(str(exc)) from exc
+                if base is not None:
+                    supplied["asset"] = base
+                if quote is not None:
+                    supplied["quote_currency"] = quote
+            if name == "get_decision_history" and arguments.get("report_date") is not None:
+                supplied["report_date"] = self.canonical_report_date(arguments["report_date"])
             if len(supplied.get("hypothetical_change", "")) > 500:
                 raise FinnResponsesToolError("read_arguments_invalid")
-            if "reference" in supplied and supplied["reference"] not in {"current_request", "previous_response"}:
+            if "reference" in supplied and supplied["reference"] not in {
+                    "current_request", "previous_response"}:
                 raise FinnResponsesToolError("read_reference_invalid")
             if "environment" in supplied and supplied["environment"] not in {"paper", "live"}:
                 raise FinnResponsesToolError("read_environment_invalid")
@@ -760,14 +1012,17 @@ class FinnResponsesToolCatalog:
             return FinnResponsesToolCall(
                 name, None, supplied, self.read_tools[name], (), (),
                 answer_mode=answer_mode,
+                selection_scope=selection_scope,
                 setup_names=tuple(item.strip() for item in (raw_names or [])),
+                user_reference=tuple({"kind": item["kind"], "span": item["span"]}
+                                     for item in (raw_references or [])),
             )
         operations = self.proposal_operations.get(name)
         if operations is None:
             raise FinnResponsesToolError("tool_unknown")
         if set(arguments) == {"payload"} and isinstance(arguments["payload"], dict):
             arguments = arguments["payload"]
-        if set(arguments).difference({"operation_id", "inputs", "draft_intent", "target_reference"}):
+        if set(arguments).difference({"operation_id", "inputs", "draft_intent", "target_reference", "field_evidence"}):
             raise FinnResponsesToolError("proposal_arguments_invalid")
         draft_intent = arguments.get("draft_intent")
         if draft_intent is not None and draft_intent not in {"new", "revise"}:
@@ -785,6 +1040,24 @@ class FinnResponsesToolCatalog:
                 details={"recommended_tool_name": recommended_tool} if recommended_tool else {},
             )
         contract = self.registry.require_supported(operation_id)
+        field_evidence = arguments.get("field_evidence")
+        if self.individual_proposals and operation_id in {"update_setup", "update_strategy", "update_bot"}:
+            supported = {
+                "update_setup": {"name", "timeframe"},
+                "update_strategy": {"name", "timeframe"},
+                "update_bot": {"name", "budget_total_eur", "cadence"},
+            }[operation_id]
+            if (not isinstance(field_evidence, list) or not 1 <= len(field_evidence) <= 8
+                    or any(not isinstance(item, dict) or set(item) != {"field", "span"}
+                           or item["field"] not in supported
+                           or not isinstance(item["span"], str) or not 1 <= len(item["span"]) <= 100
+                           for item in field_evidence)
+                    or len({item["field"] for item in field_evidence}) != len(field_evidence)):
+                raise FinnResponsesToolError("proposal_field_evidence_invalid")
+            if len({item["span"] for item in field_evidence}) != len(field_evidence):
+                raise FinnResponsesToolError("proposal_field_evidence_ambiguous")
+        elif field_evidence is not None:
+            raise FinnResponsesToolError("proposal_field_evidence_not_allowed")
         target_reference = arguments.get("target_reference")
         if target_reference is not None and (
             operation_id != "create_bot"
@@ -794,10 +1067,26 @@ class FinnResponsesToolCatalog:
         supplied = arguments.get("inputs")
         if not isinstance(supplied, dict):
             raise FinnResponsesToolError("proposal_inputs_invalid")
+        if self.individual_proposals and operation_id in {"update_setup", "update_strategy", "update_bot"}:
+            changes = supplied.get("changed_fields")
+            if (not isinstance(changes, dict) or not changes
+                    or set(changes) != {item["field"] for item in field_evidence}
+                    or set(changes).difference(supported)
+                    or any((type(value) not in {int, float} if field == "budget_total_eur"
+                            else not isinstance(value, str))
+                           for field, value in changes.items())):
+                raise FinnResponsesToolError("proposal_changed_fields_unsupported")
         if set(supplied).intersection(contract.server_resolved_inputs):
             raise FinnResponsesToolError("server_resolved_input_in_model_arguments")
         if (_FORBIDDEN_MODEL_FIELDS - _SERVER_RESOLVED_ENTITY_FIELDS).intersection(supplied):
             raise FinnResponsesToolError("server_owned_identity_in_model_arguments")
+        if self.verified_parent_ids and any(
+            key not in self.verified_parent_ids
+            or type(supplied[key]) is not int
+            or supplied[key] != self.verified_parent_ids[key]
+            for key in set(supplied).intersection(_SERVER_RESOLVED_ENTITY_FIELDS)
+        ):
+            raise FinnResponsesToolError("proposal_handoff_followup_target_conflict")
         # A model may echo an ID returned by a read tool, but it cannot select
         # the write target. The existing owner-scoped resolver chooses it anew.
         supplied = {field: value for field, value in supplied.items() if field not in _SERVER_RESOLVED_ENTITY_FIELDS}
@@ -853,4 +1142,5 @@ class FinnResponsesToolCatalog:
         return FinnResponsesToolCall(
             name, operation_id, dict(supplied), (), required, missing, draft_intent,
             target_reference=target_reference,
+            field_evidence=tuple(dict(item) for item in (field_evidence or ())),
         )

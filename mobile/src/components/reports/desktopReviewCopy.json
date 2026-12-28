@@ -1,0 +1,23 @@
+{
+  "nl": {
+    "eyebrow": "CFO COACH",
+    "title": "Reflectierapport",
+    "description": "CFO bespreekt je afgesloten trades, de keuzes die je maakte en patronen in je gedrag. Open een trade om samen de onderbouwing en je les te bekijken.",
+    "dossiersTitle": "Afgesloten trades",
+    "dossiersDescription": "Elke trade heeft één dossier met uitvoering, plan, screenshot, gesprek en les."
+  },
+  "en": {
+    "eyebrow": "CFO COACH",
+    "title": "Reflection report",
+    "description": "CFO reviews your closed trades, decisions and behavior patterns. Open a trade to examine the evidence and your lesson together.",
+    "dossiersTitle": "Closed trades",
+    "dossiersDescription": "Each trade has one record with execution, plan, screenshot, conversation and lesson."
+  },
+  "de": {
+    "eyebrow": "CFO COACH",
+    "title": "Reflexionsbericht",
+    "description": "CFO bespricht deine geschlossenen Trades, Entscheidungen und Verhaltensmuster. Öffne einen Trade, um Belege und deine Lehre gemeinsam anzusehen.",
+    "dossiersTitle": "Geschlossene Trades",
+    "dossiersDescription": "Jeder Trade hat ein Dossier mit Ausführung, Plan, Screenshot, Gespräch und Lehre."
+  }
+}

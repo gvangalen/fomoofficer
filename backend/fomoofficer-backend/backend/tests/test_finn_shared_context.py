@@ -1054,12 +1054,13 @@ def test_daily_report_task_persists_typed_report_facts(monkeypatch):
 
         def upsert_daily_report(self, **kwargs):
             captured["write"] = kwargs
+            return 432
 
     monkeypatch.setattr(daily_report_task, "SessionLocal", _DB)
     monkeypatch.setattr(daily_report_task, "DailyReportWriteRepository", _Writer)
     monkeypatch.setattr(daily_report_task, "get_user_email_snapshot", lambda _id: None)
     monkeypatch.setattr(daily_report_task, "ai_usage_context", lambda **_: nullcontext())
-    monkeypatch.setattr(daily_report_task, "create_report_snapshot", lambda **_: (1, "local"))
+    monkeypatch.setattr(daily_report_task, "create_report_snapshot", lambda **kwargs: (captured.update(snapshot=kwargs) or (1, "local")))
     monkeypatch.setattr(daily_report_task, "_publish_daily_report_ready_feed",
                         lambda user_id, report_date, report: captured.update(feed=(user_id, report_date,
                                                                            captured.get("committed"))))
@@ -1076,6 +1077,7 @@ def test_daily_report_task_persists_typed_report_facts(monkeypatch):
     })
 
     daily_report_task.generate_daily_report.run(7)
+    assert captured["snapshot"]["report_id"] == 432
 
     saved = captured["write"]
     assert captured["committed"] is True
@@ -1102,7 +1104,7 @@ def test_daily_report_feed_is_published_after_commit_when_snapshot_fails(monkeyp
 
     monkeypatch.setattr(daily_report_task, "SessionLocal", DB)
     monkeypatch.setattr(daily_report_task, "DailyReportWriteRepository",
-                        lambda _db: SimpleNamespace(upsert_daily_report=lambda **_: None))
+                        lambda _db: SimpleNamespace(upsert_daily_report=lambda **_: 433))
     monkeypatch.setattr(daily_report_task, "get_user_email_snapshot", lambda _id: None)
     monkeypatch.setattr(daily_report_task, "ai_usage_context", lambda **_: nullcontext())
     monkeypatch.setattr(daily_report_task, "generate_unified_daily_report_sections", lambda **_: {})

@@ -4332,6 +4332,11 @@
       "savedMemoryMore": "Weitere Präferenzen",
       "memoryDecline": "Nicht merken",
       "adviceChoiceQuestion": "Was machst du mit dieser Antwort zu {pair}?",
+      "diagnosticActive": "Private Diagnose für bis zu drei Fragen aktiv. Referenz:",
+      "diagnosticStart": "Private Diagnose mit drei Fragen starten",
+      "diagnosticStop": "Diagnose beenden",
+      "diagnosticStopFailed": "Die Diagnose konnte nicht beendet werden.",
+      "diagnosticUnavailable": "Private Diagnose ist nicht verfügbar.",
       "adviceConsider": "Ich berücksichtige sie",
       "adviceDepart": "Ich weiche davon ab",
       "adviceSkip": "Ich nutze sie nicht",
@@ -5092,6 +5097,57 @@
     }
   },
   "adminUsersPage": {
+    "removal": {
+      "filterLabel": "Konten anzeigen",
+      "views": {
+        "regular": "Reguläre Adressen",
+        "test": "Testadressen",
+        "all": "Alle Konten"
+      },
+      "filterHelp": "Testadressen (.example, .invalid und .test) haben eine eigene Ansicht. Gesperrte Testkonten ohne Live-Daten oder laufende Verarbeitung können endgültig gelöscht werden.",
+      "remove": "Endgültig löschen",
+      "body": "Dieses Testkonto und zugehörige Testdaten wie Gespräche und Paper-Daten werden gelöscht. Dies kann nicht rückgängig gemacht werden. Anonymisierte Kostendaten und das Admin-Prüfereignis bleiben erhalten.",
+      "confirmLabel": "E-Mail-Adresse zur Bestätigung eingeben",
+      "acknowledge": "Ich verstehe, dass dieses Konto und zugehörige Testdaten endgültig gelöscht werden.",
+      "cancel": "Abbrechen",
+      "saving": "Löschen…",
+      "deleted": "Testkonto endgültig gelöscht.",
+      "blockFirst": "Sperre zuerst den Zugriff in den Kontoeinstellungen.",
+      "errors": {
+        "ACCOUNT_NOT_FOUND": "Dieses Konto existiert nicht mehr. Aktualisiere die Übersicht.",
+        "ACCOUNT_PROTECTED": "Dieses Konto ist geschützt und kann nicht gelöscht werden.",
+        "ACCOUNT_MUST_BE_BLOCKED": "Sperre zuerst den Zugriff dieses Kontos.",
+        "ACCOUNT_NOT_TEST_ADDRESS": "Diese Bereinigung ist nur für Konten mit Testadresse vorgesehen.",
+        "EMAIL_CONFIRMATION_MISMATCH": "Die E-Mail-Adresse stimmt nicht überein.",
+        "ACCOUNT_HAS_ACTIVE_WORK": "Dieses Konto hat noch aktive Bots, eine Testlease oder laufende Verarbeitung. Löschen ist gesperrt.",
+        "ACCOUNT_HAS_LIVE_DATA": "Dieses Konto hat Broker-Verbindungen oder Live-Daten und kann hier nicht gelöscht werden.",
+        "ACCOUNT_CROSS_OWNER_REFERENCE": "Andere Konten verweisen auf diese Testdaten. Es wurde nichts gelöscht.",
+        "ACCOUNT_DEPENDENCIES": "Die zugehörigen Daten können nicht sicher gelöscht werden. Es wurde nichts geändert.",
+        "ACCOUNT_TOO_LARGE": "Dieses Konto enthält zu viele Daten für diese gezielte Bereinigung.",
+        "generic": "Löschen fehlgeschlagen. Bitte erneut versuchen."
+      },
+      "bulk": {
+        "selectPage": "Alle auf dieser Seite auswählen",
+        "selectOne": "{email} auswählen",
+        "selected": "{count} ausgewählt",
+        "selectionHelp": "Nur gesperrte Testkonten auf dieser Seite, höchstens 50. Der Server prüft jedes Konto erneut. Suchen, Filtern oder Seitenwechsel löscht die Auswahl.",
+        "remove": "Auswahl löschen ({count})",
+        "title": "{count} Testkonten endgültig löschen",
+        "body": "Die unten aufgeführten Konten und zugehörigen Testdaten einschließlich Gesprächen und Paper-Daten werden gelöscht. Dies kann nicht rückgängig gemacht werden. Kostendaten und Admin-Protokoll bleiben erhalten. Konten werden einzeln verarbeitet; eine Ablehnung stellt bereits gelöschte Konten nicht wieder her.",
+        "phrase": "{count} TESTKONTEN LÖSCHEN",
+        "confirmLabel": "Zur Bestätigung dieser Auswahl „{phrase}“ eingeben",
+        "acknowledge": "Ich verstehe, dass diese ausgewählten Konten und ihre Testdaten endgültig gelöscht werden.",
+        "progress": "{done} von {total} verarbeitet…",
+        "summary": "{deleted} von {total} Konten bestätigt gelöscht.",
+        "resultHelp": "Unbestätigte Anfragen könnten bereits verarbeitet worden sein. Schließe diesen Dialog und prüfe die aktualisierte Übersicht vor einer neuen Auswahl. Nichts wird automatisch erneut versucht.",
+        "outcomes": {
+          "deleted": "Gelöscht",
+          "unconfirmed": "Löschung nicht bestätigt",
+          "not_attempted": "Nicht versucht: Verarbeitung gestoppt"
+        },
+        "closeResults": "Schließen und Übersicht aktualisieren"
+      }
+    },
     "pagination": { "showing": "Zeige", "of": "von", "previous": "Zurück", "next": "Weiter" },
     "loading": "Benutzer werden geladen...",
     "loadError": "Du hast keine Admin-Rechte oder die API ist offline.",

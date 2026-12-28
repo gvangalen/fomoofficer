@@ -1,0 +1,12 @@
+{
+  "source_sha": "514329a9cb9d2835c5624bc651249e2b584fdf98",
+  "command": "/tmp/cfo-integrated-validation-venv/bin/python -m pytest -q -ra",
+  "exit_code": 0,
+  "passed": 9610,
+  "skipped": 11,
+  "existing_skips_unchanged": true,
+  "warnings": 2839,
+  "seconds": 486.18,
+  "raw_log_sha256": "c83dc478ee4298f7d2c2516786d388ac73310313554113f55484c54ed687ccbb",
+  "limits": "Canonical complete backend suite, not provider or production acceptance; 11 existing disposable-PostgreSQL conditional skips retained"
+}

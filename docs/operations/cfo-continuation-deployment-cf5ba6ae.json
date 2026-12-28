@@ -1,0 +1,30 @@
+{
+  "expected_sha": "cf5ba6ae04706a894b1c03ef54dcc417edc11e5d",
+  "checked_at": "2026-12-18T19:02:31.105105+00:00",
+  "ci": 50365194879,
+  "deploy": 50366575270,
+  "public": {
+    "/api/health": {
+      "http_status": 200,
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "cf5ba6ae04706a894b1c03ef54dcc417edc11e5d",
+          "build_time": "2026-12-18T19:00:58Z"
+        }
+      }
+    },
+    "/build-info.json": {
+      "http_status": 200,
+      "body": {
+        "service": "frontend",
+        "commit_sha": "cf5ba6ae04706a894b1c03ef54dcc417edc11e5d",
+        "build_time": "2026-12-18T19:00:58Z"
+      }
+    }
+  },
+  "main_sha": "cf5ba6ae04706a894b1c03ef54dcc417edc11e5d"
+}

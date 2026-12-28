@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Dict, List, Literal, Optional, Union
 
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, StrictBool, StrictInt, StrictStr, validator
 
 from backend.domain.finn_v2_contract import InformationScope
 
@@ -93,6 +93,7 @@ class AssetScoresData(BaseModel):
     component_source_status: Dict[str, str] = Field(default_factory=dict)
     component_status_explanation: Dict[str, str] = Field(default_factory=dict)
     component_source_observed_at: Dict[str, Dict[str, Optional[str]]] = Field(default_factory=dict)
+    source_registration_date_provenance: Dict[str, Any] = Field(default_factory=dict)
     oldest_indicator_source_observed_at: Optional[str] = None
     component_indicator_source_status: Dict[str, Dict[str, str]] = Field(default_factory=dict)
     indicator_evidence: Dict[str, Dict[str, Dict[str, Any]]] = Field(default_factory=dict)
@@ -111,7 +112,10 @@ class SetupMarketMatchesData(BaseModel):
     component_source_status: Dict[str, str] = Field(default_factory=dict)
     component_status_explanation: Dict[str, str] = Field(default_factory=dict)
     component_source_observed_at: Dict[str, Dict[str, Optional[str]]] = Field(default_factory=dict)
+    source_registration_date_provenance: Dict[str, Any] = Field(default_factory=dict)
     component_indicator_source_status: Dict[str, Dict[str, str]] = Field(default_factory=dict)
+    oldest_indicator_source_observed_at: Optional[str] = None
+    indicator_evidence: Dict[str, Dict[str, Dict[str, Any]]] = Field(default_factory=dict)
     matches: List[Dict[str, Any]] = Field(default_factory=list)
 
 
@@ -129,6 +133,8 @@ class MarketSnapshotData(BaseModel):
     as_of: Optional[datetime] = None
     source_observed_at: Optional[datetime] = None
     source_observed_at_utc: Optional[datetime] = None
+    source_observed_source_time_raw: Optional[str] = None
+    source_observed_zone_verified: Optional[bool] = None
 
 
 class ForwardReturnYearData(BaseModel):
@@ -218,6 +224,58 @@ class ActiveSetupData(BaseModel):
     setup_count: Optional[int] = None
 
 
+class InventoryReadFilters(BaseModel):
+    asset: Optional[StrictStr] = None
+    quote_currency: Optional[StrictStr] = None
+    timeframe: Optional[StrictStr] = None
+    setup_ids: Optional[List[StrictInt]] = None
+
+    @validator("setup_ids")
+    def valid_selected_ids(cls, value):
+        if value is not None and (len(value) > 200 or any(v <= 0 for v in value)
+                                   or len(set(value)) != len(value)):
+            raise ValueError("invalid_inventory_setup_filter")
+        return value  # [] is an applied empty ID filter, not an unfiltered read.
+
+    class Config:
+        extra = "forbid"
+
+
+class InventoryReadCoverage(BaseModel):
+    """Executor provenance, never a user selection or financial certificate."""
+    version: Literal[1] = 1
+    owner_user_id: StrictInt = Field(gt=0)
+    run_id: StrictStr = Field(min_length=1, max_length=128)
+    read_at: datetime
+    filters: InventoryReadFilters
+    query_limit: StrictInt = Field(gt=0)
+    source_head_count: StrictInt = Field(ge=0)
+    heads_complete: StrictBool
+    strategies_complete: StrictBool
+    bots_complete: StrictBool
+
+    @validator("version", pre=True)
+    def exact_version(cls, value):
+        if type(value) is not int or value != 1:
+            raise ValueError("unsupported_inventory_coverage_version")
+        return value
+
+    @validator("read_at")
+    def aware_read_clock(cls, value):
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("inventory_query_clock_requires_timezone")
+        return value
+
+    @validator("heads_complete")
+    def no_truncated_complete_claim(cls, value, values):
+        if value and values.get("source_head_count", 0) >= values.get("query_limit", 0):
+            raise ValueError("truncated_inventory_cannot_be_complete")
+        return value
+
+    class Config:
+        extra = "forbid"
+
+
 class SavedSetupInventoryData(BaseModel):
     """Complete owner-scoped setup list; never an active-setup selection."""
     setups: List[Dict[str, object]] = Field(default_factory=list)
@@ -225,7 +283,8 @@ class SavedSetupInventoryData(BaseModel):
     asset_filter: Optional[str] = None
     quote_currency_filter: Optional[str] = None
     timeframe_filter: Optional[str] = None
-    complete: bool = True
+    complete: bool = False
+    coverage: Optional[InventoryReadCoverage] = None
     confirmation_rule_field_available: bool = False
 
 
@@ -290,6 +349,7 @@ class LinkedBotData(BaseModel):
     operational_status: Optional[Literal["active", "paused"]] = None
     is_live: bool = False
     mode: Optional[str] = None
+    risk_profile: Optional[str] = None
     budget_total_eur: Optional[float] = None
     budget_limit_enabled: Optional[bool] = None
     paper_initial_cash_eur: Optional[float] = None
@@ -303,6 +363,7 @@ class BotStatusData(BaseModel):
     is_live: bool = False
     last_run: Optional[datetime] = None
     mode: Optional[str] = None
+    risk_profile: Optional[str] = None
     cadence: Optional[str] = None
     latest_decision: Optional[dict] = None
 
@@ -334,9 +395,14 @@ class PortfolioGlobalData(BaseModel):
 
 
 class PortfolioBotData(BaseModel):
+    broker_connection_id: Optional[StrictInt] = Field(default=None,gt=0)
+    broker_credential_version: Optional[StrictInt] = Field(default=None,gt=0)
+    broker_binding_status: Optional[Literal["bound","required"]] = None
     bot_id: Optional[int] = None
     name: Optional[str] = None
     symbol: Optional[str] = None
+    saved_pair: Optional[str] = None
+    linked_plan_pair_status: str = "unknown"
     strategy_id: Optional[int] = None
     strategy_name: Optional[str] = None
     setup_id: Optional[int] = None
@@ -383,7 +449,34 @@ class HistoricalPaperPortfolioSnapshotData(BaseModel):
     positions: List[Dict[str, Any]] = Field(default_factory=list)
 
 
+class PortfolioBrokerAccountData(BaseModel):
+    available_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    reserved_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    unallocated_cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    broker_connection_id: StrictInt = Field(gt=0)
+    broker_credential_version: Optional[StrictInt] = Field(default=None,gt=0)
+    broker_name: str
+    broker_region: str
+    broker_account_scope: Literal["spot"]
+    display_label: str
+    environment: Literal["live"] = "live"
+    currency: Literal["EUR"] = "EUR"
+    status: Literal["complete","incomplete"]
+    equity_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    cash_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    position_value_eur: Optional[float] = Field(default=None,ge=0,allow_inf_nan=False)
+    holdings: List[PortfolioBrokerHoldingData] = Field(default_factory=list)
+    as_of: Optional[datetime] = None
+
+    @validator("as_of")
+    def require_known_time_zone(cls,value):
+        if value is not None and value.tzinfo is None:
+            raise ValueError("broker_source_time_zone_unavailable")
+        return value
+
+
 class PortfolioData(BaseModel):
+    broker_accounts: List[PortfolioBrokerAccountData] = Field(default_factory=list)
     global_: PortfolioGlobalData = Field(default_factory=PortfolioGlobalData, alias="global")
     bots: List[PortfolioBotData] = Field(default_factory=list)
     broker_holdings: List[PortfolioBrokerHoldingData] = Field(default_factory=list)
@@ -392,6 +485,7 @@ class PortfolioData(BaseModel):
     valuation_available: bool = False
     environment: Optional[Literal["paper", "live"]] = None
     valuation_status: str = "unavailable"
+    pair_match_completeness: str = "not_applicable"
     valuation_as_of: Optional[datetime] = None
     unallocated_cash_eur: Optional[float] = None
     available_cash_eur: Optional[float] = None
@@ -413,6 +507,9 @@ class LatestReportData(BaseModel):
     id: Optional[int] = None
     generated_at: Optional[datetime] = None
     generated_at_amsterdam: Optional[str] = None
+    generation_source_time_raw: Optional[str] = None
+    generation_time_zone_verified: bool = False
+    generation_time_basis: str = "saved_report_generation_without_source_zone"
     market_score: Optional[float] = None
     macro_score: Optional[float] = None
     technical_score: Optional[float] = None
@@ -468,6 +565,18 @@ class ClosedTradeEvidenceData(BaseModel):
     paper_exit_evidence: Optional[Dict[str, Any]] = None
     paper_exit_decision_at: Optional[datetime] = None
     evidence_ids: List[str] = Field(default_factory=list)
+    origin: Optional[str] = None
+    analysis_status: Optional[str] = None
+    execution_sources: List[str] = Field(default_factory=list)
+    themes: List[str] = Field(default_factory=list)
+    review_url: Optional[str] = None
+    derivative_category: Optional[str] = None
+    direction: Optional[str] = None
+    position_idx: Optional[int] = None
+    settle_currency: Optional[str] = None
+    cash_legs_by_currency: List[Dict[str, Any]] = Field(default_factory=list)
+    cash_legs_by_currency_count: int = 0
+    cash_legs_by_currency_truncated: bool = False
     confirmed_lesson: Optional[ConfirmedTradeLessonEvidenceData] = None
     finn_bot_origin: Optional[FinnBotOriginEvidenceData] = None
     finn_proposal_outcome: Optional[FinnProposalOutcomeEvidenceData] = None
@@ -476,6 +585,10 @@ class ClosedTradeEvidenceData(BaseModel):
 
 class ReviewHistoryData(BaseModel):
     items: List[str] = Field(default_factory=list)
+    typed_items_complete: bool = False
+    recent_bot_decisions: List[Dict[str, Any]] = Field(default_factory=list)
+    recent_bot_decision_limit: Optional[int] = None
+    recent_bot_decisions_have_more: bool = False
     paper_fills: List[Dict[str, Any]] = Field(default_factory=list)
     latest_bot_decisions: List[Dict[str, Any]] = Field(default_factory=list)
     referenced_bot_decisions: List[Dict[str, Any]] = Field(default_factory=list)
@@ -485,6 +598,12 @@ class ReviewHistoryData(BaseModel):
     closed_trade_review_ids: List[int] = Field(default_factory=list)
     closed_trades: List[ClosedTradeEvidenceData] = Field(default_factory=list)
     weekly_reflection: Optional[Dict[str, Any]] = None
+    history_window_days: Optional[int] = None
+    closed_trade_window_days: Optional[int] = None
+    closed_trade_limit: Optional[int] = None
+    requested_review_id: Optional[int] = None
+    invalid_requested_week: bool = False
+    requested_week_start: Optional[date] = None
 
 
 class ConfirmedLessonsData(BaseModel):

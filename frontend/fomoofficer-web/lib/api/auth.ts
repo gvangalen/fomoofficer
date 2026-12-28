@@ -1,6 +1,7 @@
 "use client";
 
 import { API_BASE_URL, IS_NATIVE_APP } from "@/lib/config";
+import { suppressDiagnosticConsentRawLog } from "../finnDiagnosticStatus";
 import {
   saveUserLocal,
   loadUserLocal,
@@ -283,7 +284,8 @@ async function fetchAuthInternal(
         // Unexpected 409 responses keep their normal error logging.
       }
     }
-    if (res.status !== 401 && !expectedHandledConflict) {
+    if (res.status !== 401 && !expectedHandledConflict
+        && !suppressDiagnosticConsentRawLog(path)) {
       console.error(`❌ fetchAuth ${path} failed:`, res.status, text);
     }
     throw error;

@@ -10,11 +10,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import copy
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import importlib.util
 import json
+import math
 import os
 import re
 import socket
@@ -31,9 +32,14 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, Mapping, Optional, Tuple
 
 from backend.scripts.finn_v2_matrix_transport import TERMINAL_STATUSES, observe_terminal
+from backend.scripts.read_coach_canary_evidence import (
+    EncryptedReadEvidence, ReadCoachEvidenceError, manifest_contract,
+    public_effect_result, sanitized_case_result,
+)
 
 
 ALLOWED_PROFILES = {
+    "read_coach_canary",
     "auth_preflight",
     "existing_run_transport_audit",
     "watchlist_browser_ui",
@@ -96,6 +102,7 @@ ALLOWED_PROFILES = {
     "plan_review_journey_new_run_cleanup",
     "plan_review_journey_1510_audit",
     "setup_strategy_journey",
+    "profile_strategy_repair_journey",
     "pair_context_journey",
     "pair_context_journey_fixture_audit",
     "pair_context_journey_fixture_cleanup",
@@ -288,8 +295,14 @@ def safe_journey_runner_diagnostic(stage: str, error: Exception) -> dict[str, st
 
 def profile_error_category(profile: str, error: Exception) -> str:
     """The published QA error category must not contain private fixture text."""
+    if profile == "read_coach_canary":
+        return "qa_read_runner_unavailable"
     if profile == "existing_run_transport_audit":
         return str(error) if str(error) in EXISTING_RUN_AUDIT_ERRORS else "existing_run_audit_unavailable"
+    if profile == "auth_preflight":
+        allowed = {"auth_preflight_scope_invalid", "existing_run_audit_fixture_unsafe",
+                   "existing_run_audit_cleanup_failed"}
+        return str(error) if str(error) in allowed else "auth_preflight_unavailable"
     if profile == "score2_finn_weekly_smart_dca_chain":
         code = str(error)
         allowed = {
@@ -489,6 +502,10 @@ def profile_error_category(profile: str, error: Exception) -> str:
         from backend.scripts.probe_protected_setup_strategy_journey import FAILURES
         code = str(error)
         return code if code in FAILURES else "journey_runtime_failed"
+    if profile == "profile_strategy_repair_journey":
+        from backend.scripts.probe_protected_profile_strategy_repair import FAILURES
+        code = str(error)
+        return code if code in FAILURES else "repair_runtime_failed"
     if profile in {"pair_context_journey", "pair_context_journey_fixture_audit",
                    "pair_context_journey_fixture_cleanup"}:
         from backend.scripts.probe_protected_pair_context_journey import FAILURES
@@ -767,6 +784,30 @@ def profile_error_category(profile: str, error: Exception) -> str:
             "trader_strategy_schema_manifest_forbidden",
         } else "trader_strategy_schema_runtime_error")
     return str(error)
+
+
+_READ_QA_FAILURE_PHASES = frozenset({
+    "unknown", "preflight", "manifest", "owner_snapshot_before", "case_create",
+    "case_poll_sse", "terminal_evidence", "case_finalize", "owner_snapshot_after",
+    "session_revoke", "report_write",
+})
+_READ_QA_FAILURE_CLASSES = frozenset({
+    "RuntimeError", "ValueError", "ReadCoachEvidenceError", "TimeoutError",
+})
+_READ_QA_EVIDENCE_SUBPHASES = frozenset({
+    "trace_read", "evidence_guard", "privacy", "encode", "encrypt", "write",
+})
+
+
+def read_qa_failure_diagnostic(phase: str, error: Exception | None,
+                               evidence_subphase: str | None = None) -> dict[str, str]:
+    """Fixed labels only; never export exception text or request context."""
+    name = type(error).__name__ if error is not None else "none"
+    diagnostic = {"phase": phase if phase in _READ_QA_FAILURE_PHASES else "unknown",
+                  "exception_class": name if name in _READ_QA_FAILURE_CLASSES or name == "none" else "other"}
+    if phase == "terminal_evidence" and evidence_subphase in _READ_QA_EVIDENCE_SUBPHASES:
+        diagnostic["subphase"] = evidence_subphase
+    return diagnostic
 
 
 def _safe_review_read_diagnostic(private_read: Any) -> Dict[str, Any] | None:
@@ -1106,6 +1147,196 @@ def runtime_diagnostic(run_id: str) -> Dict[str, Any]:
         return _shared_database_loop().run_until_complete(_load_runtime_diagnostic(run_id))
     except Exception:
         return {"diagnostic_status": "unavailable"}
+
+
+async def _owned_read_trace(run_id: str, conversation_id: str) -> list[dict[str, Any]]:
+    """Read only the completed run's typed trace for its protected QA owner."""
+    from sqlalchemy import text
+    from backend.infrastructure.database import async_session_factory
+
+    raw_owner = os.environ.get("FINN_QA_USER_ID", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,9}", raw_owner):
+        raise ReadCoachEvidenceError("qa_read_evidence_owner_unavailable")
+    try:
+        async with async_session_factory() as session:
+            row = (await session.execute(text("""
+                SELECT jsonb_typeof(c.state_json) AS state_type,
+                       jsonb_typeof(c.state_json->'responses_exchange') AS exchange_type,
+                       jsonb_typeof(c.state_json #> '{responses_exchange,tool_trace}') AS trace_type,
+                       c.state_json #> '{responses_exchange,tool_trace}' AS tool_trace
+                FROM finn_v2_runs AS r
+                JOIN finn_v2_conversations AS conversation
+                  ON conversation.id = r.conversation_id AND conversation.user_id = r.user_id
+                JOIN finn_v2_runtime_contracts AS c
+                  ON c.run_id = r.id AND c.user_id = r.user_id
+                WHERE r.id = :run_id AND r.user_id = :owner_id
+                  AND r.conversation_id = :conversation_id
+                  AND r.status IN ('completed','clarification_required','unavailable',
+                                   'failed','rejected','blocked','downgraded')
+            """), {"run_id": run_id, "conversation_id": conversation_id,
+                   "owner_id": int(raw_owner)})).one_or_none()
+            await session.rollback()
+    except (ValueError, TypeError):
+        # A bad JSON value inside the selected trace is unproved source data.
+        # Unrelated runtime state is never decoded by this query.
+        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable") from None
+    if row is None:
+        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+    state_type, exchange_type, trace_type, trace = row
+    if state_type != "object":
+        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+    if exchange_type in {None, "null"}:
+        return []
+    if exchange_type != "object":
+        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+    if trace_type is None:
+        return []
+    if trace_type != "array" or not isinstance(trace, list) or not all(
+        isinstance(item, dict) for item in trace
+    ):
+        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+    return trace
+
+
+async def _owned_read_admission(run_id: str, conversation_id: str,
+                                terminal_status: str) -> dict[str, Any]:
+    """Independently join the persisted, server-selected route to this terminal."""
+    from sqlalchemy import text
+    from backend.infrastructure.database import async_session_factory
+    from backend.domain.finn_v2_read_route_contract import read_admission_matches
+
+    raw_owner = os.environ.get("FINN_QA_USER_ID", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,9}", raw_owner):
+        raise ReadCoachEvidenceError("qa_read_evidence_owner_unavailable")
+    try:
+        async with async_session_factory() as session:
+            row = (await session.execute(text("""
+            SELECT c.state_json->'read_route_admission' AS admission,
+                   r.status, c.state_json->>'terminal_status' AS contract_status,
+                   c.state_json->>'initial_operation_id' AS initial_operation_id,
+                   c.state_json->>'final_operation_id' AS final_operation_id
+            FROM finn_v2_runs AS r
+            JOIN finn_v2_conversations AS conversation
+              ON conversation.id = r.conversation_id AND conversation.user_id = r.user_id
+            JOIN finn_v2_runtime_contracts AS c
+              ON c.run_id = r.id AND c.user_id = r.user_id
+             AND c.conversation_id = r.conversation_id
+            WHERE r.id = :run_id AND r.user_id = :owner_id
+              AND r.conversation_id = :conversation_id
+            """), {"run_id": run_id, "conversation_id": conversation_id,
+                   "owner_id": int(raw_owner)})).one_or_none()
+            await session.rollback()
+    except (ValueError, TypeError):
+        raise ReadCoachEvidenceError("qa_read_evidence_route_unverified",
+                                     predicate="admission") from None
+    if row is None:
+        raise ReadCoachEvidenceError("qa_read_evidence_route_unverified", predicate="admission")
+    admission, run_status, contract_status, initial_operation_id, final_operation_id = row
+    if (run_status != terminal_status or contract_status != terminal_status
+            or initial_operation_id is not None or final_operation_id is not None
+            or not read_admission_matches(admission, run_id=run_id,
+                conversation_id=conversation_id, user_id=int(raw_owner),
+                source="production_qa_read_canary")):
+        raise ReadCoachEvidenceError("qa_read_evidence_route_unverified", predicate="admission")
+    return admission
+
+
+# Normal chat/conversation/run/tool/verifier records, auth sessions and
+# product-call audit events are excluded: this profile necessarily creates
+# those technical rows. Global market/FX and singleton cutover tables have no
+# owner binding. Every table below has a direct owner user_id in its schema.
+_READ_CANARY_EFFECT_TABLES = (
+    # Current owner configuration, decisions, portfolio and order state.
+    "setups", "strategies", "bot_configs", "watchlists", "user_indicator_configs",
+    "finn_manual_trade_plans", "bot_decisions", "bot_trade_plans", "bot_orders",
+    "bot_executions", "bot_ledger", "bot_portfolios", "bot_portfolio_snapshots",
+    "portfolio_balance_snapshots", "portfolio_value_snapshots_v2",
+    "portfolio_unverified_paper_bots", "live_portfolio_value_snapshots",
+    "paper_cash_transfers", "live_portfolio_cash_allocations", "finn_trade_reviews",
+    "bot_order_recovery_events", "bot_paper_assessments", "finn_v2_proposals",
+    "finn_v2_confirmations", "finn_v2_eligibility_decisions", "finn_v2_executions",
+    "exchange_keys", "indicator_curves", "active_strategy_snapshot",
+    "regime_memory", "user_market_benchmark_weights", "ai_pending_actions",
+    "ai_intelligence_events", "daily_reports", "finn_coach_feed_items",
+    # Owner learning, advice, review and feedback are material READ side effects.
+    "finn_memory_candidates", "finn_memory_items", "finn_advice_decisions",
+    "finn_advice_trade_links", "finn_answer_feedback", "finn_trade_order_context",
+    "finn_trade_review_baselines", "finn_trade_review_dirty_users",
+    "finn_trade_review_lessons", "finn_trade_review_messages",
+    "finn_trade_review_projection_status", "finn_trade_review_screenshots",
+    "finn_weekly_trade_reflections",
+    # Import/reconciliation and connected-account evidence are owner business state.
+    "finn_exchange_import_sources", "finn_exchange_import_attempts",
+    "finn_exchange_import_fills", "finn_exchange_import_movements",
+    "finn_exchange_review_attestations", "finn_exchange_review_fill_reservations",
+    "finn_bybit_derivative_attempts", "finn_bybit_derivative_cursors",
+    "finn_bybit_derivative_orders", "finn_bybit_derivative_executions",
+    "finn_bybit_derivative_review_attestations",
+    "finn_bybit_derivative_review_allocations",
+    "finn_live_balance_observations", "live_manual_order_preflights",
+)
+
+# These four owner report tables are used by product repositories but only
+# created by the legacy report bootstrap, not the current migration series.
+# An absent table is recorded as absent, never treated as an empty owner table.
+_READ_CANARY_OPTIONAL_REPORT_TABLES = (
+    "weekly_reports", "monthly_reports", "quarterly_reports", "report_snapshots",
+)
+
+
+async def _read_canary_owner_effect_snapshot() -> dict[str, Any]:
+    """Owner-wide action/financial fingerprint; only a hash and count escape."""
+    from sqlalchemy import text
+    from backend.infrastructure.database import async_session_factory
+
+    raw_owner = os.environ.get("FINN_QA_USER_ID", "")
+    if not re.fullmatch(r"[1-9][0-9]{0,9}", raw_owner):
+        raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
+    digest = hashlib.sha256()
+    total = 0
+    serialized_bytes = 0
+    try:
+        async with async_session_factory() as session:
+            await session.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
+            for table in (*_READ_CANARY_EFFECT_TABLES, *_READ_CANARY_OPTIONAL_REPORT_TABLES):
+                # Names are a static code-owned allowlist. No source values are
+                # logged or copied to the public checkpoint.
+                if table in _READ_CANARY_OPTIONAL_REPORT_TABLES:
+                    present = (await session.execute(text(
+                        "SELECT to_regclass(:table_name)"
+                    ), {"table_name": f"public.{table}"})).scalar_one_or_none()
+                    if present is None:
+                        digest.update(table.encode("ascii") + b"\0absent\n")
+                        continue
+                rows = (await session.execute(text(f"""
+                    SELECT to_jsonb(t) AS state FROM {table} AS t
+                    WHERE user_id = :owner ORDER BY to_jsonb(t)::text LIMIT 10001
+                """), {"owner": int(raw_owner)})).scalars().all()
+                if len(rows) > 10000:
+                    raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
+                total += len(rows)
+                digest.update(table.encode("ascii") + b"\0")
+                for row in rows:
+                    encoded = json.dumps(row, sort_keys=True, default=str,
+                                         separators=(",", ":")).encode("utf-8")
+                    serialized_bytes += len(encoded)
+                    if serialized_bytes > 16 * 1024 * 1024:
+                        raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
+                    digest.update(encoded + b"\n")
+            preferences = (await session.execute(text(
+                "SELECT ai_preferences FROM users WHERE id=:owner"
+            ), {"owner": int(raw_owner)})).scalar_one_or_none()
+            await session.rollback()
+    except ReadCoachEvidenceError:
+        raise
+    except Exception as error:
+        raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable") from error
+    if not isinstance(preferences, dict):
+        raise ReadCoachEvidenceError("qa_read_effect_scope_unavailable")
+    digest.update(b"ai_preferences\0")
+    digest.update(json.dumps(preferences, sort_keys=True, default=str,
+                             separators=(",", ":")).encode("utf-8"))
+    return {"sha256": digest.hexdigest(), "row_count": total}
 
 
 ACTIVE_ASSET_CONTEXT_FIELDS = ("symbol", "asset", "quote_currency", "page")
@@ -1835,17 +2066,20 @@ def validate_existing_run_audit(args) -> str:
 
 
 @contextmanager
-def existing_run_audit_session(other_run_id: str):
+def _qa_read_auth_session(other_run_id: str | None = None, *, ttl_minutes: int = 5):
     """Normal short-lived auth session for the designated synthetic QA owner only.
 
     No refresh credential is issued. Only this authentication row is written;
-    it expires in five minutes and is revoked even when a transport check fails.
+    The default five-minute preflight remains unchanged. The bounded READ
+    matrix may request at most 90 minutes and is revoked on every exit.
     No user, conversation, run, proposal, bot or trading record is changed.
     """
     from sqlalchemy import text as sql_text
     from backend.infrastructure.database import SessionLocal
-    from backend.utils.auth_utils import create_token
+    from backend.utils.auth_utils import create_token, decode_token
 
+    if not isinstance(ttl_minutes, int) or isinstance(ttl_minutes, bool) or not 1 <= ttl_minutes <= 90:
+        raise RuntimeError("existing_run_audit_fixture_unsafe")
     bound = os.getenv("FINN_QA_USER_ID", "")
     if not bound.isdecimal() or int(bound) <= 0:
         raise RuntimeError("existing_run_audit_fixture_unsafe")
@@ -1867,37 +2101,46 @@ def existing_run_audit_session(other_run_id: str):
                     or row["ai_preferences"].get("qa_fixture") != "finn_production_qa_v1"
                     or row["has_keys"] or row["has_live_bots"]):
                 raise RuntimeError("existing_run_audit_fixture_unsafe")
-            own_run_id = db.execute(sql_text("""
-                SELECT r.id FROM finn_v2_runs r
-                JOIN finn_v2_conversations c ON c.id=r.conversation_id AND c.user_id=r.user_id
-                WHERE r.user_id=:owner AND r.status='completed'
-                  AND COALESCE(r.interaction_mode,r.response_json->>'mode')='READ'
-                  AND r.policy_json->>'execute_allowed'='false'
-                  AND r.response_json->>'proposal_id' IS NULL
-                  AND NOT EXISTS(SELECT 1 FROM finn_v2_proposals p
-                      WHERE p.run_id=r.id)
-                ORDER BY r.created_at DESC,r.id DESC LIMIT 1
-            """), {"owner": owner}).scalar_one_or_none()
-            if not own_run_id:
-                raise RuntimeError("existing_run_audit_read_run_missing")
-            other_exists = db.execute(sql_text("""
-                SELECT EXISTS(SELECT 1 FROM finn_v2_runs
-                    WHERE id=:run AND user_id<>:owner)
-            """), {"owner": owner, "run": other_run_id}).scalar_one()
-            if not other_exists:
-                raise RuntimeError("existing_run_audit_other_run_missing")
+            own_run_id = None
+            if other_run_id is not None:
+                own_run_id = db.execute(sql_text("""
+                    SELECT r.id FROM finn_v2_runs r
+                    JOIN finn_v2_conversations c ON c.id=r.conversation_id AND c.user_id=r.user_id
+                    WHERE r.user_id=:owner AND r.status='completed'
+                      AND COALESCE(r.interaction_mode,r.response_json->>'mode')='READ'
+                      AND r.policy_json->>'execute_allowed'='false'
+                      AND r.response_json->>'proposal_id' IS NULL
+                      AND NOT EXISTS(SELECT 1 FROM finn_v2_proposals p
+                          WHERE p.run_id=r.id)
+                    ORDER BY r.created_at DESC,r.id DESC LIMIT 1
+                """), {"owner": owner}).scalar_one_or_none()
+                if not own_run_id:
+                    raise RuntimeError("existing_run_audit_read_run_missing")
+                other_exists = db.execute(sql_text("""
+                    SELECT EXISTS(SELECT 1 FROM finn_v2_runs
+                        WHERE id=:run AND user_id<>:owner)
+                """), {"owner": owner, "run": other_run_id}).scalar_one()
+                if not other_exists:
+                    raise RuntimeError("existing_run_audit_other_run_missing")
+            # Mint only after every fixture and optional foreign-run guard.
+            # JWT and stored SID must still share the exact signed expiry.
+            token = create_token({"sub": str(owner), "role": "user", "sid": sid},
+                                 timedelta(minutes=ttl_minutes), "access")
+            signed = decode_token(token)
+            if (signed.get("sid") != sid or signed.get("sub") != str(owner)
+                    or signed.get("type") != "access" or not isinstance(signed.get("exp"), int)):
+                raise RuntimeError("existing_run_audit_fixture_unsafe")
+            signed_expiry = datetime.fromtimestamp(signed["exp"], timezone.utc).replace(tzinfo=None)
             db.execute(sql_text("""
                 INSERT INTO auth_refresh_sessions(user_id,jti,token_hash,expires_at,created_at)
                 VALUES(:owner,:sid,:hash,:expires,:now)
             """), {"owner": owner, "sid": sid,
                    "hash": hashlib.sha256(os.urandom(48)).hexdigest(),
-                   "expires": datetime.now(timezone.utc).replace(tzinfo=None)+timedelta(minutes=5),
+                   "expires": signed_expiry,
                    "now": datetime.now(timezone.utc).replace(tzinfo=None)})
             db.commit()
             registered = True
-        token = create_token({"sub": str(owner), "role": "user", "sid": sid},
-                             timedelta(minutes=5), "access")
-        yield token, str(own_run_id)
+        yield token, str(own_run_id) if own_run_id is not None else None
     finally:
         if registered:
             try:
@@ -1913,6 +2156,28 @@ def existing_run_audit_session(other_run_id: str):
                     db.commit()
             except Exception:
                 raise RuntimeError("existing_run_audit_cleanup_failed") from None
+
+
+@contextmanager
+def existing_run_audit_session(other_run_id: str):
+    # Keep the audit's existing read/foreign-run prerequisites. The auth-only
+    # preflight shares its normal session lifecycle without requiring a run.
+    with _qa_read_auth_session(other_run_id) as credentials:
+        yield credentials
+
+
+def fixture_session_auth_preflight(*, base_url: str) -> dict:
+    """Use ordinary SID auth, then prove that finally-revocation denies reuse."""
+    with _qa_read_auth_session() as (token, _):
+        result = authenticated_preflight(base_url=base_url, token=token)
+    status, _ = existing_run_audit_get(
+        url=base_url + "/api/auth/me", token=token, negative=True)
+    result.update(auth_sessions_created=1, auth_session_revoked=True,
+                  revoked_session_http_status=status, business_fixture_writes=0)
+    result["passed"] = result["fixture_authenticated"] and status == 401
+    if status != 401:
+        result["error_category"] = "auth_session_revocation_not_observed"
+    return result
 
 
 class _AuditNoRedirect(urllib.request.HTTPRedirectHandler):
@@ -2709,6 +2974,22 @@ def contract_expectation_result(case: Mapping[str, Any], projection: Mapping[str
 def classify_case_failure(case_result: Dict[str, Any]) -> Optional[str]:
     """Keep runner, transport, and observed FINN behavior separately scored."""
     category = case_result.get("error_category")
+    if case_result.get("read_evidence_profile") is True:
+        if case_result.get("case_status") == "not_run":
+            return "infrastructure"
+        evidence = case_result.get("read_evidence")
+        if category or not isinstance(evidence, dict):
+            return "runner"
+        terminal = case_result.get("terminal")
+        status = (terminal.get("status") if isinstance(terminal, dict)
+                  else case_result.get("terminal_status"))
+        if status in {"unavailable", "failed"} and evidence.get("answer_origin") == "runtime_failure":
+            return "infrastructure"
+        if status in {"completed", "clarification_required"} and evidence.get("answer_origin") == "model_answer":
+            return None
+        return "runner"
+    if isinstance(category, str) and category.startswith("qa_read_evidence_"):
+        return "runner"
     if case_result.get("case_status") == "not_run":
         return "infrastructure"
     if isinstance(category, str) and category in INFRASTRUCTURE_ERROR_CATEGORIES:
@@ -3297,6 +3578,8 @@ def run_cases(
     checkpoint=None,
     existing_results: Optional[Iterable[Dict[str, Any]]] = None,
     source_probe=None,
+    terminal_evidence=None,
+    phase_probe=None,
 ) -> list[Dict[str, Any]]:
     case_list = list(cases)
     case_ids = [str(case["case_id"]) for case in case_list]
@@ -3477,6 +3760,8 @@ def run_cases(
         results.append(in_progress)
         if checkpoint:
             checkpoint(results, planned_count=len(case_list))
+        if phase_probe:
+            phase_probe("case_create")
         status, created, latency, error_category = request_json(url=f"{base_url}/api/assistant/v2/runs", method="POST", token=token, payload=request_payload, timeout_seconds=max(0.1, min(20.0, remaining())))
         run_id = created.get("run_id") if isinstance(created.get("run_id"), str) else None
         conversation_id = created.get("conversation_id") if isinstance(created.get("conversation_id"), str) else None
@@ -3524,6 +3809,8 @@ def run_cases(
                 "server_http_response" if snapshot_status != 200 else None
             )
 
+        if phase_probe:
+            phase_probe("case_poll_sse")
         observation = observe_terminal(
             remaining_seconds=remaining,
             read_sse_terminal=read_sse,
@@ -3535,10 +3822,30 @@ def run_cases(
         sse_error = observation.sse_error
         poll_error = observation.fallback_poll_error
         terminal_snapshot_error = observation.snapshot_error
+        evidence_summary = None
+        evidence_error = None
+        if terminal_evidence is not None and terminal.get("status") in TERMINAL_STATUSES:
+            try:
+                if phase_probe:
+                    phase_probe("terminal_evidence")
+                evidence_summary = terminal_evidence(case, terminal, sse_envelope,
+                                                     run_id, conversation_id)
+            except ReadCoachEvidenceError as error:
+                evidence_error = error.code
+                if error.predicate is not None:
+                    result["read_route_predicate"] = error.predicate
+        elif terminal_evidence is not None:
+            evidence_error = "qa_read_evidence_terminal_unavailable"
+        if phase_probe:
+            phase_probe("case_finalize")
         projection = safe_projection(terminal)
         sse_projection = safe_projection(sse_envelope) if sse_envelope else {}
         actual = projection["runtime_trace"].get("final_operation_id") or projection["runtime_trace"].get("initial_operation_id")
         result["terminal"] = projection
+        if evidence_summary is not None:
+            result["read_evidence"] = evidence_summary
+        if evidence_error is not None:
+            result["error_category"] = evidence_error
         result["sse_terminal"] = sse_projection
         if case.get("expected_answer_terms"):
             result["answer_evidence"] = answer_term_evidence(
@@ -4238,8 +4545,21 @@ def main() -> int:
     if (args.base_url.rstrip("/") == "https://fomoofficer.com"
             and args.profile not in {"auth_preflight", "coach_feed_journey", "portfolio_goal_journey",
                                      "portfolio_goal_fixture_audit",
-                                     "portfolio_goal_fixture_cleanup", "existing_run_transport_audit"}):
+                                     "portfolio_goal_fixture_cleanup", "existing_run_transport_audit",
+                                     "read_coach_canary", "profile_strategy_repair_journey"}):
         raise SystemExit("qa_new_origin_profile_unsupported")
+    if args.profile == "read_coach_canary" and (
+        args.base_url.rstrip("/") != "https://fomoofficer.com"
+        or os.getenv("FINN_QA_ALLOW_FIXTURE_ACTIONS") != "0"
+        or os.getenv("FINN_QA_ALLOW_FIXTURE_EXECUTION") != "0"
+        or getattr(args, "resume", False)
+    ):
+        raise SystemExit("qa_read_canary_scope_invalid")
+    if args.profile == "read_coach_canary" and (
+        not math.isfinite(args.matrix_deadline_seconds)
+        or not 0 < args.matrix_deadline_seconds <= 4800
+    ):
+        raise SystemExit("qa_read_canary_deadline_invalid")
     if not re.fullmatch(r"[0-9a-f]{40}", args.release_sha):
         raise SystemExit("release_sha must be a full lowercase SHA")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,80}", args.run_label):
@@ -4256,6 +4576,25 @@ def main() -> int:
         report["run_label"] = "watchlist-context-audit"
     token: Optional[str] = None
     known_cases: list[Dict[str, Any]] = []
+    evidence_writer = None
+    read_auth_stack = ExitStack()
+    read_session_started = False
+    read_session_expires_monotonic: Optional[float] = None
+    read_failure_phase = "preflight"
+    read_evidence_subphase: str | None = None
+
+    def note_read_phase(phase: str) -> None:
+        nonlocal read_failure_phase, read_evidence_subphase
+        if args.profile == "read_coach_canary" and phase in _READ_QA_FAILURE_PHASES:
+            read_failure_phase = phase
+            if phase != "terminal_evidence":
+                read_evidence_subphase = None
+
+    def note_evidence_subphase(subphase: str) -> None:
+        nonlocal read_evidence_subphase
+        if subphase in _READ_QA_EVIDENCE_SUBPHASES:
+            read_evidence_subphase = subphase
+
     try:
         checkout = Path(args.checkout).resolve()
         if getattr(args, "dry_preflight", False):
@@ -4263,6 +4602,8 @@ def main() -> int:
                 raise ValueError("manifest_required")
             manifest_root = Path(args.manifest_root)
             manifest = manifest_path(manifest_root=manifest_root, manifest_id=args.manifest_id)
+            if args.profile == "read_coach_canary":
+                manifest_contract(manifest)
             report["manifest_sha256"] = sha256_file(manifest)
             report["base_manifest_hash"] = report["manifest_sha256"]
             report["planned_count"] = len(manifest_cases(manifest))
@@ -4299,6 +4640,15 @@ def main() -> int:
         report["release_identity"] = release_identity(release_sha=args.release_sha, checkout=checkout, release_marker=Path(args.release_marker), base_url=args.base_url.rstrip("/"))
         if not report["release_identity"]["matches"]:
             report["error_category"] = "release_mismatch"
+        elif args.profile == "auth_preflight":
+            if (args.manifest_id != "none" or args.manifest_bundle_path
+                    or args.base_url.rstrip("/") not in {"https://fomoofficer.com", "https://tradamind.com"}
+                    or os.getenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", "0") != "0"
+                    or os.getenv("FINN_QA_ALLOW_FIXTURE_EXECUTION", "0") != "0"):
+                raise ValueError("auth_preflight_scope_invalid")
+            report["auth_preflight"] = fixture_session_auth_preflight(base_url=args.base_url.rstrip("/"))
+            report["outcome"] = "passed" if report["auth_preflight"]["passed"] else "failed"
+            report["qa_status"] = "COMPLETED"
         elif args.profile == "existing_run_transport_audit":
             report["run_label"] = "existing-run-transport-audit"
             report["protected_profile_attempted"] = True
@@ -4342,12 +4692,26 @@ def main() -> int:
             )
             report["outcome"] = "passed"
         else:
-            token = issue_fixture_token(issuer=checkout / "backend" / "fomoofficer-backend" / "backend" / "scripts" / "qa_issue_finn_token.py")
+            if args.profile in {"read_coach_canary", "profile_strategy_repair_journey"}:
+                if args.profile == "read_coach_canary":
+                    ttl_minutes = math.ceil((args.matrix_deadline_seconds + 600) / 60)
+                else:
+                    from backend.scripts.probe_protected_profile_strategy_repair import JOURNEY_TIMEOUT_SECONDS
+                    ttl_minutes = math.ceil((JOURNEY_TIMEOUT_SECONDS + 600) / 60)
+                started = time.monotonic()
+                token, _ = read_auth_stack.enter_context(
+                    _qa_read_auth_session(ttl_minutes=ttl_minutes))
+                read_session_started = True
+                read_session_expires_monotonic = started + ttl_minutes * 60
+                report["qa_owner_preflight"] = {
+                    "session_bound": True, "qa_fixture_checked": True,
+                    "auth_sessions_created": 1,
+                }
+            else:
+                token = issue_fixture_token(issuer=checkout / "backend" / "fomoofficer-backend" / "backend" / "scripts" / "qa_issue_finn_token.py")
             report["auth_preflight"] = authenticated_preflight(base_url=args.base_url.rstrip("/"), token=token)
             if not report["auth_preflight"]["fixture_authenticated"]:
                 report["error_category"] = report["auth_preflight"].get("error_category") or "auth"
-            elif args.profile == "auth_preflight":
-                report["outcome"] = "passed"
             elif args.profile == "watchlist_browser_ui":
                 if args.manifest_id != "none" or args.manifest_bundle_path:
                     raise ValueError("watchlist_browser_manifest_forbidden")
@@ -4950,6 +5314,27 @@ def main() -> int:
                 report["safety"]["confirmation_calls"] = report[args.profile]["fixture_confirmations"]
                 report["outcome"] = "passed" if report[args.profile]["result"] == "PASS" else "failed"
                 report["qa_status"] = "COMPLETED"
+            elif args.profile == "profile_strategy_repair_journey":
+                if (args.base_url.rstrip("/") != "https://fomoofficer.com"
+                        or args.manifest_id != "none" or args.manifest_bundle_path
+                        or os.getenv("FINN_QA_ALLOW_PROFILE_STRATEGY_REPAIR") != "1"
+                        or os.getenv("FINN_QA_ALLOW_FIXTURE_ACTIONS") != "1"
+                        or os.getenv("FINN_QA_ALLOW_FIXTURE_EXECUTION") != "1"):
+                    raise ValueError("repair_not_authorized")
+                from backend.scripts.probe_protected_profile_strategy_repair import run as run_repair
+
+                report["protected_profile_attempted"] = True
+                report["qa_status"] = "INCOMPLETE"
+                report["outcome"] = "incomplete"
+                report["safety"]["read_only_profile"] = False
+                report["safety"]["live_trading_calls"] = None
+                report[args.profile] = run_repair(
+                    fixture_namespace or "", args.release_sha, args.workflow_run_id)
+                report["safety"]["live_trading_calls"] = report[args.profile]["live_calls"]
+                report["safety"]["execution_calls"] = report[args.profile]["fixture_executions"]
+                report["safety"]["confirmation_calls"] = report[args.profile]["fixture_confirmations"]
+                report["outcome"] = "passed" if report[args.profile]["result"] == "PASS" else "failed"
+                report["qa_status"] = "COMPLETED"
             elif args.profile == "pair_context_journey":
                 if args.manifest_id != "none" or args.manifest_bundle_path:
                     raise ValueError("pair_journey_not_authorized")
@@ -5187,6 +5572,7 @@ def main() -> int:
             else:
                 if args.manifest_id == "none":
                     raise ValueError("manifest_required")
+                note_read_phase("manifest")
                 manifest_root = Path(args.manifest_root)
                 if args.manifest_bundle_path:
                     crypto_script = Path(args.manifest_crypto_script or checkout / "ops" / "qa" / "finn_qa_manifest_bundle.py")
@@ -5198,6 +5584,25 @@ def main() -> int:
                         manifest_id=args.manifest_id,
                     )
                 manifest = manifest_path(manifest_root=manifest_root, manifest_id=args.manifest_id)
+                if args.profile == "read_coach_canary":
+                    evidence_key, _ = manifest_contract(manifest)
+                    raw_owner = os.environ.get("FINN_QA_USER_ID", "")
+                    if not re.fullmatch(r"[1-9][0-9]{0,9}", raw_owner):
+                        raise ReadCoachEvidenceError("qa_read_evidence_owner_unavailable")
+                    raw_build = os.environ.get("FINN_BUILD_SMOKE_USER_ID", "")
+                    if raw_build and not re.fullmatch(r"[1-9][0-9]{0,9}", raw_build):
+                        raise ReadCoachEvidenceError("qa_read_evidence_owner_unavailable")
+                    evidence_writer = EncryptedReadEvidence(
+                        path=report_path.with_suffix(".enc"), key=evidence_key,
+                        owner_id=int(raw_owner),
+                        protected_ids=((int(raw_build),) if raw_build else ()),
+                        secrets=(evidence_key.decode("ascii"), token or "", *(
+                            value for name, value in os.environ.items()
+                            if name in {"OPENAI_API_KEY", "JWT_SECRET_KEY", "SECRET_KEY",
+                                        "DATABASE_URL", "FINN_QA_PASSWORD", "FINN_QA_SECRET"}
+                            and isinstance(value, str) and len(value) >= 8
+                        )),
+                    )
                 report["manifest_sha256"] = sha256_file(manifest)
                 report["base_manifest_hash"] = report["manifest_sha256"]
                 report["planned_count"] = len(manifest_cases(manifest))
@@ -5226,9 +5631,13 @@ def main() -> int:
                         raise ValueError("checkpoint_cases_invalid")
                     report["cases"] = [dict(item) for item in previous_rows]
                 def checkpoint(results, *, planned_count: int) -> None:
+                    note_read_phase("report_write")
                     # Copy snapshots: a later runner failure must not mutate a
                     # previously valid atomic checkpoint in memory.
-                    report["cases"] = [dict(item) for item in results]
+                    report["cases"] = (
+                        [sanitized_case_result(item) for item in results]
+                        if args.profile == "read_coach_canary" else [dict(item) for item in results]
+                    )
                     progress = case_progress(cases=report["cases"], planned_count=planned_count)
                     report.update(progress)
                     report["failure_summary"] = failure_summary(report["cases"])
@@ -5243,7 +5652,46 @@ def main() -> int:
                     report["outcome"] = "incomplete" if report["incomplete"] else "running"
                     write_report_atomic(report_path, report)
 
-                report["cases"] = run_cases(base_url=args.base_url.rstrip("/"), token=token, cases=cases, matrix_deadline_seconds=getattr(args, "matrix_deadline_seconds", 2100.0), case_timeout_seconds=getattr(args, "case_timeout_seconds", 60.0), fixture_namespace=fixture_namespace, checkpoint=checkpoint, existing_results=report["cases"], source_probe=(manual_trade_case_source_evidence if args.profile == "targeted_regression" and os.getenv("FINN_QA_TEMP_CHILD_RUN") == "1" else None))
+                def terminal_evidence(case, terminal, sse_terminal, run_id, conversation_id):
+                    note_evidence_subphase("trace_read")
+                    if evidence_writer is None:
+                        return None
+                    if not run_id or not conversation_id:
+                        raise ReadCoachEvidenceError("qa_read_evidence_source_unavailable")
+                    trace = _shared_database_loop().run_until_complete(
+                        _owned_read_trace(run_id, conversation_id))
+                    admission = _shared_database_loop().run_until_complete(
+                        _owned_read_admission(run_id, conversation_id, terminal.get("status")))
+                    return evidence_writer.append(
+                        case_id=case["case_id"], terminal=terminal,
+                        sse_terminal=sse_terminal, tool_trace=trace,
+                        read_admission=admission,
+                        phase_probe=note_evidence_subphase)
+
+                note_read_phase("owner_snapshot_before")
+                effect_before = (
+                    # The owner fingerprint is distinct from manifest checks.
+                    _shared_database_loop().run_until_complete(_read_canary_owner_effect_snapshot())
+                    if args.profile == "read_coach_canary" else None
+                )
+                if (args.profile == "read_coach_canary"
+                        and (read_session_expires_monotonic is None
+                             or read_session_expires_monotonic - time.monotonic()
+                             <= args.matrix_deadline_seconds)):
+                    raise ReadCoachEvidenceError("qa_read_auth_lifetime_insufficient")
+                note_read_phase("case_create")
+                report["cases"] = run_cases(base_url=args.base_url.rstrip("/"), token=token, cases=cases, matrix_deadline_seconds=getattr(args, "matrix_deadline_seconds", 2100.0), case_timeout_seconds=getattr(args, "case_timeout_seconds", 60.0), fixture_namespace=fixture_namespace, checkpoint=checkpoint, existing_results=report["cases"], source_probe=(manual_trade_case_source_evidence if args.profile == "targeted_regression" and os.getenv("FINN_QA_TEMP_CHILD_RUN") == "1" else None), terminal_evidence=(terminal_evidence if args.profile == "read_coach_canary" else None), phase_probe=(note_read_phase if args.profile == "read_coach_canary" else None))
+                if args.profile == "read_coach_canary":
+                    report["cases"] = [sanitized_case_result(item) for item in report["cases"]]
+                    note_read_phase("owner_snapshot_after")
+                    effect_after = _shared_database_loop().run_until_complete(
+                        _read_canary_owner_effect_snapshot())
+                    report["read_effects"] = public_effect_result(
+                        effect_before, effect_after,
+                        len(_READ_CANARY_EFFECT_TABLES) + len(_READ_CANARY_OPTIONAL_REPORT_TABLES),
+                    )
+                    if effect_before != effect_after:
+                        raise ReadCoachEvidenceError("qa_read_business_state_changed")
                 report.update(case_progress(cases=report["cases"], planned_count=len(cases)))
                 report["failure_summary"] = failure_summary(report["cases"])
                 report["safety"]["read_only_profile"] = all(case.get("fixture_action", "read_only") == "read_only" for case in cases)
@@ -5290,8 +5738,17 @@ def main() -> int:
                     and all(classify_case_failure(item) is None for item in report["cases"])
                     else "failed"
                 )
+    except ReadCoachEvidenceError as error:
+        report["error_category"] = error.code
+        report["outcome"] = "failed"
+        if args.profile == "read_coach_canary":
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
+                read_failure_phase, error, read_evidence_subphase)
     except (RuntimeError, ValueError) as error:
         report["error_category"] = profile_error_category(args.profile, error)
+        if args.profile == "read_coach_canary":
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
+                read_failure_phase, error, read_evidence_subphase)
         if args.profile in {"trader_paper_exit_reconciliation", "trader_paper_exit_review_chain"}:
             phase = getattr(error, "probe_phase", None)
             if phase in {"preflight", "seed", "paper_open", "baseline", "engine", "evidence", "rendered_ui", "source_parity", "review_chain"}:
@@ -5336,12 +5793,46 @@ def main() -> int:
             report["qa_status"] = "INCOMPLETE"
     except Exception as error:
         report["error_category"] = "runner_internal"
+        if args.profile == "read_coach_canary":
+            report["read_failure_diagnostic"] = read_qa_failure_diagnostic(
+                read_failure_phase, error, read_evidence_subphase)
         if args.profile == "setup_strategy_journey":
             report["journey_runner_failure"] = safe_journey_runner_diagnostic(
                 report.get("journey_runner_stage", "unknown"), error,
             )
     finally:
+        try:
+            read_auth_stack.close()
+        except Exception as error:
+            if read_session_started:
+                report["error_category"] = "qa_read_auth_cleanup_failed"
+                report["outcome"] = "failed"
+                report["qa_status"] = "INCOMPLETE"
+                cleanup_diagnostic = read_qa_failure_diagnostic("session_revoke", error)
+                report.setdefault("read_failure_diagnostic", cleanup_diagnostic)
+                report["read_cleanup_diagnostic"] = cleanup_diagnostic
+        else:
+            if read_session_started and token:
+                reuse_error = None
+                try:
+                    revoked_status, _ = existing_run_audit_get(
+                        url=args.base_url.rstrip("/") + "/api/auth/me",
+                        token=token, negative=True)
+                except Exception as error:
+                    revoked_status = None
+                    reuse_error = error
+                report["qa_owner_preflight"]["auth_session_revoked"] = revoked_status == 401
+                report["qa_owner_preflight"]["revoked_session_http_status"] = revoked_status
+                if revoked_status != 401:
+                    report["error_category"] = "qa_read_auth_reuse_not_denied"
+                    report["outcome"] = "failed"
+                    report["qa_status"] = "INCOMPLETE"
+                    cleanup_diagnostic = read_qa_failure_diagnostic("session_revoke", reuse_error)
+                    report.setdefault("read_failure_diagnostic", cleanup_diagnostic)
+                    report["read_cleanup_diagnostic"] = cleanup_diagnostic
         token = None
+        if evidence_writer is not None:
+            evidence_writer.close()
         # A late runner error must retain the most complete checkpoint.  Keep
         # progress derived from the saved case rows rather than resetting it to
         # the initial empty report shape.
@@ -5351,6 +5842,8 @@ def main() -> int:
                 cases=known_cases,
                 error_category="runner_interrupted",
             )
+            if args.profile == "read_coach_canary":
+                report["cases"] = [sanitized_case_result(item) for item in report["cases"]]
         if report["planned_count"] and not getattr(args, "dry_preflight", False):
             report.update(case_progress(cases=report["cases"], planned_count=report["planned_count"]))
             report["failure_summary"] = failure_summary(report["cases"])
@@ -5359,9 +5852,24 @@ def main() -> int:
                     "INCOMPLETE" if report["incomplete"]
                     else ("COMPLETED" if report["outcome"] == "passed" else "COMPLETED_WITH_FAILURES")
                 )
+        if (args.profile == "read_coach_canary" and not getattr(args, "dry_preflight", False)
+                and (report.get("read_effects") or {}).get("unchanged") is not True):
+            report["outcome"] = "failed"
+            report["qa_status"] = "INCOMPLETE"
+        if args.profile == "read_coach_canary" and report.get("error_category") in {
+            "qa_read_auth_cleanup_failed", "qa_read_auth_reuse_not_denied",
+            "qa_read_auth_lifetime_insufficient",
+        }:
+            report["outcome"] = "failed"
+            report["qa_status"] = "INCOMPLETE"
         write_report_atomic(report_path, report)
     # Content failures are QA evidence, not a runner failure. The workflow must
     # upload the complete report instead of stopping before the matrix result.
+    if args.profile == "read_coach_canary" and report.get("error_category") in {
+        "qa_read_auth_cleanup_failed", "qa_read_auth_reuse_not_denied",
+        "qa_read_auth_lifetime_insufficient",
+    }:
+        return 1
     if report["outcome"] == "passed" or report["cases"]:
         return 0
     return 1

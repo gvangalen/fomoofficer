@@ -107,6 +107,11 @@ class ExchangeService:
         """
         Initializes an async CCXT client for the given exchange.
         """
+        if str(exchange_name).lower() == 'bybit':
+            # EU credentials must never reach the global default through an
+            # unconverted import/read caller. New EU callers use the explicit
+            # owner-bound bybiteu factory; legacy region is unverified.
+            raise ValueError("Explicit owner-bound Bybit region required")
         try:
             exchange_class = getattr(ccxt, exchange_name.lower())
         except AttributeError:
@@ -132,6 +137,9 @@ class ExchangeService:
             config['options'] = {'operatorId': 1, 'maxRetriesOnFailure': 0}
 
         client = exchange_class(config)
+        client.verbose = False
+        client.logger = logging.getLogger(f"fomoofficer.broker_transport.{exchange_name.lower()}")
+        client.logger.disabled = True
         return client
 
     @staticmethod
@@ -209,19 +217,24 @@ class ExchangeService:
         Creates an order on the exchange.
         """
         try:
-            # Defense in depth: no legacy, inferred-pair or market-order
-            # transport path can bypass the durable manual pilot contract.
+            # Only exact pilot orders reach the owner-bound spot adapters.
             if client_order_id is None:
                 raise ValueError("A durable client order ID is required for Live submission")
-            if str(getattr(client, 'id', '')).lower() != 'bitvavo' or order_type != 'limit':
-                raise ValueError('Client order identity is supported only for Bitvavo limit orders')
+            adapter = str(getattr(client, 'id', '')).lower()
+            if adapter not in {'bitvavo', 'bybiteu'} or order_type != 'limit':
+                raise ValueError('Client order identity requires a supported spot limit adapter')
             if symbol != "BTC/EUR":
                 raise ValueError("Only the exact BTC/EUR Live transport is supported")
             params = {'clientOrderId': str(UUID(str(client_order_id)))}
-            if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
-                raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
-            params['operatorId'] = operator_id
-            logger.info("Submitting exact Bitvavo limit order")
+            if adapter == 'bitvavo':
+                if not isinstance(operator_id, int) or isinstance(operator_id, bool) or not 1 <= operator_id <= 9223372036854775807:
+                    raise ValueError('Exact Bitvavo order requires a stable integer operator ID')
+                params['operatorId'] = operator_id
+            else:
+                if client.hostname != 'bybit.eu' or client.options.get('defaultType') != 'spot':
+                    raise ValueError('Exact Bybit EU EUR spot route required')
+                params.update(category='spot', isLeverage=0, orderFilter='Order')
+            logger.info("Submitting exact EUR spot limit order")
             return await client.create_order(symbol, 'limit', side, amount, price, params)
         except Exception:
             logger.error("Exchange order submission failed on %s", client.id)

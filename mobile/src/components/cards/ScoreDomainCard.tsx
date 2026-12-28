@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.text,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   pressed: {
     opacity: 0.86,
@@ -78,13 +78,13 @@ const styles = StyleSheet.create({
   },
   trend: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.3,
     marginTop: theme.spacing.sm,
     textTransform: 'uppercase',
   },
   value: {
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
   },
 });

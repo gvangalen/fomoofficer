@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from backend.infrastructure.repositories.indicator_config_repository import IndicatorConfigRepository
 from backend.infrastructure.repositories.user_repository import UserRepository
 from backend.infrastructure.models import TradingMarket, UserIndicatorConfig
-from backend.schemas.bot_schema import BotConfigCreateSchema, BotConfigUpdateSchema, TradePlanUpsertSchema
+from backend.schemas.bot_schema import BotConfigCreateSchema, BotConfigUpdateSchema, TradePlanUpsertSchema, BOT_BROKER_BINDING_FIELDS
 from backend.schemas.trading_schema import SetupCreateSchema, StrategyCreateSchema
 from backend.services.bot_service import BotService
 from backend.services.indicator_config_service import IndicatorConfigService
@@ -555,14 +555,20 @@ class FinnV2ActionAdapterRegistry:
         # supplied value through Pydantic's unknown-field handling.
         if "budget" in fields and "budget_total_eur" not in fields:
             fields["budget_total_eur"] = fields.pop("budget")
-        if bool(fields.get("is_live")):
-            raise ValueError("live_bot_update_not_allowed")
+        if ({"risk_acknowledged", "expected_updated_at", "is_live"} | BOT_BROKER_BINDING_FIELDS).intersection(fields):
+            raise ValueError("bot_update_control_field_not_allowed")
         # This adapter is invoked only by the confirmed V2 execution gate.
         # Reuse that recorded confirmation as the explicit acknowledgement
         # required by the established BotService for a risk-increasing
         # configuration change; do not add a second, invisible action flow.
         fields.setdefault("risk_acknowledged", True)
-        return await self.bots.update_bot_config(int(change["bot_id"]), BotConfigUpdateSchema.parse_obj(fields), user_id)
+        before_state = dict(change.get("before_state") or {})
+        if change.get("target_revision") and before_state.get("updated_at") is not None:
+            fields["expected_updated_at"] = before_state["updated_at"]
+        return await self.bots.update_bot_config(
+            int(change["bot_id"]), BotConfigUpdateSchema.parse_obj(fields), user_id,
+            assistant_proposal=True,
+        )
 
     async def _delete_bot(self, user_id: int, payload: dict) -> dict:
         if not self.flags.execute_bot_changes_enabled():

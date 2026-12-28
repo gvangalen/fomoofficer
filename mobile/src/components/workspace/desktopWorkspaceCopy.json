@@ -1,0 +1,347 @@
+{
+  "nl": {
+    "canvasEyebrow": "Werkruimte",
+    "activeStatus": "Actief",
+    "workspaceLabel": "Werkruimte",
+    "pages": {
+      "analysis": {
+        "label": "Analyse",
+        "eyebrow": "Analysewerkruimte",
+        "description": "Onderzoek één asset met markt-, macro- en technisch bewijs."
+      },
+      "automation": {
+        "label": "Automatisering",
+        "eyebrow": "Automatiseringswerkruimte",
+        "description": "Beheer uitvoering en bewaak iedere bot binnen je risicokaders."
+      },
+      "plan": {
+        "label": "Mijn Plan",
+        "eyebrow": "Planwerkruimte",
+        "description": "Bouw en beheer je handelsplannen voor de geselecteerde asset."
+      },
+      "reflection": {
+        "label": "Reflectie",
+        "eyebrow": "Reflectiewerkruimte",
+        "description": "Beoordeel resultaten, gedrag en verbeterpunten uit je handelsproces."
+      },
+      "portfolio": {
+        "label": "Portfolio",
+        "eyebrow": "Portfoliowerkruimte",
+        "description": "Bekijk posities, blootstelling en acties die aandacht vragen."
+      },
+      "onboarding": {
+        "label": "Onboarding",
+        "eyebrow": "Startprotocol",
+        "description": "Stel je traderprofiel in, bouw één analyseflow op, maak daar een plan van en rond af met veilige automatisering.",
+        "status": "Begeleid",
+        "completeStatus": "Klaar"
+      }
+    },
+    "steps": {
+      "analysis": [
+        {
+          "label": "Asset",
+          "description": "Wat analyseer ik?"
+        },
+        {
+          "label": "Bewijs",
+          "description": "Wat zeggen Markt, Macro en Technisch?"
+        },
+        {
+          "label": "Conclusie",
+          "description": "Wat betekent dit voor mijn plan?"
+        }
+      ],
+      "portfolio": [
+        {
+          "label": "Posities",
+          "description": "Wat bezit ik?"
+        },
+        {
+          "label": "Risico",
+          "description": "Waar zit mijn blootstelling?"
+        },
+        {
+          "label": "Actie",
+          "description": "Wat vraagt mijn aandacht?"
+        }
+      ],
+      "automation": [
+        {
+          "label": "Plan",
+          "description": "Welke regels gelden?"
+        },
+        {
+          "label": "Uitvoering",
+          "description": "Wat voert Automatisering uit?"
+        },
+        {
+          "label": "Bewaking",
+          "description": "Blijft alles binnen mijn risico?"
+        }
+      ],
+      "reflection": [
+        {
+          "label": "Resultaat",
+          "description": "Wat gebeurde er?"
+        },
+        {
+          "label": "Evaluatie",
+          "description": "Volgde ik mijn plan?"
+        },
+        {
+          "label": "Verbetering",
+          "description": "Wat pas ik de volgende keer aan?"
+        }
+      ],
+      "onboarding": [
+        {
+          "label": "Profiel",
+          "description": "Vertel CFO hoe je handelt, zodat de begeleiding past bij jouw workflow."
+        },
+        {
+          "label": "Analyse",
+          "description": "Veranker één asset en voeg daar markt-, macro- en technische context aan toe."
+        },
+        {
+          "label": "Mijn Plan",
+          "description": "Maak de setup en strategie die CFO en je bot straks moeten volgen."
+        },
+        {
+          "label": "Automatisering",
+          "description": "Koppel het plan veilig aan een bot zonder direct live te hoeven activeren."
+        }
+      ]
+    }
+  },
+  "en": {
+    "canvasEyebrow": "Workspace",
+    "activeStatus": "Active",
+    "workspaceLabel": "Workspace",
+    "pages": {
+      "analysis": {
+        "label": "Analysis",
+        "eyebrow": "Analysis workspace",
+        "description": "Research one asset with market, macro and technical evidence."
+      },
+      "automation": {
+        "label": "Automation",
+        "eyebrow": "Automation workspace",
+        "description": "Manage execution and monitor every bot within your risk limits."
+      },
+      "plan": {
+        "label": "My Plan",
+        "eyebrow": "Plan workspace",
+        "description": "Build and manage your trading plans for the selected asset."
+      },
+      "reflection": {
+        "label": "Reflection",
+        "eyebrow": "Reflection workspace",
+        "description": "Review results, behaviour and improvements in your trading process."
+      },
+      "portfolio": {
+        "label": "Portfolio",
+        "eyebrow": "Portfolio workspace",
+        "description": "Review positions, exposure and actions that need attention."
+      },
+      "onboarding": {
+        "label": "Onboarding",
+        "eyebrow": "Launch protocol",
+        "description": "Set up your trader profile, build one analysis flow, turn it into a plan and finish with safe automation.",
+        "status": "Guided",
+        "completeStatus": "Ready"
+      }
+    },
+    "steps": {
+      "analysis": [
+        {
+          "label": "Asset",
+          "description": "What am I analysing?"
+        },
+        {
+          "label": "Evidence",
+          "description": "What do Market, Macro and Technical show?"
+        },
+        {
+          "label": "Conclusion",
+          "description": "What does this mean for my plan?"
+        }
+      ],
+      "portfolio": [
+        {
+          "label": "Positions",
+          "description": "What do I own?"
+        },
+        {
+          "label": "Risk",
+          "description": "Where is my exposure?"
+        },
+        {
+          "label": "Action",
+          "description": "What needs my attention?"
+        }
+      ],
+      "automation": [
+        {
+          "label": "Plan",
+          "description": "Which rules apply?"
+        },
+        {
+          "label": "Execution",
+          "description": "What does Automation execute?"
+        },
+        {
+          "label": "Monitoring",
+          "description": "Does everything remain within my risk?"
+        }
+      ],
+      "reflection": [
+        {
+          "label": "Result",
+          "description": "What happened?"
+        },
+        {
+          "label": "Evaluation",
+          "description": "Did I follow my plan?"
+        },
+        {
+          "label": "Improvement",
+          "description": "What will I change next time?"
+        }
+      ],
+      "onboarding": [
+        {
+          "label": "Profile",
+          "description": "Tell CFO how you trade so guidance matches your workflow."
+        },
+        {
+          "label": "Analysis",
+          "description": "Anchor one asset and add market, macro and technical context around it."
+        },
+        {
+          "label": "My Plan",
+          "description": "Create the setup and strategy you want CFO and your bot to follow."
+        },
+        {
+          "label": "Automation",
+          "description": "Link the plan to a bot safely without forcing live activation."
+        }
+      ]
+    }
+  },
+  "de": {
+    "canvasEyebrow": "Arbeitsbereich",
+    "activeStatus": "Aktiv",
+    "workspaceLabel": "Arbeitsbereich",
+    "pages": {
+      "analysis": {
+        "label": "Analyse",
+        "eyebrow": "Analyse-Arbeitsbereich",
+        "description": "Untersuche ein Asset anhand von Markt-, Makro- und technischen Daten."
+      },
+      "automation": {
+        "label": "Automatisierung",
+        "eyebrow": "Automatisierungsbereich",
+        "description": "Verwalte die Ausführung und überwache jeden Bot innerhalb deiner Risikogrenzen."
+      },
+      "plan": {
+        "label": "Mein Plan",
+        "eyebrow": "Plan-Arbeitsbereich",
+        "description": "Erstelle und verwalte deine Handelspläne für das ausgewählte Asset."
+      },
+      "reflection": {
+        "label": "Reflexion",
+        "eyebrow": "Reflexionsbereich",
+        "description": "Bewerte Ergebnisse, Verhalten und Verbesserungen in deinem Handelsprozess."
+      },
+      "portfolio": {
+        "label": "Portfolio",
+        "eyebrow": "Portfolio-Arbeitsbereich",
+        "description": "Prüfe Positionen, Exposition und Aktionen, die Aufmerksamkeit erfordern."
+      },
+      "onboarding": {
+        "label": "Onboarding",
+        "eyebrow": "Launch-Protokoll",
+        "description": "Richte dein Trader-Profil ein, baue einen Analysefluss auf, mache daraus einen Plan und schließe mit sicherer Automation ab.",
+        "status": "Geführt",
+        "completeStatus": "Bereit"
+      }
+    },
+    "steps": {
+      "analysis": [
+        {
+          "label": "Asset",
+          "description": "Was analysiere ich?"
+        },
+        {
+          "label": "Evidenz",
+          "description": "Was zeigen Markt, Makro und Technik?"
+        },
+        {
+          "label": "Fazit",
+          "description": "Was bedeutet das für meinen Plan?"
+        }
+      ],
+      "portfolio": [
+        {
+          "label": "Positionen",
+          "description": "Was besitze ich?"
+        },
+        {
+          "label": "Risiko",
+          "description": "Wo liegt meine Exposition?"
+        },
+        {
+          "label": "Aktion",
+          "description": "Was braucht meine Aufmerksamkeit?"
+        }
+      ],
+      "automation": [
+        {
+          "label": "Plan",
+          "description": "Welche Regeln gelten?"
+        },
+        {
+          "label": "Ausführung",
+          "description": "Was führt die Automatisierung aus?"
+        },
+        {
+          "label": "Überwachung",
+          "description": "Bleibt alles innerhalb meines Risikos?"
+        }
+      ],
+      "reflection": [
+        {
+          "label": "Ergebnis",
+          "description": "Was ist passiert?"
+        },
+        {
+          "label": "Auswertung",
+          "description": "Habe ich meinen Plan befolgt?"
+        },
+        {
+          "label": "Verbesserung",
+          "description": "Was ändere ich beim nächsten Mal?"
+        }
+      ],
+      "onboarding": [
+        {
+          "label": "Profil",
+          "description": "Erzähle CFO, wie du handelst, damit die Führung zu deinem Workflow passt."
+        },
+        {
+          "label": "Analysis",
+          "description": "Verankere ein Asset und füge Markt-, Makro- und Technik-Kontext darum herum hinzu."
+        },
+        {
+          "label": "Mein Plan",
+          "description": "Erstelle das Setup und die Strategie, denen CFO und dein Bot folgen sollen."
+        },
+        {
+          "label": "Automation",
+          "description": "Verknüpfe den Plan sicher mit einem Bot, ohne sofort live aktivieren zu müssen."
+        }
+      ]
+    }
+  }
+}

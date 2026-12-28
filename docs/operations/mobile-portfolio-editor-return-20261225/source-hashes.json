@@ -1,0 +1,10 @@
+{
+  "mobile/app.json": "da1f75e60846f7c49da9d1ee31d2d0562e7dd73dbf84dd31a3656c990830aed7",
+  "mobile/scripts/portfolioCashSummary.test.mjs": "b1aa8240198464d7763a1b94aab8188f99e55b21eded25ea9344e95860d57923",
+  "mobile/scripts/portfolioEditorReturn.test.mjs": "c6de05e73ee900c5da865b8b337006b8414f5ebbdf40f3b9c40f31caf0e38600",
+  "mobile/src/components/portfolio/PortfolioPreferencesCard.tsx": "d38490aed92d0b5a6c241497a8a2da53e27e3a0825c14f43556916cf83028bf6",
+  "mobile/src/i18n/index.ts": "884a4f1fe28ae1c53796cb9fb438fd2cc14d479c06543eb4eaae1ee580c965e3",
+  "mobile/src/navigation/MainTabNavigator.tsx": "79e7b056e61f54f279082c101af448477b66be13ae1d012f842bd71aefefc2b9",
+  "mobile/src/screens/PortfolioScreen.tsx": "ef38f56cd7dff2decdab03695a9f713268bdb0695516ddf18eeea8e71c776b7c",
+  "mobile/src/screens/SettingsScreen.tsx": "5d7004307a38e89726692ceff8ecadf7d7e34848522a90bfb2652e3fb88c49ed"
+}

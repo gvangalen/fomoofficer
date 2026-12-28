@@ -1,0 +1,1771 @@
+{
+  "question": "Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan? Houd rekening met wat ik belangrijk vind. Lees alleen.",
+  "tool_trace": [
+    {
+      "name": "get_personal_coaching_context",
+      "arguments": {},
+      "result": {
+        "results": [
+          {
+            "data": {
+              "has_profile": true,
+              "portfolio_goal": "Een beperkte actieve positie en een ruime kasbuffer; geen gedwongen bijkoop.",
+              "trader_context": "Ik wil rustig volgens mijn bevestigde plan handelen; geen extra koop uit FOMO.",
+              "trader_profile": {
+                "asset_focus": [],
+                "trader_types": [
+                  "swing_trader"
+                ],
+                "risk_profiles": [
+                  "conservative"
+                ],
+                "behavior_flags": [],
+                "investment_goals": [
+                  "wealth_building"
+                ],
+                "experience_levels": [],
+                "primary_timeframes": [
+                  "4h"
+                ]
+              },
+              "live_cash_alert_below_pct": null,
+              "paper_cash_alert_below_pct": null
+            },
+            "as_of": null,
+            "asset": null,
+            "scope": "read_profile",
+            "reason": null,
+            "source": "users.ai_preferences",
+            "status": "completed",
+            "freshness": "not_applicable",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "bots": [
+                {
+                  "mode": "manual",
+                  "name": "Quality ETH EUR Rustig plan Bot",
+                  "bot_id": 9644,
+                  "equity": 248.0,
+                  "symbol": "ETH",
+                  "is_live": false,
+                  "cash_eur": 240.0,
+                  "fx_as_of": null,
+                  "setup_id": 20434,
+                  "is_active": false,
+                  "result_eur": -2.0,
+                  "setup_name": "Quality ETH EUR Rustig plan",
+                  "price_as_of": "2026-12-20T15:12:46+00:00",
+                  "strategy_id": 14851,
+                  "invested_eur": 10.0,
+                  "position_qty": 0.1,
+                  "strategy_name": "Quality ETH EUR Rustig plan Strategie",
+                  "paper_cash_eur": 240.0,
+                  "fx_eur_per_unit": 1.0,
+                  "budget_total_eur": 100.0,
+                  "realized_pnl_eur": 0.0,
+                  "valuation_status": "available",
+                  "operational_status": "paused",
+                  "position_value_eur": 8.0,
+                  "source_price_as_of": "2026-12-20T15:12:46",
+                  "unrealized_pnl_eur": -2.0,
+                  "valuation_available": true,
+                  "budget_limit_enabled": true,
+                  "price_quote_currency": "EUR",
+                  "portfolio_initialized": true
+                },
+                {
+                  "mode": "manual",
+                  "name": "Quality ETH USDT Rustig plan Bot",
+                  "bot_id": 9645,
+                  "equity": 250.0,
+                  "symbol": "ETH",
+                  "is_live": false,
+                  "cash_eur": 250.0,
+                  "fx_as_of": null,
+                  "setup_id": 20435,
+                  "is_active": false,
+                  "result_eur": 0.0,
+                  "setup_name": "Quality ETH USDT Rustig plan",
+                  "price_as_of": null,
+                  "strategy_id": 14852,
+                  "invested_eur": 0.0,
+                  "position_qty": 0.0,
+                  "strategy_name": "Quality ETH USDT Rustig plan Strategie",
+                  "paper_cash_eur": 250.0,
+                  "fx_eur_per_unit": null,
+                  "budget_total_eur": 100.0,
+                  "realized_pnl_eur": 0.0,
+                  "valuation_status": "available",
+                  "operational_status": "paused",
+                  "position_value_eur": 0.0,
+                  "source_price_as_of": null,
+                  "unrealized_pnl_eur": 0.0,
+                  "valuation_available": true,
+                  "budget_limit_enabled": true,
+                  "price_quote_currency": "USDT",
+                  "portfolio_initialized": true
+                }
+              ],
+              "global": {
+                "currency": "EUR",
+                "cash_balance": 490.0,
+                "realized_pnl": 0.0,
+                "total_equity": 498.0,
+                "invested_value": 10.0,
+                "unrealized_pnl": -2.0,
+                "allocations_pct": {
+                  "ETH": 1.61,
+                  "Cash": 98.39
+                },
+                "total_budget_limit": 200.0,
+                "current_position_value": 8.0
+              },
+              "read_at": "2026-12-20T15:14:47.796654+00:00",
+              "environment": "paper",
+              "read_at_utc": "2026-12-20T15:14:47+00:00",
+              "exchange_name": null,
+              "covered_scopes": [
+                "paper_bot_portfolio_valuation",
+                "budget",
+                "exposure"
+              ],
+              "broker_holdings": [],
+              "excluded_scopes": [
+                "broker_account_total",
+                "trade_transaction_history",
+                "tax_records",
+                "tax_calculations"
+              ],
+              "valuation_as_of": "2026-12-20T15:12:46+00:00",
+              "valuation_status": "available",
+              "read_at_amsterdam": "2026-12-20 16:14:47 CET",
+              "reserved_cash_eur": null,
+              "available_cash_eur": null,
+              "balance_time_basis": null,
+              "historical_snapshot": null,
+              "valuation_as_of_utc": "2026-12-20T15:12:46+00:00",
+              "valuation_available": true,
+              "unallocated_cash_eur": null,
+              "valuation_as_of_amsterdam": "2026-12-20 16:12:46 CET"
+            },
+            "as_of": "2026-12-20 15:12:46+00:00",
+            "asset": null,
+            "scope": "read_portfolio",
+            "reason": null,
+            "source": "bot_portfolios",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "setups": [
+                {
+                  "name": "Quality ETH EUR Rustig plan",
+                  "pair": "ETH/EUR",
+                  "symbol": "ETH",
+                  "dca_day": null,
+                  "setup_id": 20434,
+                  "market_id": 1,
+                  "timeframe": "4H",
+                  "setup_type": "trade",
+                  "description": null,
+                  "linked_bots": [
+                    {
+                      "mode": "manual",
+                      "name": "Quality ETH EUR Rustig plan Bot",
+                      "bot_id": 9644,
+                      "is_live": false,
+                      "strategy_id": 14851
+                    }
+                  ],
+                  "setup_style": null,
+                  "dca_day_name": null,
+                  "dca_frequency": null,
+                  "dca_month_day": null,
+                  "min_investment": null,
+                  "quote_currency": "EUR",
+                  "max_macro_score": null,
+                  "min_macro_score": null,
+                  "dca_trigger_mode": "calendar",
+                  "max_market_score": null,
+                  "min_market_score": null,
+                  "linked_strategies": [
+                    {
+                      "name": "Quality ETH EUR Rustig plan Strategie",
+                      "currency": "EUR",
+                      "base_amount": "10",
+                      "strategy_id": 14851,
+                      "execution_mode": "fixed"
+                    }
+                  ],
+                  "max_benchmark_score": "100",
+                  "max_technical_score": null,
+                  "min_benchmark_score": "90",
+                  "min_technical_score": null,
+                  "saved_market_condition": {
+                    "kind": "custom",
+                    "effect": "setup_eligibility_only",
+                    "source": "saved_score_bounds",
+                    "benchmark_score_max": 100.0,
+                    "benchmark_score_min": 90.0,
+                    "purchase_guaranteed": false
+                  }
+                },
+                {
+                  "name": "Quality ETH USDT Rustig plan",
+                  "pair": "ETH/USDT",
+                  "symbol": "ETH",
+                  "dca_day": null,
+                  "setup_id": 20435,
+                  "market_id": 2065,
+                  "timeframe": "4H",
+                  "setup_type": "trade",
+                  "description": null,
+                  "linked_bots": [
+                    {
+                      "mode": "manual",
+                      "name": "Quality ETH USDT Rustig plan Bot",
+                      "bot_id": 9645,
+                      "is_live": false,
+                      "strategy_id": 14852
+                    }
+                  ],
+                  "setup_style": null,
+                  "dca_day_name": null,
+                  "dca_frequency": null,
+                  "dca_month_day": null,
+                  "min_investment": null,
+                  "quote_currency": "USDT",
+                  "max_macro_score": null,
+                  "min_macro_score": null,
+                  "dca_trigger_mode": "calendar",
+                  "max_market_score": null,
+                  "min_market_score": null,
+                  "linked_strategies": [
+                    {
+                      "name": "Quality ETH USDT Rustig plan Strategie",
+                      "currency": "EUR",
+                      "base_amount": "10",
+                      "strategy_id": 14852,
+                      "execution_mode": "fixed"
+                    }
+                  ],
+                  "max_benchmark_score": "100",
+                  "max_technical_score": null,
+                  "min_benchmark_score": "90",
+                  "min_technical_score": null,
+                  "saved_market_condition": {
+                    "kind": "custom",
+                    "effect": "setup_eligibility_only",
+                    "source": "saved_score_bounds",
+                    "benchmark_score_max": 100.0,
+                    "benchmark_score_min": 90.0,
+                    "purchase_guaranteed": false
+                  }
+                }
+              ],
+              "complete": true,
+              "setup_count": 2,
+              "asset_filter": null,
+              "timeframe_filter": null,
+              "quote_currency_filter": null,
+              "confirmation_rule_field_available": false
+            },
+            "as_of": null,
+            "asset": null,
+            "scope": "read_saved_setup_inventory",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "symbols": [],
+              "target_asset": null,
+              "contains_target_asset": false
+            },
+            "as_of": null,
+            "asset": null,
+            "scope": "read_watchlist",
+            "reason": null,
+            "source": "internal",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": null,
+            "as_of": null,
+            "asset": null,
+            "scope": "read_confirmed_lessons",
+            "reason": "trade_review_disabled",
+            "source": "internal",
+            "status": "unavailable",
+            "freshness": null,
+            "availability": "unavailable"
+          },
+          {
+            "data": {
+              "pair": "ETH/EUR",
+              "symbol": "ETH",
+              "exchange": "BINANCE",
+              "provider": "seed",
+              "timezone": "UTC",
+              "market_id": 1,
+              "asset_class": "crypto",
+              "display_name": "Ethereum",
+              "market_region": "global",
+              "quote_currency": "EUR",
+              "refresh_policy": "crypto_live_1m"
+            },
+            "as_of": null,
+            "asset": "ETH",
+            "scope": "read_active_asset",
+            "reason": null,
+            "source": "asset_catalog",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available",
+            "resolution_source": "explicit_setup_link"
+          },
+          {
+            "data": {
+              "name": "Quality ETH EUR Rustig plan",
+              "pair": "ETH/EUR",
+              "setups": [],
+              "symbol": "ETH",
+              "dca_day": null,
+              "setup_id": 20434,
+              "market_id": 1,
+              "timeframe": "4H",
+              "setup_type": "trade",
+              "description": null,
+              "setup_count": null,
+              "setup_style": null,
+              "dca_day_name": null,
+              "dca_frequency": null,
+              "dca_month_day": null,
+              "min_investment": null,
+              "quote_currency": "EUR",
+              "max_macro_score": null,
+              "min_macro_score": null,
+              "dca_trigger_mode": "calendar",
+              "max_market_score": null,
+              "min_market_score": null,
+              "max_benchmark_score": 100.0,
+              "max_technical_score": null,
+              "min_benchmark_score": 90.0,
+              "min_technical_score": null,
+              "saved_market_condition": {
+                "kind": "custom",
+                "effect": "setup_eligibility_only",
+                "source": "saved_score_bounds",
+                "benchmark_score_max": 100.0,
+                "benchmark_score_min": 90.0,
+                "purchase_guaranteed": false
+              }
+            },
+            "as_of": null,
+            "asset": "ETH",
+            "scope": "read_active_setup",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "name": "Quality ETH EUR Rustig plan Strategie",
+              "pair": "ETH/EUR",
+              "entry": "100",
+              "symbol": "ETH",
+              "targets": [
+                "120"
+              ],
+              "currency": "EUR",
+              "setup_id": 20434,
+              "market_id": 1,
+              "stop_loss": "70",
+              "timeframe": "4H",
+              "entry_type": null,
+              "setup_name": "Quality ETH EUR Rustig plan",
+              "setup_type": "trade",
+              "base_amount": 10.0,
+              "strategy_id": 14851,
+              "entry_signal": null,
+              "risk_profile": null,
+              "score_source": null,
+              "low_threshold": null,
+              "score_weights": null,
+              "execution_mode": "fixed",
+              "high_threshold": null,
+              "level_geometry": {
+                "status": "completed",
+                "targets": [
+                  {
+                    "price": "120",
+                    "reward_to_risk": "0.67",
+                    "reward_per_unit": "20"
+                  }
+                ],
+                "boundary": "Static arithmetic from saved levels, not current market evidence or suitability.",
+                "direction": "long",
+                "risk_per_unit": "30",
+                "entry_stop_distance_percent": "30.00"
+              },
+              "price_currency": null,
+              "quote_currency": "EUR",
+              "dca_amount_mode": null,
+              "dca_score_bands": [],
+              "low_score_percent": null,
+              "mid_score_percent": null,
+              "high_score_percent": null,
+              "score_weights_policy": null,
+              "price_currency_status": "unconfirmed",
+              "benchmark_zone_percents": null,
+              "market_price_comparison": {
+                "reason": "plan_currency_unconfirmed",
+                "status": "unavailable",
+                "symbol": "ETH",
+                "setup_id": 20434,
+                "strategy_id": 14851
+              }
+            },
+            "as_of": "2026-12-20 15:14:46.632480",
+            "asset": "ETH",
+            "scope": "read_linked_strategy",
+            "reason": null,
+            "source": "strategies",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "pair": "ETH/EUR",
+              "as_of": "2026-12-20",
+              "symbol": "ETH",
+              "market_id": 1,
+              "source_status": "available",
+              "quote_currency": "EUR",
+              "benchmark_score": 50.0,
+              "reported_scores": {
+                "macro_score": 20.0,
+                "market_score": 30.0,
+                "technical_score": 100.0
+              },
+              "benchmark_weights": {
+                "macro_score": 0.3333333333333333,
+                "market_score": 0.3333333333333333,
+                "technical_score": 0.3333333333333333
+              },
+              "indicator_evidence": {
+                "macro": {
+                  "dxy": {
+                    "score": 20,
+                    "value": 102.2,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 100.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "market": {
+                  "price": {
+                    "score": 30,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 0.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "technical": {
+                  "rsi": {
+                    "score": 100,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 87.17948717948718,
+                    "source_observed_at": "2026-12-20T15:12:46+00:00"
+                  }
+                }
+              },
+              "component_source_status": {
+                "macro_score": "fresh",
+                "market_score": "fresh",
+                "technical_score": "fresh"
+              },
+              "market_quote_source_ref": {
+                "market_id": 1,
+                "measurement_id": 16557,
+                "source_observed_at_utc": "2026-12-20T15:12:46+00:00"
+              },
+              "component_source_observed_at": {
+                "macro": {
+                  "dxy": "2026-12-20T14:54:46+00:00"
+                },
+                "market": {
+                  "price": "2026-12-20T14:54:46+00:00"
+                },
+                "technical": {
+                  "rsi": "2026-12-20T15:12:46+00:00"
+                }
+              },
+              "component_status_explanation": {
+                "macro_score": "The saved score is verified against the configured indicator readings.",
+                "market_score": "The saved score is verified against the configured indicator readings.",
+                "technical_score": "The saved score is verified against the configured indicator readings."
+              },
+              "component_indicator_source_status": {
+                "macro": {
+                  "dxy": "fresh"
+                },
+                "market": {
+                  "price": "fresh"
+                },
+                "technical": {
+                  "rsi": "fresh"
+                }
+              },
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            },
+            "as_of": "2026-12-20",
+            "asset": "ETH",
+            "scope": "read_asset_scores",
+            "reason": null,
+            "source": "daily_scores_and_source_indicators",
+            "status": "completed",
+            "freshness": "fresh",
+            "checked_at": "2026-12-20T15:14:47+00:00",
+            "availability": "available",
+            "freshness_basis": "report_date_only_not_indicator_observation",
+            "score_temporality": {
+              "kind": "last_available_snapshot",
+              "checked_at": "2026-12-20T15:14:47+00:00",
+              "report_date": "2026-12-20",
+              "policy_status": "available",
+              "source_clock_valid": true,
+              "read_time_is_not_source_time": true,
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            }
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "name": "Quality ETH EUR Rustig plan Bot",
+              "pair": "ETH/EUR",
+              "bot_id": 9644,
+              "symbol": "ETH",
+              "is_live": false,
+              "setup_id": 20434,
+              "is_active": false,
+              "market_id": 1,
+              "setup_name": "Quality ETH EUR Rustig plan",
+              "strategy_id": 14851,
+              "strategy_name": "Quality ETH EUR Rustig plan Strategie",
+              "quote_currency": "EUR",
+              "budget_total_eur": 100.0,
+              "operational_status": "paused",
+              "budget_limit_enabled": true,
+              "paper_initial_cash_eur": 250.0
+            },
+            "as_of": "2026-12-20 15:14:46+00:00",
+            "asset": "ETH",
+            "scope": "read_linked_bot",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "bot_id": 9644,
+              "cadence": "daily",
+              "is_live": false,
+              "read_at": "2026-12-20T15:14:47.931046+00:00",
+              "last_run": null,
+              "is_active": false,
+              "latest_decision": {
+                "action": "hold",
+                "reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "next_step": "Wacht op de volgende botcyclus.",
+                "decision_at": "2026-12-20T15:02:46+00:00",
+                "decision_id": 2828,
+                "reason_code": "skipped",
+                "exit_trigger": null,
+                "safety_state": "skipped",
+                "decision_kind": "assessment",
+                "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "guardrail_reason": null,
+                "execution_failure": null,
+                "safety_checked_at": null,
+                "persistence_status": "skipped",
+                "decision_at_amsterdam": "2026-12-20 16:02:46 CET"
+              },
+              "operational_status": "paused"
+            },
+            "as_of": "2026-12-20 15:14:46+00:00",
+            "asset": "ETH",
+            "scope": "read_bot_status",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "items": [
+                "Botbeslissing, geen bevestigde gesloten trade: 2026-12-20 16:02:46 CET (2026-12-20T15:02:46+00:00 UTC): bot Quality ETH USDT Rustig plan Bot (ETH) actie hold; opslagstatus skipped; veiligheidsstatus missing; uitleg niet beschikbaar",
+                "Botbeslissing, geen bevestigde gesloten trade: 2026-12-20 16:02:46 CET (2026-12-20T15:02:46+00:00 UTC): bot Quality ETH EUR Rustig plan Bot (ETH) actie hold; opslagstatus skipped; veiligheidsstatus missing; uitleg niet beschikbaar",
+                "Gesloten-tradedekking: disabled; 0 bevestigde trades in 30 dagen. Exchange-uitvoeringen tellen alleen na bewezen sluiting of expliciete gebruikersbevestiging als gesloten trade; oudere trades kunnen ontbreken; botbeslissingen hierboven zijn geen trade-uitkomsten."
+              ],
+              "paper_fills": [],
+              "closed_trades": [],
+              "weekly_reflection": null,
+              "closed_trade_status": "disabled",
+              "latest_bot_decisions": [
+                {
+                  "pair": "ETH/EUR",
+                  "action": "hold",
+                  "bot_id": 9644,
+                  "symbol": "ETH",
+                  "is_live": false,
+                  "bot_name": "Quality ETH EUR Rustig plan Bot",
+                  "decision_at": "2026-12-20T15:02:46+00:00",
+                  "decision_id": 2828,
+                  "decision_kind": "assessment",
+                  "safety_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                  "bot_pair_bound": true,
+                  "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                  "persistence_status": "skipped",
+                  "bot_pair_configured": true,
+                  "decision_at_amsterdam": "2026-12-20 16:02:46 CET"
+                }
+              ],
+              "closed_trade_coverage": {
+                "trades": 0,
+                "pending": 0,
+                "analyzed": 0,
+                "unavailable": 0
+              },
+              "selected_feed_decision": null,
+              "closed_trade_review_ids": [],
+              "referenced_bot_decisions": []
+            },
+            "as_of": "2026-12-20 15:02:46+00:00",
+            "asset": "ETH",
+            "scope": "read_review_history",
+            "reason": null,
+            "source": "bot_decisions_and_finn_trade_reviews",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_portfolio_and_exposure",
+      "arguments": {
+        "asset": "ETH",
+        "timeframe": "4H",
+        "environment": "paper"
+      },
+      "result": {
+        "results": [
+          {
+            "data": {
+              "bots": [
+                {
+                  "mode": "manual",
+                  "name": "Quality ETH EUR Rustig plan Bot",
+                  "bot_id": 9644,
+                  "equity": 248.0,
+                  "symbol": "ETH",
+                  "is_live": false,
+                  "cash_eur": 240.0,
+                  "fx_as_of": null,
+                  "setup_id": 20434,
+                  "is_active": false,
+                  "result_eur": -2.0,
+                  "setup_name": "Quality ETH EUR Rustig plan",
+                  "price_as_of": "2026-12-20T15:12:46+00:00",
+                  "strategy_id": 14851,
+                  "invested_eur": 10.0,
+                  "position_qty": 0.1,
+                  "strategy_name": "Quality ETH EUR Rustig plan Strategie",
+                  "paper_cash_eur": 240.0,
+                  "fx_eur_per_unit": 1.0,
+                  "budget_total_eur": 100.0,
+                  "realized_pnl_eur": 0.0,
+                  "valuation_status": "available",
+                  "operational_status": "paused",
+                  "position_value_eur": 8.0,
+                  "source_price_as_of": "2026-12-20T15:12:46",
+                  "unrealized_pnl_eur": -2.0,
+                  "valuation_available": true,
+                  "budget_limit_enabled": true,
+                  "price_quote_currency": "EUR",
+                  "portfolio_initialized": true
+                },
+                {
+                  "mode": "manual",
+                  "name": "Quality ETH USDT Rustig plan Bot",
+                  "bot_id": 9645,
+                  "equity": 250.0,
+                  "symbol": "ETH",
+                  "is_live": false,
+                  "cash_eur": 250.0,
+                  "fx_as_of": null,
+                  "setup_id": 20435,
+                  "is_active": false,
+                  "result_eur": 0.0,
+                  "setup_name": "Quality ETH USDT Rustig plan",
+                  "price_as_of": null,
+                  "strategy_id": 14852,
+                  "invested_eur": 0.0,
+                  "position_qty": 0.0,
+                  "strategy_name": "Quality ETH USDT Rustig plan Strategie",
+                  "paper_cash_eur": 250.0,
+                  "fx_eur_per_unit": null,
+                  "budget_total_eur": 100.0,
+                  "realized_pnl_eur": 0.0,
+                  "valuation_status": "available",
+                  "operational_status": "paused",
+                  "position_value_eur": 0.0,
+                  "source_price_as_of": null,
+                  "unrealized_pnl_eur": 0.0,
+                  "valuation_available": true,
+                  "budget_limit_enabled": true,
+                  "price_quote_currency": "USDT",
+                  "portfolio_initialized": true
+                }
+              ],
+              "global": {
+                "currency": "EUR",
+                "cash_balance": 490.0,
+                "realized_pnl": 0.0,
+                "total_equity": 498.0,
+                "invested_value": 10.0,
+                "unrealized_pnl": -2.0,
+                "allocations_pct": {
+                  "ETH": 1.61,
+                  "Cash": 98.39
+                },
+                "total_budget_limit": 200.0,
+                "current_position_value": 8.0
+              },
+              "read_at": "2026-12-20T15:14:49.343430+00:00",
+              "environment": "paper",
+              "read_at_utc": "2026-12-20T15:14:49+00:00",
+              "exchange_name": null,
+              "covered_scopes": [
+                "paper_bot_portfolio_valuation",
+                "budget",
+                "exposure"
+              ],
+              "broker_holdings": [],
+              "excluded_scopes": [
+                "broker_account_total",
+                "trade_transaction_history",
+                "tax_records",
+                "tax_calculations"
+              ],
+              "valuation_as_of": "2026-12-20T15:12:46+00:00",
+              "valuation_status": "available",
+              "read_at_amsterdam": "2026-12-20 16:14:49 CET",
+              "reserved_cash_eur": null,
+              "available_cash_eur": null,
+              "balance_time_basis": null,
+              "historical_snapshot": null,
+              "valuation_as_of_utc": "2026-12-20T15:12:46+00:00",
+              "valuation_available": true,
+              "unallocated_cash_eur": null,
+              "valuation_as_of_amsterdam": "2026-12-20 16:12:46 CET"
+            },
+            "as_of": "2026-12-20 15:12:46+00:00",
+            "asset": null,
+            "scope": "read_portfolio",
+            "reason": null,
+            "source": "bot_portfolios",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_active_plan_and_strategy",
+      "arguments": {
+        "asset": "ETH",
+        "reference": "current_request",
+        "timeframe": "4H",
+        "setup_name": "Quality ETH EUR Rustig plan",
+        "strategy_name": "Quality ETH EUR Rustig plan Strategie",
+        "quote_currency": "EUR"
+      },
+      "result": {
+        "results": [
+          {
+            "data": {
+              "name": "Quality ETH EUR Rustig plan",
+              "pair": "ETH/EUR",
+              "setups": [],
+              "symbol": "ETH",
+              "dca_day": null,
+              "setup_id": 20434,
+              "market_id": 1,
+              "timeframe": "4H",
+              "setup_type": "trade",
+              "description": null,
+              "setup_count": null,
+              "setup_style": null,
+              "dca_day_name": null,
+              "dca_frequency": null,
+              "dca_month_day": null,
+              "min_investment": null,
+              "quote_currency": "EUR",
+              "max_macro_score": null,
+              "min_macro_score": null,
+              "dca_trigger_mode": "calendar",
+              "max_market_score": null,
+              "min_market_score": null,
+              "max_benchmark_score": 100.0,
+              "max_technical_score": null,
+              "min_benchmark_score": 90.0,
+              "min_technical_score": null,
+              "saved_market_condition": {
+                "kind": "custom",
+                "effect": "setup_eligibility_only",
+                "source": "saved_score_bounds",
+                "benchmark_score_max": 100.0,
+                "benchmark_score_min": 90.0,
+                "purchase_guaranteed": false
+              }
+            },
+            "as_of": null,
+            "asset": "ETH",
+            "scope": "read_active_setup",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "name": "Quality ETH EUR Rustig plan Strategie",
+              "pair": "ETH/EUR",
+              "entry": "100",
+              "symbol": "ETH",
+              "targets": [
+                "120"
+              ],
+              "currency": "EUR",
+              "setup_id": 20434,
+              "market_id": 1,
+              "stop_loss": "70",
+              "timeframe": "4H",
+              "entry_type": null,
+              "setup_name": "Quality ETH EUR Rustig plan",
+              "setup_type": "trade",
+              "base_amount": 10.0,
+              "strategy_id": 14851,
+              "entry_signal": null,
+              "risk_profile": null,
+              "score_source": null,
+              "low_threshold": null,
+              "score_weights": null,
+              "execution_mode": "fixed",
+              "high_threshold": null,
+              "level_geometry": {
+                "status": "completed",
+                "targets": [
+                  {
+                    "price": "120",
+                    "reward_to_risk": "0.67",
+                    "reward_per_unit": "20"
+                  }
+                ],
+                "boundary": "Static arithmetic from saved levels, not current market evidence or suitability.",
+                "direction": "long",
+                "risk_per_unit": "30",
+                "entry_stop_distance_percent": "30.00"
+              },
+              "price_currency": null,
+              "quote_currency": "EUR",
+              "dca_amount_mode": null,
+              "dca_score_bands": [],
+              "low_score_percent": null,
+              "mid_score_percent": null,
+              "high_score_percent": null,
+              "score_weights_policy": null,
+              "price_currency_status": "unconfirmed",
+              "benchmark_zone_percents": null,
+              "market_price_comparison": {
+                "reason": "plan_currency_unconfirmed",
+                "status": "unavailable",
+                "symbol": "ETH",
+                "setup_id": 20434,
+                "strategy_id": 14851
+              }
+            },
+            "as_of": "2026-12-20 15:14:46.632480",
+            "asset": "ETH",
+            "scope": "read_linked_strategy",
+            "reason": null,
+            "source": "strategies",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "pair": "ETH/EUR",
+              "as_of": "2026-12-20",
+              "symbol": "ETH",
+              "market_id": 1,
+              "source_status": "available",
+              "quote_currency": "EUR",
+              "benchmark_score": 50.0,
+              "reported_scores": {
+                "macro_score": 20.0,
+                "market_score": 30.0,
+                "technical_score": 100.0
+              },
+              "benchmark_weights": {
+                "macro_score": 0.3333333333333333,
+                "market_score": 0.3333333333333333,
+                "technical_score": 0.3333333333333333
+              },
+              "indicator_evidence": {
+                "macro": {
+                  "dxy": {
+                    "score": 20,
+                    "value": 102.2,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 100.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "market": {
+                  "price": {
+                    "score": 30,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 0.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "technical": {
+                  "rsi": {
+                    "score": 100,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 87.17948717948718,
+                    "source_observed_at": "2026-12-20T15:12:46+00:00"
+                  }
+                }
+              },
+              "component_source_status": {
+                "macro_score": "fresh",
+                "market_score": "fresh",
+                "technical_score": "fresh"
+              },
+              "market_quote_source_ref": {
+                "market_id": 1,
+                "measurement_id": 16557,
+                "source_observed_at_utc": "2026-12-20T15:12:46+00:00"
+              },
+              "component_source_observed_at": {
+                "macro": {
+                  "dxy": "2026-12-20T14:54:46+00:00"
+                },
+                "market": {
+                  "price": "2026-12-20T14:54:46+00:00"
+                },
+                "technical": {
+                  "rsi": "2026-12-20T15:12:46+00:00"
+                }
+              },
+              "component_status_explanation": {
+                "macro_score": "The saved score is verified against the configured indicator readings.",
+                "market_score": "The saved score is verified against the configured indicator readings.",
+                "technical_score": "The saved score is verified against the configured indicator readings."
+              },
+              "component_indicator_source_status": {
+                "macro": {
+                  "dxy": "fresh"
+                },
+                "market": {
+                  "price": "fresh"
+                },
+                "technical": {
+                  "rsi": "fresh"
+                }
+              },
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            },
+            "as_of": "2026-12-20",
+            "asset": "ETH",
+            "scope": "read_asset_scores",
+            "reason": null,
+            "source": "daily_scores_and_source_indicators",
+            "status": "completed",
+            "freshness": "fresh",
+            "checked_at": "2026-12-20T15:14:49+00:00",
+            "availability": "available",
+            "freshness_basis": "report_date_only_not_indicator_observation",
+            "score_temporality": {
+              "kind": "last_available_snapshot",
+              "checked_at": "2026-12-20T15:14:49+00:00",
+              "report_date": "2026-12-20",
+              "policy_status": "available",
+              "source_clock_valid": true,
+              "read_time_is_not_source_time": true,
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            }
+          },
+          {
+            "data": {
+              "pair": "ETH/EUR",
+              "as_of": "2026-12-20T15:12:46+00:00",
+              "price": 80.0,
+              "source": "market_data",
+              "symbol": "ETH",
+              "volume": null,
+              "market_id": 1,
+              "change_24h": -3.0,
+              "source_ref": {
+                "market_id": 1,
+                "measurement_id": 16557,
+                "source_observed_at_utc": "2026-12-20T15:12:46+00:00"
+              },
+              "price_provider": "local_quality_fixture",
+              "quote_currency": "EUR",
+              "source_observed_at": "2026-12-20T15:12:46+00:00",
+              "source_observed_at_utc": "2026-12-20T15:12:46+00:00",
+              "source_observed_at_amsterdam": "2026-12-20 16:12:46 CET"
+            },
+            "as_of": "2026-12-20T15:12:46+00:00",
+            "asset": "ETH",
+            "scope": "read_market_snapshot",
+            "reason": null,
+            "source": "market_data",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "name": "Quality ETH EUR Rustig plan Bot",
+              "pair": "ETH/EUR",
+              "bot_id": 9644,
+              "symbol": "ETH",
+              "is_live": false,
+              "setup_id": 20434,
+              "is_active": false,
+              "market_id": 1,
+              "setup_name": "Quality ETH EUR Rustig plan",
+              "strategy_id": 14851,
+              "strategy_name": "Quality ETH EUR Rustig plan Strategie",
+              "quote_currency": "EUR",
+              "budget_total_eur": 100.0,
+              "operational_status": "paused",
+              "budget_limit_enabled": true,
+              "paper_initial_cash_eur": 250.0
+            },
+            "as_of": "2026-12-20 15:14:46+00:00",
+            "asset": "ETH",
+            "scope": "read_linked_bot",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "bot_id": 9644,
+              "cadence": "daily",
+              "is_live": false,
+              "read_at": "2026-12-20T15:14:49.646300+00:00",
+              "last_run": null,
+              "is_active": false,
+              "latest_decision": {
+                "action": "hold",
+                "reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "next_step": "Wacht op de volgende botcyclus.",
+                "decision_at": "2026-12-20T15:02:46+00:00",
+                "decision_id": 2828,
+                "reason_code": "skipped",
+                "exit_trigger": null,
+                "safety_state": "skipped",
+                "decision_kind": "assessment",
+                "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "guardrail_reason": null,
+                "execution_failure": null,
+                "safety_checked_at": null,
+                "persistence_status": "skipped",
+                "decision_at_amsterdam": "2026-12-20 16:02:46 CET"
+              },
+              "operational_status": "paused"
+            },
+            "as_of": "2026-12-20 15:14:46+00:00",
+            "asset": "ETH",
+            "scope": "read_bot_status",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_active_plan_and_strategy",
+      "arguments": {
+        "asset": "ETH",
+        "reference": "current_request",
+        "timeframe": "4H",
+        "setup_name": "Quality ETH USDT Rustig plan",
+        "strategy_name": "Quality ETH USDT Rustig plan Strategie",
+        "quote_currency": "USDT"
+      },
+      "result": {
+        "results": [
+          {
+            "data": {
+              "name": "Quality ETH USDT Rustig plan",
+              "pair": "ETH/USDT",
+              "setups": [],
+              "symbol": "ETH",
+              "dca_day": null,
+              "setup_id": 20435,
+              "market_id": 2065,
+              "timeframe": "4H",
+              "setup_type": "trade",
+              "description": null,
+              "setup_count": null,
+              "setup_style": null,
+              "dca_day_name": null,
+              "dca_frequency": null,
+              "dca_month_day": null,
+              "min_investment": null,
+              "quote_currency": "USDT",
+              "max_macro_score": null,
+              "min_macro_score": null,
+              "dca_trigger_mode": "calendar",
+              "max_market_score": null,
+              "min_market_score": null,
+              "max_benchmark_score": 100.0,
+              "max_technical_score": null,
+              "min_benchmark_score": 90.0,
+              "min_technical_score": null,
+              "saved_market_condition": {
+                "kind": "custom",
+                "effect": "setup_eligibility_only",
+                "source": "saved_score_bounds",
+                "benchmark_score_max": 100.0,
+                "benchmark_score_min": 90.0,
+                "purchase_guaranteed": false
+              }
+            },
+            "as_of": null,
+            "asset": "ETH",
+            "scope": "read_active_setup",
+            "reason": null,
+            "source": "setups",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "name": "Quality ETH USDT Rustig plan Strategie",
+              "pair": "ETH/USDT",
+              "entry": "100",
+              "symbol": "ETH",
+              "targets": [
+                "120"
+              ],
+              "currency": "EUR",
+              "setup_id": 20435,
+              "market_id": 2065,
+              "stop_loss": "70",
+              "timeframe": "4H",
+              "entry_type": null,
+              "setup_name": "Quality ETH USDT Rustig plan",
+              "setup_type": "trade",
+              "base_amount": 10.0,
+              "strategy_id": 14852,
+              "entry_signal": null,
+              "risk_profile": null,
+              "score_source": null,
+              "low_threshold": null,
+              "score_weights": null,
+              "execution_mode": "fixed",
+              "high_threshold": null,
+              "level_geometry": {
+                "status": "completed",
+                "targets": [
+                  {
+                    "price": "120",
+                    "reward_to_risk": "0.67",
+                    "reward_per_unit": "20"
+                  }
+                ],
+                "boundary": "Static arithmetic from saved levels, not current market evidence or suitability.",
+                "direction": "long",
+                "risk_per_unit": "30",
+                "entry_stop_distance_percent": "30.00"
+              },
+              "price_currency": null,
+              "quote_currency": "USDT",
+              "dca_amount_mode": null,
+              "dca_score_bands": [],
+              "low_score_percent": null,
+              "mid_score_percent": null,
+              "high_score_percent": null,
+              "score_weights_policy": null,
+              "price_currency_status": "unconfirmed",
+              "benchmark_zone_percents": null,
+              "market_price_comparison": {
+                "reason": "plan_currency_unconfirmed",
+                "status": "unavailable",
+                "symbol": "ETH",
+                "setup_id": 20435,
+                "strategy_id": 14852
+              }
+            },
+            "as_of": "2026-12-20 15:14:46.632480",
+            "asset": "ETH",
+            "scope": "read_linked_strategy",
+            "reason": null,
+            "source": "strategies",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "pair": "ETH/USDT",
+              "as_of": "2026-12-20",
+              "symbol": "ETH",
+              "market_id": 2065,
+              "source_status": "available",
+              "quote_currency": "USDT",
+              "benchmark_score": 25.0,
+              "reported_scores": {
+                "macro_score": 20.0,
+                "market_score": 30.0,
+                "technical_score": 25.0
+              },
+              "benchmark_weights": {
+                "macro_score": 0.3333333333333333,
+                "market_score": 0.3333333333333333,
+                "technical_score": 0.3333333333333333
+              },
+              "indicator_evidence": {
+                "macro": {
+                  "dxy": {
+                    "score": 20,
+                    "value": 102.2,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 100.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "market": {
+                  "price": {
+                    "score": 30,
+                    "value": 160.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 0.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "technical": {
+                  "rsi": {
+                    "score": 25,
+                    "value": 35.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 29.487179487179485,
+                    "source_observed_at": "2026-12-20T15:12:46+00:00"
+                  }
+                }
+              },
+              "component_source_status": {
+                "macro_score": "fresh",
+                "market_score": "fresh",
+                "technical_score": "fresh"
+              },
+              "market_quote_source_ref": {
+                "market_id": 2065,
+                "measurement_id": 16563,
+                "source_observed_at_utc": "2026-12-20T15:12:46+00:00"
+              },
+              "component_source_observed_at": {
+                "macro": {
+                  "dxy": "2026-12-20T14:54:46+00:00"
+                },
+                "market": {
+                  "price": "2026-12-20T14:54:46+00:00"
+                },
+                "technical": {
+                  "rsi": "2026-12-20T15:12:46+00:00"
+                }
+              },
+              "component_status_explanation": {
+                "macro_score": "The saved score is verified against the configured indicator readings.",
+                "market_score": "The saved score is verified against the configured indicator readings.",
+                "technical_score": "The saved score is verified against the configured indicator readings."
+              },
+              "component_indicator_source_status": {
+                "macro": {
+                  "dxy": "fresh"
+                },
+                "market": {
+                  "price": "fresh"
+                },
+                "technical": {
+                  "rsi": "fresh"
+                }
+              },
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            },
+            "as_of": "2026-12-20",
+            "asset": "ETH",
+            "scope": "read_asset_scores",
+            "reason": null,
+            "source": "daily_scores_and_source_indicators",
+            "status": "completed",
+            "freshness": "fresh",
+            "checked_at": "2026-12-20T15:14:49+00:00",
+            "availability": "available",
+            "freshness_basis": "report_date_only_not_indicator_observation",
+            "score_temporality": {
+              "kind": "last_available_snapshot",
+              "checked_at": "2026-12-20T15:14:49+00:00",
+              "report_date": "2026-12-20",
+              "policy_status": "available",
+              "source_clock_valid": true,
+              "read_time_is_not_source_time": true,
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            }
+          },
+          {
+            "data": {
+              "pair": "ETH/USDT",
+              "as_of": "2026-12-20T15:12:46+00:00",
+              "price": 160.0,
+              "source": "market_data",
+              "symbol": "ETH",
+              "volume": null,
+              "market_id": 2065,
+              "change_24h": -3.0,
+              "source_ref": {
+                "market_id": 2065,
+                "measurement_id": 16563,
+                "source_observed_at_utc": "2026-12-20T15:12:46+00:00"
+              },
+              "price_provider": "local_quality_fixture",
+              "quote_currency": "USDT",
+              "source_observed_at": "2026-12-20T15:12:46+00:00",
+              "source_observed_at_utc": "2026-12-20T15:12:46+00:00",
+              "source_observed_at_amsterdam": "2026-12-20 16:12:46 CET"
+            },
+            "as_of": "2026-12-20T15:12:46+00:00",
+            "asset": "ETH",
+            "scope": "read_market_snapshot",
+            "reason": null,
+            "source": "market_data",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "name": "Quality ETH USDT Rustig plan Bot",
+              "pair": "ETH/USDT",
+              "bot_id": 9645,
+              "symbol": "ETH",
+              "is_live": false,
+              "setup_id": 20435,
+              "is_active": false,
+              "market_id": 2065,
+              "setup_name": "Quality ETH USDT Rustig plan",
+              "strategy_id": 14852,
+              "strategy_name": "Quality ETH USDT Rustig plan Strategie",
+              "quote_currency": "USDT",
+              "budget_total_eur": 100.0,
+              "operational_status": "paused",
+              "budget_limit_enabled": true,
+              "paper_initial_cash_eur": 250.0
+            },
+            "as_of": "2026-12-20 15:14:46+00:00",
+            "asset": "ETH",
+            "scope": "read_linked_bot",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available"
+          },
+          {
+            "data": {
+              "mode": "manual",
+              "bot_id": 9645,
+              "cadence": "daily",
+              "is_live": false,
+              "read_at": "2026-12-20T15:14:49.876691+00:00",
+              "last_run": null,
+              "is_active": false,
+              "latest_decision": {
+                "action": "hold",
+                "reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "next_step": "Wacht op de volgende botcyclus.",
+                "decision_at": "2026-12-20T15:02:46+00:00",
+                "decision_id": 2829,
+                "reason_code": "skipped",
+                "exit_trigger": null,
+                "safety_state": "skipped",
+                "decision_kind": "assessment",
+                "decision_reason": "Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.",
+                "guardrail_reason": null,
+                "execution_failure": null,
+                "safety_checked_at": null,
+                "persistence_status": "skipped",
+                "decision_at_amsterdam": "2026-12-20 16:02:46 CET"
+              },
+              "operational_status": "paused"
+            },
+            "as_of": "2026-12-20 15:14:46+00:00",
+            "asset": "ETH",
+            "scope": "read_bot_status",
+            "reason": null,
+            "source": "bot_configs",
+            "status": "completed",
+            "freshness": "fresh",
+            "availability": "available"
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_current_asset_scores",
+      "arguments": {
+        "asset": "ETH",
+        "timeframe": "4H",
+        "quote_currency": "EUR"
+      },
+      "result": {
+        "results": [
+          {
+            "data": {
+              "pair": "ETH/EUR",
+              "symbol": "ETH",
+              "exchange": "BINANCE",
+              "provider": "seed",
+              "timezone": "UTC",
+              "market_id": 1,
+              "asset_class": "crypto",
+              "display_name": "Ethereum",
+              "market_region": "global",
+              "quote_currency": "EUR",
+              "refresh_policy": "crypto_live_1m"
+            },
+            "as_of": null,
+            "asset": "ETH",
+            "scope": "read_active_asset",
+            "reason": null,
+            "source": "asset_catalog",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available",
+            "resolution_source": "selected_asset"
+          },
+          {
+            "data": {
+              "pair": "ETH/EUR",
+              "as_of": "2026-12-20",
+              "symbol": "ETH",
+              "market_id": 1,
+              "source_status": "available",
+              "quote_currency": "EUR",
+              "benchmark_score": 50.0,
+              "reported_scores": {
+                "macro_score": 20.0,
+                "market_score": 30.0,
+                "technical_score": 100.0
+              },
+              "benchmark_weights": {
+                "macro_score": 0.3333333333333333,
+                "market_score": 0.3333333333333333,
+                "technical_score": 0.3333333333333333
+              },
+              "indicator_evidence": {
+                "macro": {
+                  "dxy": {
+                    "score": 20,
+                    "value": 102.2,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 100.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "market": {
+                  "price": {
+                    "score": 30,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 0.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "technical": {
+                  "rsi": {
+                    "score": 100,
+                    "value": 80.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 87.17948717948718,
+                    "source_observed_at": "2026-12-20T15:12:46+00:00"
+                  }
+                }
+              },
+              "component_source_status": {
+                "macro_score": "fresh",
+                "market_score": "fresh",
+                "technical_score": "fresh"
+              },
+              "market_quote_source_ref": {
+                "market_id": 1,
+                "measurement_id": 16557,
+                "source_observed_at_utc": "2026-12-20T15:12:46+00:00"
+              },
+              "component_source_observed_at": {
+                "macro": {
+                  "dxy": "2026-12-20T14:54:46+00:00"
+                },
+                "market": {
+                  "price": "2026-12-20T14:54:46+00:00"
+                },
+                "technical": {
+                  "rsi": "2026-12-20T15:12:46+00:00"
+                }
+              },
+              "component_status_explanation": {
+                "macro_score": "The saved score is verified against the configured indicator readings.",
+                "market_score": "The saved score is verified against the configured indicator readings.",
+                "technical_score": "The saved score is verified against the configured indicator readings."
+              },
+              "component_indicator_source_status": {
+                "macro": {
+                  "dxy": "fresh"
+                },
+                "market": {
+                  "price": "fresh"
+                },
+                "technical": {
+                  "rsi": "fresh"
+                }
+              },
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            },
+            "as_of": "2026-12-20",
+            "asset": "ETH",
+            "scope": "read_asset_scores",
+            "reason": null,
+            "source": "daily_scores_and_source_indicators",
+            "status": "completed",
+            "freshness": "fresh",
+            "checked_at": "2026-12-20T15:14:49+00:00",
+            "availability": "available",
+            "freshness_basis": "report_date_only_not_indicator_observation",
+            "score_temporality": {
+              "kind": "last_available_snapshot",
+              "checked_at": "2026-12-20T15:14:49+00:00",
+              "report_date": "2026-12-20",
+              "policy_status": "available",
+              "source_clock_valid": true,
+              "read_time_is_not_source_time": true,
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_current_asset_scores",
+      "arguments": {
+        "asset": "ETH",
+        "timeframe": "4H",
+        "quote_currency": "USDT"
+      },
+      "result": {
+        "results": [
+          {
+            "data": {
+              "pair": "ETH/USDT",
+              "symbol": "ETH",
+              "exchange": "BINANCE",
+              "provider": "seed",
+              "timezone": "UTC",
+              "market_id": 2065,
+              "asset_class": "crypto",
+              "display_name": "Ethereum",
+              "market_region": "global",
+              "quote_currency": "USDT",
+              "refresh_policy": "crypto_live_1m"
+            },
+            "as_of": null,
+            "asset": "ETH",
+            "scope": "read_active_asset",
+            "reason": null,
+            "source": "asset_catalog",
+            "status": "completed",
+            "freshness": "unknown",
+            "availability": "available",
+            "resolution_source": "selected_asset"
+          },
+          {
+            "data": {
+              "pair": "ETH/USDT",
+              "as_of": "2026-12-20",
+              "symbol": "ETH",
+              "market_id": 2065,
+              "source_status": "available",
+              "quote_currency": "USDT",
+              "benchmark_score": 25.0,
+              "reported_scores": {
+                "macro_score": 20.0,
+                "market_score": 30.0,
+                "technical_score": 25.0
+              },
+              "benchmark_weights": {
+                "macro_score": 0.3333333333333333,
+                "market_score": 0.3333333333333333,
+                "technical_score": 0.3333333333333333
+              },
+              "indicator_evidence": {
+                "macro": {
+                  "dxy": {
+                    "score": 20,
+                    "value": 102.2,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 100.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "market": {
+                  "price": {
+                    "score": 30,
+                    "value": 160.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 0.0,
+                    "source_observed_at": "2026-12-20T14:54:46+00:00"
+                  }
+                },
+                "technical": {
+                  "rsi": {
+                    "score": 25,
+                    "value": 35.0,
+                    "weight": 0.01,
+                    "rule_origin": "system_template",
+                    "normalized_value": 29.487179487179485,
+                    "source_observed_at": "2026-12-20T15:12:46+00:00"
+                  }
+                }
+              },
+              "component_source_status": {
+                "macro_score": "fresh",
+                "market_score": "fresh",
+                "technical_score": "fresh"
+              },
+              "market_quote_source_ref": {
+                "market_id": 2065,
+                "measurement_id": 16563,
+                "source_observed_at_utc": "2026-12-20T15:12:46+00:00"
+              },
+              "component_source_observed_at": {
+                "macro": {
+                  "dxy": "2026-12-20T14:54:46+00:00"
+                },
+                "market": {
+                  "price": "2026-12-20T14:54:46+00:00"
+                },
+                "technical": {
+                  "rsi": "2026-12-20T15:12:46+00:00"
+                }
+              },
+              "component_status_explanation": {
+                "macro_score": "The saved score is verified against the configured indicator readings.",
+                "market_score": "The saved score is verified against the configured indicator readings.",
+                "technical_score": "The saved score is verified against the configured indicator readings."
+              },
+              "component_indicator_source_status": {
+                "macro": {
+                  "dxy": "fresh"
+                },
+                "market": {
+                  "price": "fresh"
+                },
+                "technical": {
+                  "rsi": "fresh"
+                }
+              },
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            },
+            "as_of": "2026-12-20",
+            "asset": "ETH",
+            "scope": "read_asset_scores",
+            "reason": null,
+            "source": "daily_scores_and_source_indicators",
+            "status": "completed",
+            "freshness": "fresh",
+            "checked_at": "2026-12-20T15:14:49+00:00",
+            "availability": "available",
+            "freshness_basis": "report_date_only_not_indicator_observation",
+            "score_temporality": {
+              "kind": "last_available_snapshot",
+              "checked_at": "2026-12-20T15:14:49+00:00",
+              "report_date": "2026-12-20",
+              "policy_status": "available",
+              "source_clock_valid": true,
+              "read_time_is_not_source_time": true,
+              "oldest_indicator_source_observed_at": "2026-12-20T14:54:46+00:00"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "synthetic_local_only": true,
+  "previous_bad_answer": "Je Paper-portefeuille is €498,00 waard: €490,00 kas en €8,00 huidige positiewaarde. De kostprijs van die posities is €10,00.\nDe Paper-portefeuille is uitgelezen op 2026-12-20 16:14:49 CET.\nJe opgeslagen portefeuilledoel is \"Een beperkte actieve positie en een ruime kasbuffer; geen gedwongen bijkoop.\".\nJe opgeslagen profiel noemt swing trader, conservatief.\nJe Paper-verdeling ligt nu vooral in kas, tegenover minder geld in open posities.\nVoor jouw plancontrole moeten de voorwaarden van de gekozen Paper-bot naast die voorkeuren staan; de rekeningtotalen alleen bewijzen niet welk plan daarbij past.\nWil je eerst de voorwaarden van één Paper-bot aan je profiel toetsen, of de gewenste verdeling tussen kas en posities bespreken?"
+}

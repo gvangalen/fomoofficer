@@ -90,6 +90,16 @@ precondition and never grants access to the QA fixture or sealed holdout.
 
 ## Independent Production QA
 
+The optional READ coach QA canary is bound during an owner-dispatched Auto
+Deploy of the exact current main SHA after successful main CI. Automatic
+deployments leave it off. The remote Ops shell derives the canary cohort from
+the existing protected `FINN_QA_USER_ID` after checking out the trusted SHA;
+the workflow carries only the on/off request. This does not edit the canonical
+QA binding, create a fixture, or give Build access to the protected identity.
+Only that cohort enters the read-only canary; QA still owns authenticated live
+testing and the independent verdict. Rollback and ordinary deploys turn the
+canary off.
+
 The user sets the product goal and may direct the QA scope. The user has
 authorized Build to initiate the agreed independent QA after each verified
 FINN deployment without a new permission request for that SHA. Once the status

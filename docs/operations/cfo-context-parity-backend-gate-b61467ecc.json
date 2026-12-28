@@ -1,0 +1,19 @@
+{
+  "source_sha": "b61467eccd610edbaa16ded5794d7c81556da92a",
+  "command": "validationvenv/python -m pytest -q -ra",
+  "exit_code": 1,
+  "passed": 9781,
+  "failed": 4,
+  "skipped": 10,
+  "warnings": 2839,
+  "seconds": 491.39,
+  "failed_cases": [
+    "test_finn_v2_historical_week_runtime.py::test_historical_quote_source_and_decision_are_separate_clocks",
+    "test_finn_v2_historical_week_runtime.py::test_historical_week_typed_answer_uses_user_zone_and_confirmed_lesson",
+    "test_finn_v2_historical_week_runtime.py::test_live_combined_answer_keeps_three_distinct_source_moments",
+    "test_finn_v2_source_moment_claims.py::test_multi_source_coach_recovers_from_wrong_model_time_with_current_reads"
+  ],
+  "failure": "New USD price-role verifier rejects existing typed historical exit quote/execution source facts and one current multi-source recovery; original assertions retained.",
+  "log": "/tmp/cfo-context-parity-backend-b61467ecc.log",
+  "limits": "Full backend failed; no new provider run, no PR/deploy/liveacceptance. Existing disposable-PostgreSQL skips retained; no new skips."
+}

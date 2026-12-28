@@ -1,3 +1,9 @@
+import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
+import { ResourceStatus } from '../components/layout/ResourceStatus';
+import { DesktopPlanHelp, DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
+import { LinkedStrategyEditor } from '../components/plans/LinkedStrategyEditor';
+import { mobilePlanApi, type SavedPlanRecord } from '../services/mobilePlanApi';
+import { SavedPlanEditor } from '../components/plans/SavedPlanEditor';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -18,9 +24,6 @@ import { SwipeActionRow } from '../components/rows/SwipeActionRow';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
 import { StrategyCard } from '../components/StrategyCard';
-import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
-import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
-import { WorkspaceHeroSection } from '../components/workspace/WorkspaceHeroSection';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, statusTones, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -86,17 +89,14 @@ type BotActionMeta = {
   canMarkExecuted: boolean;
 };
 
-type PlanStrategySummary = {
-  id?: number;
-  name: string;
-  exists: boolean;
-};
-
 type PlanListItem = SetupSummary & {
   hasStrategy: boolean;
   isActive: boolean;
   strategyId?: number;
   strategyLine: string;
+  strategyName?: string;
+  strategyUnavailable?: boolean;
+  strategies?: SavedPlanRecord[];
 };
 
 type PlanDetailState = {
@@ -107,6 +107,18 @@ type PlanDetailState = {
 export function SetupScreen() {
   const route = useRoute<RouteProp<MainTabParamList, 'Setup'>>();
   const navigation = useNavigation<any>();
+  const [strategyEditPlan, setStrategyEditPlan] = useState<{ plan: PlanListItem; strategyId?: number } | null>(null);
+  const [strategySaving, setStrategySaving] = useState(false);
+  const [setupSaving, setSetupSaving] = useState(false);
+  const [manualSetupId, setManualSetupId] = useState<number | null | undefined>(undefined);
+  useEffect(() => { setStrategySaving(false); }, [strategyEditPlan]);
+  useEffect(() => { setSetupSaving(false); }, [manualSetupId]);
+  useEffect(() => {
+    const requestedId = route.params?.setupId;
+    if (typeof requestedId !== 'number' || !Number.isSafeInteger(requestedId) || requestedId <= 0) return;
+    setManualSetupId(requestedId);
+    navigation.setParams({ setupId: undefined });
+  }, [route.params?.setupId, navigation]);
   const { context, updateContext } = useIntelligenceContext();
   const { language } = useAppPreferences();
   const activeAsset = route.params?.symbol ?? context.asset;
@@ -155,14 +167,6 @@ export function SetupScreen() {
     fallbackData: undefined,
     fetcher: fetchTopSetups,
   });
-  const topSetupRecords = useMemo(() => asArray(topSetupsResource.data).slice(0, 12), [topSetupsResource.data]);
-  const topSetupIds = useMemo(
-    () => topSetupRecords
-      .map((item) => readOptionalNumber(item, ['id', 'setup_id']))
-      .filter((value): value is number => typeof value === 'number'),
-    [topSetupRecords],
-  );
-
   const activeSetup = useMemo(() => extractActiveSetup(activeSetupResource.data), [activeSetupResource.data]);
   const setupId = useMemo(() => readOptionalNumber(activeSetup, ['id', 'setup_id']), [activeSetup]);
 
@@ -212,26 +216,10 @@ export function SetupScreen() {
     () => mapStrategy(strategySource, activeSetupResource.data),
     [activeSetupResource.data, strategySource],
   );
-  const fetchPlanStrategies = useCallback(async () => {
-    if (topSetupIds.length === 0) return {} as Record<string, PlanStrategySummary | null>;
-
-    const entries = await Promise.all(
-      topSetupIds.map(async (currentSetupId) => {
-        try {
-          const source = await intelligenceApi.getStrategyBySetup(currentSetupId);
-          return [String(currentSetupId), mapPlanStrategySummary(source)] as const;
-        } catch {
-          return [String(currentSetupId), null] as const;
-        }
-      }),
-    );
-
-    return Object.fromEntries(entries);
-  }, [topSetupIds]);
-  const planStrategiesResource = useApiResource<Record<string, PlanStrategySummary | null>>({
-    fallbackData: {},
+  const fetchPlanStrategies = useCallback(() => mobilePlanApi.strategies(), []);
+  const planStrategiesResource = useApiResource<SavedPlanRecord[]>({
+    fallbackData: [],
     fetcher: fetchPlanStrategies,
-    enabled: topSetupIds.length > 0,
   });
   const botDecisionSource = useMemo(() => extractBotDecision(botResource.data), [botResource.data]);
   const botDecision = useMemo(() => mapBotDecision(botDecisionSource), [botDecisionSource]);
@@ -242,26 +230,31 @@ export function SetupScreen() {
     const seen = new Set<string>();
     return merged
       .filter((item) => {
-        const key = `${item.name}-${item.symbol}-${item.timeframe}`;
+        const key = String(item.id);
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
       })
       .map((item) => {
-        const isActivePlan = item.name === setup.name;
-        const planStrategy = item.id ? planStrategiesResource.data[String(item.id)] : null;
-        const hasStrategy = isActivePlan ? hasLinkedStrategy : Boolean(planStrategy?.exists);
+        const isActivePlan = item.id === setup.id;
+        const linkedStrategies = planStrategiesResource.data.filter(row => row.setup_id === item.id);
+        const planStrategy = linkedStrategies[0];
+        const strategyUnavailable = Boolean(planStrategiesResource.loading || planStrategiesResource.error);
+        const hasStrategy = linkedStrategies.length > 0;
         return {
           ...item,
           hasStrategy,
           isActive: isActivePlan,
-          strategyId: isActivePlan ? readOptionalNumber(strategySource, ['id', 'strategy_id']) : planStrategy?.id,
+          strategyId: typeof planStrategy?.id === 'number' ? planStrategy.id : undefined,
+          strategies: linkedStrategies,
+          strategyUnavailable,
+          strategyName: typeof planStrategy?.name === 'string' ? planStrategy.name : undefined,
           strategyLine: hasStrategy
             ? translate(language, 'myPlan.strategyComplete')
             : translate(language, 'myPlan.strategyMissing'),
         };
       });
-  }, [hasLinkedStrategy, language, planStrategiesResource.data, setup, strategySource, topSetups]);
+  }, [language, planStrategiesResource.data, setup, planStrategiesResource.loading, planStrategiesResource.error, topSetups]);
   const activePlanItem = useMemo(
     () =>
       planItems.find((item) => item.isActive) ?? {
@@ -269,9 +262,10 @@ export function SetupScreen() {
         hasStrategy: hasLinkedStrategy,
         isActive: true,
         strategyId: readOptionalNumber(strategySource, ['id', 'strategy_id']),
+        strategyName: activeStrategyName,
         strategyLine: translate(language, hasLinkedStrategy ? 'myPlan.strategyComplete' : 'myPlan.strategyMissing'),
       },
-    [hasLinkedStrategy, language, planItems, setup, strategySource],
+    [activeStrategyName, hasLinkedStrategy, language, planItems, setup, strategySource],
   );
   const decisionState = useMemo(
     () => mapDecisionState(activeOverviewAsset, setup, botDecision.action),
@@ -400,6 +394,12 @@ export function SetupScreen() {
 
   async function confirmPlanRemove() {
     if (!planRemoveItem?.id) return;
+    const currentLinks = (await mobilePlanApi.strategies()).filter(row => row.setup_id === planRemoveItem.id);
+    if (currentLinks.length > 1) throw new Error('Dit plan heeft meerdere strategieën. Verwijder die eerst via strategiebeheer voordat je de setup verwijdert.');
+    const currentId = currentLinks[0]?.id;
+    if (currentId !== planRemoveItem.strategyId || (currentId !== undefined && (!Number.isSafeInteger(currentId) || Number(currentId) < 1))) {
+      throw new Error('De strategiekoppeling is gewijzigd. Vernieuw eerst je plannen en bevestig opnieuw.');
+    }
 
     if (planRemoveItem.strategyId) {
       await intelligenceApi.deleteStrategy(planRemoveItem.strategyId);
@@ -418,7 +418,6 @@ export function SetupScreen() {
 
   return (
     <ScreenContainer
-      contentInsetBottom={340}
       edgeToEdge={true}
       refreshing={
         overviewResource.refreshing ||
@@ -428,6 +427,7 @@ export function SetupScreen() {
         botResource.refreshing ||
         planStrategiesResource.refreshing
       }
+      workspaceHelp={<DesktopPlanHelp planName={setup.id ? activePlanItem.name : undefined} hasStrategy={hasLinkedStrategy} />}
       onRefresh={async () => {
         await Promise.all([
           overviewResource.refresh(),
@@ -439,6 +439,7 @@ export function SetupScreen() {
         ]);
       }}
     >
+      <ResourceStatus loading={loading} refreshing={planStrategiesResource.refreshing || activeSetupResource.refreshing} failed={isStale} received={Boolean(activeSetupResource.data || overviewResource.data || strategyResource.data || planStrategiesResource.data.length) || (!loading && !isStale)}/>
       {notificationType ? (
         <NotificationContextCard
           activeAsset={activeAsset}
@@ -457,60 +458,25 @@ export function SetupScreen() {
         <LoadingSkeletonCard />
       ) : (
         <>
-          <WorkspaceHeroSection><FinnCoachFeedCard /></WorkspaceHeroSection>
-          <WorkflowStepsRail
-            steps={[
-              {
-                body: translate(language, 'myPlan.workflowStepSetup'),
-                icon: 'layers',
-                step: 1,
-                title: translate(language, 'myPlan.setupLabel'),
-              },
-              {
-                body: translate(language, 'myPlan.workflowStepStrategy'),
-                icon: 'target',
-                step: 2,
-                title: translate(language, 'myPlan.strategyLabel'),
-              },
-              {
-                body: translate(language, 'myPlan.workflowStepPlan'),
-                icon: 'shield',
-                step: 3,
-                title: 'Plan',
-              },
-            ]}
-          />
+          <DesktopPlanIntro onCreate={() => setManualSetupId(null)} planName={setup.id ? activePlanItem.name : undefined} hasStrategy={hasLinkedStrategy} />
           {setup.id ? <ActivePlanWorkspaceCard
             botDecision={botDecision}
             decisionState={decisionState}
             hasLinkedStrategy={hasLinkedStrategy}
             isStale={isStale}
-            onOpenSetup={() => openPlanItem(activePlanItem)}
-            onOpenStrategy={() => setSheet('strategy')}
+            onOpenSetup={() => setManualSetupId(activePlanItem.id)}
+            onOpenStrategy={() => { if (activePlanItem.strategyId) setStrategyEditPlan({ plan: activePlanItem, strategyId: activePlanItem.strategyId }); else setSheet('strategy'); }}
             onReviewBot={() => setSheet('confirm')}
             setup={setup}
             strategy={strategy}
-          /> : <InsightCard
-            label={translate(language, 'myPlan.yourPlans')}
-            title={translate(language, planItems.length > 0 ? 'myPlan.noActiveTitle' : 'myPlan.emptyTitle')}
-            body={translate(language, planItems.length > 0 ? 'myPlan.noActiveBody' : 'myPlan.emptyBody')}
-            cta={translate(language, 'myPlan.newPlan')}
-            onPress={() => openFinn({
-              prefill: `Help me create a new trading plan for ${activeAsset}.`,
-              source: 'my-plan-empty',
-              symbol: activeAsset,
-            })}
-          />}
+            strategyName={activeStrategyName}
+          /> : null}
           <AllPlansListCard
-            onCreatePlan={() =>
-              openFinn({
-                prefill: `Help me create a new trading plan for ${activeAsset}. Start with setup, then strategy, then risk rules.`,
-                source: 'my-plan-create',
-                symbol: activeAsset,
-              })
-            }
+            onCreatePlan={() => setManualSetupId(null)}
             onDeletePlan={promptPlanRemove}
             onEditPlan={editPlanItem}
+            onEditSetup={plan => setManualSetupId(plan.id)}
+            onEditStrategy={(plan, strategyId) => setStrategyEditPlan({ plan, strategyId })}
             onOpenActions={openPlanActions}
             onOpenPlan={openPlanItem}
             plans={planItems}
@@ -518,6 +484,24 @@ export function SetupScreen() {
         </>
       )}
 
+      <BottomSheet visible={manualSetupId !== undefined} title={manualSetupId ? 'Voorwaarden en planning' : 'Nieuwe setup'} onClose={() => { if (!setupSaving) setManualSetupId(undefined); }}>
+        {manualSetupId !== undefined ? <SavedPlanEditor onSavingChange={setSetupSaving} kind="setup" symbol={activeAsset} quote={activeAsset === context.asset ? context.quoteCurrency : null} setupId={manualSetupId || undefined} onClose={() => setManualSetupId(undefined)} onSaved={() => { setManualSetupId(undefined); void activeSetupResource.refresh(); void topSetupsResource.refresh(); void overviewResource.refresh(); void strategyResource.refresh(); void planStrategiesResource.refresh(); }} /> : null}
+      </BottomSheet>
+      <BottomSheet visible={Boolean(strategyEditPlan)} title={strategyEditPlan?.strategyId ? 'Strategie bewerken' : 'Strategie toevoegen'} onClose={() => { if (!strategySaving) setStrategyEditPlan(null); }}>
+        {strategyEditPlan?.plan.id ? <LinkedStrategyEditor
+          key={`${strategyEditPlan.plan.id}:${strategyEditPlan.strategyId || 'new'}`}
+          setupId={strategyEditPlan.plan.id}
+          symbol={strategyEditPlan.plan.symbol}
+          mode={strategyEditPlan.strategyId === undefined ? 'create' : 'edit'}
+          expectedStrategyId={strategyEditPlan.strategyId}
+          onSavingChange={setStrategySaving}
+          onClose={() => setStrategyEditPlan(null)}
+          onSaved={() => {
+            setStrategyEditPlan(null);
+            void Promise.all([activeSetupResource.refresh(), topSetupsResource.refresh(), strategyResource.refresh(), planStrategiesResource.refresh(), overviewResource.refresh()]);
+          }}
+        /> : null}
+      </BottomSheet>
       <BottomSheet visible={sheet === 'setup'} title={translate(language, 'myPlan.sheetSetupTitle')} onClose={() => setSheet(null)}>
         <SetupSheet setup={setup} />
       </BottomSheet>
@@ -564,6 +548,7 @@ export function SetupScreen() {
         title={planEditItem?.plan?.name ?? 'Plan bewerken'}
         onClose={() => setPlanEditItem(null)}
       >
+        {planEditItem ? <Pressable onPress={() => { setPlanEditItem(null); setManualSetupId(planEditItem.plan.id); }} style={{ paddingVertical: 12 }}><Text style={{ color: '#2563EB' }}>Voorwaarden en planning aanpassen →</Text></Pressable> : null}
         {planEditItem ? (
           <PlanEditSheet
             plan={planEditItem.plan}
@@ -646,6 +631,7 @@ function ActivePlanWorkspaceCard({
   onReviewBot,
   setup,
   strategy,
+  strategyName,
 }: {
   botDecision: ReturnType<typeof mapBotDecision>;
   decisionState: ReturnType<typeof mapDecisionState>;
@@ -656,6 +642,7 @@ function ActivePlanWorkspaceCard({
   onReviewBot: () => void;
   setup: SetupSummary;
   strategy: ReturnType<typeof mapStrategy>;
+  strategyName: string;
 }) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
@@ -663,7 +650,7 @@ function ActivePlanWorkspaceCard({
   const planReady = hasLinkedStrategy;
 
   return (
-    <View style={[styles.myPlanSection, { borderColor: colors.borderSubtle }]}>
+    <View style={[styles.savedPlanGroup, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}>
       <View style={styles.myPlanSectionHeader}>
         <Text style={[styles.myPlanSectionTitle, { color: colors.text }]}>{translate(language, 'myPlan.activePlan')}</Text>
         <FilledStatusBadge label={translate(language, 'myPlan.active')} tone="success" />
@@ -686,7 +673,7 @@ function ActivePlanWorkspaceCard({
         <PlanOverviewRow
           icon="target"
           title={translate(language, 'myPlan.strategyLabel')}
-          description={planReady ? strategy.bias : translate(language, 'myPlan.notLinked')}
+          description={planReady ? strategyName : translate(language, 'myPlan.notLinked')}
           summary={planReady ? `${strategy.confidence}% ${translate(language, 'myPlan.confidenceLabel').toLowerCase()}` : `0% ${translate(language, 'myPlan.confidenceLabel').toLowerCase()}`}
           statusLabel={planReady ? translate(language, 'myPlan.active') : translate(language, 'myPlan.missing')}
           statusTone={planReady ? (strategy.confidence >= 60 ? 'success' : 'warning') : 'neutral'}
@@ -723,12 +710,16 @@ function AllPlansListCard({
   onCreatePlan,
   onDeletePlan,
   onEditPlan,
+  onEditSetup,
+  onEditStrategy,
   onOpenActions,
   onOpenPlan,
   plans,
 }: {
   onCreatePlan: () => void;
   onDeletePlan: (plan: PlanListItem) => void;
+  onEditSetup: (plan: PlanListItem) => void;
+  onEditStrategy: (plan: PlanListItem, strategyId?: number) => void;
   onEditPlan: (plan: PlanListItem) => void | Promise<void>;
   onOpenActions: (plan: PlanListItem) => void | Promise<void>;
   onOpenPlan: (plan: PlanListItem) => void | Promise<void>;
@@ -736,6 +727,7 @@ function AllPlansListCard({
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const { columns } = useWorkspaceLayout();
 
   return (
     <View style={[styles.myPlanSection, { borderColor: colors.borderSubtle }]}>
@@ -745,7 +737,7 @@ function AllPlansListCard({
           <Text style={[styles.planCountText, { color: colors.textDim }]}>{translate(language, 'myPlan.plansCount', { count: plans.length })}</Text>
         </View>
         <Pressable onPress={onCreatePlan} style={styles.newPlanLink}>
-          <Text style={styles.newPlanLinkText}>{translate(language, 'myPlan.newPlan')} via CFO</Text>
+          <Text style={styles.newPlanLinkText}>{translate(language, 'myPlan.newPlan')}</Text>
         </Pressable>
       </View>
 
@@ -773,46 +765,38 @@ function AllPlansListCard({
                 },
               ]}
             >
-              <Pressable
-                onPress={() => onOpenPlan(plan)}
-                style={({ pressed }) => [
-                  styles.planListCompactRow,
-                  index < plans.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.borderSubtle },
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={styles.planRowLeft}>
-                  <View style={[styles.planRowIcon, { backgroundColor: colors.surfaceMuted }]}>
-                    <Feather
-                      color={colors.accent}
-                      name={plan.isActive ? 'shield' : 'layers'}
-                      size={listRowStandards.iconGlyphSize}
-                    />
-                  </View>
-                  <View style={styles.planRowCopy}>
+              <View style={[styles.savedPlanGroup, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Plan bekijken: ${plan.name}`} onPress={() => onOpenPlan(plan)} style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' }}>
                     <Text style={[styles.planRowTitle, { color: colors.text }]}>{plan.name}</Text>
                     <Text style={[styles.planRowMeta, { color: colors.textDim }]}>{plan.symbol} · {plan.timeframe}</Text>
-                  </View>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Meer opties voor ${plan.name}`} hitSlop={6} onPress={() => onOpenActions(plan)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Feather color={colors.textDim} name="more-horizontal" size={20} />
+                  </Pressable>
                 </View>
-                <View style={styles.planRowRight}>
-                  <View style={styles.planRowStatusWrap}>
-                    <StatusChip compact label={planStatus} tone={planTone} />
+                <StatusChip compact label={planStatus} tone={planTone} />
+                <View style={{ flexDirection: columns ? 'row' : 'column', flexWrap: columns ? 'wrap' : 'nowrap', gap: 16 }}>
+                {([
+                  { label: 'Setup', name: plan.name, icon: 'layers' as const, edit: () => onEditSetup(plan), action: 'Setup bewerken' },
+                  ...(plan.strategies || []).map(linked => ({ label: 'Strategie', name: String(linked.name || 'Strategie'), icon: 'target' as const, edit: () => onEditStrategy(plan, Number(linked.id)), action: 'Strategie bewerken', id: String(linked.id) })),
+                ]).map((part, partIndex) => (
+                  <View key={'id' in part ? String(part.id) : part.label} style={{ minWidth: 0, flexGrow: columns ? 1 : undefined, flexBasis: columns ? '44%' : undefined, width: columns ? undefined : '100%' }}>
+                  {partIndex === 1 ? <View style={styles.linkedStrategiesHeading}><Feather name="link" size={14} color={colors.accent}/><Text style={{ flex: 1, minWidth: 0, color: colors.textDim, fontSize: 12, fontWeight: '600' }}>{language === 'nl' ? 'Gekoppelde strategieën' : language === 'de' ? 'Verknüpfte Strategien' : 'Linked strategies'}</Text></View> : null}
+                  <Pressable disabled={'id' in part && !(Number.isSafeInteger(Number(part.id)) && Number(part.id) > 0)} accessibilityRole="button" accessibilityLabel={`${part.action}: ${part.name}`} onPress={part.edit} style={[styles.savedPlanPart, 'id' in part && { borderLeftWidth: 2, borderLeftColor: colors.borderStrong, marginLeft: 9, paddingLeft: 12 }]}>
+                    <Feather color={colors.accent} name={part.icon} size={20} />
+                    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+                      <Text style={{ color: colors.textDim, fontSize: 12 }}>{part.label}</Text>
+                      <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{part.name}</Text>
+                      <Text style={{ color: colors.accent, fontSize: 12 }}>{part.action}</Text>
+                    </View>
+                    <Feather color={colors.textDim} name="chevron-right" size={18} />
+                  </Pressable>
                   </View>
-                  <Text style={[styles.planRowSubline, { color: colors.textMuted }]}>
-                    Setup compleet  ·  {plan.strategyLine}
-                  </Text>
-                </View>
-                <Pressable
-                  hitSlop={10}
-                  onPress={(event) => {
-                    event.stopPropagation();
-                    onOpenActions(plan);
-                  }}
-                  style={[styles.planOverflowButton, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}
-                >
-                  <Feather color={colors.textDim} name="more-horizontal" size={15} />
-                </Pressable>
-              </Pressable>
+                ))}</View>
+                {plan.strategyUnavailable ? <Text style={{ color: colors.textMuted }}>Strategieën niet beschikbaar. Vernieuw de plannen om opnieuw te laden.</Text> : <Pressable accessibilityRole="button" accessibilityLabel={`Strategie toevoegen aan ${plan.name}`} onPress={() => onEditStrategy(plan)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>+ Strategie toevoegen</Text></Pressable>}
+
+              </View>
             </SwipeActionRow>
           );
         })}
@@ -899,7 +883,7 @@ function PlanOverviewRow({
           <Feather name={icon} size={18} color={colors.accent} />
         </View>
         <View style={styles.flexText}>
-          <Text style={[styles.planOverviewTitle, { color: colors.text }]}>{title}</Text>
+          <Text style={[styles.planOverviewTitle, { color: colors.text, flexShrink: 1 }]}>{title}</Text>
           <Text style={[styles.planOverviewDescription, { color: colors.textMuted }]} numberOfLines={1}>{description}</Text>
         </View>
       </View>
@@ -1000,7 +984,7 @@ function BestMatchingSetupCard({ setup, onPress }: { setup: SetupSummary; onPres
         await triggerHaptic('selection');
         onPress();
       }}
-      style={({ pressed }) => [pressed && styles.pressed, { paddingVertical: theme.spacing.md, paddingHorizontal: theme.spacing.lg }]}
+      style={({ pressed }) => [pressed && styles.pressed, { paddingVertical: theme.spacing.md, paddingHorizontal: 0 }]}
     >
       <View style={styles.sectionTop}>
         <View style={styles.flexText}>
@@ -1151,8 +1135,8 @@ function SetupFact({ label, value }: { label: string; value: string }) {
 
   return (
     <View style={{ flex: 1, gap: 2 }}>
-      <Text style={{ fontSize: 10, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
-      <Text style={{ fontSize: 13, color: colors.text, fontWeight: '700' }} numberOfLines={1}>{value}</Text>
+      <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>{label.toUpperCase()}</Text>
+      <Text style={{ fontSize: 14, color: colors.text, fontWeight: '700' }} numberOfLines={1}>{value}</Text>
     </View>
   );
 }
@@ -1317,30 +1301,30 @@ function StrategySheet({
       </Text>
       <View style={{ gap: 8, marginTop: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Entry</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy ? fallback.entryZone : '—'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Entry</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy ? fallback.entryZone : '—'}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Targets</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Targets</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>
             {hasBackendStrategy && fallback.targets.length > 0 ? fallback.targets.join(' / ') : '—'}
           </Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Stop</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy ? fallback.invalidation : '—'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Stop</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy ? fallback.invalidation : '—'}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>R:R</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy && riskReward ? riskReward : '—'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>R:R</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy && riskReward ? riskReward : '—'}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Mode</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy && mode ? mode : '—'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Mode</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{hasBackendStrategy && mode ? mode : '—'}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Base</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Base</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>
             {hasBackendStrategy && Number.isFinite(baseAmount) ? formatMoney(baseAmount, 'EUR') : '—'}
           </Text>
         </View>
@@ -1776,24 +1760,24 @@ function ConfirmBotSheet({
       </Text>
       <View style={{ gap: 8, marginTop: theme.spacing.md }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Context</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botDecision.botName}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Context</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botDecision.botName}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Actie</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botDecision.action}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Actie</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botDecision.action}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Impact</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botDecision.amount}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Impact</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botDecision.amount}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Vertrouwen</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botDecision.confidence}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Vertrouwen</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botDecision.confidence}</Text>
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={{ fontSize: 13, color: colors.textDim }}>Status</Text>
-          <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{botMeta.status || 'review'}</Text>
+          <Text style={{ fontSize: 14, color: colors.textDim }}>Status</Text>
+          <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{botMeta.status || 'review'}</Text>
         </View>
       </View>
       <Text style={styles.warningCopy}>Veiligheid: {botDecision.guardrail}</Text>
@@ -2007,7 +1991,7 @@ function mapSetupSummary(source?: SetupResponse, overviewAsset?: MobileOverviewR
 }
 
 function mapTopSetups(source?: SetupResponse): SetupSummary[] {
-  return asArray(source).slice(0, 12).map((item) => {
+  return asArray(source).map((item) => {
     const rawScore = readOptionalNumber(item, ['score', 'match_score', 'setup_score']);
     const scoreAvailable = typeof rawScore === 'number' && Number.isFinite(rawScore);
     const score = scoreAvailable ? clampScore(rawScore) : 0;
@@ -2104,19 +2088,6 @@ function extractBotDecision(source?: BotResponse) {
   const decisions = record?.decisions;
   if (Array.isArray(decisions)) return decisions.find(isRecord);
   return record;
-}
-
-function mapPlanStrategySummary(source?: StrategyResponse): PlanStrategySummary | null {
-  const strategy = extractStrategy(source);
-  if (!strategy) return null;
-
-  return {
-    exists: true,
-    id: readOptionalNumber(strategy, ['id', 'strategy_id']),
-    name:
-      readString(strategy, ['name', 'strategy_name', 'setup_name'], '') ||
-      readString(strategy, ['decision_curve_name'], 'Strategy'),
-  };
 }
 
 function riskSeverity(score: number, action: string) {
@@ -2326,7 +2297,7 @@ function StrategyListCard({ strat }: { strat: any }) {
       }}
     >
       <View style={{ backgroundColor: '#F1F5F9', padding: 6, borderRadius: 4, marginBottom: theme.spacing.sm }}>
-        <Text style={{ color: '#475569', fontSize: 10, fontWeight: '900', letterSpacing: 1.2 }}>
+        <Text style={{ color: '#475569', fontSize: 12, fontWeight: '700', letterSpacing: 1.2 }}>
           {strat.setup_name?.toUpperCase() || strat.name?.toUpperCase() || 'SETUP'} {'>'} {strat.name?.toUpperCase() || 'STRATEGIE'}
         </Text>
       </View>
@@ -2440,7 +2411,7 @@ const styles = StyleSheet.create({
   },
   activePlanName: {
     ...typography.cardTitle,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 3,
   },
   activePlanRows: {
@@ -2468,8 +2439,8 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.sm,
   },
   filledBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
   },
@@ -2479,8 +2450,8 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.md,
   },
   heroMetaLabel: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -2494,8 +2465,8 @@ const styles = StyleSheet.create({
   },
   heroMetaValue: {
     fontSize: 16,
-    fontWeight: '900',
-    lineHeight: 20,
+    fontWeight: '700',
+    lineHeight: 22,
   },
   todayFinnBadgeContent: {
     paddingRight: 8,
@@ -2514,8 +2485,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   planPartAction: {
-    fontSize: 9.5,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.35,
     marginTop: 1,
     textTransform: 'uppercase',
@@ -2531,9 +2502,9 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   planPartDescription: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
-    lineHeight: 15,
+    lineHeight: 16,
   },
   planPartDivider: {
     height: 1,
@@ -2560,14 +2531,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   planPartSummary: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   planPartTitle: {
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
@@ -2578,8 +2549,8 @@ const styles = StyleSheet.create({
   },
   planPartValue: {
     fontSize: 14,
-    fontWeight: '900',
-    lineHeight: 17,
+    fontWeight: '700',
+    lineHeight: 19,
   },
   primaryActionButton: {
     alignItems: 'center',
@@ -2588,12 +2559,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: theme.spacing.md,
     minHeight: 52,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   primaryActionButtonText: {
     color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '900',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
@@ -2601,8 +2572,8 @@ const styles = StyleSheet.create({
     gap: 0,
   },
   planListBotState: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.1,
     marginTop: 4,
     textTransform: 'uppercase',
@@ -2615,6 +2586,26 @@ const styles = StyleSheet.create({
   },
   planListCompact: {
     marginTop: 8,
+    gap: 16,
+  },
+  savedPlanGroup: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 12,
+    gap: 8,
+  },
+  savedPlanPart: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    minHeight: 60,
+  },
+  linkedStrategiesHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
   },
   planListCompactHeader: {
     alignItems: 'baseline',
@@ -2673,13 +2664,13 @@ const styles = StyleSheet.create({
     width: 34,
   },
   planListTileLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
   planListTileTitle: {
     fontSize: 14,
-    fontWeight: '800',
-    lineHeight: 18,
+    fontWeight: '700',
+    lineHeight: 19,
     marginTop: 0,
     minWidth: 0,
     flex: 1,
@@ -2710,7 +2701,7 @@ const styles = StyleSheet.create({
   },
   planConclusionTitle: {
     ...typography.cardTitle,
-    fontWeight: '800',
+    fontWeight: '700',
     marginTop: 2,
   },
   planOverviewDescription: {
@@ -2733,24 +2724,24 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   planOverviewRow: {
-    alignItems: 'center',
+    alignItems: 'stretch',
     borderBottomWidth: 0.5,
-    flexDirection: 'row',
-    gap: 7,
-    paddingVertical: 7,
+    flexDirection: 'column',
+    gap: 10,
+    paddingVertical: 14,
   },
   planOverviewRight: {
-    alignItems: 'flex-end',
-    gap: 4,
-    marginLeft: 8,
-    minWidth: 112,
+    alignItems: 'flex-start',
+    gap: 7,
+    marginLeft: 35,
+    minWidth: 0,
   },
   planOverviewSummary: {
     ...typography.listRowTitle,
-    fontSize: 10.5,
-    lineHeight: 13,
-    minWidth: 82,
-    textAlign: 'right',
+    fontSize: 14,
+    lineHeight: 19,
+    minWidth: 0,
+    textAlign: 'left',
   },
   planOverviewStatusWrap: {
     alignSelf: 'flex-end',
@@ -2843,8 +2834,8 @@ const styles = StyleSheet.create({
   },
   planStaleAction: {
     color: theme.colors.warning,
-    fontSize: 11,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
   },
   planStaleBanner: {
     alignItems: 'center',
@@ -2852,7 +2843,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -2865,14 +2856,14 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   planStaleText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    lineHeight: 17,
+    lineHeight: 19,
   },
   planListTitle: {
     fontSize: 15,
-    fontWeight: '900',
-    lineHeight: 20,
+    fontWeight: '700',
+    lineHeight: 21,
   },
   planListTitleRow: {
     alignItems: 'center',
@@ -2902,17 +2893,17 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   queueLabel: {
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
   },
   queueValue: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   planCheckEyebrow: {
     color: '#DBEAFE',
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -2937,13 +2928,13 @@ const styles = StyleSheet.create({
   planCheckText: {
     color: '#ffffff',
     fontSize: 14,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 19,
   },
   workflowHeroSubtitle: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 19,
     marginTop: 2,
   },
   workflowStepCopy: {
@@ -2976,8 +2967,8 @@ const styles = StyleSheet.create({
   },
   workflowStepTitle: {
     fontSize: 12,
-    fontWeight: '900',
-    lineHeight: 14,
+    fontWeight: '700',
+    lineHeight: 16,
   },
   workspaceBody: {
     fontSize: 14,
@@ -2985,16 +2976,16 @@ const styles = StyleSheet.create({
     lineHeight: 21,
   },
   workspaceEyebrow: {
-    fontSize: 11,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 2.2,
     textTransform: 'uppercase',
   },
   workspaceHeadline: {
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: -0.8,
-    lineHeight: 28,
+    lineHeight: 30,
   },
   workspaceHeadlineCompact: {
     fontSize: 19,
@@ -3022,7 +3013,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     borderWidth: 1,
     gap: theme.spacing.sm,
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 0,
     paddingHorizontal: 20,
     paddingVertical: 20,
@@ -3044,8 +3035,8 @@ const styles = StyleSheet.create({
   },
   workspaceSectionTitle: {
     fontSize: 17,
-    fontWeight: '900',
-    lineHeight: 22,
+    fontWeight: '700',
+    lineHeight: 23,
   },
   workspaceSubsectionHeader: {
     alignItems: 'center',
@@ -3065,7 +3056,7 @@ const styles = StyleSheet.create({
   botRow: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     gap: theme.spacing.md,
   },
   botIcon: {
@@ -3081,7 +3072,7 @@ const styles = StyleSheet.create({
   botIconText: {
     color: theme.colors.accent,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   botTitleBlock: {
     flex: 1,
@@ -3103,7 +3094,7 @@ const styles = StyleSheet.create({
   botMeta: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     marginTop: 6,
     textTransform: 'uppercase',
@@ -3137,7 +3128,7 @@ const styles = StyleSheet.create({
   metricLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -3150,8 +3141,8 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   strategyListCard: {
@@ -3173,15 +3164,15 @@ const styles = StyleSheet.create({
     color: theme.colors.textDim,
     flex: 1,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   strategyCardTitle: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
-    lineHeight: 22,
+    fontWeight: '700',
+    lineHeight: 25,
   },
   strategyTypeRow: {
     alignItems: 'center',
@@ -3192,7 +3183,7 @@ const styles = StyleSheet.create({
   strategyBotState: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -3208,14 +3199,14 @@ const styles = StyleSheet.create({
   },
   strategyPlanLabel: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.3,
     textTransform: 'uppercase',
   },
   strategyPlanValue: {
     color: theme.colors.text,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: theme.spacing.xs,
   },
   strategyRiskPanel: {
@@ -3233,14 +3224,14 @@ const styles = StyleSheet.create({
   strategyRiskLabel: {
     color: theme.colors.textSoft,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     textTransform: 'uppercase',
   },
   strategyRiskValue: {
     color: theme.colors.white,
     fontSize: 20,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 2,
   },
   strategyRiskChips: {
@@ -3249,8 +3240,8 @@ const styles = StyleSheet.create({
   },
   strategyRiskChip: {
     borderRadius: theme.radius.pill,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     overflow: 'hidden',
     paddingHorizontal: theme.spacing.sm,
     paddingVertical: 5,
@@ -3289,7 +3280,7 @@ const styles = StyleSheet.create({
   executionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     marginBottom: theme.spacing.xs,
     textTransform: 'uppercase',
@@ -3305,13 +3296,13 @@ const styles = StyleSheet.create({
   },
   executionStepLabel: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   executionStepValue: {
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   strategyExplanation: {
     backgroundColor: '#FAF5FF',
@@ -3323,7 +3314,7 @@ const styles = StyleSheet.create({
   strategyExplanationLabel: {
     color: '#8B5CF6',
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.4,
     marginBottom: theme.spacing.xs,
     textTransform: 'uppercase',
@@ -3338,7 +3329,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     marginBottom: theme.spacing.md,
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     padding: 2,
   },
   tabButton: {
@@ -3349,7 +3340,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.pill,
   },
   tabButtonText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -3370,14 +3361,14 @@ const styles = StyleSheet.create({
   cardTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 24,
     marginTop: 5,
   },
   briefingCopy: {
     color: theme.colors.textMuted,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 23,
     marginTop: theme.spacing.lg,
   },
@@ -3395,8 +3386,8 @@ const styles = StyleSheet.create({
   },
   briefingMetricValue: {
     fontSize: 16,
-    fontWeight: '900',
-    lineHeight: 21,
+    fontWeight: '700',
+    lineHeight: 22,
     marginTop: 6,
   },
   compactGrid: {
@@ -3420,12 +3411,12 @@ const styles = StyleSheet.create({
   deepSection: {
     gap: theme.spacing.md,
     marginTop: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
   },
   deepSectionTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 28,
   },
   driverDot: {
@@ -3437,7 +3428,7 @@ const styles = StyleSheet.create({
   driverLabel: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   driverList: {
     gap: theme.spacing.md,
@@ -3450,7 +3441,7 @@ const styles = StyleSheet.create({
   },
   driverScore: {
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
     minWidth: 34,
     textAlign: 'right',
   },
@@ -3487,26 +3478,30 @@ const styles = StyleSheet.create({
   matcherTitle: {
     color: theme.colors.text,
     fontSize: 17,
-    fontWeight: '900',
-    lineHeight: 21,
+    fontWeight: '700',
+    lineHeight: 23,
     marginTop: 5,
   },
   myPlanSection: {
-    marginHorizontal: theme.spacing.lg,
+    marginHorizontal: 0,
     marginTop: 0,
     paddingVertical: 8,
   },
   myPlanSectionHeader: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
     justifyContent: 'space-between',
   },
   myPlanSectionTitle: {
     ...typography.sectionTitle,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   newPlanLink: {
     alignSelf: 'center',
+    minHeight: 44,
+    justifyContent: 'center',
   },
   newPlanLinkText: {
     color: theme.colors.accent,
@@ -3517,7 +3512,7 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontSize: 16,
     fontWeight: '600',
-    lineHeight: 20,
+    lineHeight: 22,
     marginTop: 2,
   },
   miniMetric: {
@@ -3529,7 +3524,7 @@ const styles = StyleSheet.create({
   nextStep: {
     color: theme.colors.textSoft,
     fontSize: theme.typography.small,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.sm,
   },
@@ -3551,7 +3546,7 @@ const styles = StyleSheet.create({
   notificationPrimaryText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -3568,7 +3563,7 @@ const styles = StyleSheet.create({
   notificationSecondaryText: {
     color: theme.colors.textSoft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -3588,7 +3583,7 @@ const styles = StyleSheet.create({
   primaryActionText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -3622,19 +3617,19 @@ const styles = StyleSheet.create({
   },
   scoreBadgeLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     marginTop: 2,
     textTransform: 'uppercase',
   },
   scoreBadgeValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   scoreLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.3,
     textTransform: 'uppercase',
   },
@@ -3655,7 +3650,7 @@ const styles = StyleSheet.create({
   },
   scoreValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 5,
   },
   sectionTop: {
@@ -3683,7 +3678,7 @@ const styles = StyleSheet.create({
   setupName: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   setupRow: {
     alignItems: 'center',
@@ -3712,23 +3707,23 @@ const styles = StyleSheet.create({
   matrixLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
   matrixNextStep: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
     lineHeight: 19,
     marginTop: theme.spacing.sm,
   },
   matrixValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   setupScore: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   sheetActions: {
     gap: theme.spacing.sm,
@@ -3746,8 +3741,8 @@ const styles = StyleSheet.create({
   },
   planDetailFinnButtonText: {
     color: theme.colors.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   planDetailSecondaryButton: {
@@ -3759,15 +3754,15 @@ const styles = StyleSheet.create({
   },
   planDetailSecondaryButtonText: {
     fontSize: 12.5,
-    fontWeight: '800',
-    lineHeight: 15,
+    fontWeight: '700',
+    lineHeight: 17,
   },
   planEditInput: {
     borderRadius: theme.radius.card,
     borderWidth: 1,
     fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 19,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
@@ -3791,26 +3786,26 @@ const styles = StyleSheet.create({
   sheetTitle: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 28,
   },
   warningCopy: {
     color: theme.colors.warning,
     fontSize: theme.typography.small,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 20,
   },
   heroCard: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     marginTop: theme.spacing.md,
   },
   heroKicker: {
     color: theme.colors.accent,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 2,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   heroPill: {
     flexDirection: 'row',
@@ -3829,8 +3824,8 @@ const styles = StyleSheet.create({
   },
   heroPillText: {
     color: theme.colors.danger,
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
   },
   heroStatBlock: {
@@ -3839,13 +3834,13 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
   },
   heroStatLabel: {
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   heroStatValue: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
   heroCta: {
@@ -3882,12 +3877,12 @@ const styles = StyleSheet.create({
   matchBadgeScore: {
     color: '#34D399',
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   matchBadgeLabel: {
     color: '#34D399',
-    fontSize: 9,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 1,
     marginTop: 2,
   },
@@ -3909,26 +3904,26 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.lg,
   },
   factLabel: {
-    fontSize: 9,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   factValue: {
     fontSize: 14,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 4,
   },
   plainCard: {
     borderBottomWidth: 0.5,
     paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     marginTop: theme.spacing.md,
   },
   plainCardTitle: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 6,
-    lineHeight: 22,
+    lineHeight: 25,
   },
   plainCardSubtitle: {
     fontSize: 15,
@@ -3938,6 +3933,6 @@ const styles = StyleSheet.create({
   setupScoreOrange: {
     color: theme.colors.warning,
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
   },
 });

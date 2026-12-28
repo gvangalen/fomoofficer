@@ -14,8 +14,8 @@ export const fetchAdminAiStats = () => {
  * Haalt alle gebruikers op voor het admin dashboard.
  * Vereist rol: 'admin'
  */
-export const fetchAdminUsers = ({ offset = 0, limit = 50, search = '', plan = 'all' } = {}) => {
-  const query = new URLSearchParams({ offset, limit, search, plan });
+export const fetchAdminUsers = ({ offset = 0, limit = 50, search = '', plan = 'all', accountView = 'all' } = {}) => {
+  const query = new URLSearchParams({ offset, limit, search, plan, account_view: accountView });
   return fetchAuth(`/api/admin/users/page?${query}`, {
     method: 'GET',
   });
@@ -89,4 +89,29 @@ export const fetchAdminTelemetry = async () => {
     openaiRuntime: openaiRuntime.status === 'fulfilled' ? openaiRuntime.value : null,
     finnV2: finnV2.status === 'fulfilled' ? finnV2.value : null,
   };
+};
+
+/** Permanently delete one reviewed inactive test account after explicit confirmation. */
+export const deleteAdminTestUser = async (userId, confirmEmail, { preventReplay = false } = {}) => {
+  const controller = preventReplay ? new AbortController() : null;
+  let timeout;
+  const expired = preventReplay ? new Promise((_, reject) => {
+    timeout = setTimeout(() => {
+      controller.abort();
+      reject(new Error('Deletion outcome unknown after timeout'));
+    }, 30_000);
+  }) : null;
+  const request = fetchAuth(`/api/admin/users/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+    body: JSON.stringify({ confirm_email: confirmEmail, acknowledge_permanent: true }),
+    // A confirmed batch must stop on auth/CSRF failure, never replay a mutation.
+    _retry: preventReplay,
+    _csrfRetry: preventReplay,
+    ...(controller ? { signal: controller.signal } : {}),
+  });
+  try {
+    return await (expired ? Promise.race([request, expired]) : request);
+  } finally {
+    clearTimeout(timeout);
+  }
 };

@@ -6,7 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from pydantic import BaseModel, Field, condecimal, conlist
+from pydantic import BaseModel, Field, StrictInt, condecimal, conlist
 from sqlalchemy import text
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -225,6 +225,23 @@ async def mark_bot_executed(
 # ==========================================================
 # 🟡 MANUAL ORDERS (PAPER TRADE / DISCRETIONARY)
 # ==========================================================
+@router.get("/orders/manual/status")
+async def read_manual_order_status(
+    bot_id: int = Query(gt=0),
+    idempotency_key: str = Query(min_length=8, max_length=128),
+    current_user: dict = Depends(get_current_user),
+    service: BotService = Depends(get_bot_service),
+):
+    """Read local state after an uncertain response; never contact a broker."""
+    order = await service.repository.get_manual_order_by_idempotency_key(
+        current_user["id"], idempotency_key,
+    )
+    if not order or order.get("bot_id") != bot_id:
+        # An absent row cannot prove that an in-flight request will not commit.
+        return {"found": False, "status": "unresolved", "order_id": None}
+    return {"found": True, "status": order["status"], "order_id": order["id"]}
+
+
 @router.get("/orders/manual/{order_id}/exchange-check")
 async def inspect_unknown_exact_live_order(
     order_id: int,
@@ -660,12 +677,50 @@ async def get_portfolio_summary(
     return {"data": result["data"], "as_of": result["as_of"]}
 
 
+_portfolio_performance_limiter = SharedRateLimiter(requests_limit=6, window_seconds=60, namespace="broker-performance")
+
+
+@router.get("/portfolio/account-performance")
+async def get_account_performance(
+    response: Response,
+    broker_connection_id: Optional[int] = None,
+    broker_credential_version: Optional[int] = None,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.broker_account_performance_service import read_performance
+    response.headers["Cache-Control"] = "private, no-store"
+    return await read_performance(db,current_user["id"],connection_id=broker_connection_id,
+                                  credential_version=broker_credential_version)
+
+
+@router.post("/portfolio/account-performance/sync")
+async def sync_account_performance(
+    request: Request,
+    response: Response,
+    broker_connection_id: Optional[int] = None,
+    broker_credential_version: Optional[int] = None,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.services.broker_account_performance_service import sync_performance
+    response.headers["Cache-Control"] = "private, no-store"
+    _portfolio_performance_limiter.check_rate_limit(f"owner:{current_user['id']}", limit=6)
+    ip_addr = client_ip(request)
+    if ip_addr not in LOCAL_PROXY_IPS:
+        _portfolio_performance_limiter.check_rate_limit(f"ip:{ip_addr}", limit=30)
+    return await sync_performance(db,current_user["id"],connection_id=broker_connection_id,
+                                  credential_version=broker_credential_version)
+
+
 class LiveCashAllocation(BaseModel):
     bot_id: int
     amount_eur: condecimal(ge=Decimal("0"), max_digits=20, decimal_places=2)
 
 
 class LiveCashAllocationsUpdate(BaseModel):
+    broker_connection_id: StrictInt = Field(gt=0)
+    broker_credential_version: StrictInt = Field(gt=0)
     allocations: conlist(LiveCashAllocation, max_length=100)
 
 
@@ -687,7 +742,13 @@ async def update_live_cash_allocations(
             f"ip:{ip_addr}", limit=6,
             detail="Te veel portfoliotoewijzingen vanaf dit adres.",
         )
-    account = await read_live_account(db, current_user["id"])
+    from backend.services.multi_broker_portfolio_service import read_broker_account
+    from backend.domain.broker_account_identity import BrokerIdentityError
+    try:
+        _,account=await read_broker_account(db,user_id=current_user["id"],
+            connection_id=payload.broker_connection_id,credential_version=payload.broker_credential_version)
+    except BrokerIdentityError:
+        raise HTTPException(409,"De geselecteerde brokerrekening is niet beschikbaar.") from None
     if account is None:
         raise HTTPException(409, "Live-brokerbalans is niet volledig verifieerbaar")
     saved = await replace_allocations(

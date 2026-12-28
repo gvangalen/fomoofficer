@@ -1,0 +1,17 @@
+{
+  "expected_sha": "3b90e954045b3b7baedf1dbdb3d629655b9a18ae",
+  "main_ci_run": 50332610622,
+  "deploy_run": 50334101975,
+  "verified_at_utc": "2026-12-18T16:08:29.361605+00:00",
+  "backend": {
+    "http": 200,
+    "commit_sha": "3b90e954045b3b7baedf1dbdb3d629655b9a18ae",
+    "build_time": "2026-12-18T16:06:51Z"
+  },
+  "frontend": {
+    "http": 200,
+    "commit_sha": "3b90e954045b3b7baedf1dbdb3d629655b9a18ae",
+    "build_time": "2026-12-18T16:06:51Z"
+  },
+  "main_sha": "3b90e954045b3b7baedf1dbdb3d629655b9a18ae"
+}

@@ -1,0 +1,428 @@
+{
+  "nl": {
+    "options": {
+      "traderTypes": {
+        "investor": "Investeerder",
+        "dca_investor": "DCA-investeerder",
+        "swing_trader": "Swing trader",
+        "day_trader": "Day trader",
+        "scalper": "Scalper",
+        "hybrid": "Hybride"
+      },
+      "timeframes": {
+        "5m": "5m",
+        "15m": "15m",
+        "1h": "1H",
+        "4h": "4H",
+        "1d": "Daily",
+        "1w": "Weekly",
+        "1m": "Monthly"
+      },
+      "assetFocus": {
+        "bitcoin": "Bitcoin",
+        "crypto_general": "Crypto algemeen",
+        "stocks": "Aandelen",
+        "etfs": "ETF's",
+        "forex": "Forex",
+        "commodities": "Grondstoffen"
+      },
+      "goals": {
+        "wealth_building": "Vermogen opbouwen",
+        "extra_income": "Extra inkomen",
+        "active_trading": "Actief traden",
+        "financial_independence": "Financiële onafhankelijkheid",
+        "retirement": "Pensioen",
+        "capital_preservation": "Kapitaal behouden"
+      },
+      "experienceLevels": {
+        "beginner": "Beginner",
+        "intermediate": "Gemiddeld",
+        "advanced": "Gevorderd",
+        "professional": "Professioneel"
+      },
+      "riskProfiles": {
+        "conservative": "Conservatief",
+        "balanced": "Normaal",
+        "aggressive": "Agressief"
+      },
+      "behaviorFlags": {
+        "fomo": "FOMO / najagen",
+        "takes_profit_too_early": "Winst te vroeg nemen",
+        "holds_losers_too_long": "Verliezers te lang laten lopen",
+        "overtrades": "Overtraden",
+        "leverage_seeking": "Leverage opzoeken"
+      }
+    },
+    "groups": {
+      "traderTypes": {
+        "title": "Wat voor trader ben je?",
+        "subtitle": "Kies een of meer stijlen die passen bij hoe jij normaal handelt of investeert."
+      },
+      "timeframes": {
+        "title": "Welke timeframes gebruik je?",
+        "subtitle": "Je kunt meerdere selecteren. CFO gebruikt dit om irrelevante signalen te dempen."
+      },
+      "assetFocus": {
+        "title": "Waar focus je op?",
+        "subtitle": "Kies de markten of assets waar CFO in je context vooral rekening mee moet houden."
+      },
+      "goals": {
+        "title": "Wat is je doel?",
+        "subtitle": "Kies een of meer doelen. CFO gebruikt dit om coaching en waarschuwingen op jouw intentie af te stemmen."
+      },
+      "experience": {
+        "title": "Hoeveel ervaring heb je?",
+        "subtitle": "Kies wat nu het best bij je past. Je kunt meerdere lagen aanvinken als je tussen niveaus in zit."
+      },
+      "risk": {
+        "title": "Wat is je risicoprofiel?",
+        "subtitle": "Zo kan CFO beter kiezen tussen remmen, waarschuwen of juist ruimte geven. Je kunt combineren als je per context verschilt."
+      },
+      "behavior": {
+        "title": "Op welke coachingspatronen moet CFO letten?",
+        "subtitle": "Selecteer het gedrag waar je het vaakst op vastloopt. Zo kan CFO directer coachen zonder governance te veranderen."
+      },
+      "traderContext": {
+        "title": "Wat moet CFO over jou als trader weten? (optioneel)",
+        "subtitle": "Vertel bijvoorbeeld hoe je wilt handelen, hoeveel tijd je hebt en waarbij CFO je moet helpen. Je keuzes hierboven blijven leidend voor opgeslagen profielgegevens.",
+        "placeholder": "Bijvoorbeeld: ik handel alleen in het weekend en wil dat CFO me afremt als ik uit FOMO mijn plan wil loslaten."
+      }
+    },
+    "profilePage": {
+      "eyebrow": "Tradingprofiel",
+      "title": "CFO leert hier wie jij bent als trader",
+      "description": "CFO gebruikt dit profiel om uitleg, waarschuwingen, setups en coaching op jouw stijl af te stemmen. Pas dit gerust aan als je horizon, risico of focus verandert.",
+      "pageEyebrow": "Accountlaboratorium",
+      "pageTitle": "Account & traderprofiel",
+      "pageDescription": "Beheer je accountgegevens en het CFO traderprofiel dat coaching, waarschuwingen, uitleg en gedragsbegeleiding aanstuurt.",
+      "accountSection": "Accountbasis",
+      "traderSection": "Traderprofiel",
+      "actionsSection": "Accountacties",
+      "identityLabel": "Traderidentiteit",
+      "contactLabel": "E-mailadres",
+      "roleLabel": "Autorisatieniveau",
+      "summaryEyebrow": "CFO traderprofiel",
+      "summaryDescription": "Je tradingstijl, doelen, risicoprofiel, timeframes en coachingspatronen staan in het tradingprofiel hieronder.",
+      "summaryHelper": "Gebruik hieronder de profiel-editor om dit bij te werken.",
+      "languageEyebrow": "Taalvoorkeur",
+      "languageTitle": "Kies je accounttaal",
+      "languageDescription": "Deze taal bewaren we voor je account, zodat Fomo Officer en CFO op elk device dezelfde voorkeur gebruiken.",
+      "languageMenuHint": "Snelle wissel blijft ook beschikbaar in het avatar-menu.",
+      "timeZoneLabel": "Tijdzone voor weekreflecties",
+      "timeZoneDescription": "CFO gebruikt deze tijdzone voor je weekgrenzen en bronmomenten. Voer een IANA-tijdzone in, bijvoorbeeld Europe/Amsterdam.",
+      "timeZoneSave": "Tijdzone opslaan",
+      "timeZoneSaved": "Tijdzone opgeslagen",
+      "timeZoneInvalid": "Voer een geldige IANA-tijdzone in.",
+      "timeZoneSaveError": "Tijdzone opslaan is niet gelukt. Probeer het opnieuw.",
+      "languageDutch": "Nederlands",
+      "languageEnglish": "Engels",
+      "serviceTierLabel": "Abonnement",
+      "serviceTierActive": "Actief",
+      "serviceTierBody": "Professionele toegang staat aan. Alle intelligentielagen zijn gesynchroniseerd met je account.",
+      "upgradeCta": "Upgrade naar Pro",
+      "empty": "Nog niet ingevuld",
+      "edit": "Profiel aanpassen",
+      "close": "Sluiten",
+      "loading": "Traderprofiel laden...",
+      "save": "Profiel opslaan",
+      "saving": "Profiel opslaan...",
+      "loadError": "Het traderprofiel kon niet geladen worden.",
+      "saveError": "Opslaan van je traderprofiel is mislukt. Probeer het nog eens.",
+      "validationError": "Vul eerst alle traderprofielvelden in zodat CFO je goed kan begeleiden.",
+      "saveSuccess": "Tradingprofiel opgeslagen",
+      "styleAndGoal": "Stijl & doel",
+      "finnContext": "Context voor CFO",
+      "helper": "Werk dit profiel bij wanneer je stijl verandert. Dan blijft CFO relevant en krijg je minder signalen die niet bij jouw manier van traden passen.",
+      "adminTitle": "Open AI-beheer",
+      "adminDescription": "Systeeminstellingen voor AI en monitoring",
+      "logoutTitle": "Veilig uitloggen",
+      "logoutDescription": "Sluit je huidige sessie af",
+      "logoutSuccess": "Je bent veilig uitgelogd ✔",
+      "logoutFailed": "Uitloggen is niet gelukt. Je sessie is nog actief. Probeer het opnieuw."
+    }
+  },
+  "en": {
+    "options": {
+      "traderTypes": {
+        "investor": "Investor",
+        "dca_investor": "DCA investor",
+        "swing_trader": "Swing trader",
+        "day_trader": "Day trader",
+        "scalper": "Scalper",
+        "hybrid": "Hybrid"
+      },
+      "timeframes": {
+        "5m": "5m",
+        "15m": "15m",
+        "1h": "1H",
+        "4h": "4H",
+        "1d": "Daily",
+        "1w": "Weekly",
+        "1m": "Monthly"
+      },
+      "assetFocus": {
+        "bitcoin": "Bitcoin",
+        "crypto_general": "Crypto in general",
+        "stocks": "Stocks",
+        "etfs": "ETFs",
+        "forex": "Forex",
+        "commodities": "Commodities"
+      },
+      "goals": {
+        "wealth_building": "Build wealth",
+        "extra_income": "Extra income",
+        "active_trading": "Active trading",
+        "financial_independence": "Financial independence",
+        "retirement": "Retirement",
+        "capital_preservation": "Preserve capital"
+      },
+      "experienceLevels": {
+        "beginner": "Beginner",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced",
+        "professional": "Professional"
+      },
+      "riskProfiles": {
+        "conservative": "Conservative",
+        "balanced": "Balanced",
+        "aggressive": "Aggressive"
+      },
+      "behaviorFlags": {
+        "fomo": "FOMO / chasing",
+        "takes_profit_too_early": "Take profit too early",
+        "holds_losers_too_long": "Hold losers too long",
+        "overtrades": "Overtrade",
+        "leverage_seeking": "Reach for leverage"
+      }
+    },
+    "groups": {
+      "traderTypes": {
+        "title": "What kind of trader are you?",
+        "subtitle": "Pick one or more styles that match how you usually trade or invest."
+      },
+      "timeframes": {
+        "title": "Which timeframes do you use?",
+        "subtitle": "You can select multiple. CFO uses this to mute irrelevant signals."
+      },
+      "assetFocus": {
+        "title": "What do you focus on?",
+        "subtitle": "Choose the markets or assets CFO should weigh most in your context."
+      },
+      "goals": {
+        "title": "What is your goal?",
+        "subtitle": "Choose one or more goals. CFO uses this to align coaching and warnings with your intent."
+      },
+      "experience": {
+        "title": "How much experience do you have?",
+        "subtitle": "Choose what fits you best right now. You can select multiple levels if you sit between them."
+      },
+      "risk": {
+        "title": "What is your risk profile?",
+        "subtitle": "This helps CFO decide when to slow you down, warn you, or give you more room. Combine options if it changes by context."
+      },
+      "behavior": {
+        "title": "Which coaching patterns should CFO watch for?",
+        "subtitle": "Select the behaviors that most often trip you up. This helps CFO coach more directly without changing governance."
+      },
+      "traderContext": {
+        "title": "What should CFO know about you as a trader? (optional)",
+        "subtitle": "Describe how you want to trade, the time you have, and where CFO should help you. Your structured choices above remain the saved profile facts.",
+        "placeholder": "For example: I only trade on weekends and want CFO to slow me down when FOMO makes me abandon my plan."
+      }
+    },
+    "profilePage": {
+      "eyebrow": "Trading profile",
+      "title": "This is how CFO learns who you are as a trader",
+      "description": "CFO uses this profile to tailor explanations, warnings, setups, and coaching to your style. Update it whenever your horizon, risk, or focus changes.",
+      "pageEyebrow": "Account laboratory",
+      "pageTitle": "Account & trader profile",
+      "pageDescription": "Manage your account details and the CFO trader profile that shapes coaching, warnings, explanations, and behavioral guidance.",
+      "accountSection": "Account basics",
+      "traderSection": "Trader profile",
+      "actionsSection": "Account actions",
+      "identityLabel": "Trader identity",
+      "contactLabel": "Email address",
+      "roleLabel": "Authorization level",
+      "summaryEyebrow": "CFO trader profile",
+      "summaryDescription": "Your trading style, goals, risk profile, timeframes, and coaching patterns live in the trading profile section below.",
+      "summaryHelper": "Use the profile editor below to update it.",
+      "languageEyebrow": "Language preference",
+      "languageTitle": "Choose your account language",
+      "languageDescription": "We store this language on your account so Fomo Officer and CFO use the same preference on every device.",
+      "languageMenuHint": "Quick switching also stays available in the avatar menu.",
+      "timeZoneLabel": "Time zone for weekly reflections",
+      "timeZoneDescription": "CFO uses this time zone for week boundaries and source times. Enter an IANA time zone, such as Europe/Amsterdam.",
+      "timeZoneSave": "Save time zone",
+      "timeZoneSaved": "Time zone saved",
+      "timeZoneInvalid": "Enter a valid IANA time zone.",
+      "timeZoneSaveError": "Could not save the time zone. Try again.",
+      "languageDutch": "Dutch",
+      "languageEnglish": "English",
+      "serviceTierLabel": "Service tier",
+      "serviceTierActive": "Active",
+      "serviceTierBody": "Professional access is enabled. All intelligence nodes are synchronized with your account.",
+      "upgradeCta": "Upgrade to Pro",
+      "empty": "Not filled in yet",
+      "edit": "Edit profile",
+      "close": "Close",
+      "loading": "Loading trader profile...",
+      "save": "Save profile",
+      "saving": "Saving profile...",
+      "loadError": "The trader profile could not be loaded.",
+      "saveError": "Saving your trader profile failed. Please try again.",
+      "validationError": "Please complete all trader profile fields first so CFO can guide you properly.",
+      "saveSuccess": "Trading profile saved",
+      "styleAndGoal": "Style & goal",
+      "finnContext": "Context for CFO",
+      "helper": "Update this profile whenever your style changes. That keeps CFO relevant and reduces signals that do not fit how you trade.",
+      "adminTitle": "Open AI admin",
+      "adminDescription": "System settings for AI and monitoring",
+      "logoutTitle": "Sign out safely",
+      "logoutDescription": "End your current session",
+      "logoutSuccess": "You have been signed out safely ✔",
+      "logoutFailed": "Sign out failed. Your session is still active. Please try again."
+    }
+  },
+  "de": {
+    "options": {
+      "traderTypes": {
+        "investor": "Investor",
+        "dca_investor": "DCA investor",
+        "swing_trader": "Swing trader",
+        "day_trader": "Day trader",
+        "scalper": "Scalper",
+        "hybrid": "Hybrid"
+      },
+      "timeframes": {
+        "5m": "5m",
+        "15m": "15m",
+        "1h": "1H",
+        "4h": "4H",
+        "1d": "Daily",
+        "1w": "Weekly",
+        "1m": "Monthly"
+      },
+      "assetFocus": {
+        "bitcoin": "Bitcoin",
+        "crypto_general": "Crypto in general",
+        "stocks": "Stocks",
+        "etfs": "ETFs",
+        "forex": "Forex",
+        "commodities": "Commodities"
+      },
+      "goals": {
+        "wealth_building": "Build wealth",
+        "extra_income": "Extra income",
+        "active_trading": "Active trading",
+        "financial_independence": "Financial independence",
+        "retirement": "Retirement",
+        "capital_preservation": "Preserve capital"
+      },
+      "experienceLevels": {
+        "beginner": "Beginner",
+        "intermediate": "Intermediate",
+        "advanced": "Advanced",
+        "professional": "Professional"
+      },
+      "riskProfiles": {
+        "conservative": "Conservative",
+        "balanced": "Balanced",
+        "aggressive": "Aggressive"
+      },
+      "behaviorFlags": {
+        "fomo": "FOMO / chasing",
+        "takes_profit_too_early": "Take profit too early",
+        "holds_losers_too_long": "Hold losers too long",
+        "overtrades": "Overtrade",
+        "leverage_seeking": "Reach for leverage"
+      }
+    },
+    "groups": {
+      "traderTypes": {
+        "title": "Was für ein Trader bist du?",
+        "subtitle": "Wähle einen oder mehrere Stile, die zu deinem Handel oder deinen Anlagen passen."
+      },
+      "timeframes": {
+        "title": "Welche Zeitrahmen nutzt du?",
+        "subtitle": "Du kannst mehrere auswählen. CFO blendet damit unpassende Signale aus."
+      },
+      "assetFocus": {
+        "title": "Worauf konzentrierst du dich?",
+        "subtitle": "Wähle die Märkte oder Assets, die CFO in deinem Kontext besonders beachten soll."
+      },
+      "goals": {
+        "title": "Was ist dein Ziel?",
+        "subtitle": "Wähle eines oder mehrere Ziele. CFO richtet Coaching und Hinweise daran aus."
+      },
+      "experience": {
+        "title": "Wie viel Erfahrung hast du?",
+        "subtitle": "Wähle aus, was gerade am besten zu dir passt. Du kannst auch mehrere Stufen auswählen."
+      },
+      "risk": {
+        "title": "Wie sieht dein Risikoprofil aus?",
+        "subtitle": "So kann CFO entscheiden, wann er dich bremst oder warnt. Wähle mehrere Optionen, wenn es vom Kontext abhängt."
+      },
+      "behavior": {
+        "title": "Auf welche Verhaltensmuster soll CFO achten?",
+        "subtitle": "Wähle die Muster, die dir am häufigsten im Weg stehen. CFO kann dich dadurch gezielter begleiten."
+      },
+      "traderContext": {
+        "title": "Was sollte CFO über dich als Trader wissen? (optional)",
+        "subtitle": "Beschreibe, wie du handeln möchtest, wie viel Zeit du hast und wobei CFO dir helfen soll. Die Auswahl oben bleibt die strukturierte Profilgrundlage.",
+        "placeholder": "Zum Beispiel: Ich handle nur am Wochenende und möchte, dass CFO mich bei FOMO bremst."
+      }
+    },
+    "profilePage": {
+      "eyebrow": "Trading profile",
+      "title": "This is how CFO learns who you are as a trader",
+      "description": "CFO uses this profile to tailor explanations, warnings, setups, and coaching to your style. Update it whenever your horizon, risk, or focus changes.",
+      "pageEyebrow": "Account laboratory",
+      "pageTitle": "Account & trader profile",
+      "pageDescription": "Manage your account details and the CFO trader profile that shapes coaching, warnings, explanations, and behavioral guidance.",
+      "accountSection": "Account basics",
+      "traderSection": "Trader profile",
+      "actionsSection": "Account actions",
+      "identityLabel": "Trader identity",
+      "contactLabel": "Email address",
+      "roleLabel": "Authorization level",
+      "summaryEyebrow": "CFO trader profile",
+      "summaryDescription": "Handelsstil, Ziele, Risikoprofil, Zeitrahmen und Coaching-Wünsche stehen unten in deinem Traderprofil.",
+      "summaryHelper": "Use the profile editor below to update it.",
+      "languageEyebrow": "Language preference",
+      "languageTitle": "Choose your account language",
+      "languageDescription": "We store this language on your account so Fomo Officer and CFO use the same preference on every device.",
+      "languageMenuHint": "Quick switching also stays available in the avatar menu.",
+      "timeZoneLabel": "Zeitzone für Wochenrückblicke",
+      "timeZoneDescription": "CFO verwendet diese Zeitzone für Wochengrenzen und Quellenzeitpunkte. Gib eine IANA-Zeitzone ein, zum Beispiel Europe/Amsterdam.",
+      "timeZoneSave": "Zeitzone speichern",
+      "timeZoneSaved": "Zeitzone gespeichert",
+      "timeZoneInvalid": "Gib eine gültige IANA-Zeitzone ein.",
+      "timeZoneSaveError": "Die Zeitzone konnte nicht gespeichert werden. Versuche es erneut.",
+      "languageDutch": "Dutch",
+      "languageEnglish": "English",
+      "serviceTierLabel": "Service tier",
+      "serviceTierActive": "Active",
+      "serviceTierBody": "Professional access is enabled. All intelligence nodes are synchronized with your account.",
+      "upgradeCta": "Upgrade to Pro",
+      "empty": "Not filled in yet",
+      "edit": "Edit profile",
+      "close": "Close",
+      "loading": "Loading trader profile...",
+      "save": "Profil speichern",
+      "saving": "Saving profile...",
+      "loadError": "The trader profile could not be loaded.",
+      "saveError": "Saving your trader profile failed. Please try again.",
+      "validationError": "Please complete all trader profile fields first so CFO can guide you properly.",
+      "saveSuccess": "Trading profile saved",
+      "styleAndGoal": "Style & goal",
+      "finnContext": "Context for CFO",
+      "helper": "Update this profile whenever your style changes. That keeps CFO relevant and reduces signals that do not fit how you trade.",
+      "adminTitle": "Open AI admin",
+      "adminDescription": "System settings for AI and monitoring",
+      "logoutTitle": "Sicher abmelden",
+      "logoutDescription": "Beende deine aktuelle Sitzung",
+      "logoutSuccess": "Du wurdest sicher abgemeldet ✔",
+      "logoutFailed": "Abmelden fehlgeschlagen. Deine Sitzung ist noch aktiv. Bitte versuche es erneut."
+    }
+  }
+}

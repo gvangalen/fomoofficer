@@ -39,6 +39,19 @@ export const deleteFinnAnswerFeedback = (runId) => fetchAuth(
   { method: 'DELETE' },
 );
 
+export const consentFinnLiveDiagnostic = () => fetchAuth(
+  '/api/assistant/v2/live-diagnostic/consent', { method: 'POST' },
+);
+
+export const stopFinnLiveDiagnostic = () => fetchAuth(
+  '/api/assistant/v2/live-diagnostic/stop', { method: 'POST' },
+);
+
+export const recordFinnLiveDiagnosticReceipt = (payload) => fetchAuth(
+  '/api/assistant/v2/live-diagnostic/receipt',
+  { method: 'POST', body: JSON.stringify(payload) },
+);
+
 export const listPaperEligibleFinnAdvice = (marketId) => fetchAuth(
   `/api/assistant/v2/advice-decisions/paper-eligible?market_id=${encodeURIComponent(marketId)}`,
   { method: 'GET', signal: AbortSignal.timeout(8000) },
@@ -217,6 +230,7 @@ export const assistantChatStream = async (
   maxRetries = 2,
   sessionId = null,
   feedItemId = null,
+  diagnosticObservation = false,
 ) => {
   // 1. Cancel previous stream to prevent duplicates & resource leaks
   if (activeAbortController) {
@@ -245,6 +259,7 @@ export const assistantChatStream = async (
       const headers = Object.fromEntries(
         buildAuthHeaders({ 'Content-Type': 'application/json', 'X-Trace-Id': traceId }, 'POST').entries()
       );
+      if (diagnosticObservation) headers['X-Finn-Diagnostic-Observe'] = '1';
 
       const response = await fetch(`${API_BASE_URL}/api/assistant/chat/stream`, {
         method: 'POST',

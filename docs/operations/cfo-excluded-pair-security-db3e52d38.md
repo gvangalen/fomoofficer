@@ -1,0 +1,7 @@
+# Security source review — db3e52d38f70ff134cbc356cc1b6798077acbb8b
+
+Scope: read-only incremental review against bb96be04e. I inspected the replacement of the strategy-name heuristic with whole-question matching, its added helper/controller negatives, and the retained positive name/ID cases. I did not edit product code, run provider/protected QA, or probe production.
+
+Finding: no scoped blocker. The post-rejection fallback now accepts only one bounded current amount question or current-only post-change read, with an unqualified current strategy, an exact source-derived name, or the exact typed strategy ID. `re.fullmatch` prevents an extra adjective, second clause, correction, or unknown trailing reference from being treated as an absent selector. Source names are escaped before regex use, and case/whitespace normalization retains punctuation. The prior owner-read, setup/strategy ID, pair-exclusion, unknown price-unit, and factual-verifier boundaries remain unchanged. No action, authentication, or storage path changed.
+
+The new tests cover unknown adjective and follow-up clauses at helper and controller level; earlier matching quoted-name/ID/current-form tests remain. Build reports 656 focused tests and four retained-answer replays; those are Build measurements, not independently rerun here. Full backend/provider/action and independent content QA have not been established for this SHA.

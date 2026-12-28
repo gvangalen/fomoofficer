@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {BrokerAccountPicker,type BrokerBinding} from "../components/brokers/BrokerAccountPicker";
+import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
+import { useIsFocused } from '@react-navigation/native';
+import { ResourceStatus } from '../components/layout/ResourceStatus';
+import { BotBacktest } from '../components/bots/BotBacktest';
+import { ManualOrderPanel } from '../components/bots/ManualOrderPanel';
+import { AllBotTrades } from '../components/bots/AllBotTrades';
+import { DesktopPageHeader } from '../components/workspace/DesktopPageHeader';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Feather } from '@expo/vector-icons';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { InsightCard } from '../components/cards/InsightCard';
 import { LoadingSkeletonCard } from '../components/layout/LoadingSkeletonCard';
@@ -10,9 +18,6 @@ import { SegmentedControl } from '../components/layout/SegmentedControl';
 import { StatusChip } from '../components/layout/StatusChip';
 import { BottomSheet } from '../components/sheets/BottomSheet';
 import { ConfirmDestructiveSheetContent, RowActionSheetContent } from '../components/sheets/RowActionSheetContent';
-import { FinnCoachFeedCard } from '../components/workspace/FinnCoachFeedCard';
-import { WorkflowStepsRail } from '../components/workspace/WorkflowStepsRail';
-import { WorkspaceHeroSection } from '../components/workspace/WorkspaceHeroSection';
 import { listRowStandards } from '../constants/listRows';
 import { StatusTone, theme } from '../constants/theme';
 import { typography } from '../constants/typography';
@@ -22,6 +27,7 @@ import { useApiResource } from '../hooks/useApiResource';
 import { translate, translateFinnTag } from '../i18n';
 import { preferenceColors, useAppPreferences } from '../preferences/AppPreferencesProvider';
 import { trackAssistantEvent } from '../services/assistantAnalytics';
+import { automationBotDecision } from '../services/automationBotDecision';
 import { botRiskAcknowledgement, botUpdateErrorMessage } from '../services/botRiskAcknowledgement';
 import { formatBotMoneyInput, parseBotMoneyInput } from '../services/botMoneyInput';
 import { mapBotDecision } from '../services/dataMappers';
@@ -32,6 +38,8 @@ type UnknownRecord = Record<string, unknown>;
 type AutomationFilter = 'all' | 'active' | 'paused';
 
 type AutomationBot = {
+  brokerConnectionId?:number|null;
+  brokerCredentialVersion?:number|null;
   updatedAt: string | null;
   budgetDailyLimit: number;
   budgetMinOrder: number;
@@ -46,6 +54,7 @@ type AutomationBot = {
   name: string;
   riskProfile: string;
   symbol: string;
+  quoteCurrency: string | null;
   timeframe: string;
 };
 
@@ -54,12 +63,25 @@ export function AutomationScreen() {
   const { openFinn } = useFinnOverlay();
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const [capitalFilter, setCapitalFilter] = useState<'all' | 'live' | 'paper'>('live');
   const [filter, setFilter] = useState<AutomationFilter>('all');
+  const [statusFilterVisible, setStatusFilterVisible] = useState(false);
+  const statusOptions: { key: AutomationFilter; label: string }[] = [
+    { key: 'all', label: language === 'nl' ? 'Alle bots' : language === 'de' ? 'Alle Bots' : 'All bots' },
+    { key: 'active', label: language === 'nl' ? 'Actief' : language === 'de' ? 'Aktiv' : 'Active' },
+    { key: 'paused', label: language === 'nl' ? 'Niet actief' : language === 'de' ? 'Inaktiv' : 'Inactive' },
+  ];
+  const statusLabel = statusOptions.find(option => option.key === filter)!.label;
   const [botActionItem, setBotActionItem] = useState<AutomationBot | null>(null);
   const [botRemoveItem, setBotRemoveItem] = useState<AutomationBot | null>(null);
+  const [tradesRefreshKey,setTradesRefreshKey]=useState(0);
+  const [pageView, setPageView] = useState<'bots'|'trades'>('bots');
+  const [focusedBotId, setFocusedBotId] = useState<number | null>(null);
   const [botDetailItem, setBotDetailItem] = useState<AutomationBot | null>(null);
   const [botEditItem, setBotEditItem] = useState<AutomationBot | null>(null);
   const activeAsset = context.asset;
+  const focused = useIsFocused();
+  const synchronize = focused && !botEditItem && !botActionItem && !botRemoveItem;
 
   useEffect(() => {
     trackAssistantEvent({
@@ -71,18 +93,22 @@ export function AutomationScreen() {
   }, [activeAsset]);
 
   const overviewResource = useApiResource<MobileOverviewResponse | undefined>({
+    synchronize,
     fallbackData: undefined,
     fetcher: useCallback(() => mobileApi.overview(activeAsset), [activeAsset]),
   });
   const configsResource = useApiResource<UnknownRecord[]>({
+    synchronize,
     fallbackData: [],
     fetcher: useCallback(async () => asArray(await intelligenceApi.botConfigs()), []),
   });
   const portfoliosResource = useApiResource<UnknownRecord[]>({
+    synchronize,
     fallbackData: [],
     fetcher: useCallback(async () => asArray(await intelligenceApi.botPortfolios()), []),
   });
   const decisionResource = useApiResource<UnknownRecord | UnknownRecord[] | undefined>({
+    synchronize,
     fallbackData: undefined,
     fetcher: useCallback(() => intelligenceApi.botToday(activeAsset), [activeAsset]),
   });
@@ -102,7 +128,7 @@ export function AutomationScreen() {
       ),
     [activeAsset, configsResource.data, overviewBots, portfoliosResource.data],
   );
-  const filteredBots = useMemo(() => filterAutomationBots(bots, filter), [bots, filter]);
+  const filteredBots = useMemo(() => filterAutomationBots(bots, filter).filter(bot => capitalFilter === 'all' || bot.isLive === (capitalFilter === 'live')), [bots, filter, capitalFilter]);
   const activeBots = useMemo(() => bots.filter((bot) => bot.isActive), [bots]);
   const pausedBots = useMemo(() => bots.filter((bot) => !bot.isActive), [bots]);
   const liveBots = useMemo(() => bots.filter((bot) => bot.isLive), [bots]);
@@ -132,13 +158,8 @@ export function AutomationScreen() {
     Boolean(decisionResource.data);
   const visibleTopBot = topBot;
   const visibleBots = filteredBots.length > 0 ? sortAutomationBots(filteredBots, activeAsset) : [];
-  const decision = useMemo(() => mapBotDecision(extractRecord(decisionResource.data)), [decisionResource.data]);
+  const focusedBot = visibleBots.find(bot => bot.id === focusedBotId);
   const loading = (configsResource.loading || portfoliosResource.loading) && bots.length === 0;
-
-  async function openBot(bot: AutomationBot) {
-    await triggerHaptic('selection');
-    setBotDetailItem(bot);
-  }
 
   async function openBotActions(bot: AutomationBot) {
     await triggerHaptic('selection');
@@ -174,7 +195,6 @@ export function AutomationScreen() {
   return (
     <ScreenContainer
       edgeToEdge={true}
-      contentInsetBottom={320}
       refreshing={
         overviewResource.refreshing ||
         configsResource.refreshing ||
@@ -182,37 +202,40 @@ export function AutomationScreen() {
         decisionResource.refreshing
       }
       onRefresh={() => {
+        setTradesRefreshKey(v=>v+1);
         overviewResource.refresh();
         configsResource.refresh();
         portfoliosResource.refresh();
         decisionResource.refresh();
       }}
     >
-      <WorkspaceHeroSection>
-        <FinnCoachFeedCard />
-      </WorkspaceHeroSection>
-      <WorkflowStepsRail
-        steps={[
-          {
-            body: translate(language, 'automation.stepPlanBody'),
-            icon: 'layers',
-            step: 1,
-            title: translate(language, 'automation.stepPlanTitle'),
-          },
-          {
-            body: translate(language, 'automation.stepExecutionBody'),
-            icon: 'cpu',
-            step: 2,
-            title: translate(language, 'automation.stepExecutionTitle'),
-          },
-          {
-            body: translate(language, 'automation.stepMonitoringBody'),
-            icon: 'shield',
-            step: 3,
-            title: translate(language, 'automation.stepMonitoringTitle'),
-          },
-        ]}
-      />
+      <DesktopPageHeader page="bots" />
+      <ResourceStatus loading={loading} refreshing={configsResource.refreshing || portfoliosResource.refreshing} failed={Boolean(staleMessage)} received={bots.length > 0 || (!configsResource.loading && !portfoliosResource.loading && !staleMessage)}/>
+      <View style={{flexDirection:'row',gap:20,borderBottomWidth:1,borderColor:colors.border}}>{(['bots','trades'] as const).map(view=><Pressable key={view} accessibilityRole="tab" accessibilityState={{selected:pageView===view}} onPress={()=>setPageView(view)} style={{minHeight:44,justifyContent:'center',paddingBottom:12,borderBottomWidth:2,borderBottomColor:pageView===view?colors.accent:'transparent'}}><Text style={{color:pageView===view?colors.accent:colors.textDim,fontSize:14,fontWeight:'700'}}>{view==='bots'?'Bots':'Alle trades'}</Text></Pressable>)}</View>
+      {pageView==='trades'?<AllBotTrades refreshKey={tradesRefreshKey}/>:<>
+      <View style={[styles.automationSection, { gap: 4, paddingBottom: 0 }]}>
+        <View style={styles.automationBotsHeader}>
+          <Text style={{ flex: 1, minWidth: 0, color: colors.textMuted }}>{configsResource.loading ? language === 'nl' ? 'Bots laden…' : language === 'de' ? 'Bots laden…' : 'Loading bots…' : configsResource.error ? language === 'nl' ? 'Aantallen tijdelijk niet beschikbaar' : language === 'de' ? 'Anzahl derzeit nicht verfügbar' : 'Counts unavailable' : `${visibleBots.length} bots${filter === 'all' ? '' : ` · ${statusLabel}`}`}</Text>
+          <Pressable accessibilityRole="button" onPress={() => openFinn({ source: 'automation-new', symbol: null, quoteCurrency: null, prefill: translate(language, 'automation.emptyPrompt') })} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Text style={styles.automationNewBotLink}>{translate(language, 'automation.newBot')}</Text>
+          </Pressable>
+        </View>
+        <View style={[styles.botFilterTabs, { backgroundColor: colors.backgroundSoft, borderColor: colors.border }]}>
+          {(['live', 'paper', 'all'] as const).map(mode => {
+            const selected = capitalFilter === mode;
+            const label = mode === 'live' ? 'Live' : mode === 'paper' ? 'Paper' : language === 'en' ? 'All' : 'Alle';
+            return <Pressable key={mode} accessibilityRole={mode === 'all' ? 'button' : 'tab'} accessibilityLabel={label} accessibilityState={mode === 'all' ? { selected, expanded: statusFilterVisible } : { selected }} onPress={() => {
+              if (mode === 'all') setStatusFilterVisible(true);
+              else { setCapitalFilter(mode); setFilter('all'); }
+            }} style={[styles.botFilterTab, { borderColor: selected ? colors.accent : 'transparent', backgroundColor: selected ? colors.surface : 'transparent' }]}>
+              <Text style={{ color: selected ? colors.accent : colors.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 }}>{label}</Text>
+              {mode === 'all' ? <Feather name="chevron-down" size={14} color={selected ? colors.accent : colors.textMuted}/> : null}
+            </Pressable>;
+          })}
+        </View>
+      </View>
+      {staleMessage && hasRenderableAutomationCore ? <Text style={{ color: colors.warning, marginHorizontal: 20 }}>Gegevens mogelijk verouderd: {staleMessage}</Text> : null}
+      {!loading && bots.length > 0 && visibleBots.length === 0 ? <Text style={{ color: colors.textMuted, margin: 20 }}>Geen bots voor deze filters.</Text> : null}
 
       {loading ? <LoadingSkeletonCard /> : null}
 
@@ -225,6 +248,8 @@ export function AutomationScreen() {
           onPress={() => openFinn({
             prefill: translate(language, 'automation.emptyPrompt'),
             source: 'automation-empty',
+            symbol: null,
+            quoteCurrency: null,
           })}
         />
       ) : null}
@@ -236,11 +261,13 @@ export function AutomationScreen() {
             colors={colors}
             filter={filter}
             liveCount={liveBots.length}
-            onAskFinn={openBot}
+            onAskFinn={(bot) => setFocusedBotId(current => current === bot.id ? null : bot.id)}
             onChangeFilter={setFilter}
             onDeleteBot={promptDeleteBot}
             onEditBot={editBot}
             onOpenActions={openBotActions}
+            selectedBotId={focusedBot?.id}
+            renderDetails={bot => <AutomationBotDetailSheet showIdentity={false} showChatAction={false} key={bot.id} bot={bot} onOrderUpdated={() => { overviewResource.refresh(); configsResource.refresh(); portfoliosResource.refresh(); decisionResource.refresh(); setTradesRefreshKey(v=>v+1); }} onEdit={() => editBot(bot)} onAskFinn={() => openFinn({ source: 'automation-focused-bot', symbol: bot.symbol, quoteCurrency: bot.quoteCurrency, prefill: `Bespreek de status van ${bot.name}.` })}/>}
           />
         </>
       ) : null}
@@ -261,6 +288,10 @@ export function AutomationScreen() {
         />
       ) : null}
 
+      </>}
+      <BottomSheet visible={statusFilterVisible} title={language === 'nl' ? 'Alle bots' : language === 'de' ? 'Alle Bots' : 'All bots'} onClose={() => setStatusFilterVisible(false)}>
+        {statusOptions.map(option => <Pressable key={option.key} accessibilityRole="radio" accessibilityState={{ checked: capitalFilter === 'all' && filter === option.key }} onPress={() => { setCapitalFilter('all'); setFilter(option.key); setStatusFilterVisible(false); }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><Text style={{ flex: 1, minWidth: 0, color: capitalFilter === 'all' && filter === option.key ? colors.accent : colors.text, fontSize: 16 }}>{option.label}</Text>{capitalFilter === 'all' && filter === option.key ? <Feather name="check" size={20} color={colors.accent}/> : null}</Pressable>)}
+      </BottomSheet>
       <BottomSheet
         visible={Boolean(botDetailItem)}
         title={botDetailItem?.name ?? 'Bot details'}
@@ -268,12 +299,15 @@ export function AutomationScreen() {
       >
         {botDetailItem ? (
           <AutomationBotDetailSheet
+            key={botDetailItem.id}
             bot={botDetailItem}
+            onOrderUpdated={() => { overviewResource.refresh(); configsResource.refresh(); portfoliosResource.refresh(); decisionResource.refresh(); setTradesRefreshKey(v=>v+1); }}
             onAskFinn={() =>
               openFinn({
                 prefill: `Open the automation context for ${botDetailItem.name} on ${botDetailItem.symbol}. Explain status, risk and next review step.`,
                 source: 'automation-bot-detail',
                 symbol: botDetailItem.symbol,
+                quoteCurrency: botDetailItem.quoteCurrency,
               })
             }
             onEdit={async () => {
@@ -298,6 +332,7 @@ export function AutomationScreen() {
                 prefill: `Help me edit bot ${botEditItem.name} for ${botEditItem.symbol}. Review execution mode, risk settings and budget, then suggest the smallest safe config change.`,
                 source: 'automation-bot-edit',
                 symbol: botEditItem.symbol,
+                quoteCurrency: botEditItem.quoteCurrency,
               })
             }
             onClose={() => setBotEditItem(null)}
@@ -372,18 +407,28 @@ function AutomationBotDetailSheet({
   bot,
   onAskFinn,
   onEdit,
+  onOrderUpdated,
+  showChatAction = true,
+  showIdentity = true,
 }: {
+  onOrderUpdated: () => void;
+  showChatAction?: boolean;
+  showIdentity?: boolean;
   bot: AutomationBot;
   onAskFinn: () => void;
   onEdit: () => void | Promise<void>;
 }) {
   const { appearance, language } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const today = useApiResource<UnknownRecord>({ fallbackData: {}, fetcher: useCallback(async () => extractRecord(await intelligenceApi.botToday(bot.symbol)) || {}, [bot.symbol]) });
+  const detailFocused = useIsFocused();
+  const trades = useApiResource({ synchronize: detailFocused, fallbackData: [] as Awaited<ReturnType<typeof intelligenceApi.botTrades>>, fetcher: useCallback(() => intelligenceApi.botTrades(bot.id), [bot.id]) });
+  const ownDecision = automationBotDecision(today.data.decisions, bot.id, bot.symbol, bot.quoteCurrency);
   const state = deriveAutomationBotState(bot);
 
   return (
     <View style={{ gap: theme.spacing.md }}>
-      <View
+      {showIdentity ? <View
         style={{
           backgroundColor: colors.surfaceMuted,
           borderColor: colors.borderSubtle,
@@ -397,20 +442,38 @@ function AutomationBotDetailSheet({
             <Text style={[typography.eyebrow, { color: colors.textDim }]}>Bot detail</Text>
             <Text style={[typography.sectionTitle, { color: colors.text }]}>{bot.name}</Text>
             <Text style={[typography.body, { color: colors.textMuted }]}>
-              {bot.symbol} · {bot.timeframe || '—'} · {translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')}
+              {bot.symbol}{bot.quoteCurrency ? `/${bot.quoteCurrency}` : ''} · {bot.timeframe || '—'} · {translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')}
             </Text>
           </View>
           <StatusChip compact label={bot.isActive ? translate(language, 'automation.active') : translate(language, 'automation.paused')} tone={bot.isActive ? 'success' : 'warning'} />
         </View>
-      </View>
+      </View> : null}
 
+      <View style={{ borderColor: colors.borderSubtle, borderWidth: showIdentity ? 1 : 0, borderRadius: showIdentity ? 16 : 0, padding: showIdentity ? 16 : 0, gap: 8 }}>
+        <Text style={[typography.sectionTitle, { color: colors.text }]}>Beslissing vandaag</Text>
+        {today.loading ? <Text style={{ color: colors.textMuted }}>Beslissing laden…</Text> : today.error ? <Text style={{ color: colors.warning }}>{today.error.message}</Text> : !ownDecision ? <Text style={{ color: colors.textMuted }}>Geen beslissing beschikbaar voor deze bot.</Text> : <>
+          <Text style={{ color: colors.text }}>{ownDecision.decision_stale ? 'Verouderd — opnieuw beoordelen nodig' : readString(ownDecision, ['action'], 'Geen actie beschikbaar')}</Text>
+          <Text style={{ color: colors.textMuted }}>{readString(ownDecision, ['guardrail_reason', 'strategy_reason'], '') || (Array.isArray(ownDecision.reasons) ? ownDecision.reasons.filter(reason => typeof reason === 'string').join(' · ') : '') || 'Geen toelichting beschikbaar.'}</Text>
+          <Text style={{ color: colors.textMuted }}>{formatCheckedAt(readString(ownDecision, ['updated_at', 'created_at'], ''))}</Text>
+        </>}
+        <Pressable accessibilityRole="button" onPress={() => today.refresh()} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>Beslissing vernieuwen</Text></Pressable>
+      </View>
+      <ManualOrderPanel key={`order-${bot.id}`} bot={bot} onUpdated={() => { today.refresh(); trades.refresh(); onOrderUpdated(); }} />
+      <BotBacktest key={`backtest-${bot.id}`} botId={bot.id} />
+      <View style={{ gap: 10 }}>
+        <Text style={[typography.sectionTitle, { color: colors.text }]}>Recente transacties</Text>
+        {trades.loading ? <Text style={{ color: colors.textMuted }}>Transacties laden…</Text> : trades.error ? <Text style={{ color: colors.warning }}>{trades.error.message}</Text> : trades.data.length === 0 ? <Text style={{ color: colors.textMuted }}>Geen transacties beschikbaar voor deze bot.</Text> : trades.data.filter(trade => trade.symbol === bot.symbol).map(trade => <View key={trade.id} style={{ borderBottomWidth: 1, borderColor: colors.borderSubtle, paddingVertical: 10 }}>
+          <Text style={{ color: colors.text }}>{trade.side} · {trade.qty} {trade.symbol}</Text>
+          <Text style={{ color: colors.textMuted }}>{trade.amount_eur == null ? 'Bedrag niet beschikbaar' : formatEUR(trade.amount_eur)} · {formatCheckedAt(trade.executed_at)}</Text>
+        </View>)}
+      </View>
       <View style={{ gap: theme.spacing.sm }}>
         <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
           <View style={{ flex: 1 }}>
             <AutomationDetailMetric label="Status" value={state.label} />
           </View>
           <View style={{ flex: 1 }}>
-            <AutomationDetailMetric label="Actie" value={state.action} />
+            <AutomationDetailMetric label="Laatst gewijzigd" value={formatCheckedAt(bot.updatedAt)} />
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
@@ -470,7 +533,7 @@ function AutomationBotDetailSheet({
         >
           <Text style={[typography.actionStrong, { color: colors.text }]}>Bot bewerken</Text>
         </Pressable>
-        <Pressable
+        {showChatAction ? (<Pressable
           onPress={async () => {
             await triggerHaptic('selection');
             onAskFinn();
@@ -483,10 +546,10 @@ function AutomationBotDetailSheet({
             paddingVertical: theme.spacing.sm,
           }}
         >
-          <Text style={{ color: theme.colors.white, fontSize: 13, fontWeight: '800', letterSpacing: 0.3 }}>
+          <Text style={{ color: theme.colors.white, fontSize: 14, fontWeight: '700', letterSpacing: 0.3 }}>
             Vraag CFO om extra botuitleg
           </Text>
-        </Pressable>
+        </Pressable>) : null}
       </View>
     </View>
   );
@@ -511,6 +574,8 @@ function AutomationBotEditSheet({
   const [mode, setMode] = useState(bot.mode || 'auto');
   const [isActive, setIsActive] = useState(bot.isActive);
   const [isLive, setIsLive] = useState(bot.isLive);
+  const [brokerBinding,setBrokerBinding]=useState<BrokerBinding>({broker_connection_id:bot.brokerConnectionId??null,broker_credential_version:bot.brokerCredentialVersion??null});
+  const [brokerValid,setBrokerValid]=useState(false);
   const [budgetTotal, setBudgetTotal] = useState(formatBotMoneyInput(bot.budgetTotal));
   const [budgetDailyLimit, setBudgetDailyLimit] = useState(formatBotMoneyInput(bot.budgetDailyLimit));
   const [budgetMinOrder, setBudgetMinOrder] = useState(formatBotMoneyInput(bot.budgetMinOrder));
@@ -529,6 +594,7 @@ function AutomationBotEditSheet({
     setMode(bot.mode || 'auto');
     setIsActive(bot.isActive);
     setIsLive(bot.isLive);
+    setBrokerBinding({broker_connection_id:bot.brokerConnectionId??null,broker_credential_version:bot.brokerCredentialVersion??null});
     setBudgetTotal(formatBotMoneyInput(bot.budgetTotal));
     setBudgetDailyLimit(formatBotMoneyInput(bot.budgetDailyLimit));
     setBudgetMinOrder(formatBotMoneyInput(bot.budgetMinOrder));
@@ -542,13 +608,14 @@ function AutomationBotEditSheet({
   useEffect(() => {
     setRiskConfirmation(null);
   }, [name, mode, isActive, isLive, budgetTotal, budgetDailyLimit,
-    budgetMinOrder, budgetMaxOrder, riskProfile, maxExposure]);
+    budgetMinOrder, budgetMaxOrder, riskProfile, maxExposure,brokerBinding]);
 
   async function handleSave() {
     if (!configFresh || !bot.updatedAt) {
       setError('Botinstellingen konden niet worden ververst. Vernieuw de pagina en probeer het opnieuw.');
       return;
     }
+    if(isLive&&isActive&&!brokerValid){setError("Kies een beschikbare brokerrekening.");return;}
     const trimmedName = name.trim();
     const parsedBudget = parseBotMoneyInput(budgetTotal);
     const parsedDailyLimit = parseBotMoneyInput(budgetDailyLimit);
@@ -603,6 +670,8 @@ function AutomationBotEditSheet({
         mode,
         is_active: isActive,
         is_live: isLive,
+        broker_connection_id:isLive?brokerBinding.broker_connection_id:null,
+        broker_credential_version:isLive?brokerBinding.broker_credential_version:null,
         budget_total_eur: parsedBudget,
         budget_daily_limit_eur: parsedDailyLimit,
         budget_min_order_eur: parsedMinOrder,
@@ -725,10 +794,11 @@ function AutomationBotEditSheet({
               { key: 'live', label: 'Live' },
             ]}
             selected={isLive ? 'live' : 'paper'}
-            onChange={(value) => setIsLive(value === 'live')}
+            onChange={(value) => {setIsLive(value === 'live');if(value!=='live')setBrokerBinding({broker_connection_id:null,broker_credential_version:null});}}
           />
         </View>
 
+        {isLive?<BrokerAccountPicker binding={brokerBinding} onChange={setBrokerBinding} onValidityChange={setBrokerValid} locked={Boolean(bot.brokerConnectionId)}/>:null}
         <View>
           <Text style={[typography.metricLabel, { color: colors.textDim, marginBottom: theme.spacing.xs }]}>Totaal budget (EUR)</Text>
           <TextInput
@@ -938,6 +1008,8 @@ function AutomationBotsSection({
   onDeleteBot,
   onEditBot,
   onOpenActions,
+  selectedBotId,
+  renderDetails,
 }: {
   bots: AutomationBot[];
   colors: ReturnType<typeof preferenceColors>;
@@ -948,37 +1020,18 @@ function AutomationBotsSection({
   onDeleteBot: (bot: AutomationBot) => void;
   onEditBot: (bot: AutomationBot) => void | Promise<void>;
   onOpenActions: (bot: AutomationBot) => void | Promise<void>;
+  selectedBotId?: number;
+  renderDetails: (bot: AutomationBot) => ReactNode;
 }) {
   const { language } = useAppPreferences();
-  const pausedCount = bots.filter((bot) => deriveAutomationBotState(bot).kind === 'paused').length;
-  const reviewCount = Math.max(1, bots.filter((bot) => deriveAutomationBotState(bot).action === 'Review').length);
+  const { columns } = useWorkspaceLayout();
 
   return (
     <View style={styles.automationSection}>
-      <View style={styles.automationBotsHeader}>
-        <Text style={[styles.automationBotsTitle, { color: colors.text }]}>
-          {translate(language, 'automation.sectionBotsTitle')}
-        </Text>
-        <Pressable accessibilityRole="button">
-          <Text style={styles.automationNewBotLink}>{translate(language, 'automation.newBot')}</Text>
-        </Pressable>
-      </View>
-
-      <SegmentedControl
-        compact
-        items={[
-          { key: 'all', label: translate(language, 'automation.filter.all') },
-          { key: 'active', label: translate(language, 'automation.filter.active') },
-          { key: 'paused', label: translate(language, 'automation.filter.paused') },
-        ]}
-        selected={filter}
-        onChange={(value) => onChangeFilter(value as AutomationFilter)}
-      />
-
-      <View style={styles.automationBotList}>
+      <View style={[styles.automationBotList, columns && { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 20 }]}>
         {bots.map((bot) => (
+          <View key={`${bot.id}-${bot.name}`} style={{ width: columns ? '48.8%' : '100%', minWidth: 0 }}>
           <SwipeActionRow
-            key={`${bot.id}-${bot.name}`}
             actions={[
               {
                 key: 'edit',
@@ -995,11 +1048,14 @@ function AutomationBotsSection({
               },
             ]}
           >
+            <View style={[styles.automationBotGroup, { borderColor: selectedBotId === bot.id ? colors.accent : colors.borderStrong, backgroundColor: colors.surface }]}>
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={bot.name}
+              accessibilityState={{ selected: selectedBotId === bot.id, expanded: selectedBotId === bot.id }}
               onPress={() => onAskFinn(bot)}
               style={({ pressed }) => [
                 styles.automationBotRow,
-                { borderBottomColor: colors.borderSubtle },
                 pressed && styles.pressed,
               ]}
             >
@@ -1008,12 +1064,12 @@ function AutomationBotsSection({
                   <Feather color={colors.accent} name="cpu" size={listRowStandards.iconGlyphSize} />
                 </View>
                 <View style={styles.automationBotCopy}>
-                  <Text numberOfLines={2} style={[styles.automationBotTitle, { color: colors.text }]}>
+                  <Text style={[styles.automationBotTitle, { color: colors.text }]}>
                     {bot.name}
                   </Text>
-                  {([bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')) ? (
+                  {([bot.quoteCurrency ? `${bot.symbol}/${bot.quoteCurrency}` : bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')) ? (
                     <Text style={[styles.automationBotMeta, { color: colors.textMuted }]}>
-                      {[bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')}
+                      {[bot.quoteCurrency ? `${bot.symbol}/${bot.quoteCurrency}` : bot.symbol, bot.timeframe, translateFinnTag(language, bot.isLive ? 'Live' : 'Paper')].filter(Boolean).join(' · ')}
                     </Text>
                   ) : null}
                 </View>
@@ -1027,24 +1083,28 @@ function AutomationBotsSection({
                         {state.label}
                       </Text>
                       <Text style={[styles.automationBotAction, { color: colors.accent }]}>
-                        {state.action}
+                        {state.action} {selectedBotId === bot.id ? '⌃' : '⌄'}
                       </Text>
                     </>
                   );
                 })()}
                 <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${translate(language, 'common.actions')}: ${bot.name}`}
                   hitSlop={10}
                   onPress={(event) => {
                     event.stopPropagation();
                     onOpenActions(bot);
                   }}
-                  style={[styles.automationBotOverflowButton, { borderColor: colors.borderSubtle, backgroundColor: colors.surfaceMuted }]}
+                  style={[styles.automationBotOverflowButton, { borderColor: colors.borderSubtle, backgroundColor: colors.surface }]}
                 >
                   <Feather color={colors.textDim} name="more-horizontal" size={15} />
                 </Pressable>
               </View>
             </Pressable>
-          </SwipeActionRow>
+            {selectedBotId === bot.id ? <View style={{ marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.borderSubtle }}>{renderDetails(bot)}</View> : null}
+            </View>
+          </SwipeActionRow></View>
         ))}
       </View>
     </View>
@@ -1299,21 +1359,24 @@ function mapAutomationBots(configs: UnknownRecord[], portfolios: UnknownRecord[]
       budgetDailyLimit: readNumber(budget, ['daily_limit_eur', 'budget_daily_limit_eur'], readNumber(config, ['budget_daily_limit_eur'], 0)),
       budgetMinOrder: readNumber(budget, ['min_order_eur', 'budget_min_order_eur'], readNumber(config, ['budget_min_order_eur'], 0)),
       budgetMaxOrder: readNumber(budget, ['max_order_eur', 'budget_max_order_eur'], readNumber(config, ['budget_max_order_eur'], 0)),
-      budgetTotal: readNumber(budget, ['total_eur', 'budget_total_eur'], readNumber(config, ['budget_total_eur', 'budget_total'], 0)),
+      budgetTotal: readNumber(budget, ['total_eur', 'budget_total_eur'], readNumber(config, ['budget_total_eur', 'budget_total'], Number.NaN)),
       exposure: readNumber(
         stats,
         ['position_value_eur', 'value_eur', 'invested_eur'],
-        readNumber(portfolio, ['position_value_eur', 'value_eur', 'invested_eur'], 0),
+        readNumber(portfolio, ['position_value_eur', 'value_eur', 'invested_eur'], Number.NaN),
       ),
       id,
       updatedAt: readString(config, ['updated_at'], '') || null,
       isActive: readBool(config, ['is_active', 'active'], false),
       isLive: readBool(config, ['is_live', 'live'], false),
+      brokerConnectionId:(typeof config.broker_connection_id==='number'?config.broker_connection_id:null),
+      brokerCredentialVersion:(typeof config.broker_credential_version==='number'?config.broker_credential_version:null),
       maxAssetExposurePct: readNumber(budget, ['max_asset_exposure_pct'], readNumber(config, ['max_asset_exposure_pct'], 100)),
       mode: readString(config, ['mode', 'execution_mode'], ''),
       name: readString(config, ['name', 'bot_name'], 'Bot'),
       riskProfile: readString(config, ['risk_profile'], 'balanced'),
       symbol: readString(config, ['symbol', 'asset'], ''),
+      quoteCurrency: readString(config, ['quote_currency'], '') || (isRecord(config.market) ? readString(config.market, ['quote_currency'], '') : '') || null,
       timeframe: readString(setup, ['timeframe'], readString(config, ['timeframe', 'frequency'], '')).toUpperCase(),
     };
   });
@@ -1327,7 +1390,7 @@ function mapOverviewAutomationBots(overview?: MobileOverviewResponse): Automatio
     budgetMinOrder: 0,
     budgetMaxOrder: 0,
     budgetTotal: 0,
-    exposure: bot.position_value_eur ?? bot.invested_eur ?? 0,
+    exposure: bot.position_value_eur ?? bot.invested_eur ?? Number.NaN,
     id: bot.bot_id,
     updatedAt: null,
     isActive: bot.is_active,
@@ -1337,6 +1400,7 @@ function mapOverviewAutomationBots(overview?: MobileOverviewResponse): Automatio
     name: bot.name,
     riskProfile: 'balanced',
     symbol: bot.symbol,
+    quoteCurrency: null,
     timeframe: '',
   }));
 }
@@ -1353,7 +1417,7 @@ function mergeAutomationBots(primary: AutomationBot[], fallback: AutomationBot[]
     return {
       ...overviewBot,
       ...bot,
-      exposure: bot.exposure || overviewBot.exposure,
+      exposure: Number.isFinite(bot.exposure) ? bot.exposure : overviewBot.exposure,
       isActive: bot.isActive,
       isLive: bot.isLive,
       maxAssetExposurePct: bot.maxAssetExposurePct,
@@ -1401,7 +1465,7 @@ function automationBotRank(bot: AutomationBot, activeAsset: string) {
 function deriveAutomationBotState(bot: AutomationBot) {
   if (bot.isActive) {
     return {
-      action: 'Vasthouden',
+      action: 'Details',
       color: (colors: ReturnType<typeof preferenceColors>) => colors.success,
       kind: 'active' as const,
       label: 'Actief',
@@ -1481,6 +1545,7 @@ function formatAutomationCheckedAt(value?: string | null) {
 }
 
 function formatEUR(value: number) {
+  if (!Number.isFinite(value)) return '—';
   return new Intl.NumberFormat('nl-NL', {
     currency: 'EUR',
     maximumFractionDigits: Math.abs(value) >= 100 ? 0 : 2,
@@ -1497,9 +1562,31 @@ function toneColor(tone: StatusTone, colors: ReturnType<typeof preferenceColors>
 }
 
 const styles = StyleSheet.create({
+  botFilterTabs: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderRadius: 18,
+    gap: 4,
+    padding: 4,
+    marginTop: 8,
+  },
+  botFilterTab: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
   automationBotAction: {
     ...typography.listRowAction,
     letterSpacing: 0.2,
+    flexShrink: 1,
   },
   automationEditCancelWrap: {
     alignItems: 'center',
@@ -1510,7 +1597,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     fontSize: 14,
     fontWeight: '600',
-    lineHeight: 18,
+    lineHeight: 19,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: theme.spacing.sm,
   },
@@ -1523,8 +1610,8 @@ const styles = StyleSheet.create({
   },
   automationEditPrimaryButtonText: {
     color: theme.colors.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.3,
   },
   automationEditSecondaryButton: {
@@ -1549,13 +1636,12 @@ const styles = StyleSheet.create({
   },
   automationBotLeft: {
     alignItems: 'center',
-    flex: 1,
     flexDirection: 'row',
     gap: listRowStandards.rowGap,
     minWidth: 0,
   },
   automationBotList: {
-    marginTop: theme.spacing.md,
+    gap: 12,
   },
   automationBotMeta: {
     ...typography.listRowMeta,
@@ -1565,39 +1651,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 8,
-    marginLeft: 10,
+    justifyContent: 'space-between',
   },
   automationBotOverflowButton: {
     alignItems: 'center',
     borderRadius: 14,
     borderWidth: 1,
-    height: 30,
+    height: 44,
     justifyContent: 'center',
-    width: 30,
+    width: 44,
   },
-  automationBotRow: {
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: listRowStandards.rowPaddingY,
+  automationBotGroup: {
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 12,
   },
+  automationBotRow: { gap: 8 },
   pressed: {
     opacity: 0.72,
   },
   automationBotStatus: {
     ...typography.listRowStatus,
-    minWidth: listRowStandards.statusMinWidth,
-    textAlign: 'right',
+    flexShrink: 1,
   },
   automationBotTitle: {
     ...typography.listRowTitle,
   },
   automationBotsHeader: {
+    flexWrap: 'wrap',
+    gap: 12,
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: theme.spacing.md,
+    marginBottom: 0,
   },
   automationBotsTitle: {
     ...typography.sectionTitle,
@@ -1606,12 +1692,12 @@ const styles = StyleSheet.create({
     color: theme.colors.accent,
     fontSize: 15,
     fontWeight: '600',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   automationSafetyLabel: {
     fontSize: 15,
     fontWeight: '500',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   automationSafetyLeft: {
     alignItems: 'center',
@@ -1656,7 +1742,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   automationSection: {
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 0,
     paddingVertical: theme.spacing.md,
   },
   automationSummaryPill: {
@@ -1804,7 +1890,7 @@ const styles = StyleSheet.create({
   primaryActionText: {
     color: '#FFFFFF',
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.1,
     textTransform: 'uppercase',
   },
@@ -1852,7 +1938,7 @@ const styles = StyleSheet.create({
   },
   primaryBotTitle: {
     ...typography.sectionTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 22,
     marginTop: 2,
   },
@@ -1870,7 +1956,7 @@ const styles = StyleSheet.create({
   },
   secondaryActionText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: 1,
     textTransform: 'uppercase',
   },
@@ -1922,7 +2008,7 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     ...typography.subcopy,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 14,
   },
   warningBody: {
@@ -1935,7 +2021,7 @@ const styles = StyleSheet.create({
   warningEyebrow: {
     color: '#C06A00',
     ...typography.metricLabelStrong,
-    letterSpacing: 2,
+    letterSpacing: 0.8,
   },
   warningNextStep: {
     color: '#B45309',
@@ -1955,7 +2041,7 @@ const styles = StyleSheet.create({
   warningTitle: {
     color: '#9A4A00',
     ...typography.cardTitle,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 20,
     marginTop: theme.spacing.xs,
   },

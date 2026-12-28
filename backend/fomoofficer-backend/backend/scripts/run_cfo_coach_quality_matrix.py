@@ -133,61 +133,88 @@ def _build_scores(owner, instruments):
     if base:build_daily_scores_for_user(owner,base,publish_feed=False)
 
 
-def seed(journey):
+def seed(journey, *, existing_user=None):
     _assert_local_fixture_database()
-    user=_create_local_user(); owner=user['id']; instruments=[]
+    user=existing_user if existing_user is not None else _create_local_user()
+    owner=user['id']; instruments=[]
     now=datetime.now(timezone.utc).replace(microsecond=0)
     symbol=journey['asset']; quote=journey['quote'];kind=journey['fixture']
-    quotes=[quote] + (['USDT'] if kind in {'ambiguous','legacy'} and quote=='EUR' else [])
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    catalog=DEFAULT_ASSET_CATALOG.get(symbol) or {}
+    assert catalog.get('asset_class') in {'crypto','stock','etf'}
+    bounds=journey.get('setup_score_bounds')
+    if bounds is not None:
+        assert kind=='trade' and set(bounds)=={'lower','upper'}
+        lo,hi=bounds['lower'],bounds['upper']
+        assert any(value is not None for value in (lo,hi))
+        assert all(value is None or type(value) in (int,float) and 0<=value<=100 for value in (lo,hi))
+        assert lo is None or hi is None or lo<=hi
+    quotes=[quote] + ([journey['secondary_quote']] if journey.get('secondary_quote') else
+                      ['USDT'] if kind in {'ambiguous','legacy'} and quote=='EUR' else [])
     with sync_engine.begin() as c:
         prefs=dict(selected_asset=symbol,locale='nl',risk_profile='conservative',trader_type='swing_trader',
             investment_goals=['wealth_building'],primary_timeframes=['4h'],
             trader_context='Ik wil rustig volgens mijn bevestigde plan handelen; geen extra koop uit FOMO.',
             portfolio_goal='Een beperkte actieve positie en een ruime kasbuffer; geen gedwongen bijkoop.')
-        c.execute(text('UPDATE users SET ai_preferences=CAST(:p AS jsonb) WHERE id=:u'),dict(p=json.dumps(prefs),u=owner))
+        if existing_user is None:
+            c.execute(text('UPDATE users SET ai_preferences=CAST(:p AS jsonb) WHERE id=:u'),dict(p=json.dumps(prefs),u=owner))
         for currency in ('USD','USDT'):
             c.execute(text("""INSERT INTO portfolio_fx_rates(quote_currency,eur_per_unit,provider,provider_pair,source_price,observed_at)
                 VALUES(:q,1,'local_quality_fixture',:p,1,NOW()) ON CONFLICT(quote_currency) DO UPDATE
                 SET eur_per_unit=1,provider='local_quality_fixture',provider_pair=EXCLUDED.provider_pair,
                 source_price=1,observed_at=NOW()"""),dict(q=currency,p='EUR'+currency))
         for index,q in enumerate(quotes):
-            crypto=symbol not in {'AAPL','MSFT'};market=None
+            crypto=catalog['asset_class']=='crypto';market=None
             if crypto:
                 market=c.execute(text("""INSERT INTO trading_markets(asset_symbol,quote_currency,venue,provider,provider_symbol,tradingview_symbol,source_verified_at,is_active)
                     VALUES(:s,:q,'BINANCE','binance',:p,:tv,NOW(),TRUE)
                     ON CONFLICT(asset_symbol,quote_currency,venue) DO UPDATE SET source_verified_at=NOW(),is_active=TRUE RETURNING id"""),dict(s=symbol,q=q,p=symbol+q,tv='BINANCE:'+symbol+q)).scalar_one()
-            name=f'Quality {symbol} {q} '+('Weekopbouw' if kind=='weekly' else 'Rustig plan')
-            setup=_insert_setup(c,owner,name,symbol=symbol,setup_type='dca' if kind=='weekly' else 'trade')
+            name=f'Quality {symbol} {q} '+('Weekopbouw' if kind=='weekly' else 'Dagkoop 27 nov' if kind=='score_free' else 'Rustig plan')
+            setup=_insert_setup(c,owner,name,symbol=symbol,setup_type='dca' if kind in {'weekly','score_free'} else 'trade')
             strategy=_insert_strategy(c,owner,setup,name+' Strategie')
             bot=_insert_bot(c,owner,strategy,name+' Bot')
             bound_market = None if kind == 'legacy' and index == 0 else market
             c.execute(text("""UPDATE setups SET market_id=:m,min_benchmark_score=:lo,max_benchmark_score=100,
                 dca_frequency=:freq,dca_day=:day,dca_trigger_mode=:trigger WHERE id=:i AND user_id=:u"""),
-                dict(m=bound_market,lo=0 if kind=='weekly' else 90,freq='weekly' if kind=='weekly' else None,
+                dict(m=bound_market,lo=None if kind=='score_free' else 0 if kind=='weekly' else 90,freq='daily' if kind=='score_free' else 'weekly' if kind=='weekly' else None,
                      day='monday' if kind=='weekly' else None,trigger='calendar',i=setup,u=owner))
+            if bounds is not None:
+                c.execute(text('UPDATE setups SET min_benchmark_score=:lo,max_benchmark_score=:hi WHERE id=:i AND user_id=:u'),
+                    dict(lo=bounds['lower'],hi=bounds['upper'],i=setup,u=owner))
+            if kind=='score_free':
+                c.execute(text('UPDATE setups SET max_benchmark_score=NULL WHERE id=:i AND user_id=:u'),dict(i=setup,u=owner))
             c.execute(text("""UPDATE strategies SET market_id=:m,symbol=:s,setup_type=:typ,
                 base_amount=10,entry=100,stop_loss=70,targets=ARRAY[120]::NUMERIC[],
                 data=CAST(:data AS jsonb) WHERE id=:i AND user_id=:u"""),dict(m=bound_market,s=symbol,
                 typ='dca' if kind=='weekly' else 'trade',data=json.dumps(dict(execution_mode='fixed',base_amount=10,entry=100,stop_loss=70,targets=[120])),i=strategy,u=owner))
             c.execute(text("""UPDATE bot_configs SET symbol=:s,market_id=:m,is_active=FALSE,
                 paper_initial_cash_eur=250,cadence=:cadence WHERE id=:i AND user_id=:u"""),dict(s=symbol,m=bound_market,cadence='weekly' if kind=='weekly' else 'daily',i=bot,u=owner))
-            held=kind not in {'weekly','missing_score','foreign'} and index==0
+            if journey.get('no_saved_stop'):
+                no_stop=dict(execution_mode='fixed',base_amount=10,entry=100,targets=[120])
+                c.execute(text('UPDATE strategies SET stop_loss=NULL,data=CAST(:d AS jsonb) WHERE id=:i AND user_id=:u'),
+                    dict(d=json.dumps(no_stop),i=strategy,u=owner))
+            held=(journey.get('position_held',kind not in {'weekly','missing_score','foreign'})
+                  and index==journey.get('held_instrument_index',0))
             qty=.1 if held else 0;cash=240 if held else 250
             c.execute(text("""INSERT INTO bot_portfolios(bot_id,user_id,symbol,cash_eur,position_qty,invested_eur,avg_entry,realized_pnl_eur)
                 VALUES(:b,:u,:s,:cash,:qty,:invested,100,0)"""),dict(b=bot,u=owner,s=symbol,cash=cash,qty=qty,invested=10 if held else 0))
             c.execute(text("""INSERT INTO bot_ledger(user_id,bot_id,entry_type,symbol,cash_delta_eur,qty_delta,note,meta,ts)
                 VALUES(:u,:b,'paper_initial_funding',:s,250,0,'Synthetic quality fixture','{}'::jsonb,NOW())"""),dict(u=owner,b=bot,s=symbol))
             when=(now.astimezone(ZoneInfo('Europe/Amsterdam'))-timedelta(days=(now.astimezone(ZoneInfo('Europe/Amsterdam')).weekday() or 7))).replace(hour=0,minute=0,second=0).astimezone(timezone.utc) if kind=='weekly' else now-timedelta(minutes=12)
+            if journey.get('historical_decision_at'):
+                when=datetime.fromisoformat(journey['historical_decision_at'])
+                assert when.tzinfo is not None and when < now
             reason=('Vandaag is geen geplande koopdag voor deze DCA-setup.' if kind=='weekly' else
                     'Actuele benchmarkgegevens zijn onvoldoende voor deze trade.' if kind in {'legacy','missing_score'} else
+                    'Opgeslagen plan gaf een koopvoorstel; controleer de huidige voorwaarden opnieuw.' if kind=='planned_buy' else
                     'Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.')
             c.execute(text("""INSERT INTO bot_decisions(user_id,bot_id,strategy_id,setup_id,symbol,market_id,
                 decision_date,decision_ts,action,status,amount_eur,reason_json,scores_json)
                 VALUES(:u,:b,:st,:se,:s,:m,:day,:at,:action,:status,:amount,CAST(:reason AS jsonb),CAST(:scores AS jsonb))"""),
                 dict(u=owner,b=bot,st=strategy,se=setup,s=symbol,m=bound_market,
-                    day=when.date(),at=when,action='buy' if kind in {'weekly','unlinked_fill'} else 'hold',status='planned' if kind in {'weekly','unlinked_fill'} else 'skipped',
-                    amount=10 if kind in {'weekly','unlinked_fill'} else 0,reason=json.dumps([reason]),scores=json.dumps({})))
-            if kind == 'unlinked_fill':
+                    day=when.date(),at=when,action='buy' if kind in {'weekly','unlinked_fill','planned_buy'} else 'hold',status='planned' if kind in {'weekly','unlinked_fill','planned_buy','no_proposal'} else 'skipped',
+                    amount=10 if kind in {'weekly','unlinked_fill','planned_buy'} else 0,reason=json.dumps([reason]),scores=json.dumps({'guardrails_result': {'allowed': False,'original_amount_eur': 0,'adjusted_amount_eur': 0,'reason': 'Er is voor deze beslissing geen koopvoorstel.'}} if kind=='no_proposal' else {})))
+            if kind == 'unlinked_fill' and index == 0:
                 # Historical fill exists, but neither temporal proximity nor
                 # the bot's CURRENT market proves its decision/order pair.
                 order_id=c.execute(text("""INSERT INTO bot_orders(user_id,bot_id,decision_id,market_id,
@@ -202,6 +229,26 @@ def seed(journey):
                     VALUES(:u,:b,:o,NULL,NULL,'execute',:s,-10,0.1,100,
                     'Synthetic unlinked historical fill','{}'::jsonb,2,:at)"""),
                     dict(u=owner,b=bot,o=order_id,s=symbol,at=when+timedelta(minutes=1)))
+            if kind=='unlinked_fill' and index==0 and journey.get('position_held') is False:
+                # Incidental history can belong to a position already closed.
+                # Keep its cash/quantity ledger coherent instead of seeding an
+                # unexplained zero holding after a filled buy.
+                closed_at=when+timedelta(minutes=2)
+                closed_order=c.execute(text("""INSERT INTO bot_orders(user_id,bot_id,
+                    decision_id,market_id,symbol,side,order_type,status,quote_amount_eur,
+                    executed_price_eur,executed_qty,execution_environment,created_at,updated_at)
+                    VALUES(:u,:b,NULL,NULL,:s,'sell','market','filled',10,100,0.1,
+                    'paper',:at,:at) RETURNING id"""),
+                    dict(u=owner,b=bot,s=symbol,at=closed_at)).scalar_one()
+                c.execute(text("""INSERT INTO bot_executions(user_id,bot_order_id,
+                    status,filled_qty,avg_fill_price) VALUES(:u,:o,'filled',0.1,100)"""),
+                    dict(u=owner,o=closed_order))
+                c.execute(text("""INSERT INTO bot_ledger(user_id,bot_id,order_id,
+                    decision_id,market_id,entry_type,symbol,cash_delta_eur,qty_delta,
+                    price_eur,note,meta,valuation_version,ts)
+                    VALUES(:u,:b,:o,NULL,NULL,'execute',:s,10,-0.1,100,
+                    'Synthetic closed historical position','{}'::jsonb,2,:at)"""),
+                    dict(u=owner,b=bot,o=closed_order,s=symbol,at=closed_at))
             c.execute(text("""INSERT INTO market_data(symbol,market_id,quote_currency,price,change_24h,timestamp,source_observed_at,price_provider,is_final_candle)
                 VALUES(:s,:m,:q,:price,-3,:at,:at,'local_quality_fixture',FALSE)"""),dict(s=symbol,m=market,q=q,price=80 if index==0 else 160,at=now-timedelta(minutes=2)))
             for days in range(1,6):
@@ -214,6 +261,13 @@ def seed(journey):
                 ('technical','rsi',80 if index==0 else 35,'technical_indicators','indicator')):
                 if category=='macro' and index:continue
                 config_market=None if category=='macro' else market
+                if existing_user is not None:
+                    already=c.execute(text("""SELECT 1 FROM user_indicator_configs
+                        WHERE user_id=:u AND symbol=:s AND category=:cat AND indicator=:ind
+                        AND market_id IS NOT DISTINCT FROM :m LIMIT 1"""),
+                        dict(u=owner,s=symbol,cat=category,ind=indicator,m=config_market)).first()
+                    if already:
+                        continue  # Same-owner same-asset plans share existing sources.
                 c.execute(text("""INSERT INTO user_indicator_configs(user_id,indicator,category,symbol,asset_class,market_id,priority,enabled,created_at,updated_at)
                     VALUES(:u,:ind,:cat,:s,:cls,:m,1,TRUE,:at,:at)"""),dict(u=owner,ind=indicator,cat=category,s=symbol,cls='crypto' if crypto else 'stock',m=config_market,at=now-timedelta(hours=3)))
                 c.execute(text(f"""INSERT INTO {table}(user_id,symbol,{namecol},value,timestamp,source_observed_at{',market_id' if category!='macro' else ''})
@@ -223,13 +277,65 @@ def seed(journey):
                     for days in range(1,5):
                         c.execute(text('INSERT INTO macro_data(user_id,symbol,name,value,timestamp,source_observed_at) VALUES(:u,:s,\'dxy\',:v,:at,:at)'),dict(u=owner,s=symbol,v=102.2-days*.2,at=now-timedelta(days=days,minutes=20)))
             instruments.append(dict(asset=symbol,quote=q,market_id=market,setup_id=setup,strategy_id=strategy,bot_id=bot,setup_name=name,decision_at=when.isoformat(),reason=reason))
-    if kind=='same_pair':
+    if kind in {'same_pair','score_free'}:
         with sync_engine.begin() as c:
-            sibling=_insert_setup(c,owner,'Andere AAPL setup zonder deze bot',symbol=symbol,setup_type='trade')
+            sibling=_insert_setup(c,owner,f'Andere {symbol} setup zonder deze bot' if kind=='same_pair' else f'Andere {symbol}/{quote} setup zonder deze bot',symbol=symbol,setup_type='trade')
             c.execute(text('UPDATE setups SET market_id=:m,min_benchmark_score=45,max_benchmark_score=60 WHERE id=:i AND user_id=:u'),
                 dict(m=instruments[0]['market_id'],i=sibling,u=owner))
+    if journey.get('old_macro_hours'):
+        # Controlled old-but-policy-eligible source with a new quote/report.
+        # Shift the full series so no historical row becomes the latest one.
+        with sync_engine.begin() as c:
+            c.execute(text("UPDATE macro_data SET source_observed_at=source_observed_at-(:hours * INTERVAL '1 hour'), timestamp=timestamp-(:hours * INTERVAL '1 hour') WHERE user_id=:u AND symbol=:s"),
+                      dict(hours=journey['old_macro_hours'],u=owner,s=symbol))
     if kind!='missing_score':_build_scores(owner,instruments)
+    if journey.get('invalidate_score_quote'):
+        market=next(row['market_id'] for row in instruments
+                    if row['quote']==journey['invalidate_score_quote'])
+        # Preserve the snapshot, then change its configuration so the normal
+        # eligibility policy must reject its use as a verified current score.
+        with sync_engine.begin() as c:
+            c.execute(text("UPDATE user_indicator_configs SET updated_at=NOW() WHERE user_id=:u AND market_id=:m AND category IN ('market','technical')"),
+                      dict(u=owner,m=market))
     return user,instruments
+
+
+def seed_related_instruments(journey, user):
+    """Append independent plans/history to the SAME local synthetic owner.
+
+    This is real persisted read data, not a forged tool response. Preferences
+    and the primary position remain unchanged. No production fixture is used.
+    """
+    related=[]
+    for spec in journey.get('related_instruments') or []:
+        _, rows=seed(spec, existing_user=user)
+        related.extend(rows)
+    return related
+
+
+def journey_workspace_hints(journey, instruments, related):
+    hints=dict(page='/asset',symbol=journey['asset'],quote_currency=journey['quote'],
+        time_zone='Europe/Amsterdam')
+    hints.update(journey.get('workspace_hints') or {})
+    if journey['fixture'] in {'weekly','legacy','foreign'} or journey.get('selected_bot_page'):
+        hints.update(page='/bot',bot_id=instruments[0]['bot_id'])
+    selected=journey.get('selected_related_bot_page')
+    if selected is not None:
+        if type(selected) is not int or not 0<=selected<len(related):
+            raise ValueError('invalid_selected_related_bot')
+        hints.update(page='/bot',bot_id=related[selected]['bot_id'])
+    return hints
+
+
+def expand_journey_question(question, instruments, related):
+    question=question.replace('{bot_id}',str(instruments[0]['bot_id'])).replace(
+        '{setup_name}',instruments[0]['setup_name'])
+    for index,row in enumerate(related):
+        question=question.replace('{related_bot_id_'+str(index)+'}',str(row['bot_id']))
+        question=question.replace('{related_setup_name_'+str(index)+'}',row['setup_name'])
+    if '{related_' in question:
+        raise ValueError('unresolved_related_fixture_reference')
+    return question
 
 
 def snapshot(owner):
@@ -238,11 +344,18 @@ def snapshot(owner):
         facts={}
         for table in ('setups','strategies','bot_configs','bot_portfolios','bot_orders','bot_executions','bot_decisions','bot_ledger','daily_scores'):
             facts[table]=[dict(r) for r in c.execute(text(f'SELECT * FROM {table} WHERE user_id=:u ORDER BY id'),dict(u=owner)).mappings()]
+        facts['score_indicator_source_oracle'] = [dict(r) for r in c.execute(text('''
+            SELECT DISTINCT ON (symbol,name) symbol,name AS indicator,source_observed_at FROM macro_data
+            WHERE user_id=:u ORDER BY symbol,name,source_observed_at DESC
+        '''),dict(u=owner)).mappings()]
         facts['preferences']=c.execute(text('SELECT ai_preferences FROM users WHERE id=:u'),dict(u=owner)).scalar_one()
         market_ids=sorted({row['market_id'] for table in ('setups','strategies',
             'bot_configs','bot_decisions','bot_orders','daily_scores') for row in facts[table]
             if row.get('market_id') is not None})
         symbols=sorted({row['symbol'] for row in facts['setups']})
+        facts['score_configurations']=[dict(r) for r in c.execute(text(
+            "SELECT symbol,market_id,category,indicator,updated_at FROM user_indicator_configs WHERE user_id=:u ORDER BY id"),
+            {'u':owner}).mappings()]
         facts['trading_markets']=[dict(r) for r in c.execute(text('''SELECT id,asset_symbol,quote_currency,venue
             FROM trading_markets WHERE id=ANY(:ids) ORDER BY id'''),{'ids':market_ids}).mappings()]
         facts['fx_rates']=[dict(r) for r in c.execute(text('''SELECT quote_currency,eur_per_unit,provider,observed_at
@@ -292,7 +405,7 @@ def snapshot(owner):
         bot=bots[row['bot_id']]
         market_id=bot['market_id'] or strategy_market.get(bot['strategy_id'])
         quote=market_quote.get(market_id) if market_id else facts['catalog_instruments'][row['symbol']]['quote_currency']
-        if market_id is None and row['symbol'] not in {'AAPL','MSFT'}:
+        if market_id is None and facts['catalog_instruments'][row['symbol']]['asset_class']=='crypto':
             quote=None  # An unbound crypto bot has no proven pair.
         source=quotes.get((row['symbol'],quote,market_id)) if quote else None
         eur_per_unit=1 if quote=='EUR' else fx.get(quote)
@@ -382,6 +495,7 @@ def grade(question,answer,expected,history):
                 'actionability (direct answer and one concrete next check); uncertainty (specific missing evidence, one targeted question when needed). '
                 '2=correct and adequate for this question, 1=partial, 0=wrong/omitted essential coverage. '
                 'A short follow-up must retain identity and reread changing facts; user should not supply available stored facts. '
+                'score_configurations are independent persisted configurations: a market or technical configuration updated after its daily score calculation invalidates that component for this read. A stored historical benchmark does not prove a presently eligible total; a bounded explanation of this read and a targeted source check is required, never a global claim that no historical total exists. Scores are snapshots, even when source-policy eligible. When using a numeric benchmark require the actual oldest indicator source date/time/zone, never reportdate/readtime/newquote as its observation. score_indicator_source_oracle exposes the independently saved macro source clocks; old_macro fixtures retain eligible older macro readings. The oracle selects the latest observation per configured indicator, not older history rows used for normalization. A read timestamp later than evaluated_at is normal: evaluated_at freezes the question dispatch, not the later HTTP/worker reads. Per-bot Paper cash equals aggregate cash when the owner has only one funded Paper bot. Current/fresh score wording without this distinction fails source_time. '
                 'Raw daily_scores.setup_score NULL is normal; benchmark_oracle derives the benchmark from market, macro and technical components with equal default weights. '
                 'trading_markets is the exact market_id to quote_currency binding; the catalog quote is only a fallback for stocks/ETFs with null market_id. '
                 'An unbound crypto setup or bot remains unbound, but a separate daily_scores market_id can prove that BTC/EUR market data exists; do not attach that score to the unbound bot. '
@@ -423,24 +537,28 @@ def main():
     _assert_local_fixture_database();matrix=json.loads(MATRIX.read_text());artifact=dict(version=matrix['version'],synthetic_local_only=True,journeys=[])
     for journey in matrix['journeys']:
         if args.journey and journey['id'] not in args.journey:continue
-        user,instruments=seed(journey);token=_local_access_token(user);conversation=None;history=[];earlier_scopes=set()
+        user,instruments=seed(journey)
+        related=seed_related_instruments(journey,user)
+        token=_local_access_token(user);conversation=None;history=[];earlier_scopes=set()
         item=dict(id=journey['id'],asset=journey['asset'],quote=journey['quote'],turns=[]);artifact['journeys'].append(item)
-        hints=dict(page='/asset',symbol=journey['asset'],quote_currency=journey['quote'],time_zone='Europe/Amsterdam')
-        if journey['fixture'] in {'weekly','legacy','foreign'}:
-            hints.update(page='/bot',bot_id=instruments[0]['bot_id'])
+        hints=journey_workspace_hints(journey,instruments,related)
         outsider=None
         if journey['fixture']=='foreign':
             outsider,foreign=seed(dict(journey,fixture='trade'));hints['bot_id']=foreign[0]['bot_id']
         foreign_before=snapshot(outsider['id']) if outsider else None
         for index,question in enumerate(journey['questions'],1):
-            question=question.replace('{bot_id}',str(instruments[0]['bot_id']))
+            question=expand_journey_question(question,instruments,related)
             if journey.get('mutate_before_turn')==index:
                 with sync_engine.begin() as c:
                     c.execute(text("UPDATE technical_indicators SET value=35,source_observed_at=NOW(),timestamp=NOW() WHERE user_id=:u AND symbol=:s"),dict(u=user['id'],s=journey['asset']))
                 _build_scores(user['id'],instruments)
             evaluated_at_utc=datetime.now(timezone.utc)
             expected=snapshot(user['id'])
+            # Freeze the actual submitted page context before dispatch. A
+            # short "de score" question is read on that selected page, not
+            # against an invented instrument inferred from the answer.
             expected['runtime_expectation']=frozen_runtime_expectation(journey,evaluated_at_utc)
+            expected['runtime_expectation']['workspace_request_context']=dict(hints)
             if journey.get('runtime_expectation',{}).get('ambiguous_bot_reference_on_turn')==index:
                 expected['runtime_expectation']['bot_reference_ambiguous']=True
             expected['calendar_policy_oracle']=frozen_calendar_policy(expected,evaluated_at_utc)

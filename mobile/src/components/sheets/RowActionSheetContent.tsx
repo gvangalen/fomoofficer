@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -72,6 +73,27 @@ export function ConfirmDestructiveSheetContent({
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
 
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const locked = useRef(false);
+  const alive = useRef(false);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  async function confirm() {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await triggerHaptic('warning');
+      await onConfirm();
+    } catch (failure) {
+      if (alive.current) setError(failure instanceof Error ? failure.message : 'Verwijderen mislukt. Probeer opnieuw.');
+    } finally {
+      locked.current = false;
+      if (alive.current) setBusy(false);
+    }
+  }
+
   return (
     <View style={styles.confirmWrap}>
       <View style={[styles.confirmIcon, { backgroundColor: `${colors.danger}12`, borderColor: `${colors.danger}24` }]}>
@@ -79,14 +101,14 @@ export function ConfirmDestructiveSheetContent({
       </View>
       <Text style={[styles.confirmTitle, { color: colors.text }]}>{title}</Text>
       <Text style={[styles.confirmBody, { color: colors.textMuted }]}>{body}</Text>
+      {error ? <Text accessibilityRole="alert" style={[styles.confirmBody, { color: colors.danger }]}>{error}</Text> : null}
       <Pressable
-        onPress={async () => {
-          await triggerHaptic('warning');
-          await onConfirm();
-        }}
+        accessibilityRole="button"
+        disabled={busy}
+        onPress={() => void confirm()}
         style={[styles.confirmButton, { backgroundColor: colors.danger }]}
       >
-        <Text style={styles.confirmButtonText}>{confirmLabel}</Text>
+        <Text style={styles.confirmButtonText}>{busy ? 'Bezig…' : confirmLabel}</Text>
       </Pressable>
     </View>
   );
@@ -106,8 +128,8 @@ const styles = StyleSheet.create({
   },
   confirmButtonText: {
     color: theme.colors.white,
-    fontSize: 13,
-    fontWeight: '800',
+    fontSize: 14,
+    fontWeight: '700',
     letterSpacing: 0.4,
   },
   confirmIcon: {
@@ -120,7 +142,7 @@ const styles = StyleSheet.create({
   },
   confirmTitle: {
     fontSize: 18,
-    fontWeight: '900',
+    fontWeight: '700',
     textAlign: 'center',
   },
   confirmWrap: {
@@ -132,8 +154,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   description: {
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 19,
   },
   iconWrap: {
     alignItems: 'center',
@@ -145,7 +167,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   row: {
     alignItems: 'center',

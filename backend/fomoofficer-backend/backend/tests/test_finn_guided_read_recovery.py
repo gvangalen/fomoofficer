@@ -99,7 +99,7 @@ def test_missing_plan_check_gives_verified_partial_and_question_instead_of_dead_
         assert _guided_read_recovery(message=question, prepared=prepared, answer=unsafe).status == "unavailable"
 
 
-def test_source_conflict_stays_rejected_and_english_choice_uses_english():
+def test_source_conflict_discards_claim_and_offers_only_verified_english_read_choices():
     reads = [
         {"scope": "read_active_setup", "status": "completed",
          "data": {"pair": "BTC/EUR", "setup_id": 12}},
@@ -111,7 +111,12 @@ def test_source_conflict_stays_rejected_and_english_choice_uses_english():
         message=QUESTION, prepared=prepared,
         answer=_rejected("source_moment_conflicts_with_source"),
     )
-    assert rejected.status == "unavailable"
+    assert rejected.status == "clarification_required"
+    assert rejected.text.startswith("I read")
+    assert prepared.response.text not in rejected.text
+    assert "Koop nu" not in rejected.text
+    assert rejected.clarification["choices"] == ["your saved setup", "the bot decision"]
+    assert rejected.clarification["original_message"] == QUESTION
     recovered = _guided_read_recovery(
         message=QUESTION, prepared=prepared, answer=_rejected(),
     )
@@ -228,13 +233,13 @@ def test_missing_score_is_named_and_other_paper_bots_are_not_hidden_by_bot_zero(
                 "data": {"environment": "paper", "bots": [
                     {"bot_id": 129, "is_live": False, "symbol": "BTC",
                      "position_qty": 0, "position_value_eur": 0,
-                     "valuation_status": "available"},
+                     "valuation_available": True, "valuation_status": "available"},
                     {"bot_id": 304, "is_live": False, "symbol": "BTC",
                      "position_qty": 0.0001, "position_value_eur": 7.41,
-                     "valuation_status": "available"},
+                     "valuation_available": True, "valuation_status": "available"},
                     {"bot_id": 77, "is_live": True, "symbol": "BTC",
                      "position_qty": 2, "position_value_eur": 100000,
-                     "valuation_status": "available"},
+                     "valuation_available": True, "valuation_status": "available"},
                 ]}}]}
     focused = FinnResponsesFrontDoor._focus_portfolio_on_open_bot(original, 129)
     data = focused["results"][0]["data"]
@@ -259,7 +264,7 @@ def test_incomplete_paper_asset_valuation_is_not_summed_as_complete():
                 "data": {"bots": [
                     {"bot_id": 1, "is_live": False, "symbol": "BTC",
                      "position_qty": 0, "position_value_eur": 0,
-                     "valuation_status": "available"},
+                     "valuation_available": True, "valuation_status": "available"},
                     {"bot_id": 2, "is_live": False, "symbol": "BTC",
                      "position_qty": 0.2, "position_value_eur": None,
                      "valuation_status": "missing_price"},
@@ -297,10 +302,10 @@ def test_full_portfolio_read_without_open_bot_filter_keeps_other_paper_btc():
                  "data": {"environment": "paper", "bots": [
                      {"bot_id": 129, "is_live": False, "symbol": "BTC",
                       "position_qty": 0, "position_value_eur": 0,
-                      "valuation_status": "available"},
+                      "valuation_available": True, "valuation_status": "available"},
                      {"bot_id": 304, "is_live": False, "symbol": "BTC",
                       "position_qty": 0.0001, "position_value_eur": 7.37,
-                      "valuation_status": "available"},
+                      "valuation_available": True, "valuation_status": "available"},
                  ]}}
     facts = known_read_facts(question, (portfolio,), "nl")
     assert any("Paper-positie van bot 129: 0 BTC" in fact for fact in facts)
@@ -314,7 +319,7 @@ def test_paper_asset_value_is_displayed_as_euros_not_raw_float():
                      {"bot_id": 304, "is_live": False, "symbol": "BTC",
                       "position_qty": 0.00017557,
                       "position_value_eur": 7.462736283200001,
-                      "valuation_status": "available"},
+                      "valuation_available": True, "valuation_status": "available"},
                  ]}}
     facts = known_read_facts(question, (portfolio,), "nl")
     assert any("€7,46" in fact for fact in facts)
@@ -333,7 +338,8 @@ def test_current_score_question_prioritizes_score_reread_even_if_old_score_exist
             {"scope": "read_linked_strategy", "status": "completed",
              "data": {"pair": "BTC/USDT", "strategy_id": 2}},
             {"scope": "read_asset_scores", "status": "completed",
-             "data": {"pair": "BTC/USDT", "source_status": "available",
+             "data": {"pair": "BTC/USDT", "symbol": "BTC",
+                      "quote_currency": "USDT", "market_id": 10, "source_status": "available",
                       "benchmark_score": 36.7,
                       "oldest_indicator_source_observed_at": "2026-12-16T00:00:00+00:00"}},
         ], tools=("read_active_setup", "read_linked_strategy", "read_asset_scores")),
@@ -360,10 +366,10 @@ def test_full_read_recovery_answers_account_position_and_refreshes_score_choice(
         {"scope": "read_portfolio", "status": "completed",
          "data": {"environment": "paper", "bots": [
              {"bot_id": 129, "is_live": False, "symbol": "BTC",
-              "position_qty": 0, "position_value_eur": 0, "valuation_status": "available"},
+              "position_qty": 0, "position_value_eur": 0, "valuation_available": True, "valuation_status": "available"},
              {"bot_id": 304, "is_live": False, "symbol": "BTC",
               "position_qty": 0.0001, "position_value_eur": 7.37,
-              "valuation_status": "available"},
+              "valuation_available": True, "valuation_status": "available"},
          ]}},
     ]
     prepared = _prepared(reads=reads, tools=tuple(item["scope"] for item in reads))

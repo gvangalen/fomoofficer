@@ -36,8 +36,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-logger.info(f"🔍 CELERY_BROKER_URL = {os.getenv('CELERY_BROKER_URL')}")
-
 # =========================================================
 # 🧠 Celery instance
 # =========================================================

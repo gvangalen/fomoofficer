@@ -1,6 +1,6 @@
 from typing import List, Dict, Optional, Any
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import bindparam, text
+from sqlalchemy import bindparam, text, Numeric
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 import hashlib
@@ -90,7 +90,15 @@ class BotRepository:
                     AND o.decision_id=:decision_id
                     AND o.idempotency_key=:idempotency_key
                     AND o.execution_environment='live' AND o.status='sending'
-                    AND o.exchange_name='bitvavo'
+                    AND o.exchange_name=:broker_name
+                    AND o.broker_connection_id=p.broker_connection_id
+                    AND o.broker_credential_version=p.broker_credential_version
+                    AND o.broker_credential_id=p.broker_credential_id
+                    AND o.broker_region=p.broker_region
+                    AND p.broker_connection_id=:broker_connection_id
+                    AND p.broker_credential_version=:broker_credential_version
+                    AND p.broker_credential_id=:broker_credential_id
+                    AND p.broker_region=:broker_region
                     AND o.exchange_symbol=:exchange_pair
                     AND o.exchange_client_order_id=p.id
                     AND o.market_id=:market_id
@@ -105,6 +113,11 @@ class BotRepository:
             "idempotency_key": idempotency_key,
             "context_hash": context_hash, "exchange_key_hash": exchange_key_hash,
             "expected_intent": json.dumps(expected_intent, sort_keys=True),
+            "broker_name": expected_intent["exchange"],
+            "broker_connection_id": expected_intent["broker_connection_id"],
+            "broker_credential_version": expected_intent["broker_credential_version"],
+            "broker_credential_id": expected_intent["broker_credential_id"],
+            "broker_region": expected_intent["broker_region"],
             "exchange_pair": expected_intent["exchange_pair"],
             "market_id": expected_intent["market_id"],
             "base": expected_intent["base"], "side": expected_intent["side"],
@@ -187,7 +200,8 @@ class BotRepository:
         base_currency_select = "b.base_currency" if has_base_currency else "'EUR' AS base_currency"
         query = text("""
             SELECT
-              b.id, b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
+              b.id, b.user_id, b.broker_connection_id, b.broker_credential_version,
+              b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
               b.budget_max_order_eur, b.max_asset_exposure_pct, """ + base_currency_select + """, b.last_run,
               COALESCE(s.symbol, s.data->>'symbol', st.symbol) AS symbol, b.market_id,
@@ -218,7 +232,8 @@ class BotRepository:
         base_currency_select = "b.base_currency" if has_base_currency else "'EUR' AS base_currency"
         query = text("""
             SELECT
-              b.id, b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
+              b.id, b.user_id, b.broker_connection_id, b.broker_credential_version,
+              b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
               b.budget_max_order_eur, b.max_asset_exposure_pct, """ + base_currency_select + """, b.last_run,
               COALESCE(s.symbol, s.data->>'symbol', st.symbol) AS symbol, b.market_id,
@@ -402,7 +417,8 @@ class BotRepository:
     async def get_latest_bot_decision(self, user_id: int, bot_id: int) -> Optional[dict]:
         """Read the same persisted decision fields used by the bot screen."""
         result = await self.session.execute(text("""
-            SELECT id, bot_id, decision_kind, action, status, decision_ts, scores_json
+            SELECT id, bot_id, setup_id, strategy_id, market_id, decision_kind,
+                   action, status, decision_ts, scores_json, reason_json
             FROM bot_decisions
             WHERE user_id=:user_id AND bot_id=:bot_id
             ORDER BY decision_ts DESC, id DESC
@@ -521,17 +537,18 @@ class BotRepository:
         exchange_symbol: Optional[str] = None,
         decision_id: Optional[int] = None,
         exchange_client_order_id: Optional[str] = None,
+        broker_binding: Optional[dict] = None,
     ) -> tuple[int, bool]:
         # Match the decimal intent rather than the binary float expansion that
         # asyncpg otherwise persists in PostgreSQL NUMERIC columns.
-        exact_live = is_live and exchange_client_order_id is not None
         query = text("""
             INSERT INTO bot_orders (
                 user_id, bot_id, decision_id, symbol, market_id, side, order_type,
                 estimated_qty, estimated_price_eur, quote_amount_eur,
                 executed_qty, executed_price_eur, status, idempotency_key,
                 execution_environment, exchange_name, exchange_symbol,
-                exchange_client_order_id, created_at, updated_at
+                exchange_client_order_id, broker_connection_id, broker_credential_version,
+                broker_credential_id, broker_region, created_at, updated_at
             )
             VALUES (:user_id,:bot_id,:decision_id,:symbol,
                     (SELECT market_id FROM bot_configs WHERE id=:bot_id AND user_id=:user_id),
@@ -539,18 +556,19 @@ class BotRepository:
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:quantity AS numeric) ELSE NULL END,
                     CASE WHEN CAST(:status AS text)='filled' THEN CAST(:price AS numeric) ELSE NULL END,
                     :status,:idempotency_key,:execution_environment,:exchange_name,:exchange_symbol,
-                    CAST(:exchange_client_order_id AS UUID),NOW(),NOW())
+                    CAST(:exchange_client_order_id AS UUID),:broker_connection_id,:broker_credential_version,
+                    :broker_credential_id,:broker_region,NOW(),NOW())
             ON CONFLICT (user_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
             RETURNING id
-        """)
+        """).bindparams(*(bindparam(name,type_=Numeric(asdecimal=True)) for name in ("quantity","price","quote_amount_eur")))
         result = await self.session.execute(query, {
             "user_id": user_id,
             "bot_id": bot_id,
             "symbol": symbol,
             "side": side,
-            "quantity": Decimal(str(quantity)) if exact_live else quantity,
-            "price": Decimal(str(price)) if exact_live else price,
-            "quote_amount_eur": quote_amount_eur,
+            "quantity": Decimal(str(quantity)),
+            "price": Decimal(str(price)),
+            "quote_amount_eur": Decimal(str(quote_amount_eur)) if quote_amount_eur is not None else None,
             "status": status,
             "idempotency_key": idempotency_key,
             "execution_environment": "live" if is_live else "paper",
@@ -559,6 +577,10 @@ class BotRepository:
             "exchange_symbol": exchange_symbol,
             "decision_id": decision_id,
             "exchange_client_order_id": exchange_client_order_id,
+            "broker_connection_id": (broker_binding or {}).get("broker_connection_id"),
+            "broker_credential_version": (broker_binding or {}).get("broker_credential_version"),
+            "broker_credential_id": (broker_binding or {}).get("broker_credential_id"),
+            "broker_region": (broker_binding or {}).get("broker_region"),
         })
         row = result.fetchone()
         if row:
@@ -578,7 +600,7 @@ class BotRepository:
 
     async def get_live_pending_order_exposure(self, user_id: int) -> List[dict]:
         result = await self.session.execute(text("""
-            SELECT symbol, side,
+            SELECT symbol, side,broker_connection_id,broker_credential_version,
               COALESCE(quote_amount_eur, estimated_qty * estimated_price_eur, 0) AS notional_eur
             FROM bot_orders
             WHERE user_id=:user_id AND execution_environment='live'
@@ -591,7 +613,8 @@ class BotRepository:
             SELECT id, bot_id, decision_id, market_id, symbol, side, estimated_qty AS quantity,
                    estimated_price_eur AS limit_price, quote_amount_eur,
                    status, execution_environment, exchange_name, exchange_symbol,
-                   exchange_order_id, exchange_client_order_id, created_at
+                   exchange_order_id, exchange_client_order_id, created_at,
+                   broker_connection_id,broker_credential_version,broker_credential_id,broker_region
             FROM bot_orders
             WHERE user_id = :user_id AND idempotency_key = :idempotency_key
             LIMIT 1
@@ -606,7 +629,9 @@ class BotRepository:
             SELECT o.id, o.user_id, o.bot_id, o.symbol, o.side,
                    o.estimated_qty AS quantity, o.estimated_price_eur AS limit_price,
                    o.exchange_symbol, o.exchange_order_id, o.exchange_client_order_id,
-                   p.exchange_key_hash
+                   p.exchange_key_hash,o.exchange_name,o.execution_environment,
+                   o.broker_connection_id,o.broker_credential_version,
+                   o.broker_credential_id,o.broker_region
             FROM bot_orders o
             JOIN live_manual_order_preflights p
               ON p.id=o.exchange_client_order_id
@@ -614,7 +639,11 @@ class BotRepository:
              AND p.consumed_order_id=o.id AND p.consumed_at IS NOT NULL
             WHERE o.id=:order_id AND o.user_id=:user_id
               AND o.execution_environment='live'
-              AND o.exchange_name='bitvavo'
+              AND o.exchange_name IN ('bitvavo','bybit')
+              AND o.broker_connection_id=p.broker_connection_id
+              AND o.broker_credential_version=p.broker_credential_version
+              AND o.broker_credential_id=p.broker_credential_id
+              AND o.broker_region=p.broker_region
               AND o.status='unknown_exchange_state'
               AND o.exchange_symbol=o.symbol || '/EUR'
             LIMIT 1
@@ -673,7 +702,7 @@ class BotRepository:
             VALUES (:user_id,:bot_id,:order_id,:symbol,
                     (SELECT market_id FROM bot_orders
                      WHERE id=:order_id AND user_id=:user_id AND bot_id=:bot_id),
-                    'execute',:cash_delta,:qty_delta,:price_eur,0,:valuation_version,NOW())
+                    'execute',:cash_delta,:qty_delta,:price_eur,0,:valuation_version,(NOW() AT TIME ZONE 'UTC'))
             ON CONFLICT (user_id, order_id, entry_type, fill_sequence) WHERE entry_type = 'execute' AND order_id IS NOT NULL DO NOTHING
             RETURNING id
         """)
@@ -742,10 +771,12 @@ class BotRepository:
         query = text("""
             INSERT INTO bot_configs (
                 user_id, name, strategy_id, mode, is_live, is_active, risk_profile, cadence,
+                broker_connection_id, broker_credential_version,
                 budget_total_eur, paper_initial_cash_eur, budget_daily_limit_eur, budget_min_order_eur,
                 budget_max_order_eur, max_asset_exposure_pct, base_currency, symbol, market_id, created_at, updated_at
             )
             VALUES (:user_id, :name, :strategy_id, :mode, :is_live, :is_active, :risk_profile, :cadence,
+                    :broker_connection_id, :broker_credential_version,
                     :budget_total_eur, :paper_initial_cash_eur, :budget_daily_limit_eur, :budget_min_order_eur,
                     :budget_max_order_eur, :max_asset_exposure_pct, :base_currency, :symbol, :market_id, NOW(), NOW())
             RETURNING id
@@ -957,7 +988,10 @@ class BotRepository:
             
         set_clauses = []
         for key in updates.keys():
-            set_clauses.append(f"{key} = COALESCE(:{key}, {key})")
+            if key in {"broker_connection_id","broker_credential_version"}:
+                set_clauses.append(f"{key} = :{key}")
+            else:
+                set_clauses.append(f"{key} = COALESCE(:{key}, {key})")
             
         set_clauses.append("updated_at = NOW()")
         query_str = f"UPDATE bot_configs SET {', '.join(set_clauses)} WHERE id = :_id AND user_id = :_uid RETURNING id"
@@ -1013,7 +1047,8 @@ class BotRepository:
         )
         query = text("""
             SELECT
-              b.id, b.name, b.is_active, b.is_live, b.mode, b.market_id,
+              b.id,b.broker_connection_id,b.broker_credential_version,
+              b.name, b.is_active, b.is_live, b.mode, b.market_id,
               tm.quote_currency, COALESCE(b.risk_profile,'balanced') as risk_profile,
               COALESCE(b.budget_total_eur,0) as budget_total_eur, COALESCE(b.budget_daily_limit_eur,0) as budget_daily_limit_eur,
               COALESCE(b.budget_min_order_eur,0) as budget_min_order_eur, COALESCE(b.budget_max_order_eur,0) as budget_max_order_eur,
@@ -1341,14 +1376,18 @@ class BotRepository:
                                       <= GREATEST(0.05, 0.01 * fill_ledger.filled_amount_eur)))
                         THEN e.filled_qty * e.avg_fill_price END AS displayed_trade_amount_eur,
                    o.quote_amount_eur, o.execution_environment, e.status,
-                   e.created_at AS executed_at,
-                   CASE WHEN o.decision_id IS NULL THEN 'manual' ELSE 'decision' END AS source
+                   fill_ledger.last_ts AS executed_at,
+                   e.created_at AS execution_recorded_at,
+                   o.created_at AS order_created_at, o.updated_at AS order_updated_at,
+                   fill_ledger.ts AS ledger_first_execution_at,
+                   fill_ledger.last_ts AS ledger_last_execution_at,
+                   CASE WHEN o.decision_id IS NULL THEN 'unlinked' ELSE 'decision' END AS source
             FROM bot_executions e
             JOIN bot_orders o ON o.id=e.bot_order_id AND o.user_id=e.user_id
             JOIN bot_configs b ON b.id=o.bot_id AND b.user_id=e.user_id
             LEFT JOIN trading_markets tm ON tm.id=o.market_id
             LEFT JOIN LATERAL (
-              SELECT MIN(ts) AS ts,
+              SELECT MIN(ts) AS ts, MAX(ts) AS last_ts,
                      COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2) AS verified_eur,
                      CASE WHEN COUNT(*) > 0 AND BOOL_AND(valuation_version >= 2)
                           THEN ABS(SUM(cash_delta_eur)) END AS filled_amount_eur
@@ -1374,10 +1413,10 @@ class BotRepository:
               AND (CAST(:market_id AS BIGINT) IS NULL OR o.market_id=CAST(:market_id AS BIGINT))
               AND (CAST(:decision_id AS BIGINT) IS NULL OR o.decision_id=CAST(:decision_id AS BIGINT))
               AND (CAST(:executed_from AS TIMESTAMPTZ) IS NULL
-                   OR e.created_at >= CAST(:executed_from AS TIMESTAMPTZ))
+                   OR (fill_ledger.last_ts AT TIME ZONE 'UTC') >= CAST(:executed_from AS TIMESTAMPTZ))
               AND (CAST(:executed_until AS TIMESTAMPTZ) IS NULL
-                   OR e.created_at < CAST(:executed_until AS TIMESTAMPTZ))
-            ORDER BY executed_at DESC, e.id DESC
+                   OR (fill_ledger.last_ts AT TIME ZONE 'UTC') < CAST(:executed_until AS TIMESTAMPTZ))
+            ORDER BY executed_at DESC NULLS LAST, e.created_at DESC, e.id DESC
             LIMIT :limit
         """), {"user_id": user_id, "asset": asset.upper() if asset else None,
                "quote_currency": quote_currency.upper() if quote_currency else None,
@@ -1514,9 +1553,20 @@ class BotRepository:
         """
         query = text("""
             SELECT 
-                c.id AS bot_id, 
+                c.id AS bot_id,c.broker_connection_id,c.broker_credential_version,
                 c.name, 
-                COALESCE(p.symbol, NULLIF(UPPER(c.symbol), ''), st.symbol, 'BTC') AS symbol,
+                COALESCE(NULLIF(UPPER(tm.asset_symbol), ''), NULLIF(UPPER(st.symbol), ''),
+                         NULLIF(UPPER(c.symbol), ''), NULLIF(UPPER(p.symbol), '')) AS symbol,
+                tm.asset_symbol AS saved_market_asset_symbol,
+                tm.quote_currency AS saved_market_quote_currency,
+                c.symbol AS bot_config_symbol,
+                st.symbol AS linked_setup_symbol,
+                st.market_id AS linked_setup_market_id,
+                stm.asset_symbol AS linked_setup_market_asset,
+                stm.quote_currency AS linked_setup_market_quote,
+                s.market_id AS linked_strategy_market_id,
+                strm.asset_symbol AS linked_strategy_market_asset,
+                strm.quote_currency AS linked_strategy_market_quote,
                 p.bot_id IS NOT NULL AS portfolio_initialized,
                 (u.bot_id IS NOT NULL OR (c.is_live=FALSE AND p.bot_id IS NULL AND EXISTS (
                     SELECT 1 FROM bot_ledger missing
@@ -1545,10 +1595,14 @@ class BotRepository:
             FROM bot_configs c
             LEFT JOIN strategies s     ON s.id = c.strategy_id AND s.user_id = c.user_id
             LEFT JOIN setups st        ON st.id = s.setup_id AND st.user_id = c.user_id
+            LEFT JOIN trading_markets stm ON stm.id = st.market_id
+            LEFT JOIN trading_markets strm ON strm.id = s.market_id
+            LEFT JOIN trading_markets tm ON tm.id = c.market_id
             LEFT JOIN bot_portfolios p
                    ON p.bot_id = c.id
                   AND p.user_id = c.user_id
-                  AND p.symbol = COALESCE(NULLIF(UPPER(c.symbol), ''), NULLIF(UPPER(st.symbol), ''), 'BTC')
+                  AND UPPER(p.symbol) = COALESCE(NULLIF(UPPER(tm.asset_symbol), ''),
+                                                NULLIF(UPPER(st.symbol), ''), NULLIF(UPPER(c.symbol), ''))
             LEFT JOIN portfolio_unverified_paper_bots u
                    ON u.user_id=c.user_id AND u.bot_id=c.id AND c.is_live=FALSE
             WHERE c.user_id = :user_id
@@ -1594,6 +1648,39 @@ class BotRepository:
             risk = mapping["risk_profile"]
             
             market_id = mapping["market_id"]
+            market_asset = str(mapping["saved_market_asset_symbol"] or "").strip().upper()
+            market_quote = str(mapping["saved_market_quote_currency"] or "").strip().upper()
+            saved_pair = (f"{market_asset}/{market_quote}"
+                          if market_id is not None and market_asset == str(sym or "").upper()
+                          and market_asset and market_quote else None)
+            config_symbol = str(mapping["bot_config_symbol"] or "").strip().upper()
+            setup_symbol = str(mapping["linked_setup_symbol"] or "").strip().upper()
+            allowed_config_symbols = {market_asset, f"{market_asset}/{market_quote}",
+                                      f"{market_asset}{market_quote}"}
+            setup_market_asset = str(mapping["linked_setup_market_asset"] or "").strip().upper()
+            setup_market_quote = str(mapping["linked_setup_market_quote"] or "").strip().upper()
+            setup_market_id = mapping["linked_setup_market_id"]
+            setup_pair_conflict = bool(market_asset and setup_market_id is not None
+                                       and (setup_market_asset, setup_market_quote) != (market_asset, market_quote))
+            strategy_market_asset = str(mapping["linked_strategy_market_asset"] or "").strip().upper()
+            strategy_market_quote = str(mapping["linked_strategy_market_quote"] or "").strip().upper()
+            strategy_market_id = mapping["linked_strategy_market_id"]
+            strategy_pair_conflict = bool(market_asset and strategy_market_id is not None
+                                          and (strategy_market_asset, strategy_market_quote) !=
+                                          (market_asset, market_quote))
+            identity_conflict = bool(market_asset and (
+                (config_symbol and config_symbol not in allowed_config_symbols)
+                or (setup_symbol and setup_symbol not in allowed_config_symbols)
+                or setup_pair_conflict or strategy_pair_conflict))
+            linked_plan_pair_status = (
+                "not_linked" if mapping["setup_id"] is None else
+                "conflict" if identity_conflict else
+                "verified" if saved_pair and setup_market_id is not None
+                and strategy_market_id is not None
+                and (setup_market_asset, setup_market_quote) == (market_asset, market_quote)
+                and (strategy_market_asset, strategy_market_quote) == (market_asset, market_quote) else
+                "base_asset_only" if saved_pair and setup_symbol == market_asset else
+                "unknown")
             exact_row = exact_price_rows.get(int(market_id)) if market_id is not None else None
             price_row = (exact_row or {}) if market_id is not None else (price_rows.get(sym) or {})
             if market_id is not None and str(price_row.get("symbol") or "").upper() != str(sym).upper():
@@ -1611,7 +1698,7 @@ class BotRepository:
                 price=price, price_at=observed_at, quote_currency=quote_currency,
                 fx=fx_rates.get(str(quote_currency or "").upper()), now=valuation_now,
             )
-            price_available = qty == 0 or eur_price is not None
+            price_available = not identity_conflict and (qty == 0 or eur_price is not None)
             pos_val = qty * eur_price if eur_price is not None and qty != 0 else (0.0 if qty == 0 else None)
             unrealized = pos_val - invested if pos_val is not None else None
             bot_equity = cash + pos_val if pos_val is not None else None
@@ -1629,6 +1716,8 @@ class BotRepository:
             
             bot_states.append({
                 "bot_id": bot_id,
+                "broker_connection_id": mapping["broker_connection_id"],
+                "broker_credential_version": mapping["broker_credential_version"],
                 "portfolio_initialized": bool(mapping["portfolio_initialized"]),
                 "unverified_ledger": bool(mapping["unverified_ledger"]),
                 "price_available": price_available,
@@ -1639,6 +1728,9 @@ class BotRepository:
                 "fx_eur_per_unit": fx_factor if qty != 0 else None,
                 "name": name,
                 "symbol": sym,
+                "saved_pair": saved_pair,
+                "asset_identity_conflict": identity_conflict,
+                "linked_plan_pair_status": linked_plan_pair_status,
                 "cash": None if is_live else cash,
                 "qty": qty,
                 "invested": invested,

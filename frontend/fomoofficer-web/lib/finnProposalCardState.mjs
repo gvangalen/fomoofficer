@@ -1,3 +1,12 @@
+// Empty server projection placeholders are not operation drafts.
+export function finnProjectionDraft(draft, expectedOperation = null) {
+  if (!draft || typeof draft !== "object" || Array.isArray(draft)
+      || typeof draft.operation_id !== "string"
+      || !/^[a-z][a-z0-9_]*$/.test(draft.operation_id)
+      || (expectedOperation && draft.operation_id !== expectedOperation)) return null;
+  return draft;
+}
+
 export function inactiveProposalIds(proposalIds, settledResults) {
   return new Set(proposalIds.filter((proposalId, index) =>
     settledResults[index]?.status === "fulfilled"

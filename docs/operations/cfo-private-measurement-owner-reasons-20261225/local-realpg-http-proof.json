@@ -1,0 +1,19 @@
+{
+  "exit_code": 0,
+  "helper_sha256": "23873748010ac7f27346ba8bff2cbd26565d3b83df253843096f155bd8a4196e",
+  "http": {
+    "account": "403:OWNER_ACCOUNT_UNAVAILABLE",
+    "claims": "403:OWNER_CLAIMS_UNAVAILABLE",
+    "config": "403:CAPTURE_CONFIG_UNAVAILABLE",
+    "foreign": "401",
+    "malformed": "401",
+    "no_sid": "401",
+    "positive": "200:armed",
+    "reserved": "403:OWNER_RESERVED",
+    "test_domain": "403:OWNER_TEST_DOMAIN_UNAVAILABLE"
+  },
+  "own_containers_remaining": 0,
+  "own_ports_listening": false,
+  "provider_calls": 0,
+  "source_sha": "4231f7329d16b156809b43d0f4ab5cd8440f1e34"
+}

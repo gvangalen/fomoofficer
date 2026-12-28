@@ -1,0 +1,53 @@
+{
+  "source": "1a389eb5053ad6a12acb1d91ca25acb96dcd0ba2",
+  "codesign_strict_exit": 0,
+  "bundle_id": "com.fomoofficer.app",
+  "version": "1.0.0",
+  "build": "9",
+  "families": [
+    1,
+    2
+  ],
+  "team": [
+    "6Z4CZM4X5Q"
+  ],
+  "application_identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+  "profile_expires_utc": "2026-12-26T12:06:47",
+  "profile_device_count": 1,
+  "signed_entitlements": {
+    "application-identifier": "6Z4CZM4X5Q.com.fomoofficer.app",
+    "com.apple.developer.team-identifier": "6Z4CZM4X5Q",
+    "get-task-allow": true
+  },
+  "signed_entitlements_equal_build8": true,
+  "profile_entitlements_equal_build8": true,
+  "keychain_groups_equal_build8": true,
+  "aps_environment": null,
+  "ipa_sha256": "363caa8dd0dfb66e347222f7ca46d4777b0126d3c40aa5a07d6fbd3080fa32cc",
+  "js_sha256": "552edb0c1ee9c1c40bcb7051f3243fd313069b9f8361657fe33782ace0d35706",
+  "archive_export_js_equal": true,
+  "ats_arbitrary_loads": false,
+  "production_https_present": true,
+  "known_local_origins_absent": true,
+  "compiled_broker_endpoint": true,
+  "compiled_short_value_labels": true,
+  "compiled_successor_style_contract": true,
+  "entrypoint_current_successor": true,
+  "release_bundle_dev_false": true,
+  "pre_hermes_default_production": true,
+  "pre_hermes_configured_production": true,
+  "source_hashes": {
+    "mobile/app.json": "a9c517ff0bf7557fcf09ce4ad3786ae97bf0199c0caae2bb3c11821cad62ecd7",
+    "mobile/src/screens/PortfolioScreen.tsx": "ec4178cc336701c5727a9cbf242ea80ca9f96c403b53fea6544ba77ce3f504bd",
+    "mobile/src/components/portfolio/BrokerAccountResult.tsx": "a9107b33fe93c6aebdadb6dc8fa0c02d7c97eb35211a9157a54a8bc74f56f85e",
+    "mobile/src/screens/WatchlistScreen.tsx": "8e1a426b1e473e9da5b5b6558d24f2b2b094d2ca6a60b1f176ad525a9e05c5c8",
+    "mobile/src/components/portfolio/PortfolioPreferencesCard.tsx": "00de5d3f186e2c4992bd1a0a916ba44113ff1fa249688205ee06072505905ab1",
+    "mobile/src/screens/SettingsScreen.tsx": "5d7004307a38e89726692ceff8ecadf7d7e34848522a90bfb2652e3fb88c49ed",
+    "mobile/src/navigation/MainTabNavigator.tsx": "79e7b056e61f54f279082c101af448477b66be13ae1d012f842bd71aefefc2b9",
+    "mobile/src/services/brokerAccountPerformanceModel.ts": "bf1657c584ab4a6acf51d63300e22f6854d409f877c290af6610051c5bcbc9b4"
+  },
+  "source_files_match_frozen_git": true,
+  "zip_bad_member": null,
+  "payload_files_compared": 78,
+  "payload_mismatches": []
+}

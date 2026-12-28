@@ -1,0 +1,25 @@
+{
+  "source": "834757c31c9c581f3c99759ade0819e4da97ea87",
+  "base_main": "7f2d23f397c92cb57f3a7f153a72bd491d39b6e6",
+  "ccxt_version": "4.5.98",
+  "red_regression": {
+    "failed": 1,
+    "reason": "real SDK rejects string API category before HTTP",
+    "log_sha256": "e6eb8811a7efc2337dcd810a5a7fa336a7ad31269509184d904e1f1a922a1503"
+  },
+  "focused": {
+    "passed": 69,
+    "failed": 0,
+    "exit_code": 0,
+    "log_sha256": "5e38ac77e1a0bbc390158a471b66d456b576bf670117375f59fb746d163bed57"
+  },
+  "full_backend": "pending",
+  "source_reviews": {
+    "qa": "ACCEPTED_LOCAL_SDK_CONTRACT",
+    "security": "NO_BLOCKER_SOURCE",
+    "architecture": "SOURCE_CLEAR"
+  },
+  "real_broker_calls": false,
+  "native_build9_changed": false,
+  "new_deployment": false
+}

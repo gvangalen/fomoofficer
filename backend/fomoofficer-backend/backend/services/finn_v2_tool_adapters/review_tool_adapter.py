@@ -19,11 +19,21 @@ from backend.services.finn_closed_trade_reflection_service import FinnClosedTrad
 from backend.services.finn_trade_review_service import reflection_zone
 from backend.services.finn_trade_review_rollout import trade_review_enabled
 from backend.services.finn_v2_tool_adapters.display_source_moment import amsterdam_source_moment
+from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason as _bounded_decision_reason
 
 
-def _bounded_decision_reason(value):
-    return (re.sub(r"[\x00-\x1f\x7f]+", " ", value).strip()[:300]
-            if isinstance(value, str) and value.strip() else None)
+def _typed_cash_legs(review: dict) -> dict:
+    """Mirror the existing eight-leg exchange display without exposing row extras."""
+    raw = (review.get("cash_legs_by_currency")
+           if review.get("origin") == "exchange_user_attested" else None)
+    if not isinstance(raw, list):
+        raw = []
+    legs = [{key: leg[key] for key in ("currency", "buy_cost", "sell_proceeds")}
+            for leg in raw[:8] if isinstance(leg, dict)
+            and all(key in leg for key in ("currency", "buy_cost", "sell_proceeds"))]
+    return {"cash_legs_by_currency": legs,
+            "cash_legs_by_currency_count": len(raw),
+            "cash_legs_by_currency_truncated": len(raw) > 8}
 
 
 class ReviewToolAdapter:
@@ -440,6 +450,14 @@ class ReviewToolAdapter:
                     "persistence_status": snapshot["status"] if snapshot else selected["status"],
                     "decision_at": decision_at.isoformat(),
                     "decision_at_amsterdam": amsterdam_source_moment(decision_at),
+                    "decision_source_time_raw": (
+                        snapshot["at"].isoformat() if snapshot else
+                        selected["decision_ts"].isoformat()
+                        if isinstance(selected["decision_ts"], datetime)
+                        else str(selected["decision_ts"])),
+                    "decision_time_zone_verified": False,
+                    "decision_time_basis": ("owner_feed_snapshot_observed_at" if snapshot
+                                            else "legacy_naive_utc_convention"),
                     "paper_order_status": snapshot["order_status"] if snapshot else selected["order_status"],
                     "reasons": snapshot["reasons"] if snapshot else saved_reasons,
                     "paper_executed": paper_executed,
@@ -473,13 +491,22 @@ class ReviewToolAdapter:
                     end_utc = None
             if start_utc is not None and end_utc is not None:
                 rows_at_minute = await self.repository.get_bot_decisions_in_window(
-                    user_id, start_utc, end_utc, asset=asset,
+                    user_id, start_utc, end_utc,
+                    asset=None if (selector or {}).get("_latest_bot_decision_ids") is not None else asset,
                     **({"bot_id": (selector or {})["bot_id"]}
                        if type((selector or {}).get("bot_id")) is int
                        and (selector or {})["bot_id"] > 0 else {}),
                 )
                 for row in rows_at_minute:
-                    if (asset and str(row.get("symbol") or "").upper().split("/", 1)[0]
+                    if ((selector or {}).get("_latest_bot_decision_ids") is not None
+                            and row.get("bot_id") not in (selector or {})["_latest_bot_decision_ids"]):
+                        continue
+                    selected_bot_id = (selector or {}).get("bot_id")
+                    if (type(selected_bot_id) is int and selected_bot_id > 0
+                            and row.get("bot_id") != selected_bot_id):
+                        continue
+                    if (asset and (selector or {}).get("_latest_bot_decision_ids") is None
+                            and str(row.get("symbol") or "").upper().split("/", 1)[0]
                             != str(asset).upper().split("/", 1)[0]):
                         continue
                     decision_pair, pair_bound = decision_market_identity(row)
@@ -511,6 +538,9 @@ class ReviewToolAdapter:
                     guardrail_reason = _bounded_decision_reason(safety.get("reason"))
                     referenced_bot_decisions.append({
                         "bot_id": row["bot_id"], "decision_id": row.get("decision_id"),
+                        "decision_setup_id": row.get("decision_setup_id"),
+                        "decision_strategy_id": row.get("decision_strategy_id"),
+                        "decision_market_id": row.get("decision_market_id"),
                         "bot_name": str(row.get("bot_name") or "")[:100],
                         "symbol": row.get("symbol"), "is_live": bool(row.get("is_live")),
                         "pair": decision_pair,
@@ -522,6 +552,11 @@ class ReviewToolAdapter:
                         "paper_order_filled": row.get("paper_order_filled"),
                         "decision_at": self._utc_instant(row["decision_ts"]).isoformat(),
                         "decision_at_amsterdam": amsterdam_source_moment(row["decision_ts"]),
+                        "decision_source_time_raw": (row["decision_ts"].isoformat()
+                                                     if isinstance(row["decision_ts"], datetime)
+                                                     else str(row["decision_ts"])),
+                        "decision_time_zone_verified": False,
+                        "decision_time_basis": "legacy_naive_utc_convention",
                         "safety_state": safety.get("state"),
                         "safety_reason_code": safety.get("reason_code"),
                         "decision_reason": saved_reason,
@@ -531,7 +566,31 @@ class ReviewToolAdapter:
         latest_rows = ([] if (review_id is not None and not (selector or {}).get("_include_latest_bot_decisions"))
                        or selected_feed_decision else
                        await self.repository.get_latest_bot_decisions_for_owner(user_id))
-        decision_asset = str((selector or {}).get("_latest_bot_decisions_asset") or asset or "").upper()
+        requested_decision_ids = (selector or {}).get("_latest_bot_decision_ids")
+        requested_single_bot_id = (selector or {}).get("bot_id")
+        if (requested_decision_ids is None and type(requested_single_bot_id) is int
+                and requested_single_bot_id > 0
+                and ((selector or {}).get("_latest_bot_decisions_only")
+                     or (selector or {}).get("_owner_bot_decision_subject"))):
+            # An owner bot ID is a stronger source subject than a page/model
+            # asset hint. Keep only that owner's actual actor before deciding
+            # whether its saved market matches the user's wording.
+            latest_rows = [row for row in latest_rows
+                           if row.get("bot_id") == requested_single_bot_id]
+        if requested_decision_ids is not None:
+            # The server binds an explicit two-bot comparison to both owner
+            # IDs. Neither the model's first bot nor a single quoted market
+            # may remove the other actor's saved decision.
+            if (not isinstance(requested_decision_ids, list)
+                    or len(requested_decision_ids) != 2
+                    or any(type(value) is not int or value <= 0 for value in requested_decision_ids)
+                    or len(set(requested_decision_ids)) != 2):
+                latest_rows = []
+            else:
+                latest_rows = [row for row in latest_rows
+                               if row.get("bot_id") in requested_decision_ids]
+        decision_asset = ("" if requested_decision_ids is not None else
+                          str((selector or {}).get("_latest_bot_decisions_asset") or asset or "").upper())
         if decision_asset:
             requested = decision_asset
             requested_bot_id = (selector or {}).get("bot_id")
@@ -580,6 +639,9 @@ class ReviewToolAdapter:
             decision = {
                 **({"bot_id": row["bot_id"]} if row.get("bot_id") is not None else {}),
                 **({"decision_id": row["decision_id"]} if row.get("decision_id") is not None else {}),
+                "decision_setup_id": row.get("decision_setup_id"),
+                "decision_strategy_id": row.get("decision_strategy_id"),
+                "decision_market_id": row.get("decision_market_id"),
                 "bot_name": str(row.get("bot_name") or "onbekend")[:100],
                 "symbol": row.get("symbol"),
                 "is_live": bool(row.get("is_live")),
@@ -588,6 +650,11 @@ class ReviewToolAdapter:
                 "decision_kind": row.get("decision_kind") or "assessment",
                 "decision_at": self._utc_instant(row["decision_ts"]).isoformat(),
                 "decision_at_amsterdam": amsterdam_source_moment(row["decision_ts"]),
+                "decision_source_time_raw": (row["decision_ts"].isoformat()
+                                             if isinstance(row["decision_ts"], datetime)
+                                             else str(row["decision_ts"])),
+                "decision_time_zone_verified": False,
+                "decision_time_basis": "legacy_naive_utc_convention",
             }
             if isinstance(guardrails, dict) or scores.get("execution_failure"):
                 decision["safety_state"] = safety["state"]
@@ -679,7 +746,30 @@ class ReviewToolAdapter:
                         or (requested_bot and fill.get("bot_id") != requested_bot)
                         or (requested_market and fill.get("market_id") != requested_market)):
                     continue
+                # The execution row's creation clock is not the trade event
+                # clock. The owner/order-bound Paper ledger supplies a separate
+                # execution event; absent that event its time stays unknown.
+                clock_fields = {}
                 at = fill.get("executed_at")
+                if "execution_recorded_at" in fill:
+                    at = fill.get("ledger_last_execution_at")
+                    clock_fields = {
+                        key: self._utc_instant(fill[key]).isoformat() if fill.get(key) else None
+                        for key in ("execution_recorded_at", "order_created_at", "order_updated_at",
+                                    "ledger_first_execution_at", "ledger_last_execution_at")
+                    }
+                    recorded = fill.get("execution_recorded_at")
+                    clock_fields["execution_record_source_time_raw"] = (
+                        recorded.isoformat() if isinstance(recorded, datetime)
+                        else str(recorded) if recorded is not None else None)
+                    clock_fields["execution_record_time_zone_verified"] = (
+                        isinstance(recorded, datetime) and recorded.tzinfo is not None
+                        and recorded.utcoffset() is not None)
+                    # Legacy naive timestamps have no per-row zone attestation.
+                    clock_fields["execution_time_zone_verified"] = False
+                    clock_fields["execution_time_zone_basis"] = "legacy_naive_utc_convention"
+                    clock_fields["execution_time_basis"] = ("paper_order_ledger_last_execute" if at
+                                                            else "execution_event_time_unverified")
                 paper_fills.append({
                     "execution_id": fill.get("execution_id"),
                     "bot_id": fill.get("bot_id"),
@@ -695,7 +785,10 @@ class ReviewToolAdapter:
                     "displayed_trade_amount_eur": fill.get("displayed_trade_amount_eur"),
                     "order_quote_amount_eur": fill.get("quote_amount_eur"),
                     "executed_at": self._utc_instant(at).isoformat() if at else None,
+                    "execution_source_time_raw": (
+                        at.isoformat() if isinstance(at, datetime) else str(at) if at else None),
                     "source": fill.get("source"),
+                    **clock_fields,
                 })
         if selector and selector.get("_latest_bot_decisions_only") and review_id is None and not selected_feed_decision:
             return {
@@ -733,6 +826,25 @@ class ReviewToolAdapter:
             f"uitleg {(row.get('safety_check') or {}).get('reason') or 'niet beschikbaar'}"
             for row in rows[:20]
         ]
+        recent_bot_decisions = [{
+            "decision_id": row.get("decision_id"),
+            "bot_id": row.get("bot_id"),
+            "bot_name": str(row.get("bot_name") or "")[:100],
+            "symbol": row.get("symbol"),
+            "pair": None,
+            "is_live": None,
+            "decision_kind": row.get("decision_kind"),
+            "action": row.get("action"),
+            "persistence_status": row.get("status"),
+            "safety_state": (row.get("safety_check") or {}).get("state"),
+            "safety_reason": (row.get("safety_check") or {}).get("reason"),
+            "decision_at": self._utc_instant(row["decision_ts"]).isoformat(),
+            "decision_source_time_raw": (row["decision_ts"].isoformat()
+                                         if isinstance(row["decision_ts"], datetime)
+                                         else str(row["decision_ts"])),
+            "decision_time_zone_verified": False,
+            "decision_time_basis": "legacy_naive_utc_convention",
+        } for row in rows[:20]]
         if selected_feed_decision and not selected_feed_decision["paper_executed"]:
             closed = {"status": "no_data", "coverage": {"trades": 0, "analyzed": 0,
                       "pending": 0, "unavailable": 0}, "reviews": []}
@@ -819,7 +931,7 @@ class ReviewToolAdapter:
                           "inclusief eventuele gesimuleerde kosten"
                           if str(review.get("environment")).lower() == "paper" else
                           f"resultaat EUR {review['pnl_eur_before_fees']} vóór kosten")
-                closure = "positie bewezen gesloten in Tradamind-ledger"
+                closure = "positie bewezen gesloten in Fomo Officer-ledger"
                 quote_context = self._paper_exit_summary(review.get("paper_exit_evidence"))
             source_plan = review.get("plan_source_evidence") or {}
             source_context = ""
@@ -928,6 +1040,10 @@ class ReviewToolAdapter:
         return {
             "data": ReviewHistoryData(
                 items=[item for item in items if item],
+                typed_items_complete=True,
+                recent_bot_decisions=recent_bot_decisions,
+                recent_bot_decision_limit=20,
+                recent_bot_decisions_have_more=len(rows) > 20,
                 paper_fills=paper_fills,
                 weekly_reflection=weekly_reflection,
                 latest_bot_decisions=latest_decisions,
@@ -936,6 +1052,19 @@ class ReviewToolAdapter:
                 closed_trade_status=closed["status"],
                 closed_trade_coverage=closed["coverage"],
                 closed_trade_review_ids=[r["review_id"] for r in closed_reviews],
+                history_window_days=(30 if review_id is None and not selected_feed_decision
+                                     else None),
+                closed_trade_window_days=(30 if review_id is None
+                                          and (not selected_feed_decision
+                                               or selected_feed_decision["paper_executed"])
+                                          else None),
+                closed_trade_limit=(5 if review_id is None
+                                    and (not selected_feed_decision
+                                         or selected_feed_decision["paper_executed"])
+                                    else None),
+                requested_review_id=review_id,
+                invalid_requested_week=invalid_requested_week,
+                requested_week_start=requested_week_start,
                 closed_trades=[{
                     "review_id": review["review_id"],
                     "symbol": review["symbol"],
@@ -970,6 +1099,16 @@ class ReviewToolAdapter:
                         else None
                     ),
                     "evidence_ids": review["evidence_ids"][:20],
+                    "origin": review.get("origin"),
+                    "analysis_status": review.get("analysis_status"),
+                    "execution_sources": review.get("execution_sources") or [],
+                    "themes": review.get("themes") or [],
+                    "review_url": review.get("review_url"),
+                    "derivative_category": review.get("derivative_category"),
+                    "direction": review.get("direction"),
+                    "position_idx": review.get("position_idx"),
+                    "settle_currency": review.get("settle_currency"),
+                    **_typed_cash_legs(review),
                     "confirmed_lesson": (
                         {
                             "lesson_text": re.sub(

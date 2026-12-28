@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   },
   fallbackText: {
     color: theme.colors.white,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   imageWrap: {
     overflow: 'hidden',

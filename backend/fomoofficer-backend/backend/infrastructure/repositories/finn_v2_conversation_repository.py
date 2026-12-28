@@ -16,7 +16,8 @@ class FinnV2ConversationRepository(FinnV2RepositoryTransactionMixin):
         self.session = session
 
     async def get_by_id_for_user(
-        self, conversation_id: str, user_id: int, *, for_update: bool = False
+        self, conversation_id: str, user_id: int, *, for_update: bool = False,
+        populate_existing: bool = False,
     ) -> Optional[FinnV2Conversation]:
         statement = select(FinnV2Conversation).where(
                 FinnV2Conversation.id == conversation_id,
@@ -24,6 +25,8 @@ class FinnV2ConversationRepository(FinnV2RepositoryTransactionMixin):
             )
         if for_update:
             statement = statement.with_for_update()
+        if populate_existing:
+            statement = statement.execution_options(populate_existing=True)
         result = await self.session.execute(statement)
         return result.scalars().first()
 

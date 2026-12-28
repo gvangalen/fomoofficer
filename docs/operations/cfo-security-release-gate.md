@@ -1,5 +1,19 @@
 # CFO security release gate
 
+## Integration with 32c3217d (2026-12-28)
+
+The independent ordinary LIVE12 verdict covers the preceding CFO release only
+(evidence fa36c6821, 12 complete, 48/48). It is not security approval of this
+branch. The candidate must be verified anew before merging.
+
+The exact owner/bot pilot on main now has two EU spot adapters (Bitvavo and
+Bybit EU). Keep both owner-bound BTC/EUR manual limit contracts, including
+connection, credential ID/version, region, exact intent and consumed preflight.
+Never infer a global venue or a pair. This supersedes the older single-adapter
+description below. Automatic and legacy submission remain closed. Fill evidence
+must respect the committed limit, quantity and fee bounds for both adapters.
+All submission tests use synthetic adapters; no production trades or writes.
+
 The existing required CI job `security-baseline` runs the two-account
 HTTP/SQL checks, provider-data policy, session revocation, action ownership,
 confirmation replay, exact Live preflight, simulated exchange outcomes,

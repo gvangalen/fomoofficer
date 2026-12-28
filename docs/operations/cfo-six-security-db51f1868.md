@@ -1,0 +1,13 @@
+# Security and structural source review — db51f1868
+
+**Pin:** `db51f1868d99a3210d0d22adef066a0a2be1524a`, clean worktree `/Users/gvangalen/.codex/worktrees/cfo-known-context-decision-clock-release/fomoofficer`. Read-only incremental review against previously cleared `31e6faef8c6e685f2a3aee7ab05fa6a0dc6518a3`, including the actual BotStatus display timestamp and Review adapter timestamp producers. This is source review, not provider/runtime/live acceptance.
+
+## Verdict: scoped source clearance
+
+The only product delta is comparison of `decision_at` for observations with the same typed `(bot_id, decision_id)`. Bot status serializes a UTC timestamp to whole seconds; review history preserves subseconds. The new comparison parses zoned ISO moments, converts them to UTC, and treats each observed value as an interval at its stated precision. It checks every observation pair, so two fine history times within the same coarse status second still conflict if they disagree. Other saved-decision fields (action, reason, pair, symbol, market, setup, strategy, Live/Paper) retain exact typed comparison. Unparseable or unsupported times do not gain equivalence: only identical values of identical type pass.
+
+The repository's new public cases cover producer precision, `Z` and offset equivalence, real hour and date differences, two differing fine history moments, changed action, and changed reason. I inspected the producers: `display_source_moment` intentionally removes subseconds in UTC, while `ReviewToolAdapter._utc_instant` retains the source instant in UTC. The interval comparison matches those supported representations. A half-open interval prevents adjacent seconds from overlapping. UTC normalization handles a different offset that names the same instant without treating a different hour as equal.
+
+The change does not alter owner selection, source relevance, bot or parent authority, cursor reuse, trading execution, auth, storage, or API exposure. The previously cleared positive-subject scope and complete-inventory graph remain unchanged. I found no separate security or structural blocker in this delta. The bounded claim is equality of these two persisted time representations; it does not attest that legacy source timestamps are physical exchange times.
+
+**My exact-pin validation:** 230 passed across `test_cfo_owner_inventory_coverage.py`, `test_cfo_parent_identity_and_fill_clocks.py`, and `test_cfo_live_partial_context_regressions.py`. Build's near-260 run and later backend/worker/provider evidence are separate. No protected fixtures, production, provider, or shared DB actions were used in this review.

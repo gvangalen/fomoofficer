@@ -1,0 +1,18 @@
+{
+  "backend": {
+    "final": "84d1b2f6b27a2bc54c3e6a6bdcdc02c999dfbaf4",
+    "backend_suite_source": "84d1b2f6b27a2bc54c3e6a6bdcdc02c999dfbaf4"
+  },
+  "frontend": {
+    "final": "724dadab577443205da13e8ccb148624d9ad567d",
+    "backend_suite_source": "724dadab577443205da13e8ccb148624d9ad567d"
+  },
+  "ops": {
+    "final": "5bdb899f7b78eae5197b3577499c2335269b37aa",
+    "backend_suite_source": "5bdb899f7b78eae5197b3577499c2335269b37aa"
+  },
+  ".github": {
+    "final": "c3bc199d0ca8dd90b6a38cfeaa83209a77b34d9c",
+    "backend_suite_source": "c3bc199d0ca8dd90b6a38cfeaa83209a77b34d9c"
+  }
+}

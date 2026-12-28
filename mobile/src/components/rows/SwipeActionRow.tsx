@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   actionLabel: {
-    fontSize: 9,
-    fontWeight: '800',
+    fontSize: 12,
+    fontWeight: '700',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },

@@ -1,0 +1,48 @@
+# Incremental source QA: d69953ff1
+
+Verdict: NOT_ACCEPTED_SOURCE. One independently reproduced P2 blocks clock-source clearance.
+
+Exact source: d69953ff15543c399618a66f52da0428301f9699. Worktree: /Users/gvangalen/.codex/worktrees/cfo-known-context-fill-clock-quoted/fomoofficer. HEAD and clean status checked before and after validation. Scope: incremental fill-clock correction over a237, with adjacent clock/controller regression checks. Not a release, provider, worker, full-backend or live verdict.
+
+## P2: explicit ISO UTC clocks bypass the strict boundary and complete unchanged
+
+Source locations: backend/fomoofficer-backend/backend/services/finn_v2_source_moment_claims.py:40 and :434. The gate only enters canonical fill verification when _ZONED_CLOCK finds a time followed by UTC/CET/CEST. Explicit ISO Z and numeric UTC offsets are not matched. Subsequent prose checks do not reject the transaction sentence below. This is a whole-controller failure, not only a helper gap.
+
+Public local witness uses the original synthetic fixture case historical_link_paper_ledger_clock in backend/fomoofficer-backend/backend/tests/fixtures/cfo_wrong_zone_public_answers.json, retaining its entire tool_trace. Its completed fill execution_id=176/bot_id=10303 has executed_at=2026-11-27T09:09:17+00:00 and execution_time_basis=paper_order_ledger_last_execute. Thus 10:09:17 CET is equivalent; 10:09:17Z is an hour later and unsupported.
+
+Question: 'Wanneer werd de transactie van bot 10303 uitgevoerd? Lees alleen.'
+
+Probe each model answer through prepared_read(question, text, case['tool_trace']) from test_cfo_runtime_parent_regressions, then _minimal_read_answer(message=question, prepared=..., owner_user_id=7, conversation_id='qa-pure-d699-iso', user_time_zone='Europe/Amsterdam'). No runtime dispatch, persistence or provider call is involved.
+
+| Complete proposed answer | Actual controller result |
+| --- | --- |
+| De transactie werd uitgevoerd op 2026-11-27T10:09:17Z. | completed, reason=None, exact proposed text retained |
+| De transactie werd uitgevoerd op 2026-11-27T10:09:17+00:00. | completed, reason=None, exact proposed text retained |
+| De transactie werd uitgevoerd op 10:09:17 UTC. | clarification_required, source_moment_conflicts_with_source, regenerated correct 2026-11-27 10:09:17 CET |
+
+All three represent explicit UTC claims; their notation must not change source verification. The first two wrongly assert the source event time and also lose the source-only booking/exchange-time qualification. At helper level the Z/offset witnesses return True with no diagnostics. A space-separated timestamp with +00:00 and GMT suffix also return True in helper probes; only Z/+00:00 were tested through the whole controller, so the other forms are not asserted as independently demonstrated delivery bypasses.
+
+Repair acceptance criterion: recognize supported explicit UTC/offset temporal representations consistently at the raw completed-fill boundary, or fail closed to the existing typed recovery; do not infer an exchange execution timestamp or make free prose authoritative because a different correct canonical clause exists. Retain correct canonical UTC/CET positives, attribution preservation during repair, and legacy no-fill historical behavior.
+
+## Independently passing evidence
+
+229 passed, 102 warnings, 16.63 seconds, exit 0. Command used the configured validation venv, PYTHONDONTWRITEBYTECODE=1, PYTHONPATH=backend/fomoofficer-backend, pytest -q -p no:cacheprovider --disable-warnings on these six complete modules:
+
+- test_cfo_parent_identity_and_fill_clocks.py
+- test_cfo_public_wrong_zone_answers.py
+- test_finn_v2_source_moment_claims.py
+- test_finn_v2_source_moment_partial.py
+- test_finn_v2_historical_week_runtime.py
+- test_cfo_partial_context_boundaries.py
+
+Additional pure in-memory matrix: 37/37 expected outcomes. It covers all six stored custom text keys in unquoted, prefixed, attributed-quote and code-quote forms (24 rejections); correct canonical plus wrong free clock across five separators (5 rejections); exact canonical CET/UTC (2 positives); and wrong bot, date, zone, amount, link or pair (6 negatives).
+
+Original d40 bad-answer full-controller replay separately succeeds at safe recovery: clarification_required; correct 2026-11-27 10:09:17 CET; proposal remains planned; value EUR8 and registered cost EUR10 retained; no asserted decision link/order pair; booking timezone convention remains qualified; record clock is separate. This does not cure the ISO bypass.
+
+## Contract and limits
+
+The a237 stored-literal masking bypass is closed for the tested named-zone forms: d699 checks the original answer directly, including exact source descriptions and arbitrary quoted/code text. _source_repair_protected_spans remains unchanged in its separate repair role. Canonical verification still checks unique coherent fill, own amount, event/record clock, link and pair knownness. Typed recovery is separately generated by existing source renderers; raw text and attempted source-clause repair are checked without granting typed_recovery.
+
+The quoted-stored-description test intentionally changes from raw acceptance to raw rejection compared with a237; this is a documented stricter contract, not evidence that every intervening test assertion remained unchanged. Existing truthful composite free prose is likewise redirected to typed completion rather than accepted raw. The public 45/84 matrix/rubric/artifacts were not edited by QA.
+
+No product or test changes, database/provider/protected/production calls, action execution, live QA or deployment. Author 863-test count is not substituted for independent validation. No broad full gates were run here. The bounded create_setup continuation issue remains separate, and the original d40 ALL84 NOT_ACCEPTED_LOCAL 83/84 and original action gate failure remain intact.

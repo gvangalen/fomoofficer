@@ -1,0 +1,11 @@
+# Data-first Analyse indicators
+
+User request: remove standard explanatory and trading-disclaimer prose beneath indicator values/charts, as shown in the desktop screenshots, consistently with the mobile simplification. This extends PR1810; backend, coaching, Ops and workflows remain unchanged.
+
+Web indicators with a valid score no longer render row.detail beneath either their row or expanded chart. The generic saved-score disclaimer is removed. Values, chart history, dates/periods, score calculation tables, data provenance, edit/remove actions and missing-history states remain. A null score retains its missing/pending/stale detail; the computation/model is unchanged.
+
+Mobile section summaries, row interpretation paragraphs and generic meaning/monitoring panels are removed. Values, development, history, periods, source status and actions remain. Existing rawScore is carried through the inline row types so only null-score rows/details preserve the unavailable-score reason. Numeric zero remains a valid score without generic prose. The prior blocked review is retained; the final independent review confirms its P2 status-loss defect is closed, NO_BLOCKER_SOURCE.
+
+Measured checks on this final presentation delta: web typecheck, lint:i18n, test:i18n, test:commands (171), test:proposals (14), production build/static export all succeeded. Mobile typecheck, lint (0 errors/78 existing warnings), test:chat (151), web/iOS/Android bundles all succeeded. No implementation-mirroring copy tests were added. Independent QA performed a targeted source check, not physical/native/live acceptance. Generated web out/ accompanies its source change as required by CI/deploy.
+
+Already-installed native build8 predates this Analyse delta: its artifact/source/install acceptance remains pinned to256b09c50 and must not be re-labelled. A new signed native build is required before claiming these new Analyse changes are on the phone. No new native installation or production deployment is claimed here. The other root's PR1809 diagnostic release slot remains reserved; latest definitive main and explicit current terminal-QA/slotfree are required before final integration/release. Preserve all diagnostic source and previous CFO evidence.

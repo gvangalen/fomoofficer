@@ -1,0 +1,23 @@
+# Security source review — 696881f078efaef9d77cbaecb5a50744775c8b42
+
+Read-only review of the clean source in `/Users/gvangalen/.codex/worktrees/cfo-score-freshness/fomoofficer`, delta from `378418f716445664cfbea925d2572d03d730bf80`. Scope: same-call current-position parent read, ordinary score-coach recovery, account fallback, timeframe binding and score-source temporal claims.
+
+**Scoped verdict: no Security blocker identified in the reviewed source.** This is not provider, full-backend, worker, CI, production or independent QA acceptance.
+
+## Reopened finding after the initial review
+
+**P2 — NOT CLEARED on this SHA.** Build reproduced a counterexample in `ordinary_coach_recovery_subject`: an asset-only question, “Wat zou jij doen met mijn SOL-plan? Lees alleen.”, can select the model-read SOL/EUR setup 9 even when the owner has a second SOL/USDT setup 10. The helper's generic uniqueness check counts only rows whose `pair` equals the already selected EUR pair; it does not prove uniqueness across all SOL quotes. It also permits a `quote_currency_filter='EUR'` inventory singleton for an asset-only question, which cannot establish all-pair uniqueness. This can convert an ambiguous question into a source-bound personal answer for the wrong plan. Require an unfiltered complete owner inventory and exactly one relevant setup across the asset's quotes, or a positive user-written pair/verified immediate selection. The initial no-blocker sentence above records the earlier review state and is superseded by this finding.
+
+I independently inspected the relevant source path and attempted the public fixture probe in the primary worktree. The local system Python imported incompatible Pydantic 1 (`constr(pattern=...)` failed before fixture construction), so I do **not** claim an independent runtime reproduction. Build's concrete repro and the source logic support this finding. The final verdict for `696881f07` is **NOT CLEARED**; the no-auth/action-expansion observations below remain valid.
+
+## Checked boundaries
+
+- `FinnResponsesFrontDoor` resets the position scope at each run and creates it only for a read-only, non-pending personal setup/portfolio question with a single positively bound user pair. The existing affirmative full-question predicate still rejects other/unknown/historical/Live subjects. The scope is server-owned; no model/page selector becomes an owner or plan proof.
+- `FinnResponsesReadExecutor` checks that scope against the named personal asset/pair, discards model-selected parent/name selectors, and reads active asset, complete saved inventory and Paper portfolio inside the *same* tool call. It binds setup/strategy/bot IDs only after `position_plan_inventory_target` proves unique current Paper lineage. If the proof fails, it marks parent-dependent reads unavailable instead of reading a newest/default setup. Later completed setup/strategy/bot reads are checked against the selected IDs and instrument/market. This is owner-scoped through the existing `self.reads.execute_tool` call; no auth or executor permission contract changed.
+- The ordinary coach recovery is reached after a score-condition gap and only for read/evaluate requests without financial execution intent. It requires a single turn-contract target, exact current setup/strategy/market evidence, a verified score read and matching user asset or owner/conversation-bound continuation. It rejects numeric hypothetical requests, other/unknown/historical/Live subjects, and filtered singleton inventory as a generic unique plan. The generated typed answer is checked again by source-time, entity, profile, price and turn-contract guards. The account fallback also reuses those guards.
+- The source-moment delta checks score measurement-basis clocks against the attested oldest/component clocks and makes “three parts” inherit a score-source currentness claim only while score context is active. The guided inventory copy now states a saved band as a plan fact without claiming current score fit. The model/page timeframe is removed unless explicitly present in the user's question.
+- `git diff --check` was clean. I inspected the new targeted tests for parent drift/unresolved proof, ordinary coach subject and currentness guards. Build reported targeted passes; I did not independently run those suites. Existing full/backend/provider failures from earlier SHA are not cleared by this review.
+
+## Limits
+
+The source inspection proves neither that the provider chooses the complete read bundle on every wording nor that the independent content rubric accepts every answer. A missing/ambiguous parent still depends on the normal partial/clarification path. Those are release-gate questions for Build and independent QA.

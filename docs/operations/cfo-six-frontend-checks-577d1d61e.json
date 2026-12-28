@@ -1,0 +1,30 @@
+[
+  {
+    "script": "typecheck",
+    "exit_code": 0
+  },
+  {
+    "script": "lint:i18n",
+    "exit_code": 0
+  },
+  {
+    "script": "test:i18n",
+    "exit_code": 0
+  },
+  {
+    "script": "test:commands",
+    "exit_code": 0
+  },
+  {
+    "script": "test:proposals",
+    "exit_code": 0
+  },
+  {
+    "script": "build",
+    "exit_code": 0
+  },
+  {
+    "script": "audit:high",
+    "exit_code": 0
+  }
+]

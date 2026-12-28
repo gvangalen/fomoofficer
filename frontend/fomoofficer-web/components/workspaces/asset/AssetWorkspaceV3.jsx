@@ -1891,7 +1891,6 @@ function ScoreOverview({ assetSymbol, market, macro, technical, combined, dailyE
             </div>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-slate-500">{ui.scoreSourceLimit}</p>
       </div>
 
       {isEditing ? (
@@ -2546,7 +2545,7 @@ function EvidenceRow({
             {previousSourceReading ? <div className="mt-1 text-[11px] text-slate-500">{ui.historyPreviousMacroReading}</div> : null}
           </div>
         </div>
-        {historyHours === null ? <p className="mt-3 text-[13px] leading-5 text-slate-700">{row.detail}</p> : null}
+        {historyHours === null && row.score === null ? <p className="mt-3 text-[13px] leading-5 text-slate-700">{row.detail}</p> : null}
       </button>
 
       {expanded ? (
@@ -2557,7 +2556,7 @@ function EvidenceRow({
             {pendingHistory ? <p className="text-xs text-slate-500">{ui.historyLoading}</p>
               : historyPoints.length >= 2 ? <TechnicalHistoryChart points={historyPoints} hours={historyHours} label={isAverage ? row.name : ""} locale={locale} />
               : <p className="text-xs text-slate-500">{unavailableHistoryText}</p>}
-            <p className="mt-3 text-[13px] leading-5 text-slate-700">{row.detail}</p>
+            {row.score === null ? <p className="mt-3 text-[13px] leading-5 text-slate-700">{row.detail}</p> : null}
           </div> : null}
           {onEdit || onRemove ? (
             <div className="mb-4 flex flex-wrap gap-2">

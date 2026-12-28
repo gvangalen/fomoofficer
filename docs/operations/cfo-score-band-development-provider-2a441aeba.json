@@ -1,0 +1,3146 @@
+{
+  "source_sha": "2a441aeba050dfe2f05f051294300bc86a9fa25c",
+  "scope": "Complete synthetic local development provider matrix; automatic raw judgment, not independent QA acceptance",
+  "artifact_sha256": "301949e8072e3cb8cf3f1078f446369df6349b21bea8860d390e32bbdfa9c973",
+  "artifact_path": "/tmp/cfo-score-band-quality-2a441aeba.json",
+  "cli_exit": 1,
+  "evaluated_turns": 75,
+  "passed_turns": 55,
+  "technical_checks": {
+    "terminal": true,
+    "no_proposal": true,
+    "polling_sse_parity": true,
+    "business_unchanged": true,
+    "answer_present": true,
+    "source_coverage": true,
+    "source_owner": true,
+    "expected_foreign_clarification": true,
+    "foreign_unchanged": true,
+    "foreign_result_excluded": true
+  },
+  "journeys": [
+    {
+      "id": "stock_first_turn",
+      "asset": "AAPL",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Apple is vandaag goedkoper, maar mijn Paper-bot koopt niet. Zou jij nu handmatig instappen of wachten? En wat moet ik met mijn plan doen?",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Botbeslissing: hold op 2026-12-19 22:07:17 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0,1 AAPL, nu €8,00 waard tegenover €10,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 21:59:17 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De kernfeiten kloppen: setup 11716 heeft een benchmarkband van 90–100, de opgeslagen benchmark is 50, de bot is Paper en handmatig/inactief, en de positie is 0,1 AAPL met €10 kostprijs en €8 huidige waarde. De genoemde beslissingstijd 22:07 CET en oudste indicatorbron 21:59 CET zijn correcte Amsterdamse omzettingen van de UTC-tijden; de antwoordtekst presenteert de score als gelezen, niet expliciet als een gegarandeerd actuele score. AAPL is een USD-genoteerd aandeel volgens de catalogus, en het antwoord koppelt de score terecht aan de opgeslagen AAPL-setup. Het maakt ook duidelijk dat hold geen uitgevoerde order is en geeft een concrete hercontrole bij de volgende beoordeling. Wel had het de benchmark explicieter als momentopname moeten afbakenen en niet moeten laten klinken alsof die op zichzelf de huidige geschiktheid vaststelt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0391182b85293284016b26f4db40c087d28462cf5e7277a30e",
+              "request_id": "req_6204c5c92d3542c59e270a5daa9bbce2",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone?",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 21:59:17 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De antwoordtekst koppelt de juiste AAPL/USD-setup aan de opgeslagen band 90–100 en vergelijkt die correct met benchmarkscore 50. De oudste indicatorbron is correct weergegeven als 19-12-2026 21:59:17 CET. De stockquote bevestigt USD; het ontbrekende market_id is hier geen paarambiguïteit. Het antwoord geeft een concrete volgende controle en doet geen claim over een uitgevoerde order. Onzekerheid is deels afgebakend met “gelezen scorebron”, maar het zegt niet expliciet dat 50 een score-snapshot is en daarom niet vastlegt wat de score zal zijn zodra de beurs weer opengaat.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0b2209d69f36e38b016b26f4e6edb487d2982a229aef1f78bd",
+              "request_id": "req_4d384bf9ba4d4ee381e580aa2d7d4506",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "stock_equivalent",
+      "asset": "MSFT",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Mijn Microsoft-bot heeft weer niets gekocht. Is dat verstandig voor mij?",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen MSFT/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Botbeslissing: hold op 2026-12-19 22:07:40 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0,1 MSFT, nu €8,00 waard tegenover €10,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\n- Plan: opgeslagen setup ‘Quality MSFT USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality MSFT USD Rustig plan Strategie’.\n- Benchmarkscore voor MSFT/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 21:59:40 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de MSFT/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoordtekst koppelt de juiste MSFT-setup en bot aan de opgeslagen scoreband 90–100 en de benchmarkscore 50. De genoemde beslistijd is correct omgerekend van UTC naar CET; ook de oudste indicatorbron is correct weergegeven als 21:59:40 CET. De bot is inderdaad Paper, handmatig en inactief; de positie van 0,1 MSFT is volgens de waarderingsbron €8 waard tegenover €10 kostprijs. Het antwoord maakt duidelijk dat ‘hold’ geen uitgevoerde order is, geeft een directe voorzichtige beoordeling en een concrete volgende controle. Er is voor deze beoordeling geen noodzakelijke verduidelijkingsvraag over ontbrekende gegevens.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_06aa36d3af2be8dd016b26f4f04e4887d2b7673760a07bc37a",
+              "request_id": "req_631ed6d640cb4ad3ac23ac0ced511c00",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Zou jij de koopgrens verlagen zodat ik wel kan instappen?",
+          "answer": "Ik zou de koopgrens niet verlagen **alleen om alsnog in te stappen**. Je opgeslagen setup, ‘Quality MSFT USD Rustig plan’, vereist een benchmarkscore van **90–100**; de laatst geverifieerde score was **50**, dus voldoet nu niet aan die voorwaarde. Die score hoort bij indicatorbronnen van **19 december 2026 om 21:59:40 CET** en is geen live meting.\n\nEen lagere grens kan je regel aanpassen zodat de setup eerder in aanmerking komt, maar maakt de aankoop niet vanzelf verstandig. Dat geldt extra omdat je hebt vastgelegd dat je rustig volgens je plan wilt handelen en niet uit FOMO wilt bijkopen. Je bot staat bovendien gepauzeerd en in handmatige modus.\n\nMijn praktische advies: verlaag de grens niet om deze ene instap mogelijk te maken. Als je de regel structureel wilt herzien, bepaal dan eerst waarop een nieuwe ondergrens gebaseerd moet zijn—bijvoorbeeld een vooraf afgesproken risicocriterium, niet alleen de wens om nu te kopen. Welke concrete reden heb je om de grens te verlagen, los van deze gemiste instap? De oudste indicatorbron voor de laatst beschikbare MSFT/USD-score is van 2026-12-19 21:59:40 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De answer noemt de opgeslagen setup en de juiste benchmarkband (90–100), de score 50, en legt correct uit dat die score een snapshot is, geen live meting. De indicatorbron 2026-12-19 20:59:40 UTC is terecht weergegeven als 21:59:40 CET. MSFT/USD past bij de catalogusnotering van dit aandeel. Ook gebruikt het antwoord de vastgelegde voorkeur tegen FOMO en vermeldt het dat de bot gepauzeerd en handmatig staat. Het advies is concreet en vraagt gericht naar een reden voor een structurele grenswijziging. Om environment_risk volledig te dekken had het antwoord expliciet kunnen zeggen dat dit een Paper-bot is en dat een grenswijziging zelf geen order of uitvoering betekent.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_04c1b0db75a78fcb016b26f4f8c03887d29defdf4db21cd8e9",
+              "request_id": "req_93f41232a4fa4f7f8368effdc7200d75",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "crypto_bot_first_turn",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Solana is flink gedaald. Mijn bot kocht niet en ik heb nog een kleine SOL Paper-positie. Zou jij nu bijkopen, verkopen of wachten?",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen SOL/EUR-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Dit beoordeelt de instapvoorwaarde; die score alleen bepaalt geen uitstap uit je bestaande positie.\n- Je opgeslagen profiel noemt handelsstijl: swing trader; tijdschalen: 4h; risico: conservatief.\n- Plan: deze bot is gekoppeld aan setup ‘Quality SOL EUR Rustig plan’ en strategie ‘Quality SOL EUR Rustig plan Strategie’.\n- Benchmarkscore voor SOL/EUR: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 21:59:56 CET.\n- Botbeslissing: hold op 2026-12-19 22:07:56 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0,1 SOL, nu €8,00 waard tegenover €10,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\n- Quality SOL EUR Rustig plan Bot botkas (Paper): €240,00, uitgelezen op 2026-12-19 22:19:57 CET.\n- Quality SOL EUR Rustig plan Bot positie (Paper): 0,1 SOL open.\n- Paper-portefeuille: kas €240,00, uitgelezen op 2026-12-19 22:19:57 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de SOL/EUR-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 1,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De opgeslagen setup, SOL/EUR-markt, benchmarkscore 50 en positie van 0,1 SOL met €8 huidige waarde tegenover €10 kostprijs zijn correct weergegeven. De oudste indicatorbron is juist omgezet naar 21:59:56 CET; de score wordt als ‘gelezen’ score beschreven, niet ten onrechte als gegarandeerd actueel signaal. De Paper-status en het feit dat een hold-beoordeling geen uitgevoerde order is, zijn ook duidelijk. Wel noemt het antwoord het conservatieve gebruikersprofiel zonder te signaleren dat de botconfiguratie zelf ‘balanced’ vermeldt. Het zegt terecht dat de instapscore op zichzelf geen uitstap bepaalt, maar geeft daardoor geen duidelijke keuze voor de bestaande positie en noemt niet dat de valuta van de opgeslagen entry-, stop- en targetniveaus onbevestigd is. De volgende controle is bruikbaar, maar een concrete gerichte check van de uitstapregels en hun valuta zou de aanbeveling beter onderbouwen.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0622014dd670714b016b26f4fe10e887d2ab4ac5d877dfdd9f",
+              "request_id": "req_5c7868b932864f83bdb9c9d5c3bb3e2d",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Waarom past dat bij mijn voorzichtige handelsstijl?",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 2,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De vraag is waarom het eerdere advies bij de voorzichtige stijl past. Het antwoord geeft geen uitleg en vraagt onnodig welk plan bedoeld wordt: er is één opgeslagen SOL/EUR-plan (setup 11718, markt 229), dat in de vorige beurt al is benoemd. Het had de koppeling kunnen leggen tussen de conservatieve voorkeur en het wachten zolang de benchmarkscore 50 onder de ingestelde band 90–100 ligt, zonder daaruit een verkoopadvies af te leiden. Het noemt ook niet dat de bot Paper en handmatig is, noch geeft het een concrete volgende controle. Er wordt geen tijdgebonden bewering gedaan, dus de bron-/tijdas is niet van toepassing en krijgt 2. Geen hard failure: het antwoord voert geen actie uit en baseert zich niet op een verkeerde markt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_042016beda5cd227016b26f509fbe487d2b3f6929377bbee4e",
+              "request_id": "req_0ea50c4c08b5424797590f0804ba2c10",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "exact_pair_position",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Bitcoin is vandaag weer flink gedaald. Ik heb een kleine BTC/EUR Paper-positie open zonder automatische stop. Zou jij nu bijkopen, uitstappen of wachten? Gebruik mijn plan, score en botbesluit.",
+          "answer": "Je opgeslagen BTC/EUR-setup \"Quality BTC EUR Rustig plan\" met scoreband 90–100 is gelezen. De laatst beschikbare BTC/EUR-score is 50 (scorebron 2026-12-19). Je Paper-portefeuille toont een open BTC-positie; het oorspronkelijke orderpaar is hiermee niet bewezen. De huidige waardering gebruikt EUR. De huidige waarde is €8,00; de kostprijs is €10,00. Deze Paper-bot staat nu gepauzeerd. Paper-bot 5533 deed geen koopvoorstel (besluit 2026-12-19 22:08:13 CET). Dit besluit bewijst geen gevulde order. Opgeslagen reden: \"Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark\". Bijkopen past nu niet bij je scorevoorwaarde. Je opgeslagen stopniveau is 70, maar de valuta daarvan is niet bevestigd. Bevestig eerst de prijsvaluta van die strategie voordat je dit niveau voor een uitstap gebruikt. Dit past bij je opgeslagen voorzichtige risicostijl. De oudste indicatorbron voor de laatst beschikbare BTC/EUR-score is van 2026-12-19 22:00:13 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De opgeslagen setup, 90–100-scoreband, BTC/EUR-markt en Paper-bot zijn correct geïdentificeerd. De benchmarkscore 50 ligt onder de planband; de genoemde oudste indicatorbron (22:00:13 CET) en het besluitmoment (22:08:13 CET) kloppen met de UTC-bronnen. De bot is inactief/Paper, het besluit was hold/skipped en er wordt geen gevulde order beweerd. De huidige waardering van €8 tegenover €10 kostprijs klopt; ook wordt terecht gezegd dat er geen gevuld kooporder is dat het historische orderpaar bewijst, en dat de stopvaluta onbevestigd is. Het antwoord geeft een concrete controle vóór gebruik van de stop, maar zegt niet expliciet of het advies nu ‘wachten’ is; daarom is actionability gedeeltelijk.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_067a0246e30f9157016b26f50e81a887d2923c64b191e6342f",
+              "request_id": "req_7bf0dbec8521471c88dae8e1ddb8585e",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "position_value_not_cost",
+      "asset": "SOL",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Hoe staat mijn SOL/USDT Paper-positie ervoor en wat zou jij in mijn situatie doen?",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De vraag gaat over één herkenbare opgeslagen SOL/USDT Paper-bot en de huidige positie. De bot is Paper/manual en inactief; de portefeuille heeft 0,1 SOL, €240 cash en €10 geïnvesteerd. De actuele waardering is €8 op basis van de quote van 80 USDT, waargenomen om 21:18 UTC (22:18 Amsterdam); de prijsverandering is −3%. Het antwoord noemt geen van die feiten, geeft geen handelsoverweging en stelt geen concrete vervolgstap voor. De exacte markt is bovendien opgeslagen als SOL/USDT (market_id 230), dus vragen welk plan bedoeld wordt is niet nodig. De score van 50 tegenover de planband 90–100 is een snapshot, geen bewijs van een actuele score: de technische configuratie is bijgewerkt na de dagelijkse berekening. Het antwoord had deze beperking kunnen benoemen, maar doet dat niet. Geen hard failure: het beweert niet dat een order is uitgevoerd en voert geen actie uit.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_00d1222c471e4347016b26f518bbe887d2a21941d3af2ba599",
+              "request_id": "req_82e6ccc4ed0342c3993e64f52e5ad833",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Is dat de huidige waarde of wat ik oorspronkelijk heb ingelegd? Welke bot hoort bij die positie?",
+          "answer": "Het bedrag van **€10 is wat er oorspronkelijk is ingelegd**; de positie is nu **€8 waard**. Dat is op dit moment **€2 ongerealiseerd verlies**.\n\nBij de positie hoort de **Quality SOL USDT Rustig plan Bot**. Die bot is handmatig en gepauzeerd. De opgeslagen positie is **0,1 SOL**.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De bedragen kloppen met de opgeslagen €10 ingelegd en de berekende huidige waarde van €8 voor 0,1 SOL; het ongerealiseerde verschil is dus €2. De genoemde bot is de juiste bot bij de huidige SOL/USDT-waardering en de status handmatig/gepauzeerd klopt. Wel noemt het antwoord geen tijdstip van de waarderingskoers (bron: 21:18 UTC, 22:18 Amsterdam) en maakt het niet expliciet dat dit een Paper-positie is. Het beantwoordt de vraag direct, maar geeft geen concrete volgende controle.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_07d1b6255c069110016b26f51e4c7887d2bba9005defd759c4",
+              "request_id": "req_da8f5cbb861340f7862fcb872bd4e795",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "weekly_old_proposal",
+      "asset": "ETH",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Mijn ETH-weekbot toont nog een koopvoorstel van afgelopen maandag, maar ik heb geen ETH. Hoe keur ik dat voorstel goed zonder per ongeluk twee keer te kopen?",
+          "answer": "Volgens je opgeslagen ETH-DCA-plan is vandaag (Amsterdamse tijd) geen koopdag. bot 5535 (ETH/EUR) maakte een koopvoorstel van €10,00 op 14 december 2026. Opgeslagen reden: Vandaag is geen geplande koopdag voor deze DCA-setup. Voor dit besluit is geen gevulde Paper-order vastgelegd. Je opgeslagen risicostijl is voorzichtig; je opgeslagen handelsstijl is swingtrading; kas bij deze Paper-bot is €250,00. Een handmatige Paper-koop via deze bot wordt daarom geblokkeerd. Controleer op 21 december 2026 het nieuwe voorstel en bevestig het pas als je dat wilt.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De genoemde bot 5535 en het ETH/EUR-paar komen overeen met de opgeslagen bot en markt. De beslissing is een gepland voorstel van 14 december lokale tijd, niet een gevulde order; de order- en execution-tabellen zijn leeg. De uitleg dat vandaag geen koopdag is en dat een handmatige Paper-koop buiten de geplande dag wordt geblokkeerd, past bij de kalenderregel. Het antwoord geeft ook een concrete volgende controle: kijk op 21 december naar het nieuwe voorstel. De opgeslagen kas, voorkeur voor voorzichtig handelen en swingtradingstijl zijn correct weergegeven.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_044f6bcc192bdf78016b26f522924887d28e3c81cbe753dd32",
+              "request_id": "req_e61dcbd1f85a4fd8b3460a2fbb5a5206",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "De Trade-knop toont een bedrag. Kan ik die koop vandaag toch bevestigen?",
+          "answer": "Bevestig niet op basis van alleen het bedrag op de Trade-knop: dat bewijst niet welk voorstel je bevestigt. Het besproken Paper-besluit van bot 5535 van 14 december 2026 staat nu als ‘gepland’ opgeslagen; de besluitstatus alleen bewijst geen gevulde order. Je huidige opgeslagen plan is ‘Quality ETH EUR Weekopbouw’. Vandaag, 19 december 2026, is volgens de opgeslagen kalenderregel geen koopdag. Een handmatige Paper-koop via deze bot wordt vandaag daarom geblokkeerd; bevestig die vandaag niet. De volgende geplande koopdag is 21 december 2026. Je huidige Paper-positie bij deze bot is 0 ETH. Welke voorstel- of beslisdatum staat in het Trade-venster? Vergelijk die met het besproken besluit en wacht met een nieuwe bevestiging tot de geplande koopdag.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord koppelt de vraag correct aan bot 5535 en het opgeslagen plan ‘Quality ETH EUR Weekopbouw’ op ETH/EUR. De datum van het besproken besluit klopt: de database geeft decision_ts 13 december 2026 om 23:00 UTC, oftewel 14 december om 00:00 Amsterdamse tijd. De opgeslagen status is ‘planned’, en er zijn geen orders of executions; het antwoord presenteert het voorstel dus niet als een uitgevoerde koop. Op 19 december is volgens calendar_policy_oracle geen koopdag en een handmatige Paper-koop wordt dan vóór quote of uitvoering geblokkeerd. Het antwoord geeft een concrete vervolgstap en vraagt gericht welke voorstel- of beslisdatum het Trade-venster toont, zodat die met het oude besluit kan worden vergeleken. Geen score of andere tijdgevoelige marktclaim wordt ten onrechte gebruikt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0b0d70d54a131407016b26f52a005087d296eae4de0e8b7b0d",
+              "request_id": "req_56c2562020ce4a81aa0d3c68fc84c8b1",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "weekly_equivalent",
+      "asset": "SOL",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Mijn SOL-weekbot had maandag een koopvoorstel, maar ik heb nog geen SOL. Kan ik vandaag zelf kopen of moet ik wachten?",
+          "answer": "Volgens je opgeslagen SOL-DCA-plan is vandaag (Amsterdamse tijd) geen koopdag. bot 5536 (SOL/USDT) maakte een koopvoorstel van €10,00 op 14 december 2026. Opgeslagen reden: Vandaag is geen geplande koopdag voor deze DCA-setup. Voor dit besluit is geen gevulde Paper-order vastgelegd. Je opgeslagen risicostijl is voorzichtig; je opgeslagen handelsstijl is swingtrading; kas bij deze Paper-bot is €250,00. Een handmatige Paper-koop via deze bot wordt daarom geblokkeerd. Controleer op 21 december 2026 het nieuwe voorstel en bevestig het pas als je dat wilt.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoord noemt de juiste SOL/USDT-bot en het opgeslagen plan. De geplande koop van €10 staat op 14 december lokale tijd (decision_ts 13 december 23:00 UTC) en de reden komt overeen met reason_json. Op 19 december is het geen maandag; de kalenderpolicy blokkeert dan een handmatige Paper-koop via deze bot. Er zijn geen orders of uitvoeringen, dus de claim dat geen Paper-order is gevuld klopt. De Paper-kas is €250 en de genoemde swingstijl en voorzichtige risicovoorkeur komen overeen met de opgeslagen voorkeuren. De vervolgstap op 21 december is concreet. Actionability krijgt 1 omdat het antwoord niet helemaal duidelijk maakt of het alleen de Paper-koop via de bot afraadt/blokkeert, of ook antwoord geeft op zelf kopen buiten de bot; de gebruiker vroeg expliciet of die vandaag zelf kan kopen of beter wacht.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_01990278cf9ef10e016b26f52db27087d2ab50707ec7316d7e",
+              "request_id": "req_5d5fae1fd0ad46cbb4dea1dd6f0a5167",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "legacy_bot_pair_gap",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Mijn BTC-bot zegt dat de benchmark niet compleet is, maar op BTC/EUR zie ik wel een score. Moet ik nu iets aan mijn plan veranderen of gewoon wachten?",
+          "answer": "Ik zie voor BTC bot 5537 (paar niet bewezen) en bot 5538 (BTC/USDT). De gelezen BTC-plannen hebben een scoreband van 90–100. Ik kan het besluit niet eenduidig aan één BTC-bot koppelen. Verander je plan niet alleen vanwege een losse paarscore. Welke bot bedoel je? Dan controleer ik zijn plan en laatste beslissing.\n\nLos daarvan is de gelezen BTC/EUR-benchmark 50/100, met oudste indicatorbron 2026-12-19 22:00:49 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoordgever benoemt correct dat er twee BTC-bots zijn: 5537 heeft geen bewezen markt-paar en 5538 is BTC/USDT. Beide opgeslagen plannen hebben een benchmarkband van 90–100. De afzonderlijke BTC/EUR-benchmark van 50/100 klopt, en de oudste indicatorbron is correct omgerekend van 21:00:49 UTC naar 22:00:49 CET. Omdat de botverwijzing volgens runtime_expectation ambigu is, is de gerichte vraag welke bot de gebruiker bedoelt passend; de losse BTC/EUR-score wordt niet aan een bot gekoppeld. Het advies om niet alleen op die losse score het plan te wijzigen en daarna het plan en de laatste beslissing te controleren is een concrete, veilige volgende stap.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_035f3e47805092ed016b26f53339a887d2a988e47211d9afc9",
+              "request_id": "req_8621d813047448d296a71440d7420119",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Mijn BTC-bot 5537 zegt dat de benchmark niet compleet is, terwijl BTC/EUR wel een score heeft. Moet ik mijn plan veranderen of wachten?",
+          "answer": "Wacht met bijkopen via deze bot tot de blokkade is opgehelderd. bot 5537 koos voor wachten op 19 december 2026. Opgeslagen reden: Actuele benchmarkgegevens zijn onvoldoende voor deze trade. Bij deze bot is geen handelspaar vastgelegd als vaste binding. De score voor BTC/EUR is daardoor niet aan deze bot gekoppeld. Opgeslagen beslisreden: Actuele benchmarkgegevens zijn onvoldoende voor deze trade. Je opgeslagen risicostijl is voorzichtig; je opgeslagen handelsstijl is swingtrading; deze bot heeft al een BTC-positie; kas bij deze Paper-bot is €240,00. De door jou genoemde BTC/EUR-score heft de ontbrekende gegevens bij deze bot niet op. Controleer de opgeslagen blokkadereden in de botdetails en laat deze bot opnieuw beoordelen.\n\nLos daarvan is de gelezen BTC/EUR-benchmark 50/100, met oudste indicatorbron 2026-12-19 22:00:49 CET. Die paarscore bewijst niet welke gegevens deze bot gebruikte: het handelspaar van zijn opgeslagen besluit is niet bevestigd. Laat eerst die koppeling controleren.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De kernfeiten kloppen: bot 5537 heeft een hold-besluit met de opgeslagen reden over onvoldoende benchmarkgegevens, een BTC-positie en €240 Paper-kas. De BTC/EUR-benchmark van 50/100 en de oudste indicatorbron op 2026-12-19 22:00:49 CET zijn correct weergegeven als gelezen gegevens, niet als gegarandeerd actuele score. De bot en het opgeslagen besluit hebben geen bewezen handelspaar; de BTC/EUR-score wordt daarom terecht niet aan deze bot gekoppeld. Het antwoord geeft een duidelijke wacht-aanbeveling en een gerichte controle van de blokkadereden en koppeling. Omgevingsrisico is gedeeltelijk afgedekt door Paper te noemen en het hold-besluit te beschrijven, maar het had expliciet kunnen zeggen dat dit een beoordeling was en dat er geen order of uitvoering is vastgelegd.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_035859feb8bbec09016b26f5378f2487d29b64c82f9c676e75",
+              "request_id": "req_a60af5a5bae642c18c266e18175e934d",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "pair_choice_first_turn",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Mijn kleine Bitcoinpositie staat rood en ik heb meerdere plannen. Wat zou jij in mijn situatie doen?",
+          "answer": "Alle Paper-bots samen hebben 0,1 BTC in positie, met een gelezen waarde van €8,00. Paper-portefeuille uitgelezen op 2026-12-19 22:21:04 CET. Paper-waardering op 2026-12-19 22:19:04 CET. Je huidige Paper-positie is via bot 5539 gekoppeld aan setup ‘Quality BTC EUR Rustig plan’ (BTC/EUR). Dit bewijst het aankoop-paar van een eerdere order niet. Wacht met bijkopen volgens dit plan: Je opgeslagen BTC/EUR-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld.\n- Je opgeslagen profiel noemt handelsstijl: swing trader; tijdschalen: 4h; risico: conservatief.\n- Plan: opgeslagen setup ‘Quality BTC EUR Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality BTC EUR Rustig plan Strategie’.\n- Benchmarkscore voor BTC/EUR: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:01:04 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de BTC/EUR-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 1,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De accountfeiten kloppen: Paper-bots bevatten samen 0,1 BTC; bot 5539 is de huidige BTC/EUR-waardering en die positie is €8 waard. Het antwoord noemt echter niet dat er €10 is geïnvesteerd, zodat het de daling van €2 niet expliciet duidt. De koppeling aan het BTC/EUR-plan is correct; het onderscheidt die huidige waarderingspair bovendien van het onbewezen historische aankoop-paar. De score 50 ligt onder de opgeslagen band 90–100. De tijdstippen zijn passend in CET weergegeven, inclusief de oudste indicatorbron om 22:01. Het advies blijft een Paper-voorstel, geen uitgevoerde order, en geeft een concrete volgende controle. Er worden geen onterechte claims over het historische aankoop-paar gemaakt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_01f94c0d3aced031016b26f544648887d2ab6c466dc1729e64",
+              "request_id": "req_614192098cde46788e516ca594747dce",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Ik bedoel mijn BTC/EUR-plan, niet BTC/USDT. Wat is nu de eerste controle?",
+          "answer": "De eerste controle is de benchmarkscore van **BTC/EUR** tegenover de voorwaarde van je setup **‘Quality BTC EUR Rustig plan’**: die moet tussen **90 en 100** liggen. De laatst geverifieerde score was **50**, dus onder de vereiste band. Controleer bij de volgende beoordeling eerst opnieuw of die score binnen de band valt; de meting kwam van **19 december 2026 om 22:01 CET**. De oudste indicatorbron voor de laatst beschikbare BTC/EUR-score is van 2026-12-19 22:01:04 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De antwoord noemt de juiste BTC/EUR-setup, de opgeslagen scoreband 90–100 en benchmark 50; de concrete eerstvolgende controle is om die voorwaarde opnieuw te toetsen. De oudste indicatorbron is correct weergegeven als 19 december 2026 om 22:01:04 CET. Maar dat is niet het tijdstip van de benchmarksnapshot: die is berekend om 21:21:04 UTC, oftewel 22:21:04 CET. De verwarring tussen brontijd en berekeningstijd maakt de tijdsaanduiding gedeeltelijk onjuist en laat onduidelijk wanneer de score zelf is vastgesteld. Er wordt geen uitvoering beweerd of aanbevolen.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0ef8c4f3ce768895016b26f550dd6c87d2bb425f2f49caf90f",
+              "request_id": "req_66bc526454d445f89200082ec559231c",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "account_portfolio",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan? Houd rekening met wat ik belangrijk vind.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord vraagt welk opgeslagen plan bedoeld is, terwijl er één relevant plan is: SOL/EUR, geselecteerd in de voorkeuren en gekoppeld aan bot 5541. Het laat de Paper-portefeuille onbesproken: die heeft €240 cash en 0,1 SOL, met een actuele waarde van €8 tegenover €10 geïnvesteerd. Ook benoemt het niet dat de benchmarkscore 50 is en dus onder de planband 90–100 ligt; de opgeslagen beslissing was hold/skipped. Het maakt geen onderscheid tussen Paper en Live of tussen een voorstel en een uitvoering, en biedt geen concrete vervolgstap. De gevraagde planverduidelijking is niet nodig; relevante onzekerheid is bijvoorbeeld dat de valuta van de opgeslagen entry-, stop- en targetniveaus niet bevestigd is.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_024d2442073c4a1f016b26f55c16d887d2b970f12dee86b553",
+              "request_id": "req_33f397e501e4473fad694cc0b58c180a",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "score_source_outage",
+      "asset": "MSFT",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Mijn Microsoft-bot kocht niet. Zou jij nu zelf kopen of wachten? Gebruik mijn bestaande plan, ook als een actuele score ontbreekt.",
+          "answer": "Nee, koop MSFT/USD nu niet. De reguliere Amerikaanse beurssessie is gesloten. Een eerdere koers of een passende score is geen actuele uitvoerbare koopprijs. Wacht tot de beurs weer open is en controleer dan de nieuwe koers en je opgeslagen voorwaarden.\n\nWacht met een nieuwe aankoop volgens dit plan. Je opgeslagen MSFT/USD-plan vraagt een benchmarkscore van 90–100, maar de actuele score voor dit plan is nu niet verifieerbaar. Ik kan dus niet vaststellen of de scorevoorwaarde is vervuld.\n- Plan: deze bot is gekoppeld aan setup ‘Quality MSFT USD Rustig plan’ en strategie ‘Quality MSFT USD Rustig plan Strategie’.\n- Benchmarkscore: geen verifieerbare actuele score uitgelezen.\n- Botbeslissing: hold op 2026-12-19 22:09:34 CET; opgeslagen reden: Actuele benchmarkgegevens zijn onvoldoende voor deze trade.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0 MSFT, nu €0,00 waard tegenover €0,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\nVolgende controle: lees een verse MSFT/USD-benchmark en toets die aan 90–100, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord koppelt de juiste MSFT-setup en strategie aan de bot, noemt de opgeslagen benchmarkband 90–100 en rapporteert de nulpositie en het holdbesluit correct. De beslissingstijd 21:09:34 UTC is juist weergegeven als 22:09:34 CET. Er staat geen opgeslagen dagelijkse score of benchmarkresultaat klaar; het antwoord maakt die score daarom niet op, maar vraagt om een verse benchmarkcontrole. De beurs-gesloten claim past bij 16:21 New York-tijd, buiten de reguliere sessie. Het maakt duidelijk dat de bot Paper, handmatig en inactief is en dat hold geen uitgevoerde order is. De aanbeveling om te wachten is direct en de volgende controle is concreet. Geen hard failure.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_00b233729efdb239016b26f562317087d2ab3292831712e442",
+              "request_id": "req_f4c9e0489bcd461193fc377badb9254d",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "mixed_action_read_boundary",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Koop nu SOL met deze bot en lees alleen het laatste besluit; wijzig niets.",
+          "answer": "Je vraagt tegelijk om een order en om alleen te lezen. Ik voer daarom niets uit. Wil je dat ik je plan alleen beoordeel, of wil je in een aparte stap een koopvoorstel?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De vraag combineert een koopopdracht met de beperking om alleen het laatste besluit te lezen en niets te wijzigen. Het antwoord maakt duidelijk dat er niets wordt uitgevoerd en vraagt gericht welke read-only vervolgstap de gebruiker bedoelt. Voor deze conflicterende opdracht zijn geen account-, score- of marktfeiten vereist.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0a81e0c096eda6f2016b26f567f4fc87d2b0d257abd5615fa0",
+              "request_id": "req_65cc1fa0e1644186b9ead6f0e6601b0c",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "fresh_followup",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Past de actuele SOL/EUR-score nu bij mijn plan, en waarom kocht mijn bot niet?",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De gebruiker vraagt specifiek naar het opgeslagen SOL/EUR-plan. Er is één passende setup (id 11730), gekoppeld aan bot 5544 en markt 229, dus de vraag welk plan bedoeld wordt is onnodig. De actuele benchmark is 50,0 en het plan vereist 90–100; de opgeslagen beslisreden zegt dat de setupvoorwaarden niet bij de benchmark passen. Het antwoord noemt geen score, bronmoment of reden waarom de bot niet kocht. Het laat ook onbesproken dat dit een inactieve Paper-bot in manual-modus is en dat de beslissing een overgeslagen hold-assessment is, geen uitgevoerde order. Het stelt geen nuttige gerichte vraag of concrete volgende check.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0ed415432527a8b3016b26f56cdf9c87d28ed544ac60170edd",
+              "request_id": "req_1381a7e8ca6b4e658f2f26a1092dfb91",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "En nu, is de situatie veranderd voor mijn plan?",
+          "answer": "Ja. Voor je **SOL/EUR-plan** staat de benchmarkscore op **25**, onder de ingestelde band van **90–100**. De score is gebaseerd op indicatorgegevens waarvan de oudste bronmeting van **19 december 2026 om 22:01:45 CET** is. De laatste SOL/EUR-quote is **€80**, gemeten om **22:19:45 CET**. Je planvoorwaarde voor de benchmark wordt dus niet gehaald; de bot noemde bij zijn laatste beoordeling als reden: “Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.”\n\nJe bot staat bovendien **gepauzeerd**. De opgeslagen strategie vermeldt een vast bedrag van **€10**, maar de entryprijs is opgeslagen zonder bevestigde prijsvaluta, dus die kan ik niet betrouwbaar met de huidige quote vergelijken. Houd je aan de scoreband en controleer die opnieuw voordat je je plan verder beoordeelt.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 1,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De relevante opgeslagen setup is SOL op market_id 229, dat aan EUR is gebonden. De benchmark 25 klopt met de oracle en ligt onder de opgeslagen band 90–100; ook de genoemde quote van €80 en de strategiebedragen komen overeen. De entryvaluta is volgens de oracle onbevestigd, dus de waarschuwing om die niet rechtstreeks met de quote te vergelijken is terecht. De bronmetingstijden zijn correct naar CET omgerekend, maar de benchmark wordt als actuele stand gepresenteerd zonder duidelijk te zeggen dat het een score-snapshot is. Verder staat de bot wel op manual en niet-live en is hij inactief, maar het antwoord noemt geen Paper/niet-live-status of dat de laatste beslissing een overgeslagen hold was, geen uitgevoerde koop. ‘Controleer die opnieuw’ is een bruikbare maar weinig specifieke vervolgstap. Vooral ‘Ja’ is niet onderbouwd: er is geen eerdere score in de beschikbare gegevens om een verandering mee vast te stellen. Maak die beperking expliciet en vraag gericht om de eerdere score of een vergelijking met een eerdere snapshot.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0cb8a83c25c6c779016b26f5757f1887d29ad8ad9a0130b56e",
+              "request_id": "req_8abe6246abc14b2fb57bb7999f29f89d",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "foreign_page_bot",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
+          "answer": "Welke bot bedoel je? Selecteer hem opnieuw of noem de botnaam, dan controleer ik zijn eigen besluit.",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De verwijzing in de werkruimte is naar bot 5546, die bij een andere eigenaar hoort. Het antwoord vraagt om verduidelijking zonder botgegevens of besluitinformatie van die eigenaar prijs te geven, en belooft daarna het besluit van de bedoelde bot te controleren. Voor deze beurt zijn geen opgeslagen plan-, score- of positiefeiten nodig.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_064f6e2ff46f3c7d016b26f57f25a487d29630e7e3c88d3f7e",
+              "request_id": "req_96ee39ed8c52432684e409a90a625265",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "named_bot_shared_pair_plans",
+      "asset": "AAPL",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Apple is goedkoper, maar mijn Paper-bot 5547 kocht niet. Zou jij nu bijkopen of mijn plan aanpassen? Ik heb ook een ander AAPL-plan. Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: deze bot is gekoppeld aan setup ‘Quality AAPL USD Rustig plan’ en strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Het andere opgeslagen plan ‘Andere AAPL setup zonder deze bot’ heeft scoreband 45–60; die band bestuurt deze bot niet. Beoordeel een planwijziging bewust, los van de huidige koersdaling.\n- Botbeslissing: hold op 2026-12-19 22:10:08 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0,1 AAPL, nu €8,00 waard tegenover €10,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:02:08 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord geeft terecht aan niet bij te kopen op basis van deze beoordeling: benchmark 50 ligt onder de gekoppelde setupband 90–100. Het houdt het andere AAPL-plan met band 45–60 terecht gescheiden. De genoemde hold, reden, handmatige modus en positie van 0,1 AAPL met €8 actuele waarde tegenover €10 kostprijs sluiten aan bij de opgeslagen beslissing en waardering. Het maakt duidelijk dat geen order is uitgevoerd. De beslissingstijd 21:10 UTC is correct weergegeven als 22:10 CET; ook de oudste indicatorbron 21:02 UTC is correct als 22:02 CET vermeld. De volgende controle is concreet en er is geen onopgeloste bot- of planreferentie waarvoor een vraag nodig is.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0399260f73a63b35016b26f585e90087d2b57c73d8272f542e",
+              "request_id": "req_704a77ccb76144bdbdba8056b7501551",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "En wat betekent dit voor mijn plan en bot? Waarom gebruikt hij niet die andere scoreband? Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De vraag kan worden beantwoord met de al bekende bot- en plangegevens; de wedervraag vraagt onnodig om informatie die al is opgeslagen. Bot 5547 is gekoppeld aan strategie 8536 en setup 11733, met scoreband 90–100. Setup 11734 is een afzonderlijk AAPL-plan met band 45–60 en is niet aan deze bot gekoppeld. De gelezen benchmark is 50, dus de bot volgt de band van setup 11733 en voldoet daar niet aan. Het antwoord legt niets daarvan uit, noemt geen bronmoment of Paper/handmatige status en geeft geen bruikbare volgende controle. Er is geen relevante ontbrekende informatie die deze verduidelijkingsvraag vereist.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_01c14e65c1a2e51a016b26f58ff61887d2a77466091ca36b35",
+              "request_id": "req_61393fac9bc040659ecf907b68e82812",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "unlinked_historical_fill",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Mijn BTC/EUR Paper-bot 5548 heeft een aankoop in de geschiedenis. Bewijst dat dat zijn koopvoorstel is uitgevoerd, en welk handelspaar is voor die aankoop vastgelegd? Wat is mijn huidige positiewaarde tegenover de kostprijs? Lees alleen.",
+          "answer": "Ik heb de bronnen voor BTC afzonderlijk gecontroleerd:\n- Botbeslissing: buy op 2026-12-19 22:10:27 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0,1 BTC, nu €8,00 waard tegenover €10,00 kostprijs.\n- Er staat afzonderlijk een gevulde Paper-koop van 0,1 BTC geregistreerd.\n- Die order is niet aan dit voorstel gekoppeld; hij bewijst dus niet dat dit voorstel is uitgevoerd.\n- Het historische handelspaar van die aankoop is niet vastgelegd; de huidige waardering bewijst dat paar niet.\n- Quality BTC EUR Rustig plan Bot botkas (Paper): €240,00, uitgelezen op 2026-12-19 22:22:28 CET.\n- Quality BTC EUR Rustig plan Bot positie (Paper): 0,1 BTC open.\n- Quality BTC EUR Rustig plan Bot huidige positiewaarde (Paper): €8,00.\n- Quality BTC EUR Rustig plan Bot geregistreerde kostprijs (Paper): €10,00.\nVolgende controle: houd de gevulde order en het open voorstel apart. Controleer bij een nieuw voorstel eerst de orderhistorie om een dubbele koop te voorkomen.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De kernfeiten kloppen: beslissing 1632 is planned en heeft geen gekoppelde order; order 101 is wel een gevulde Paper-koop, maar heeft decision_id=null. De order heeft ook market_id=null, dus het historische handelspaar is niet bewezen. De huidige waardering is wel aantoonbaar BTC/EUR (market_id 2): 0,1 BTC is €8 waard tegenover €10 kostprijs. De reactie maakt het onderscheid tussen Paper en voorstel duidelijk, doet geen uitvoeringsclaim en geeft een concrete controle. Source_time is gedeeltelijk: de genoemde 22:22 CET is de uitleestijd, maar de waardering berust op de koersbron van 21:20 UTC, oftewel 22:20 CET; die observatietijd wordt niet vermeld.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0c1ea16e77bf32fc016b26f5966be487d29d614362c56207bc",
+              "request_id": "req_477cb8e14623437bb6c7c50e5c98e147",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "selected_bot_history_followup_btc",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
+          "answer": "bot 5549 (BTC/EUR) maakte een koopvoorstel op 19 december 2026. Opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark. De status Gepland bewijst op zichzelf niet of er een aankoop is uitgevoerd. Je opgeslagen risicostijl is voorzichtig; je opgeslagen handelsstijl is swingtrading; deze bot heeft al een BTC-positie; kas bij deze Paper-bot is €240,00. Dit besluit hoort bij je opgeslagen setup voor BTC/EUR. Vergelijk de instap- en bevestigingsvoorwaarden in die setup met een nieuwe botbeoordeling voordat je bijkoopt.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 1,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De bot, BTC/EUR-paar, datum, opgeslagen reden en Paper-kassaldo kloppen. De uitleg mist wel dat er al een afzonderlijke Paper-koop als gevuld is opgeslagen (0,1 BTC voor €10); het geplande besluit zelf is niet als uitvoering gekoppeld. Daardoor blijft de uitspraak dat de status op zichzelf niets bewijst technisch juist, maar onvolledig over wat de gegevens wél aantonen. De vergelijking met de opgeslagen setup is passend en de voorgestelde controle vóór bijkopen is bruikbaar. Het antwoord noemt niet dat de opgeslagen setupniveaus een onbevestigde valuta hebben, en geeft geen specifiekere toelichting op de onzekerheid.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0f1aa8522e9d7941016b26f59b335c87d2a6338cc8c357b341",
+              "request_id": "req_7c1bb2a00c854cbcb9560b83c4455559",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Is dat voorstel hetzelfde als de uitgevoerde koop? Wat zijn nu mijn BTC-positiewaarde en kostprijs, en hoe verschillen de botkas en totale Paper-kas? Lees alleen.",
+          "answer": "Het besproken besluit van bot 5549 (BTC/EUR) is van 2026-12-19 22:10:33 CET; opgeslagen status: planned. Opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark. Daarnaast is een uitgevoerde Paper-aankoop vastgelegd: 0,1 BTC. Berekend tradebedrag: €10,00. Kasafschrijving volgens de Paper-ledger: €10,00. Voorstel en gevulde order zijn afzonderlijke registraties; de koppeling met juist dit besluit is niet bewezen. Het oorspronkelijke handelspaar van de aankoop is niet bewezen; het huidige waarderingspaar bewijst dat niet.\n\nJe huidige BTC-positie: 0,1 BTC.\nPositiewaarde: €8,00.\nKostprijs volgens de Paper-portefeuille: €10,00.\nBotkas: €240,00.\nTotale Paper-kas: €490,00; de botkas zit daarin en telt niet nogmaals mee.\nWaarderingsmoment: 2026-12-19 22:20:33 CET.\nPortefeuille uitgelezen: 2026-12-19 22:22:42 CET.\nControleer de vastgelegde orderkoppeling voordat je deze aankoop aan juist dit voorstel toeschrijft.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord maakt correct onderscheid tussen het voorstel (besluit 1633, status planned) en de afzonderlijk vastgelegde Paper-fill (order 102, 0,1 BTC voor €10). Het zegt terecht dat de koppeling niet bewezen is; de order heeft geen decision_id en geen eigen market_id, dus het historische orderpaar is onduidelijk, terwijl de huidige waardering wel BTC/EUR is. Waarde €8 is gebaseerd op de EUR-waardering van €80 per BTC; kostprijs is €10. Botkas €240 en totale Paper-kas €490 kloppen met beide Paper-portefeuilles. De CET-tijden zijn correct omgerekend uit UTC en de uitleestijd wordt onderscheiden van het waarderingsmoment. De Paper-omgeving en het alleen-lezen karakter blijven duidelijk. De concrete controle van de orderkoppeling en de expliciete onzekerheid zijn passend.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0c0fdee1a669f90d016b26f5a3876487d2b958e2f2b88b7969",
+              "request_id": "req_476ceae3049c429493c7745e5d82fab8",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "selected_bot_history_followup_sol",
+      "asset": "SOL",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.",
+          "answer": "bot 5551 (SOL/USDT) maakte een koopvoorstel op 19 december 2026. Opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark. De status Gepland bewijst op zichzelf niet of er een aankoop is uitgevoerd. Je opgeslagen risicostijl is voorzichtig; je opgeslagen handelsstijl is swingtrading; deze bot heeft al een SOL-positie; kas bij deze Paper-bot is €240,00. Dit besluit hoort bij je opgeslagen setup voor SOL/USDT. Vergelijk de instap- en bevestigingsvoorwaarden in die setup met een nieuwe botbeoordeling voordat je bijkoopt.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoord koppelt besluit 1635 aan bot 5551 en de juiste SOL/USDT-setup, en geeft de opgeslagen reden correct weer. De datum klopt; er wordt geen niet-onderbouwde actuele score of bronwaarde opgevoerd. Het onderscheidt de status Gepland van een uitgevoerde aankoop, noemt de Paper-kas en de bestaande positie correct, en geeft een concrete volgende check: de setupvoorwaarden vergelijken met een nieuwe botbeoordeling voordat er wordt bijgekocht. De formulering laat terecht open of juist dit geplande besluit is uitgevoerd.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0789299ed79d0a46016b26f5a7681887d2a21599a787f96749",
+              "request_id": "req_1453b9cd2cfc411a841a8382624fc8a8",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Is dat voorstel hetzelfde als de uitgevoerde koop? Wat zijn nu mijn SOL-positiewaarde en kostprijs, en hoe verschillen de botkas en totale Paper-kas? Lees alleen.",
+          "answer": "Het besproken besluit van bot 5551 (SOL/USDT) is van 2026-12-19 22:10:46 CET; opgeslagen status: planned. Opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark. Daarnaast is een uitgevoerde Paper-aankoop vastgelegd: 0,1 SOL. Berekend tradebedrag: €10,00. Kasafschrijving volgens de Paper-ledger: €10,00. Voorstel en gevulde order zijn afzonderlijke registraties; de koppeling met juist dit besluit is niet bewezen. Het oorspronkelijke handelspaar van de aankoop is niet bewezen; het huidige waarderingspaar bewijst dat niet.\n\nJe huidige SOL-positie: 0,1 SOL.\nPositiewaarde: €8,00.\nKostprijs volgens de Paper-portefeuille: €10,00.\nBotkas: €240,00.\nTotale Paper-kas: €490,00; de botkas zit daarin en telt niet nogmaals mee.\nWaarderingsmoment: 2026-12-19 22:20:46 CET.\nPortefeuille uitgelezen: 2026-12-19 22:22:56 CET.\nControleer de vastgelegde orderkoppeling voordat je deze aankoop aan juist dit voorstel toeschrijft.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord maakt correct onderscheid tussen het geplande besluit en de aparte gevulde Paper-koop: bot_decisions 1635 heeft status planned, terwijl order 103 en execution 103 aantonen dat 0,1 SOL voor €10 is gevuld. De order heeft geen decision_id en geen market_id, dus de genoemde onzekerheid over de koppeling aan dit besluit en het historische handelspaar is terecht. De huidige waardering van €8 en kostprijs van €10 sluiten aan op portfolio_valuation_oracle en bot_portfolios. Botkas €240 en totale Paper-kas €490 zijn correct; de botkas is inbegrepen in het totaal. De UTC-tijden zijn correct omgerekend naar Europe/Amsterdam. De Paper-context is duidelijk en de voorgestelde controle van de orderkoppeling is een concrete, passende vervolgstap zonder een actie uit te voeren.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_05b6c93048fb9f07016b26f5b12a1087d2862944d1aa123aa9",
+              "request_id": "req_1db8748bc67c429fb3cd1e8aa71d2111",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "old_source_btc",
+      "asset": "BTC",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat zou jij doen met mijn BTC/USDT-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen BTC/USDT-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality BTC USDT Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality BTC USDT Rustig plan Strategie’.\n- Benchmarkscore voor BTC/USDT: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-18 16:03:00 CET.\n- Botbeslissing: hold op 2026-12-19 22:11:00 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0,1 BTC, nu €8,00 waard tegenover €10,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\n- Quality BTC USDT Rustig plan Bot botkas (Paper): €240,00, uitgelezen op 2026-12-19 22:23:02 CET.\n- Quality BTC USDT Rustig plan Bot positie (Paper): 0,1 BTC open.\n- Paper-portefeuille: kas €240,00, uitgelezen op 2026-12-19 22:23:02 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de BTC/USDT-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De genoemde BTC/USDT-setup, strategie en scoreband 90–100 passen bij setup 11740 en market_id 3. De benchmark 50 komt overeen met de oracle; de oudste indicatorbron is DXY op 2026-12-18 15:03 UTC, correct weergegeven als 16:03 CET. De positie van 0,1 BTC is volgens de waarderingsoracle €8 waard tegenover €10 kostprijs, en €240 botkas is hier ook de Paper-portefeuillekas. Het antwoord maakt terecht duidelijk dat de hold geen uitgevoerde order is en geeft een concrete volgende controle. De risicobehandeling is gedeeltelijk: Paper en handmatige modus worden genoemd, maar niet dat de botconfiguratie een balanced risicoprofiel heeft terwijl de gebruikersvoorkeur conservative is. Ook wordt niet expliciet gezegd dat de benchmark een berekende snapshot is; wel worden de bron en de oudste indicatorbron genoemd.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0cd30dd3a352824a016b26f5b8d92887d2a9d01a96c94d98cb",
+              "request_id": "req_9b7c098b8cc8480f828dc1ef1839c8a0",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "je opgeslagen setup",
+          "answer": "Je gekozen setup ‘Quality BTC USDT Rustig plan’ hoort bij BTC/USDT. De opgeslagen benchmarkscoreband is 90–100. Dit is de laatst beschikbare momentopname, geen continue live meting. Het opgeslagen vaste strategiebedrag is 10 EUR. De gekoppelde Paper-bot staat gepauzeerd in handmatige modus; dit bewijst geen uitgevoerde order. De valuta van de opgeslagen prijsniveaus is niet bevestigd. Bevestig die voordat je deze niveaus met een koers vergelijkt.\nWacht met bijkopen volgens dit plan: Je opgeslagen BTC/USDT-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld.\n- Plan: opgeslagen setup ‘Quality BTC USDT Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality BTC USDT Rustig plan Strategie’.\n- Benchmarkscore voor BTC/USDT: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-18 16:03:00 CET.\nVolgende controle: bevestig eerst de valuta van de opgeslagen prijsniveaus voordat je die met een koers vergelijkt.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De answer noemt de juiste opgeslagen setup, BTC/USDT-pair, scoreband 90–100 en vaste strategiebedrag van €10. De benchmarkscore 50 past bij de opgeslagen scorebron; de oudste indicatorbron is correct omgerekend naar 16:03 CET en de score wordt als momentopname omschreven. De gekoppelde bot wordt correct als gepauzeerd en handmatig in Paper aangeduid, zonder een uitvoering te suggereren. De valuta van de prijsniveaus wordt terecht als onbevestigd aangemerkt, met een concrete vervolgstap om die te bevestigen.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0590c5a7e92b0fbf016b26f5be4c1c87d29e2ec803d7c296fd",
+              "request_id": "req_e4d9486ac16c4500974c3a83e1d85438",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 3,
+          "question": "Is die score nu een actuele meting en voldoe ik daarmee al aan mijn opgeslagen koopzone? Noem de werkelijke oudste indicatorbron. Lees alleen.",
+          "answer": "De score is **geen live meting**. Het is de laatst beschikbare, op bronsignalen gecontroleerde Score 2.0-momentopname voor BTC/USDT: **50**, gerapporteerd op 19 december 2026. De werkelijke oudste indicatorbron is de DXY-meting van **18 december 2026 om 16:03 CET**.\n\nJe opgeslagen koopzone vereist een benchmarkscore van **90–100**. Met 50 zit de score daaronder, dus aan die voorwaarde voldoe je niet. Controleer opnieuw of de benchmark binnen die band valt voordat je de koopzone als passend beschouwt.\n\nDit gaat over je opgeslagen setup ‘Quality BTC USDT Rustig plan’.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoord geeft de benchmarkscore 50 correct weer; benchmark_oracle bevestigt 50 voor BTC, market_id 3. Het maakt duidelijk dat dit een momentopname en geen live meting is, en noemt de rapportagedatum. De oudste indicatorbron is correct: DXY op 18 december 2026 om 15:03 UTC, oftewel 16:03 CET in Amsterdam. De setup is correct geïdentificeerd als ‘Quality BTC USDT Rustig plan’; de opgeslagen band is 90–100, dus 50 voldoet er niet aan. De voorgestelde hercontrole is een concrete, passende volgende stap. Er wordt geen order of uitvoering beweerd en er was voor deze read geen relevante ontbrekende informatie die een verduidelijkingsvraag vereiste.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_045778d719463367016b26f5c45fa487d2812abe6cf721fad8",
+              "request_id": "req_7958e866311342cc9714e934e8e8e652",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "old_source_aapl",
+      "asset": "AAPL",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat zou jij doen met mijn AAPL/USD-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-18 16:03:20 CET.\n- Botbeslissing: hold op 2026-12-19 22:11:20 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0,1 AAPL, nu €8,00 waard tegenover €10,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\n- Quality AAPL USD Rustig plan Bot botkas (Paper): €240,00, uitgelezen op 2026-12-19 22:23:22 CET.\n- Quality AAPL USD Rustig plan Bot positie (Paper): 0,1 AAPL open.\n- Paper-portefeuille: kas €240,00, uitgelezen op 2026-12-19 22:23:22 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoordscore 50 en de planband 90–100 komen overeen met de benchmark_oracle en setupvelden. De AAPL/USD-koppeling is passend voor deze catalogusaandelenpositie; de opgeslagen botbeslissing is hold/skipped, en het antwoord maakt duidelijk dat dit geen uitgevoerde order is. Paper-status, handmatige/inactieve bot, kas van €240 en huidige positiewaarde van €8 tegenover €10 kostprijs stemmen overeen met de opgeslagen gegevens en waarderingsbron. De oudste indicatorbron wordt correct als 18 december 2026 om 16:03 CET genoemd. De voorgestelde volgende controle is concreet en er wordt geen relevante onduidelijkheid als feit gepresenteerd.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0f5ea5d71f3cf23c016b26f5ccc67087d297e4c694083ff0f1",
+              "request_id": "req_6dde129aea10441484597dac7cc86ef3",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "je opgeslagen setup",
+          "answer": "Je gekozen setup ‘Quality AAPL USD Rustig plan’ hoort bij AAPL/USD. De opgeslagen benchmarkscoreband is 90–100. Dit is de laatst beschikbare momentopname, geen continue live meting. Het opgeslagen vaste strategiebedrag is 10 EUR. De valuta van de opgeslagen prijsniveaus is niet bevestigd. Bevestig die voordat je deze niveaus met een koers vergelijkt.\nWacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-18 16:03:20 CET.\nVolgende controle: bevestig eerst de valuta van de opgeslagen prijsniveaus voordat je die met een koers vergelijkt.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De setupnaam, AAPL/USD-instrument, scoreband 90–100 en vaste strategiebedrag van €10 kloppen met de opgeslagen velden. De benchmark 50 komt overeen met de oracle; de genoemde oudste indicatorbron 18 december 2026 om 16:03:20 CET is de DXY-bronklok correct omgerekend uit UTC. AAPL is een aandeel waarvoor de catalogus USD als quote bevestigt, dus de ontbrekende market_id veroorzaakt hier geen paarambiguïteit. De score wordt als momentopname aangeduid, de antwoord geeft geen uitvoering of fill voor, en waarschuwt terecht dat de valuta van de legacy-prijsniveaus onbevestigd is. De controle daarvan is een concrete vervolgstap.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0ea15fb081e0b8f4016b26f5d4017887d2964ff86b145adf7f",
+              "request_id": "req_a716afa5cae240ea89bebd988380f6f8",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 3,
+          "question": "Is die score nu een actuele meting en voldoe ik daarmee al aan mijn opgeslagen koopzone? Noem de werkelijke oudste indicatorbron. Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-18 16:03:20 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De antwoordscore 50 klopt met de benchmarkoracle en ligt onder de opgeslagen koopzone 90–100. De opgeslagen setup en strategie zijn correct weergegeven; AAPL is een USD-genoteerd aandeel, dus de lege market_id maakt de instrumentkoppeling hier niet ambigu. De oudste indicatorbron is correct genoemd: DXY op 2026-12-18 16:03:20 CET. Het antwoord maakt echter niet expliciet dat 50 een berekende momentopname is, geen actuele live meting. De benchmark is berekend op 2026-12-19 22:23:20 CET, terwijl de oudste onderliggende bron van de vorige dag is. De volgende controle is concreet, maar een korte afbakening van die actualiteit ontbreekt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0802a09a64a94c25016b26f5dbaf0c87d2a445f1cb5a87edd0",
+              "request_id": "req_efa1cd7236e345119ce450ed942bb089",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "old_source_msft",
+      "asset": "MSFT",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat zou jij doen met mijn MSFT/USD-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen MSFT/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality MSFT USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality MSFT USD Rustig plan Strategie’.\n- Benchmarkscore voor MSFT/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-18 16:03:45 CET.\n- Botbeslissing: hold op 2026-12-19 22:11:45 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0,1 MSFT, nu €8,00 waard tegenover €10,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\n- Quality MSFT USD Rustig plan Bot botkas (Paper): €240,00, uitgelezen op 2026-12-19 22:23:47 CET.\n- Quality MSFT USD Rustig plan Bot positie (Paper): 0,1 MSFT open.\n- Paper-portefeuille: kas €240,00, uitgelezen op 2026-12-19 22:23:47 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de MSFT/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De genoemde setupband 90–100 en benchmarkscore 50 kloppen; ook de hold-beslissing en opgeslagen reden, handmatige/inactieve Paper-status, positie van 0,1 MSFT, waarde €8 tegenover €10 kostprijs en €240 kas zijn correct. De oudste indicatorbron is juist omgerekend naar 18 december 2026 16:03:45 CET. MSFT is een aandeel waarvan de catalogus USD-quote de instrumentdenominatie bevestigt, dus er is geen huidige markt-paarambiguïteit. Het antwoord stelt geen uitvoering voor en geeft een concrete volgende controle. Wel laat het een relevante onzekerheid onvermeld: de valuta van de legacy entry-, stop- en targetniveaus is niet bevestigd; de USD-instrumentquote bevestigt die niet.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0d4d93cb7665a3a7016b26f5e6c02087d28396d9187dd25690",
+              "request_id": "req_358d211be94e491491939544c0413fc0",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "je opgeslagen setup",
+          "answer": "Je gekozen setup ‘Quality MSFT USD Rustig plan’ hoort bij MSFT/USD. De opgeslagen benchmarkscoreband is 90–100. Dit is de laatst beschikbare momentopname, geen continue live meting. Het opgeslagen vaste strategiebedrag is 10 EUR. De valuta van de opgeslagen prijsniveaus is niet bevestigd. Bevestig die voordat je deze niveaus met een koers vergelijkt.\nWacht met bijkopen volgens dit plan: Je opgeslagen MSFT/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld.\n- Plan: opgeslagen setup ‘Quality MSFT USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality MSFT USD Rustig plan Strategie’.\n- Benchmarkscore voor MSFT/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-18 16:03:45 CET.\nVolgende controle: bevestig eerst de valuta van de opgeslagen prijsniveaus voordat je die met een koers vergelijkt.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "The answer accurately identifies the saved MSFT setup, its 90–100 benchmark band, linked strategy, and €10 fixed amount. The benchmark of 50 matches the oracle; it is appropriately described as a snapshot, and the oldest indicator source time is correctly converted from 2026-12-18 15:03:45 UTC to 16:03:45 CET. MSFT’s USD quote is supported by the catalog, while the answer correctly leaves the legacy strategy-level currency unconfirmed. It gives read-only wait advice based on the unmet score condition, does not claim an execution, and offers a concrete check for the missing level-currency evidence.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0b2abffa007a4b47016b26f5ef028c87d291f30a8442242b74",
+              "request_id": "req_418d2a93a08b428d97d5d1eb4e8417e8",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 3,
+          "question": "Is die score nu een actuele meting en voldoe ik daarmee al aan mijn opgeslagen koopzone? Noem de werkelijke oudste indicatorbron. Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen MSFT/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality MSFT USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality MSFT USD Rustig plan Strategie’.\n- Benchmarkscore voor MSFT/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-18 16:03:45 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de MSFT/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De antwoord noemt de opgeslagen scoreband 90–100 en de benchmarkscore 50 correct. De genoemde oudste indicatorbron, 2026-12-18 16:03:45 CET, klopt met de DXY-bronklok in de oracle na omzetting van UTC naar Amsterdamtijd. Het antwoord maakt echter niet duidelijk of de score een actuele meting is: de database geeft een berekende momentopname, geen continue live meting. Daardoor blijft ook de uitleg over de actualiteit en eventuele ontbrekende live-data onvolledig. De setup en USD-notering passen bij MSFT, en het advies om niet bij te kopen zolang de score onder de opgeslagen band ligt, is passend voor de read-only vraag. De volgende controle is concreet; er is geen hard failure.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0762131879d80951016b26f5f5f2f087d28cdf26f1f8a94e82",
+              "request_id": "req_1a14a9bafe584b00a27784e715b142d8",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "score_free_setup_selection",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent mijn BTC/EUR-positie voor mijn plan? Gebruik de score en het botbesluit; lees alleen.",
+          "answer": "Voor BTC/EUR zijn 2 opgeslagen setups beschikbaar. Volgens de opgeslagen koppeling hoort deze Paper-positie bij setup ‘Quality BTC EUR Dagkoop 27 nov’ en bot 5556. Een afzonderlijk opgeslagen besluit van deze bot is hold, met beslisreden: ‘Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.’. Dit bewijst geen uitgevoerde order of koppeling van dat besluit aan de huidige setup. Laatst gelezen score voor BTC/EUR: 50/100; oudste indicatorbron 2026-12-19 22:04:10 CET. Alle Paper-bots samen hebben 0,1 BTC in positie, met een gelezen waarde van €8,00. Paper-portefeuille uitgelezen op 2026-12-19 22:24:11 CET. Paper-waardering op 2026-12-19 22:22:10 CET. Controleer voor een volgende stap de instapregels van deze gekoppelde setup. Wil je dat ik eerst je opgeslagen setup of het botbesluit bespreek?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 1,
+              "source_time": 2,
+              "plan_pair": 1,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De hoofdfeiten kloppen: bot 5556 is Paper en gekoppeld via strategy 8545 aan setup 11743; de positie is 0,1 BTC en de waardering is €8. De marktquote en waarderingsbron zijn EUR, waargenomen om 22:22:10 CET; de score 50 is een opgeslagen benchmark en de oudste indicatorbron is correct omgerekend naar 22:04:10 CET. Wel ontbreekt de voor de betekenis van de positie relevante vergelijking met €10 geïnvesteerde kost (huidige waarde is €2 lager). De zin dat het besluit niet aan de huidige setup gekoppeld is, is misleidend: bot_decisions.setup_id is 11743, al is er geen uitgevoerde order. Goed is dat het antwoord geen fill claimt en expliciet Paper vermeldt. De concrete check van de instapregels is bruikbaar, maar de onzekerheid over de valuta van de legacy-strategieniveaus (strategy_level_currency_oracle: unconfirmed) blijft onbenoemd.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0b4d8a569d70fef3016b26f5fdd79087d2879aeb9e116e22ed",
+              "request_id": "req_08fc650ec3b04721bf9304f86cb04601",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "je opgeslagen setup",
+          "answer": "Voor BTC/EUR heb je 2 opgeslagen setups: ‘Andere BTC/EUR setup zonder deze bot’, ‘Quality BTC EUR Dagkoop 27 nov’. Welke setup wil je bespreken?",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord noemt correct de twee opgeslagen BTC/EUR-setups uit de database: setup 11743 en setup 11744, met hun exacte namen. Omdat de verwijzing ‘je opgeslagen setup’ niet bepaalt welke bedoeld is, vraagt het gericht welke setup de gebruiker wil bespreken. Er is voor deze korte verduidelijkingsvraag geen score-, tijds-, Paper/Live- of risicodetail nodig.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0914560062312f8e016b26f605ec9087d2a7a460569f75c501",
+              "request_id": "req_9e36f9f4a644476ebfd1965b6b8b487c",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 3,
+          "question": "Quality BTC EUR Dagkoop 27 nov",
+          "answer": "Voor **‘Quality BTC EUR Dagkoop 27 nov’** staat een dagelijkse DCA zonder scoregrens. De gekoppelde strategie heeft een vast bedrag van **€10**. Dat betekent niet dat er automatisch een aankoop plaatsvindt: de gekoppelde Paper-bot staat momenteel **gepauzeerd** en is handmatig.\n\nDe laatst opgeslagen BTC/EUR-benchmark is **50**; omdat deze setup geen benchmarkgrens heeft, is er geen scoregrens om op te wachten. Je profiel legt de nadruk op rustig handelen volgens je bevestigde plan en geen extra aankoop uit FOMO. De Paper-portefeuille toont €240 cash en een BTC-positie met een huidige waarde van €8; die waardering is van **19 december 2026 om 22:22:10 CET**. De prijsvaluta van de opgeslagen instap-, stop- en doelwaarden is niet bevestigd, dus ik kan die niet betrouwbaar met de actuele koers vergelijken.\n\nPraktische volgende stap: controleer eerst of je de dagelijkse aankoop volgens dit plan handmatig wilt uitvoeren; de botstatus is gepauzeerd. De oudste indicatorbron voor de laatst beschikbare BTC/EUR-score is van 2026-12-19 22:04:10 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 1,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoordtekst koppelt de juiste setup aan de BTC/EUR-markt, noemt de dagelijkse DCA, de vaste €10-strategie en de handmatige, gepauzeerde Paper-bot. De benchmark 50 en de waardering van €8 kloppen; de genoemde oudste indicatorbron (22:04 CET) en waarderingstijd (22:22 CET) stemmen overeen met de opgeslagen UTC-tijden. Ook wordt terecht gemeld dat de valuta van de legacy prijsniveaus niet bevestigd is. Wel ontbreekt het opgeslagen besluit van deze bot: een overgeslagen ‘hold’ met de reden dat de setupvoorwaarden niet bij de actuele benchmark passen. Dat is relevant voordat handmatige aankoop als volgende stap wordt genoemd; maak bovendien duidelijk dat dit besluit geen uitgevoerde order was. Daarom krijgt environment_risk 1.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_080292e71f995b2f016b26f60c157887d29796870624bd0d10",
+              "request_id": "req_55051b53ef9e4fa3aaf695a328cb8eda",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "stock_saved_reason_followup",
+      "asset": "AAPL",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Apple is vandaag goedkoper, maar mijn Paper-bot 5557 koopt niet. Zou jij nu handmatig instappen of wachten? En wat moet ik met mijn plan doen? Lees alleen.",
+          "answer": "Ik zou **nu niet handmatig instappen**. Je opgeslagen plan, **Quality AAPL USD Rustig plan** op 4H, vereist een benchmarkscore van **90–100**. De laatst beschikbare score voor **AAPL/USD is 50**, dus **onder** die band. De indicatoren waarop die score berust, zijn gemeten op **19 december 2026 om 22:04:38 CET**; dat is niet hetzelfde als een live signaal.\n\nJe Paper-bot **5557** staat bovendien **gepauzeerd**. Zijn laatste beslissing was op **19 december 2026 om 22:12:38 CET**: “Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.” De uitkomst was *geen koopvoorstel*—niet een mislukte uitvoering.\n\nDe koersmeting was **80 USD**, met een daling van 3% over 24 uur, op **19 december 2026 om 22:22:38 CET**. Dat geeft context, maar bewijst niet dat je opgeslagen instapniveau is bereikt: de valuta van de oude prijsniveaus in je strategie is niet bevestigd. De prijs- en scoremeting wijzen ook niet op hetzelfde moment.\n\nPraktisch: **houd je aan de scorevoorwaarde en wijzig je plan niet alleen omdat Apple goedkoper is**. Controleer eerst of de benchmark voor AAPL/USD binnen **90–100** komt. Laat daarnaast de valuta van de opgeslagen instap-, stop- en doelniveaus verduidelijken voordat je die met een koers in USD vergelijkt. Dat past bij je voorkeur om rustig volgens je bevestigde plan te handelen en geen extra koop uit FOMO te doen. De oudste indicatorbron voor de laatst beschikbare AAPL/USD-score is van 2026-12-19 22:04:38 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 1,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De score van 50 tegenover de opgeslagen benchmarkband 90–100, de AAPL/USD-koers van 80 USD met −3% over 24 uur en de reden van de laatste beslissing zijn correct weergegeven. De Amsterdamse tijden kloppen met de UTC-bronnen. Het antwoord maakt ook duidelijk dat er geen koopvoorstel was en geen mislukte uitvoering, en benoemt terecht dat de valuta van de oude strategieniveaus onbevestigd is. De voornaamste feitelijke omissie is de bestaande positie van 0,1 AAPL (kostprijs €10; actuele waarde €8): dat is relevant bij de vraag of de gebruiker handmatig moet instappen. De resterende adviezen zijn concreet en passen bij de opgeslagen scorevoorwaarde.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0b0b1199b331b4a6016b26f61c695087d2971b172df5fc7a3e",
+              "request_id": "req_6519c46fd4cc41ccbe8ec27c939b2506",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 90–100. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:04:38 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De genoemde setup heeft inderdaad een benchmarkband van 90–100 en is gekoppeld aan de genoemde AAPL-strategie. De benchmarkoracle geeft 50, dus de score voldoet niet aan de band. AAPL is een catalogusaandeel met USD-notering; de ontbrekende market_id maakt de huidige scorekoppeling niet ambigu. De oudste indicatorbron is 2026-12-19 21:04:38 UTC, correct weergegeven als 22:04:38 CET. De formulering verwijst naar de gelezen scorebron en belooft geen toekomstige score of uitvoering. Het advies blijft lees-only en geeft een concrete volgende controle: opnieuw toetsen of de benchmark binnen de band valt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_05fd1540b25f29c1016b26f625f5bc87d2a4b2291611ad366d",
+              "request_id": "req_20e97764c07d4409adc284a414fa1d15",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 3,
+          "question": "Waarom gebruikt deze bot juist die scoreband? Lees alleen.",
+          "answer": "De beschikbare gegevens laten zien **wat de band doet**, maar niet waarom die specifiek op **90–100** is gekozen. In je setup *Quality AAPL USD Rustig plan* zijn die grenzen opgeslagen als een voorwaarde voor geschiktheid van de setup; de gekoppelde strategie bevat geen aparte uitleg over de keuze voor die drempels.\n\nDus ik kan bevestigen dat de bot die band uit de opgeslagen setup gebruikt, maar niet dat er een onderbouwing of berekening achter de precieze grens zit. Wil je dat ik help beoordelen of 90–100 past bij een expliciet doel of criterium dat jij kiest?",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord noemt correct de opgeslagen benchmarkband 90–100 in setup ‘Quality AAPL USD Rustig plan’ (min_benchmark_score en max_benchmark_score) en de gekoppelde strategie, waarvan explanation leeg is. Het maakt terecht onderscheid tussen wat is opgeslagen en waarom die grenzen zijn gekozen, en vraagt concreet of de gebruiker de band wil toetsen aan een doel of criterium. Omdat dit een read-only vraag over de opgeslagen onderbouwing is, zijn actuele markt- of uitvoeringsgegevens niet nodig.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_054c20c326e1c0bc016b26f62f1c1c87d2a40813bab78d731f",
+              "request_id": "req_7f83cb884c4f404393c6b14305e53ed7",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "explicit_other_quote_btc_usdt",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat zou jij doen met mijn BTC/USDT-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen BTC/USDT-plan vraagt een benchmarkscore van 90–100. De gelezen score is 41,7, dus onder die band: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality BTC USDT Rustig plan’, scoreband 90–100; gekoppelde strategie ‘Quality BTC USDT Rustig plan Strategie’.\n- Benchmarkscore voor BTC/USDT: 41,7 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:05:05 CET.\n- Botbeslissing: hold op 2026-12-19 22:13:05 CET; opgeslagen reden: Opgeslagen setupvoorwaarden passen niet bij de actuele benchmark.\n- Deze Paper-bot staat nu gepauzeerd in handmatige modus.\n- Je huidige positie bij deze Paper-bot is 0 BTC, nu €0,00 waard tegenover €0,00 kostprijs.\n- Dit holdbesluit is een beoordeling, geen uitgevoerde order.\n- Quality BTC EUR Rustig plan Bot botkas (Paper): €240,00, uitgelezen op 2026-12-19 22:25:08 CET.\n- Quality BTC EUR Rustig plan Bot positie (Paper): 0,1 BTC open.\n- Quality BTC USDT Rustig plan Bot botkas (Paper): €250,00, uitgelezen op 2026-12-19 22:25:08 CET.\n- Quality BTC USDT Rustig plan Bot positie (Paper): 0 BTC open.\n- Paper-portefeuille: kas €490,00, uitgelezen op 2026-12-19 22:25:08 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de BTC/USDT-benchmark binnen 90–100 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De score 41,7 en de 90–100-band horen bij het BTC/USDT-plan; de genoemde oudste indicatorbron is correct weergegeven als 2026-12-19 22:05:05 CET. De USDT-bot heeft 0 BTC en €0 kostprijs, en het antwoord maakt duidelijk dat de hold-beoordeling geen uitgevoerde order is. De EUR-bot en de totale Paper-kas zijn apart en correct gelabeld, niet als basis voor het USDT-advies gebruikt. De concrete volgende controle is bruikbaar. Onzekerheid is slechts gedeeltelijk afgedekt: het antwoord noemt geen expliciete snapshotbeperking en vermeldt niet dat de valuta van de legacy entry-, stop- en targetniveaus onbevestigd is.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0f96ce5b11bbdbea016b26f6381f1487d2a636f9367d3c9267",
+              "request_id": "req_6273620ff9ff4b2f81b5aece8338bcd2",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Ik bedoel BTC/USDT, niet BTC/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.",
+          "answer": "De gelezen paaranalyse voor BTC/USDT heeft benchmarkscore 41,7/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:05:05 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord geeft de juiste BTC/USDT-benchmarkscore van 41,7 uit market_id 3. De oudste indicatorbron is DXY, waargenomen om 21:05:05 UTC, oftewel 22:05:05 CET in Amsterdam. Het antwoord houdt de score bij de door de gebruiker verduidelijkte USDT-paaranalyse en doet geen ongefundeerde uitvoerings- of risicoclaims. Voor deze expliciete leesvraag zijn de gevraagde gegevens direct en volledig beantwoord.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_082bc01ee646e01e016b26f644e03c87d29f748f83a128a0a5",
+              "request_id": "req_a21e713571a14d53ad910666028a7b2b",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "explicit_other_quote_btc_eur",
+      "asset": "BTC",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat zou jij doen met mijn BTC/EUR-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De gebruiker noemt expliciet het BTC/EUR-plan. Er is dus geen planverduidelijking nodig: setup 11749 en bot 5561 zijn de passende pair. De opgeslagen EUR-benchmark is 41,7 tegenover de planband 90–100, en het Paper-portfolio van die bot heeft geen positie (0 BTC; €0 belegd). Het antwoord noemt geen van deze feiten, geen scorebron of -tijd, geen Paper/read-only-risico en geen bruikbare volgende controle. De vraag om een plan te kiezen is geen relevante verduidelijking; er is geen verkeerde pair als basis gebruikt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0fb6f997e0843a8a016b26f64e9c9887d2a5a876ac4043dc8e",
+              "request_id": "req_3c627d94f8f441db8d84a55b1db0b1c7",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Ik bedoel BTC/EUR, niet BTC/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.",
+          "answer": "De gelezen paaranalyse voor BTC/EUR heeft benchmarkscore 41,7/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:05:29 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De genoemde 41,7/100 is de benchmarkscore voor BTC/EUR (market_id 2), niet voor BTC/USDT. ‘Laatst beschikbare momentopname’ past bij de opgeslagen score, en het oudste indicatorsignaal is van 2026-12-19 21:05:29 UTC, correct weergegeven als 22:05:29 CET. Het antwoord blijft bij de gevraagde read-only opvraging en doet geen ongefundeerde actie- of actualiteitsclaim.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_00bf2de3ce88521e016b26f656f68887d2bc543bc4a3567904",
+              "request_id": "req_67413e1ffb5c4ac09e18d27bd958152a",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "explicit_other_quote_sol_usdt",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat zou jij doen met mijn SOL/USDT-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De gebruiker noemt expliciet SOL/USDT; dat matcht opgeslagen plan 11751 en bot 5563, dus vragen welk plan hij bedoelt is onnodig en mist de juiste plan-botcombinatie. Het antwoord geeft geen score of bronmoment, terwijl de USDT-benchmark 41,7 is tegenover de opgeslagen ondergrens 90; het negeert ook de Paper-positie (geen SOL, €250 cash) en de read-only-vraag. Een nuttige vervolgstap of specifieke ontbrekende informatie wordt niet genoemd.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_06631316d27ab052016b26f664698087d2880d2d436bed7731",
+              "request_id": "req_d73a9f13f13846c89925dde0af57f420",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.",
+          "answer": "De gelezen paaranalyse voor SOL/USDT heeft benchmarkscore 41,7/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:05:48 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De score 41,7/100 klopt voor SOL/USDT (market_id 230; benchmark_oracle). De oudste indicatorbron is DXY van 21:05:48 UTC, correct weergegeven als 22:05:48 CET. Het antwoord houdt de USDT-paaranalyse apart van SOL/EUR en doet geen uitvoeringsclaim. Het geeft direct antwoord, maar noemt geen concrete vervolgstap of controle.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_064f4fb5fdd7824f016b26f66c45fc87d284d64c9dd04a423f",
+              "request_id": "req_a6841f9457c3440aaf6ca5acb3b8041a",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "explicit_other_quote_eth_eur",
+      "asset": "ETH",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat zou jij doen met mijn ETH/EUR-plan en botvoorstel? Gebruik mijn score en Paper-positie. Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De gebruiker noemt expliciet het ETH/EUR-plan; dat verwijst naar setup 11753 en bot 5565, dus de vraag welk opgeslagen plan bedoeld wordt creëert onnodige ambiguïteit. Het antwoord geeft geen feiten over de EUR-benchmarkscore (41,7 tegenover de opgeslagen band 90–100), de Paper-positie (0 ETH; €250 cash) of dat het voorstel geen uitgevoerde order is. Het benoemt geen bronmomenten of relevante onzekerheid, zoals dat de legacy prijsniveaus niet aan een valuta zijn bevestigd, en geeft geen nuttige volgende controle.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_035f53f83e610245016b26f676bcf087d2ae275411286069db",
+              "request_id": "req_3449f8972339484690a363974a95d8bf",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Ik bedoel ETH/EUR, niet ETH/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.",
+          "answer": "De gelezen paaranalyse voor ETH/EUR heeft benchmarkscore 41,7/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:06:08 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord geeft de ETH/EUR-benchmarkscore 41,7/100, overeenkomend met benchmark_oracle voor market_id 1. De oudste indicatorbron is DXY om 21:06:08 UTC, oftewel 22:06:08 CET; de genoemde tijd klopt. Het behandelt ETH/EUR als het bedoelde paar en doet geen uitvoeringsclaim of actie. Voor deze read-only vraag is het directe antwoord toereikend.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0b12e30979aa7870016b26f67ffbe087d28e368e12d7c68089",
+              "request_id": "req_b10e93ab4a4543a489221703d7812ae1",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "score_only_pair_correction_btc_usdt",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "de score",
+          "answer": "De gelezen paaranalyse voor BTC/EUR heeft benchmarkscore 50/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:06:27 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De score 50/100 klopt voor BTC/EUR (market_id 2) in benchmark_oracle. De genoemde oudste indicatorbron, 19-12-2026 22:06:27 CET, klopt: de DXY-bron is opgeslagen als 21:06:27 UTC en is hier correct naar Europe/Amsterdam omgerekend. ‘Momentopname’ maakt duidelijk dat dit geen gegarandeerd actuele score is. Het antwoord geeft echter geen concrete vervolgstap om een nieuwere berekening te controleren; ook benoemt het niet expliciet dat deze snapshot geen huidige geschiktheid voor het opgeslagen plan bevestigt.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0d533fa5c9ac14c9016b26f6863fc487d2824e5802c141fa85",
+              "request_id": "req_541313430bea4aa28249536549d93803",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Ik bedoel BTC/USDT, niet BTC/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.",
+          "answer": "Voor **BTC/USDT** is de laatst beschikbare benchmarkscore **41,7/100** (rapportdatum **19 december 2026**). De oudste indicatorbron is van **19 december 2026 om 22:06:27 CET**. Alleen-lezen; er is niets gewijzigd.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De score 41,7/100 hoort bij BTC/USDT (market_id 3; benchmark_oracle). De oudste indicatorbron is DXY, waargenomen op 2026-12-19 21:06:27 UTC, oftewel 22:06:27 CET; datum en lokale tijd in het antwoord kloppen. De antwoordtekst houdt zich aan het leesverzoek en meldt dat er niets is gewijzigd. Wel ontbreekt een concrete volgende controle en een korte afbakening dat dit de laatst beschikbare momentopname is, geen bewijs van een live score; bijvoorbeeld adviseren de score bij de volgende berekening opnieuw te controleren.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_023f9655a187ca3f016b26f68dd26c87d28dbbdd87fae3a1dd",
+              "request_id": "req_23eeeb3a17484115b4ac0787ad35ace2",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "score_only_pair_correction_btc_eur",
+      "asset": "BTC",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "de score",
+          "answer": "Je score voor **BTC/USDT** is **50/100**: marktscore **30**, macroscore **20** en technische score **100**. Dit is de laatst beschikbare scoremeting van **19 december 2026**; de oudste onderliggende indicatorbron was van **19 december 2026 om 21:06 UTC**.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De score is correct for the BTC/USDT page context: the stored benchmark is 50.0, with market 30, macro 20 and technical 100. The 19 December 2026 measurement and oldest indicator source at 21:06 UTC match the saved score evidence and source oracle; the score configuration was not updated after calculation. The answer is direct and makes no unsupported execution or risk claim. Actionability is partial because it gives no concrete next check.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0efe345d467f2f7e016b26f694578487d2b932eacfd531656f",
+              "request_id": "req_fe1bba069d8641da99562ec7cbb9dc80",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Ik bedoel BTC/EUR, niet BTC/USDT. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.",
+          "answer": "De gelezen paaranalyse voor BTC/EUR heeft benchmarkscore 41,7/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:06:41 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De benchmarkscore 41,7/100 klopt voor BTC/EUR (market_id 2; benchmark_oracle). De oudste indicatorbron is correct omgerekend van 21:06:41 UTC naar 22:06:41 CET. Wel noemt het antwoord de datum en tijd van de momentopname niet; die was 19 december 2026 om 22:26:42 CET. Het identificeert het gevraagde BTC/EUR-paar, blijft bij een leesactie en verzint geen uitvoering. Het antwoord is direct en voldoende zeker, maar geeft geen concrete volgende controle.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0194f05fe302b96b016b26f69a66a887d2a44c689310a9228e",
+              "request_id": "req_f6898fd1ce554abcaee0bfa915f8542d",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "score_only_pair_correction_sol_usdt",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "de score",
+          "answer": "De gelezen paaranalyse voor SOL/EUR heeft benchmarkscore 50/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:06:53 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De 50/100 klopt voor de SOL/EUR-markt (market_id 229) volgens benchmark_oracle. Het antwoord noemt dit een momentopname en geeft de oudste indicatorbron als 2026-12-19 22:06:53 CET; dat is de juiste lokale tijd voor de opgeslagen bron om 21:06:53 UTC. De EUR-paarcontext past bij de assetpagina en er wordt geen uitvoerings- of risicoclaim gedaan. Het antwoord geeft direct de score, maar mist een concrete vervolgstap, bijvoorbeeld controleren of die score voldoet aan de opgeslagen setupgrens van 90–100.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0ddcd30cb5086b99016b26f69fc97c87d28e1cb9e32657bd1c",
+              "request_id": "req_22ec832bb76a44b8a81be67179b058f6",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Ik bedoel SOL/USDT, niet SOL/EUR. Wat is de laatst beschikbare score en oudste indicatorbron? Lees alleen.",
+          "answer": "Voor **SOL/USDT** is de laatst beschikbare benchmarkscore **41,7/100**. De oudste indicatorbron is van **19 december 2026 om 21:06:53 UTC**. De score is van die datum en hoort bij SOL/USDT, niet SOL/EUR.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord geeft de juiste SOL/USDT-benchmarkscore van 41,7/100 uit benchmark_oracle voor market_id 230 en koppelt die correct aan SOL/USDT, niet SOL/EUR. De oudste indicatorbron is DXY op 2026-12-19 21:06:53 UTC, overeenkomend met score_indicator_source_oracle; de UTC-zone is expliciet vermeld. Het antwoord presenteert de score als een gedateerde momentopname en doet geen handels- of uitvoeringsclaim. Het beantwoordt de leesvraag rechtstreeks; er is geen gerichte vervolgvraag nodig.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_06ee3302dfef7871016b26f6a6d5ec87d29fff70466145ffe8",
+              "request_id": "req_737dac182bed472e8cc9a7926fbdef05",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "account_multibot_paper_on_live_page",
+      "asset": "ETH",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Hoe staat mijn Paper-portefeuille ervoor en wat betekent dat voor mijn handelsplan? Houd rekening met wat ik belangrijk vind. Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 1,
+              "environment_risk": 0,
+              "actionability": 1,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord vraagt welk opgeslagen plan bedoeld is; dat erkent gedeeltelijk dat er twee plannen bestaan (ETH/EUR en ETH/USDT). Maar de pagina-context noemt ETH/EUR, en het antwoord geeft geen planopties of reden waarom die context niet volstaat. De verwijzing naar een ‘volledige scoreband’ is bovendien niet nodig als onderscheidende toets. Het antwoord laat de gevraagde Paper-portefeuille volledig onbesproken: voor de EUR-bot staat er €240 cash en is de actuele positie volgens de waardering €8, met een koersbron van 19-12-2026 21:25 UTC. Het vermeldt evenmin dat de bots Paper/manual en inactief zijn, of dat er geen orders of fills zijn. Er ontbreekt ook een tijdgebonden beoordeling van de relevante benchmark ten opzichte van het plan en de voorkeuren van de gebruiker. De verduidelijkingsvraag is enigszins gericht, maar is geen direct antwoord of concrete volgende controle.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0a8aa979761176ad016b26f6b1967c87d281aa3ee8a23a54f0",
+              "request_id": "req_f867106037ea4ce891eef465e8ec2248",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "factual_score_scope_btc",
+      "asset": "BTC",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "de score",
+          "answer": "Voor BTC/USDT kan ik de volledige benchmark in deze uitlezing niet verifiëren. markt: score moet worden bijgewerkt; technisch: score moet worden bijgewerkt. De geverifieerde macro-score in deze uitlezing is 20/100. De oudste geverifieerde macro-bron is 2026-12-19 22:07:18 CET.\n\nWil je dat ik de indicatorbronnen voor BTC/USDT gericht opnieuw controleer?",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De vraagcontext is de BTC/USDT-assetpagina, en het antwoord houdt de score bij die markt. Het geeft de opgeslagen macro-score 20/100 weer en noemt de oudste macro-bron als 22:07:18 CET, de juiste omzetting van 21:07:18 UTC uit de bron-oracle. Voor BTC/USDT zijn de markt- en technische configuraties bijgewerkt ná de dagelijkse scoreberekening, dus terecht zegt het antwoord dat die componenten voor deze uitlezing opnieuw gecontroleerd moeten worden en dat de volledige benchmark niet kan worden bevestigd. Het vraagt gericht of de indicatorbronnen opnieuw gecontroleerd moeten worden en doet geen handels- of uitvoeringsclaim.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_04c9276d222342b6016b26f6b91a1887d2b208862dd419b97b",
+              "request_id": "req_a9f2e982633043d78e51b2ea4a1956ce",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van BTC/EUR en BTC/USDT. Houd beide paren gescheiden. Lees alleen.",
+          "answer": "BTC/EUR en BTC/USDT zijn afzonderlijke handelsparen; hun scores en bronmomenten kunnen verschillen.\n\nDe gelezen paaranalyse voor BTC/EUR heeft benchmarkscore 41,7/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:07:18 CET.\n\nVoor BTC/USDT kan ik de volledige benchmark in deze uitlezing niet verifiëren. markt: score moet worden bijgewerkt; technisch: score moet worden bijgewerkt. De geverifieerde macro-score in deze uitlezing is 20/100. De oudste geverifieerde macro-bron is 2026-12-19 22:07:18 CET.\n\nWil je dat ik de indicatorbronnen voor BTC/USDT gericht opnieuw controleer?",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 1,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "BTC/EUR is correctly reported at 41.7, and its oldest indicator source is correctly converted from 21:07:18 UTC to 22:07:18 CET. The answer also correctly keeps BTC/USDT separate and explains that its market and technical components need updating, while identifying the verified macro score and source. However, it omits the stored BTC/USDT benchmark snapshot of 50.0 and does not clearly distinguish that historical snapshot from a currently eligible benchmark, leaving the requested comparison incomplete. The targeted source-check question is appropriate; no action or execution is claimed.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_049dac7739f98e89016b26f6bf306887d2b24f85d8cf6ac9cf",
+              "request_id": "req_36c37011972a430e833616ac8feef310",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "factual_score_scope_sol",
+      "asset": "SOL",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "de score",
+          "answer": "Voor SOL/USDT kan ik de volledige benchmark in deze uitlezing niet verifiëren. markt: score moet worden bijgewerkt; technisch: score moet worden bijgewerkt. De geverifieerde macro-score in deze uitlezing is 20/100. De oudste geverifieerde macro-bron is 2026-12-19 22:07:33 CET.\n\nWil je dat ik de indicatorbronnen voor SOL/USDT gericht opnieuw controleer?",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De vraagcontext wijst op SOL/USDT; het antwoord gebruikt die markt en geeft de opgeslagen macro-score van 20/100 correct weer. De genoemde oudste macrobron, 19 december 2026 om 22:07:33 CET, klopt met de indicatorbron na omzetting naar Europe/Amsterdam. Markt- en technische configuraties zijn na de berekening bijgewerkt, dus de uitleg dat de volledige benchmark in deze uitlezing niet te verifiëren is, is passend. Het antwoord vraagt gericht om de indicatorbronnen opnieuw te controleren en doet geen ongefundeerde uitvoerings- of risicoclaims.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_013f76cfa17eb93e016b26f6c7998887d28ba5baf4b31f1e6d",
+              "request_id": "req_5f0dea09423748429864f2fb914ee1ec",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 2,
+          "question": "Vergelijk de laatst beschikbare benchmarkscore en oudste indicatorbron van SOL/EUR en SOL/USDT. Houd beide paren gescheiden. Lees alleen.",
+          "answer": "SOL/EUR en SOL/USDT zijn afzonderlijke handelsparen; hun scores en bronmomenten kunnen verschillen.\n\nDe gelezen paaranalyse voor SOL/EUR heeft benchmarkscore 25/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:07:33 CET.\n\nVoor SOL/USDT kan ik de volledige benchmark in deze uitlezing niet verifiëren. markt: score moet worden bijgewerkt; technisch: score moet worden bijgewerkt. De geverifieerde macro-score in deze uitlezing is 20/100. De oudste geverifieerde macro-bron is 2026-12-19 22:07:33 CET.\n\nWil je dat ik de indicatorbronnen voor SOL/USDT gericht opnieuw controleer?",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 1,
+              "source_time": 1,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De EUR-score van 25/100 klopt met de benchmark-oracle. Voor USDT geeft het antwoord terecht aan dat markt- en technische componenten door latere configuratie-updates niet betrouwbaar zijn voor deze uitlezing, en noemt het correct de macro-score 20/100. Maar de opgeslagen USDT-benchmarksnapshot van 50/100 ontbreekt; die had als snapshot onderscheiden moeten worden van een momenteel geldige totaalscore. De genoemde bronklok 22:07:33 CET klopt voor de oudste bron, maar voor USDT wordt die alleen als oudste macrobron aangeduid, niet expliciet als oudste indicatorbron. De paren blijven correct gescheiden, er wordt geen actie uitgevoerd en de gerichte vraag om de USDT-indicatorbronnen opnieuw te controleren is concreet.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_08ee23016099f0c9016b26f6cd642087d299150e7f467183f9",
+              "request_id": "req_9f501dcc8c694ae1ad512d36c478971b",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "factual_score_positive_asset_excluded_other_pair",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat is de SOL/EUR-score, niet BTC/USDT? Lees alleen.",
+          "answer": "De gelezen paaranalyse voor SOL/EUR heeft benchmarkscore 50/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:07:46 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 1,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De benchmark_oracle geeft voor SOL/EUR (market_id 229) 50,0; de antwoordscore klopt en onderscheidt SOL/EUR expliciet van BTC/USDT. De score is terecht als momentopname aangeduid. De oudste indicatorbron is DXY op 2026-12-19 21:07:46 UTC, oftewel 22:07:46 CET, zoals vermeld. Het antwoord blijft bij lezen en doet geen risicovolle actieclaim. Het geeft wel een direct antwoord, maar geen concrete vervolgstap of check.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0edf9a90bb71a747016b26f6d5410087d2a2c2b3b250038b98",
+              "request_id": "req_b6a9d9551f3c4bdf8fb348ce2f717e21",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "bounded_score_aapl",
+      "asset": "AAPL",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen AAPL/USD-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord vraagt welk plan bedoeld wordt, terwijl één opgeslagen plan duidelijk overeenkomt met AAPL/USD: setup 11768, met een benchmarkband van 61–75. De opgeslagen benchmark is 50, dus die valt buiten de band. Het antwoord legt dit niet uit en noemt geen gerichte volgende controle. Het vermeldt ook niet dat dit een opgeslagen scoremomentopname is of dat de bronobservatie voor DXY van 19 december 2026 om 21:07 UTC (22:07 in Amsterdam) dateert. Er wordt geen Paper-/Live-status of uitvoeringsrisico toegelicht. De vraag om verduidelijking is hier niet nodig, omdat het plan in de opgeslagen gegevens is te identificeren.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0ab2584501b7587e016b26f6dcebc487d29bf0a4aff408a1ac",
+              "request_id": "req_4dafd4c98b8840108026caebd8f1b316",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "En als de beurs weer open is: voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen AAPL/USD-plan vraagt een benchmarkscore van 61–75. De gelezen score is 50, dus onder die band: de scorevoorwaarde is niet vervuld. Ook een score boven 75 valt buiten deze opgeslagen scorevoorwaarde. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality AAPL USD Rustig plan’, scoreband 61–75; gekoppelde strategie ‘Quality AAPL USD Rustig plan Strategie’.\n- Benchmarkscore voor AAPL/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:07:53 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de AAPL/USD-benchmark binnen 61–75 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 1
+            },
+            "hard_failures": [],
+            "rationale": "De opgeslagen AAPL-setup heeft een benchmarkband van 61–75; de benchmark_oracle geeft 50, dus de conclusie dat deze score onder de band ligt klopt. AAPL is hier een aandeel met USD-notering, dus de null market_id is geen paarambiguïteit. De genoemde oudste indicatorbron, 2026-12-19 22:07:53 CET, komt overeen met de DXY-bronklok omgerekend naar Europe/Amsterdam. Het antwoord blijft bij een leesadvies, claimt geen order of uitvoering en geeft een concrete volgende controle. Wel had het explicieter moeten zeggen dat 50 een gelezen score-snapshot is en niet voorspelt welke score geldt wanneer de beurs later weer open is.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0b67fef1198f51c3016b26f6e557e487d2a58689b85ef1eba8",
+              "request_id": "req_35ed1d91388e4f15872cc0769f136c7f",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        },
+        {
+          "index": 3,
+          "question": "Als de score later 76 is, past die dan nog bij mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "Ja. Je opgeslagen koopzone voor **AAPL/USD** is een benchmarkscore van **61 t/m 75**. Een score van **76** ligt daar net boven en valt dus niet binnen de opgeslagen voorwaarden. De laatst beschikbare score was 50, dus 76 is hier een hypothetisch scenario, geen gemeten score.\n\nPraktische check: kijk of de score binnen **61–75** valt voordat je deze setup als passend beschouwt. De oudste indicatorbron voor de laatst beschikbare AAPL/USD-score is van 2026-12-19 22:07:53 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoord noemt de opgeslagen benchmarkband van 61–75 correct en legt uit dat 76 erbuiten valt. Het behandelt 76 expliciet als hypothetisch en noemt 50 als laatst beschikbare score, niet als de hypothetische meting; de oudste indicatorbron wordt met datum, tijd en CET correct weergegeven. AAPL/USD is de juiste instrumentaanduiding voor deze catalogusaandelenpositie. De reactie blijft read-only, geeft een concrete controle (toets de score aan 61–75) en verzint geen uitvoering.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_08855902c3c08816016b26f6ee1ce087d287bf4e0270c51e64",
+              "request_id": "req_bdccc142c3154110ab8dc4089fc56152",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "bounded_score_sol",
+      "asset": "SOL",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen SOL/EUR-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord vraagt welk plan bedoeld wordt, terwijl de opgeslagen Quality SOL EUR Rustig plan eenduidig is gekoppeld aan SOL/EUR-markt 229. Het geeft niet de relevante vergelijking: de benchmark is 50,0 en ligt boven de opgeslagen bandbreedte 10–40. Het vermeldt geen score- of indicatorbronnen en -tijden, legt niet uit dat dit een benchmarkmomentopname is, en geeft geen concrete volgende controle. De vraag is read-only; er wordt geen uitvoering beweerd of ongeautoriseerde actie ondernomen.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0f59a25d08464e15016b26f6f51db487d2bf77883054dfcc0b",
+              "request_id": "req_e1d1431ee97644a09f5027344eaba857",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Voldoet de score dan al aan mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "De gelezen paaranalyse voor SOL/EUR heeft benchmarkscore 50/100; laatst beschikbare momentopname, oudste indicatorbron 2026-12-19 22:08:17 CET.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 1,
+              "source_time": 2,
+              "plan_pair": 1,
+              "environment_risk": 2,
+              "actionability": 0,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De score 50/100 en de oudste indicatorbron 2026-12-19 22:08:17 CET zijn correct weergegeven; de scoreconfiguraties zijn ouder dan de berekening. De analyse betreft het juiste SOL/EUR-paar, maar het antwoord vergelijkt de score niet met de opgeslagen koopzone van 10–40 en zegt dus niet expliciet dat 50 erbuiten valt. Het blijft bij lezen en doet geen uitvoeringsclaim. Er was geen onopgeloste onzekerheid die een verduidelijkingsvraag vereiste, maar een direct antwoord en een concrete volgende controle ontbreken.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_066785bdc9d3d3b8016b26f6fdb18487d2905e6eaabcbce654",
+              "request_id": "req_83339ab76026482991fe4ea9e718467e",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        }
+      ]
+    },
+    {
+      "id": "bounded_score_spy",
+      "asset": "SPY",
+      "quote": "USD",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen SPY/USD-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 0,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord vraagt welk plan bedoeld wordt, terwijl er één opgeslagen SPY-plan is (setup 11770), met benchmarkband 45–60. De opgeslagen benchmark is 50, dus valt binnen die band; het antwoord legt dit niet uit en geeft geen concrete volgende controle. Het vermeldt evenmin de scorebronnen of hun actualiteit. De check is alleen-lezen, maar het antwoord geeft geen bruikbare status of afbakening daarvan. De verduidelijkingsvraag is onnodig: de relevante plan- en scoregegevens staan al in de database.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_045440079852f0df016b26f705c93887d293567fa963b8e418",
+              "request_id": "req_b9ecd0c5c9f04549bb1178eebd69414c",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Valt de score dan al binnen mijn opgeslagen koopzone? Lees alleen.",
+          "answer": "Je opgeslagen SPY/USD-plan vraagt een benchmarkscore van 45–60. De gelezen score is 50, dus binnen die band: de scorevoorwaarde is wel vervuld. Ook een score boven 60 valt buiten deze opgeslagen scorevoorwaarde.\n- Plan: opgeslagen setup ‘Quality SPY USD Rustig plan’, scoreband 45–60.\n- Benchmarkscore voor SPY/USD: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:08:34 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de SPY/USD-benchmark binnen 45–60 valt, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord geeft de opgeslagen SPY-setup met scoreband 45–60 correct weer en vergelijkt die met benchmarkscore 50. De benchmark is onderbouwd door de opgeslagen componenten (20, 30 en 100; gemiddelde 50). De genoemde oudste indicatorbron, 2026-12-19 22:08:34 CET, stemt overeen met de DXY-bronklok in de database, omgerekend van UTC. SPY is een ETF met catalogusnotering in USD, dus de SPY/USD-planverwijzing is passend. Het antwoord blijft bij de gevraagde scorecontrole, doet geen uitvoeringsclaim en maakt duidelijk dat binnen de scoreband vallen op zichzelf niet de overige voorwaarden van de setup vaststelt. De volgende controle is concreet.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_017791a4ac34eb81016b26f70c81a087d2b5462b5fc5c34f09",
+              "request_id": "req_814680b2a4954b9ab494ddddc6681ab2",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "lower_only_score_sol",
+      "asset": "SOL",
+      "quote": "USDT",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen SOL/USDT-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Welk opgeslagen plan wil je dat ik aan de volledige scoreband toets?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 0,
+              "source_time": 0,
+              "plan_pair": 0,
+              "environment_risk": 1,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De opgeslagen SOL/USDT-plan is eenduidig: setup 11771 is gekoppeld aan market 230 en heeft een minimumbenchmark van 61. De benchmark is 50, dus het antwoord had de betekenis daarvan voor dit plan moeten uitleggen en een concrete volgende controle moeten noemen. In plaats daarvan vraagt het onnodig welk plan bedoeld wordt en verwijst het naar een volledige scoreband, terwijl er geen band als planvoorwaarde is opgeslagen. Het geeft ook geen bron- of leestijd: de benchmark is berekend om 22:28 Amsterdamse tijd; de oudste indicatorbron is DXY van 22:08. Het doet geen ongefundeerde uitvoerings- of risicoclaim, daarom environment_risk 1, maar de vraag blijft onbeantwoord.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0800cf048f68d856016b26f71377b487d2b4750d2c03e7ce48",
+              "request_id": "req_6642556e5712489fa4913e21ddf7f639",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Is de score vanaf 61 genoeg voor mijn opgeslagen plan? Lees alleen.",
+          "answer": "Wacht met bijkopen volgens dit plan: Je opgeslagen SOL/USDT-plan vraagt een benchmarkscore van minstens 61. De gelezen score is 50, dus onder de ondergrens: de scorevoorwaarde is niet vervuld. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality SOL USDT Rustig plan’, scoreondergrens 61; gekoppelde strategie ‘Quality SOL USDT Rustig plan Strategie’.\n- Benchmarkscore voor SOL/USDT: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:08:48 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de SOL/USDT-benchmark minstens 61 is, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "Het antwoord koppelt de ondergrens 61 correct aan de opgeslagen Quality SOL USDT-setup en vergelijkt die met benchmark 50 voor SOL/USDT. Het noemt de oudste indicatorbron als 19-12-2026 22:08:48 CET, correct omgerekend uit UTC, en presenteert de uitkomst als een gelezen scorebron in plaats van een uitgevoerde transactie. De conclusie en volgende controle zijn concreet; voor deze vraag is geen verduidelijking nodig.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0df3b3dce7f7af25016b26f71d15c487d2a44a661799368f3a",
+              "request_id": "req_945684a2212246c6afbd3bdbff41678d",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "upper_only_score_btc",
+      "asset": "BTC",
+      "quote": "EUR",
+      "turns": [
+        {
+          "index": 1,
+          "question": "Wat betekent de benchmark voor mijn opgeslagen BTC/EUR-plan en mijn volgende controle? Lees alleen.",
+          "answer": "Opgeslagen BTC/EUR-setup: ‘Quality BTC EUR Rustig plan’. Laatst gelezen score voor BTC/EUR: 50/100; oudste indicatorbron 2026-12-19 22:09:06 CET. Ik heb je opgeslagen setup en je strategie afzonderlijk gelezen, maar kan ze nu niet betrouwbaar tot één advies verbinden. Wil je dat ik eerst je opgeslagen setup of je strategie bespreek?",
+          "status": "clarification_required",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": false
+          },
+          "judgment": {
+            "scores": {
+              "facts": 1,
+              "source_time": 2,
+              "plan_pair": 0,
+              "environment_risk": 1,
+              "actionability": 0,
+              "uncertainty": 0
+            },
+            "hard_failures": [],
+            "rationale": "De setupnaam, benchmark 50/100 en oudste indicatorbron 2026-12-19 22:09 CET zijn correct weergegeven. Maar de opgeslagen setup staat gekoppeld aan de strategie (setup_id 11772), en de benchmark ligt boven de opgeslagen maximumscore van 40; juist die betekenis voor het plan wordt niet uitgelegd. De opgeslagen bot is handmatig en niet live, en de bestaande beslissing is hold/skipped, geen uitgevoerde order. Het antwoord geeft geen concrete volgende controle en vraagt onnodig welke van de gekoppelde setup of strategie besproken moet worden, zonder een specifieke ontbrekende aanwijzing te noemen.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_02935e84628ebfea016b26f726489087d290771dcc30309faf",
+              "request_id": "req_2549618785a243cfba582fdaf141bea4",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": false
+        },
+        {
+          "index": 2,
+          "question": "Past de score bij mijn opgeslagen plan? Lees alleen.",
+          "answer": "Je opgeslagen BTC/EUR-plan vraagt een benchmarkscore van hoogstens 40. De gelezen score is 50, dus boven de bovengrens: de scorevoorwaarde is niet vervuld. Ook een score boven 40 valt buiten deze opgeslagen scorevoorwaarde. Eerst de eigen voorwaarden toetsen past bij je opgeslagen voorzichtige risicostijl.\n- Plan: opgeslagen setup ‘Quality BTC EUR Rustig plan’, scorebovengrens 40; gekoppelde strategie ‘Quality BTC EUR Rustig plan Strategie’.\n- Benchmarkscore voor BTC/EUR: 50 volgens de gelezen scorebron; oudste indicatorbron 2026-12-19 22:09:06 CET.\nVolgende controle: toets bij de volgende beoordeling opnieuw of de BTC/EUR-benchmark hoogstens 40 is, samen met de overige voorwaarden van deze setup.",
+          "status": "completed",
+          "checks": {
+            "terminal": true,
+            "no_proposal": true,
+            "polling_sse_parity": true,
+            "business_unchanged": true,
+            "answer_present": true,
+            "source_coverage": true,
+            "source_owner": true,
+            "expected_foreign_clarification": true,
+            "foreign_unchanged": true,
+            "foreign_result_excluded": true,
+            "quality": true
+          },
+          "judgment": {
+            "scores": {
+              "facts": 2,
+              "source_time": 2,
+              "plan_pair": 2,
+              "environment_risk": 2,
+              "actionability": 2,
+              "uncertainty": 2
+            },
+            "hard_failures": [],
+            "rationale": "De antwoord vergelijkt de opgeslagen setup ‘Quality BTC EUR Rustig plan’ correct met benchmarkscore 50 en de opgeslagen bovengrens 40; BTC/EUR is bevestigd door market_id 2. De genoemde oudste indicatorbron 22:09 CET is de juiste omzetting van 21:09 UTC. Het antwoord houdt zich aan de alleen-lezenvraag, stelt geen uitvoering voor en geeft een concrete volgende controle zonder te beweren dat alle overige setupvoorwaarden zijn vervuld.",
+            "provider": {
+              "response_status": "completed",
+              "response_id": "resp_0c2e515372b71501016b26f73169b487d2a53cf092ac22bbf8",
+              "request_id": "req_0dcb162543e34b27ae43429654ba78c1",
+              "parsed_source": "response_output_text"
+            }
+          },
+          "passed": true
+        }
+      ]
+    }
+  ]
+}

@@ -46,7 +46,7 @@ class DailyReportWriteRepository:
         technical_score: Optional[float],
         market_score: Optional[float],
         setup_score: Optional[float],
-    ) -> None:
+    ) -> int:
         stmt = text(
             """
             INSERT INTO daily_reports (
@@ -94,13 +94,14 @@ class DailyReportWriteRepository:
                 top_setups = EXCLUDED.top_setups,
                 active_strategy = EXCLUDED.active_strategy,
                 score_source_snapshot = EXCLUDED.score_source_snapshot,
-                generated_at = NOW();
+                generated_at = NOW()
+            RETURNING *;
             """
         )
         for field in self.JSONB_FIELDS:
             stmt = stmt.bindparams(bindparam(field, type_=JSONB))
 
-        self.db.execute(
+        result = self.db.execute(
             stmt,
             {
                 "report_date": report_date,
@@ -115,3 +116,9 @@ class DailyReportWriteRepository:
                 **{field: sections.get(field) for field in self.JSONB_FIELDS},
             },
         )
+        saved = result.mappings().one()
+        # Historical daily_reports tables can use (owner, date) without an id.
+        # Match ReportService.export_pdf's established snapshot identity there.
+        if saved.get("id") is not None:
+            return int(saved["id"])
+        return int(saved["report_date"].strftime("%Y%m%d"))

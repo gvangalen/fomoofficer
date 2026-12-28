@@ -29,11 +29,7 @@ export function CardShell({
         {
           backgroundColor: colors.surface,
           borderColor: colors.border,
-          shadowColor: appearance === 'light' ? '#0F172A' : '#000000',
-          shadowOpacity: appearance === 'light' ? 0.035 : 0,
-          shadowRadius: appearance === 'light' ? 14 : 0,
-          shadowOffset: { width: 0, height: 6 },
-          elevation: appearance === 'light' ? 1 : 0,
+
         },
         emphasis === 'primary' && styles.primary,
         emphasis === 'primary' && { borderColor: colors.borderStrong },
@@ -52,7 +48,7 @@ export function CardShell({
 const styles = StyleSheet.create({
   card: {
     borderColor: theme.colors.border,
-    borderRadius: 22,
+    borderRadius: theme.radius.card,
     borderWidth: 1,
     marginBottom: 12,
     padding: 16,

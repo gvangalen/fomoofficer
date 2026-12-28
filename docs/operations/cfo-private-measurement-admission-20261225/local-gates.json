@@ -1,0 +1,142 @@
+{
+  "source_sha": "1a94bc4345a4ef0dab794953d7fa1b3dc5cecc1e",
+  "author_source_sha": "f990bcb73fea895b7698d7a875e75ee048bfd34d",
+  "frontend_gates": [
+    {
+      "command": [
+        "npm",
+        "ci",
+        "--ignore-scripts"
+      ],
+      "exit_code": 0,
+      "seconds": 3.93
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "typecheck"
+      ],
+      "exit_code": 0,
+      "seconds": 6.62
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "lint:i18n"
+      ],
+      "exit_code": 0,
+      "seconds": 0.4
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:i18n"
+      ],
+      "exit_code": 0,
+      "seconds": 0.47
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:commands"
+      ],
+      "exit_code": 0,
+      "seconds": 0.56
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:proposals"
+      ],
+      "exit_code": 0,
+      "seconds": 0.15
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "audit:high"
+      ],
+      "exit_code": 0,
+      "seconds": 0.52
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "build"
+      ],
+      "exit_code": 0,
+      "seconds": 20.76
+    }
+  ],
+  "real_pg_admission_cases": {
+    "source_sha": "1a94bc4345a4ef0dab794953d7fa1b3dc5cecc1e",
+    "local_only": true,
+    "real_postgres": true,
+    "provider_calls": 0,
+    "lease_created": 0,
+    "cases": [
+      {
+        "case": "eligible_capture_off",
+        "status": 403,
+        "reason": "CAPTURE_INACTIVE",
+        "passed": true
+      },
+      {
+        "case": "nontest_owner",
+        "status": 403,
+        "reason": "OWNER_NOT_ELIGIBLE",
+        "passed": true
+      },
+      {
+        "case": "revoked_sid",
+        "status": 401,
+        "reason": "ordinary_auth_rejection",
+        "passed": true
+      }
+    ]
+  },
+  "prior_live_admission_failure": {
+    "source_sha": "32185f0db83076e3bdbe48ca9ebf2f7961e3463d",
+    "consent_click_utc": "2026-12-25T07:28:30.473Z",
+    "http_status": 403,
+    "inner_cause": "not_established"
+  },
+  "full_backend": {
+    "source_sha": "1a94bc4345a4ef0dab794953d7fa1b3dc5cecc1e",
+    "exit_code": 0,
+    "seconds": 545.25,
+    "passed": 10133,
+    "skipped_existing": 35,
+    "warnings": 2864,
+    "pytest_seconds": 543.21,
+    "log_sha256": "9c91fcb755bdd2d56fd042c4b5bea91ea6c99a67e2edfbb33203ad9ce2523cfd"
+  },
+  "action_matrix": {
+    "complete": true,
+    "passed": 18,
+    "failed": 0,
+    "exit_code": 0,
+    "artifact_sha256": "a10d6e6026d5cd3e9ac7e10ce36b56403131ce5e8c0e57b8d62e7720d3ebad3e",
+    "live_bots": 0,
+    "broker_orders": 0,
+    "live_calls": 0,
+    "production_connections": 0
+  },
+  "known_command_error": {
+    "command": "local action start with short source SHA",
+    "exit_code": 1,
+    "boundary": "prestart source pin assertion",
+    "services_started": false,
+    "assertion_unchanged": true
+  },
+  "source_qa_report_sha256": "f3ce6645dbc0de4eb8513c553eb209b65e17a5c2a169e3798a4dac01ebe71da5",
+  "own_local_services_stopped": true,
+  "backend_tree": "8a157908a0f415f86b484a734971703a575d1ece"
+}

@@ -7,7 +7,11 @@ import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContaine
 import { fetchBotTrades, fetchPortfolioSummary, fetchVerifiedPortfolioHistory, transferPaperCash } from "@/lib/api/botApi";
 import { getAssistantPreferences } from "@/lib/api/ai";
 import { openFinnContext } from "@/lib/finnCommandSearch";
+import { useForegroundSync } from "@/hooks/useForegroundSync";
 import { useAuth } from "@/components/auth/AuthProvider";
+import BrokerAccountResult from "@/components/portfolio/BrokerAccountResult";
+import BrokerAccountCards from "@/components/portfolio/BrokerAccountCards";
+import brokerCopies from "@/lib/brokerAccountsCopy.json";
 import AllocationProposal from "@/components/portfolio/AllocationProposal";
 import { formatCurrency, formatDateTime, formatNumber } from "@/lib/i18n";
 import { PORTFOLIO_TIME_OPTIONS } from "@/lib/portfolioDateTime.mjs";
@@ -34,6 +38,7 @@ function PortfolioPageInner() {
   const { t, locale } = useTranslation();
   const { user } = useAuth();
   const copy = t?.portfolioPage || {};
+  const ownerRef = useRef(user?.id); ownerRef.current = user?.id;
   const [environment, setEnvironment] = useState("live");
   const [loadedOverview, setLoadedOverview] = useState(null);
   const [loadedHistory, setLoadedHistory] = useState(null);
@@ -61,6 +66,7 @@ function PortfolioPageInner() {
     : null, [locale]);
 
   const load = useCallback(async () => {
+    const owner = user?.id;
     const sequence = ++requestSequence.current;
     setLoading(true);
     setError(null);
@@ -69,27 +75,38 @@ function PortfolioPageInner() {
         fetchPortfolioSummary(environment), fetchVerifiedPortfolioHistory(environment),
       ]);
       if (summary.status === "rejected") throw summary.reason;
-      if (sequence === requestSequence.current) {
-        setLoadedOverview({ environment, data: summary.value?.data || null });
-        setLoadedHistory({ environment, data: history.status === "fulfilled" ? history.value : null });
+      if (sequence === requestSequence.current && owner === ownerRef.current) {
+        setLoadedOverview({ ownerId: user?.id, environment, data: summary.value?.data || null });
+        setLoadedHistory({ ownerId: user?.id, environment, data: history.status === "fulfilled" ? history.value : null });
       }
     } catch (cause) {
-      if (sequence === requestSequence.current) {
+      if (sequence === requestSequence.current && owner === ownerRef.current) {
         setError(cause?.message || copy.loadError);
-        setLoadedOverview({ environment, data: null });
-        setLoadedHistory({ environment, data: null });
+        setLoadedOverview({ ownerId: user?.id, environment, data: null });
+        setLoadedHistory({ ownerId: user?.id, environment, data: null });
       }
     } finally {
-      if (sequence === requestSequence.current) setLoading(false);
+      if (sequence === requestSequence.current && owner === ownerRef.current) setLoading(false);
     }
-  }, [environment, copy.loadError]);
+  }, [environment, copy.loadError, user?.id]);
 
   useEffect(() => {
     load();
     window.addEventListener("portfolio:updated", load);
-    return () => window.removeEventListener("portfolio:updated", load);
+    return () => { requestSequence.current += 1; window.removeEventListener("portfolio:updated", load); };
   }, [load]);
-  useEffect(() => { setSelectedId(null); setTrades([]); }, [environment]);
+  useForegroundSync(async (current) => {
+    const sequence = requestSequence.current;
+    const [summary, history, latestTrades] = await Promise.all([
+      fetchPortfolioSummary(environment), fetchVerifiedPortfolioHistory(environment),
+      selectedId && detailTab === "transactions" ? fetchBotTrades(selectedId, 50) : Promise.resolve(null),
+    ]);
+    if (!current() || sequence !== requestSequence.current) return;
+    setLoadedOverview({ ownerId: user?.id, environment, data: summary?.data || null });
+    setLoadedHistory({ ownerId: user?.id, environment, data: history });
+    if (latestTrades) setTrades(latestTrades);
+  }, Boolean(user?.id) && !paperTransferSaving, `${user?.id}:${environment}:${selectedId}:${detailTab}`);
+  useEffect(() => { setSelectedId(null); setTrades([]); }, [environment, user?.id]);
   useEffect(() => {
     let active = true;
     setPortfolioPreferencesStatus("loading");
@@ -117,8 +134,8 @@ function PortfolioPageInner() {
 
   // A render after switching tabs must never relabel the previous environment's
   // money as the newly selected one, even before the next effect starts.
-  const overview = loadedOverview?.environment === environment ? loadedOverview.data : null;
-  const history = loadedHistory?.environment === environment ? loadedHistory.data?.points || [] : [];
+  const overview = loadedOverview?.ownerId === user?.id && loadedOverview?.environment === environment ? loadedOverview.data : null;
+  const history = loadedHistory?.ownerId === user?.id && loadedHistory?.environment === environment ? loadedHistory.data?.points || [] : [];
   const chartHistory = history.flatMap((point, index) => {
     if (index === 0 || new Date(point.ts).getTime() - new Date(history[index - 1].ts).getTime() <= 90 * 60 * 1000) return [point];
     return [{ ts: new Date(new Date(history[index - 1].ts).getTime() + 60 * 60 * 1000).toISOString(), equity_eur: null }, point];
@@ -135,7 +152,7 @@ function PortfolioPageInner() {
       .catch(() => { if (active) { setTrades([]); setTradesError(true); } })
       .finally(() => { if (active) setTradesLoading(false); });
     return () => { active = false; };
-  }, [selectedId, detailTab]);
+  }, [selectedId, detailTab, user?.id]);
 
   const preferencesReady = portfolioPreferencesStatus === "ready" && portfolioPreferencesOwner === user?.id;
   const global = overview?.global || {};
@@ -235,24 +252,8 @@ function PortfolioPageInner() {
       {statusMessage && !loading && <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{statusMessage}</p>}
       {environment === "paper" && <p className="text-xs text-slate-500 dark:text-slate-400">{copy.paperMoney}</p>}
       <section className="grid gap-6 rounded-2xl border border-slate-200 p-5 dark:border-slate-800 lg:grid-cols-[minmax(0,1fr)_300px]" aria-label={copy.goalTitle}>
-        <div>
-        <h2 className="text-lg font-semibold">{copy.goalTitle}</h2>
-        {preferencesReady && portfolioPreferences.goal && <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
-          {portfolioPreferences.goal}
-        </p>}
-        {portfolioPreferencesStatus === "loading" && <p className="mt-2 text-sm text-slate-600" role="status">{copy.preferencesLoading}</p>}
-        {portfolioPreferencesStatus === "error" && <div className="mt-2 text-sm text-slate-600" role="alert">
-          {copy.preferencesLoadError} <button type="button" className="font-semibold text-blue-600 hover:underline"
-            onClick={() => setPortfolioPreferencesReload((count) => count + 1)}>{copy.preferencesRetry}</button>
-        </div>}
-        {preferencesReady && <AllocationProposal key={`${user?.id}:${locale}:${environment}`} environment={environment} copy={copy.proposal} savedGoal={portfolioPreferences.goal} locale={locale?.split("-")[0] || "nl"}
-          onSaved={(goal) => setPortfolioPreferences((current) => ({ ...current, goal }))} />}
-        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
-          <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>
-        </div>
-        </div>
-        <div className="border-t border-slate-200 pt-5 dark:border-slate-800 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{copy.allocationTitle}</h3>
+        <div className="border-b border-slate-200 pb-5 dark:border-slate-800 lg:order-2 lg:border-b-0 lg:border-l lg:pb-0 lg:pl-6">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{copy.allocationTitle}</h2>
           {allocation.length > 0 ? <>
             <div className="mx-auto h-44 w-44" role="img" aria-label={`${copy.allocationTitle}: ${allocation.map((item) => `${item.name} ${formatNumber(item.value, locale, { maximumFractionDigits: 1 })}%`).join(", ")}`}>
               <ResponsiveContainer width="100%" height="100%">
@@ -269,6 +270,22 @@ function PortfolioPageInner() {
               </li>)}
             </ul>
           </> : <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{copy.allocationUnavailable}</p>}
+        </div>
+        <div className="lg:order-1">
+        <h2 className="text-lg font-semibold">{copy.goalTitle}</h2>
+        {preferencesReady && portfolioPreferences.goal && <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+          {portfolioPreferences.goal}
+        </p>}
+        {portfolioPreferencesStatus === "loading" && <p className="mt-2 text-sm text-slate-600" role="status">{copy.preferencesLoading}</p>}
+        {portfolioPreferencesStatus === "error" && <div className="mt-2 text-sm text-slate-600" role="alert">
+          {copy.preferencesLoadError} <button type="button" className="font-semibold text-blue-600 hover:underline"
+            onClick={() => setPortfolioPreferencesReload((count) => count + 1)}>{copy.preferencesRetry}</button>
+        </div>}
+        {preferencesReady && <AllocationProposal key={`${user?.id}:${locale}:${environment}`} environment={environment} copy={copy.proposal} savedGoal={portfolioPreferences.goal} locale={locale?.split("-")[0] || "nl"}
+          onSaved={(goal) => setPortfolioPreferences((current) => ({ ...current, goal }))} />}
+        <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+          <span>{copy.currentCashShare}: <strong>{cashPercent === null ? copy.unknown : `${formatNumber(cashPercent, locale, { maximumFractionDigits: 1 })}%`}</strong></span>
+        </div>
         </div>
       </section>
 
@@ -316,7 +333,8 @@ function PortfolioPageInner() {
         </button>
       </form>}
 
-      {environment === "live" && overview?.exchange_name && <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800" aria-label={copy.brokerAccount}>
+      {environment === "live" && overview?.broker_accounts?.length > 0 && <BrokerAccountCards accounts={overview.broker_accounts} ownerId={user?.id} locale={locale} labels={copy}/>}
+      {environment === "live" && !overview?.broker_accounts?.length && overview?.exchange_name && <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800" aria-label={copy.brokerAccount}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
           <h2 className="text-lg font-semibold">{copy.brokerAccount}: {overview.exchange_name}</h2>
           <p className="text-sm text-slate-600 dark:text-slate-300">{copy.brokerCash}: <strong className="text-slate-900 dark:text-slate-100">{money(global.cash_balance)}</strong></p>
@@ -340,6 +358,10 @@ function PortfolioPageInner() {
         <details className="mt-4 text-xs text-slate-500 dark:text-slate-400">
           <summary className="cursor-pointer font-medium">{copy.brokerInfo}</summary>
           <p className="mt-2">{copy.brokerHoldingsHint}</p>
+          <p className="mt-1">
+            {overview.valuation_as_of ? `${copy.asOf}: ${time(overview.valuation_as_of)} · ` : ""}
+            {copy.readAt}: {time(overview.read_at) || copy.unknown}
+          </p>
           {overview.balance_time_basis === "retrieval" && <p className="mt-1">{copy.retrievalTimeBasis}</p>}
           {Number(overview.reserved_cash_eur) > 0 && <p className="mt-1">{copy.reservedCash}: {money(overview.reserved_cash_eur)}</p>}
         </details>
@@ -352,16 +374,12 @@ function PortfolioPageInner() {
           [copy.positions, global.current_position_value],
           [copy.result, result],
         ].map(([label, value]) => (
-          <div key={label} className="min-w-0">
+          environment === "live" && label === copy.result ? overview?.broker_accounts?.length === 1 ? <BrokerAccountResult key={label} ownerId={user?.id} locale={locale} connectionId={overview.broker_accounts[0].broker_connection_id} credentialVersion={overview.broker_accounts[0].broker_credential_version}/> : <div key={label} className="min-w-0"><div className="text-xs text-slate-500">{(brokerCopies[locale?.slice(0,2)] || brokerCopies.en).combined}</div><div className="mt-1 text-xl font-bold">—</div><details className="text-xs text-slate-500"><summary aria-label={copy.brokerInfo} className="cursor-pointer">ⓘ</summary>{(brokerCopies[locale?.slice(0,2)] || brokerCopies.en).coverage}</details></div> : <div key={label} className="min-w-0">
             <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
             <div className="mt-1 text-xl font-bold tabular-nums sm:text-2xl">{money(value)}</div>
           </div>
         ))}
       </section>
-      {overview && <p className="text-xs text-slate-500 dark:text-slate-400">
-        {overview.valuation_as_of ? `${copy.asOf}: ${time(overview.valuation_as_of)} · ` : ""}
-        {copy.readAt}: {time(overview.read_at) || copy.unknown}
-      </p>}
 
       <section className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800">
         <h2 className="text-lg font-semibold">{copy.history}</h2>
@@ -387,7 +405,7 @@ function PortfolioPageInner() {
         {bots.length > 0 && <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[650px] text-left text-sm">
             <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800">
-              <tr>{(environment === "live" ? [copy.bot, copy.positions, copy.result] : [copy.bot, copy.value, copy.cash, copy.positions, copy.result]).map((label) => <th key={label} scope="col" className="px-3 py-3 font-medium">{label}</th>)}<th scope="col"><span className="sr-only">{copy.details}</span></th></tr>
+              <tr>{(environment === "live" ? [copy.bot, copy.positions, copy.result] : [copy.bot, copy.value, copy.cash, copy.positions, copy.result]).map((label) => <th key={label} scope="col" className="px-3 py-3 font-medium">{label}</th>)}<th scope="col" className="relative"><span className="sr-only">{copy.details}</span></th></tr>
             </thead>
             <tbody>{bots.map((bot) => <tr key={bot.bot_id} className="border-b border-slate-100 dark:border-slate-800">
               <th scope="row" className="px-3 py-4 font-semibold">{bot.name}<span className="block text-xs font-normal text-slate-500">{bot.symbol} · {environment === "paper" ? copy.paper : copy.live}</span>

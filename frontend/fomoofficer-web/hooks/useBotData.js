@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { mergeTradeHead } from "@/lib/tradePageSync.mjs";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { useForegroundSync } from "./useForegroundSync";
 import { getBotApiErrorMessage } from "@/lib/bot/botApiErrorMessage.mjs";
 
 import {
@@ -33,7 +36,8 @@ import {
  */
 
 export default function useBotData(options = {}) {
-  const { skipInitialLoad = false } = options;
+  const { skipInitialLoad = false, synchronize = false, syncConfigs = true, syncBotId = null } = options;
+  const { user } = useAuth();
 
   /* =====================================================
      📦 STATE
@@ -47,7 +51,8 @@ export default function useBotData(options = {}) {
   const [allTrades, setAllTrades] = useState({ items: [], has_more: false, next_offset: null });
   const [tradePlans, setTradePlans] = useState({});
 
-  const [loading, setLoading] = useState({
+  const readEpoch = useRef(0);
+  const [loading, setLoadingState] = useState({
     configs: false,
     today: false,
     history: false,
@@ -68,6 +73,8 @@ export default function useBotData(options = {}) {
   /* =====================================================
      🔄 LOADERS
   ===================================================== */
+
+  const setLoading = useCallback(update => { readEpoch.current += 1; setLoadingState(update); }, []);
 
   const loadConfigs = useCallback(async () => {
     setLoading((l) => ({ ...l, configs: true }));
@@ -654,6 +661,25 @@ const createManualOrder = useCallback(
     loadPortfolios();
 
   }, [loadConfigs, loadToday, loadHistory, loadPortfolios, skipInitialLoad]);
+
+  useForegroundSync(async (current) => {
+    const epoch = readEpoch.current;
+    const [remoteToday, remotePortfolios, remoteTrades, remoteAll, remoteConfigs] = await Promise.all([
+      fetchBotToday(), fetchBotPortfolios(), syncBotId ? fetchBotTrades(syncBotId, 50) : Promise.resolve(null),
+      fetchAllBotTrades(50, 0), syncConfigs ? fetchBotConfigs() : Promise.resolve(null),
+    ]);
+    if (!current() || epoch !== readEpoch.current) return;
+    setToday(remoteToday?.decisions ? { ...remoteToday, decisions: remoteToday.decisions.map(decision => ({ ...decision,
+      scores_json: decision.scores_json || {}, guardrails_result: decision.guardrails_result || null,
+      guardrails: decision.guardrails_result || null,
+      requested_amount_eur: decision.requested_amount_eur ?? decision.scores_json?.requested_amount_eur ?? 0,
+      amount_eur: decision.amount_eur ?? decision.scores_json?.amount_eur ?? 0,
+    })) } : remoteToday);
+    setPortfolios(Array.isArray(remotePortfolios) ? remotePortfolios : []);
+    if (remoteConfigs) setConfigs(previous => JSON.stringify(previous) === JSON.stringify(remoteConfigs) ? previous : remoteConfigs);
+    if (remoteTrades) setTradesByBot(previous => ({ ...previous, [syncBotId]: remoteTrades }));
+    setAllTrades(previous => mergeTradeHead(previous.items, remoteAll));
+  }, synchronize && Boolean(user?.id) && !Object.values(loading).some(Boolean), `${user?.id}:${syncBotId}:${syncConfigs}`);
 
   /* =====================================================
      📤 EXPORT

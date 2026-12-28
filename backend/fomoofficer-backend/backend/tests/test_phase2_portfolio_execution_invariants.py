@@ -76,7 +76,11 @@ def test_bot_portfolio_state_is_scoped_by_symbol_in_schema_and_runtime_paths():
     assert "DROP INDEX IF EXISTS" in migration
 
     assert "ON CONFLICT (bot_id, symbol) DO UPDATE SET" in repository
-    assert "p.symbol = COALESCE(NULLIF(UPPER(c.symbol), ''), NULLIF(UPPER(st.symbol), ''), 'BTC')" in repository
+    assert "LEFT JOIN trading_markets tm ON tm.id = c.market_id" in repository
+    assert "UPPER(p.symbol) = COALESCE(NULLIF(UPPER(tm.asset_symbol), '')" in repository
+    assert "NULLIF(UPPER(st.symbol), ''), NULLIF(UPPER(c.symbol), ''))" in repository
+    assert "(setup_market_asset, setup_market_quote) != (market_asset, market_quote)" in repository
+    assert "(strategy_market_asset, strategy_market_quote) !=" in repository
 
     assert "ON CONFLICT (bot_id, symbol) DO UPDATE SET" in agent
     assert "WHERE user_id = %s AND bot_id = %s AND symbol = %s" in agent

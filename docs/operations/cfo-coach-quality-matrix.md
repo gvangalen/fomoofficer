@@ -9,7 +9,7 @@ hier afzonderlijk beoordeeld.
 
 De uitvoerbare vragen staan in
 `backend/fomoofficer-backend/backend/evaluation/cfo_coach_quality_matrix.json`.
-Er zijn zestien journeys met vijfentwintig afzonderlijke beurten: gewone eerste
+Er zijn achttien journeys met negenentwintig afzonderlijke beurten: gewone eerste
 vragen, korte vervolgvragen, twee aandelen en meerdere cryptoparen. Een
 extra bronreviewregressie: een benoemde bot met twee plannen voor hetzelfde paar
 moet zijn eigen planouder houden, ook bij een directe vervolgvraag over de
@@ -100,3 +100,11 @@ Dit onderscheid test ambiguïteit én herstel na de keuze; de eerste generieke
 vraag bewijst geen unieke botselectie door alleen de paginahint.
 
 Zonder `--judge` is de run uitsluitend diagnostisch: `quality=false` en geen kwaliteits-PASS. Een aparte lokale journey bevat een bestaande gevulde Paper-order met `decision_id=null` en `market_id=null`, inclusief uitvoering en ledger. Het huidige waarderingspaar mag die ontbrekende historische orderbinding niet invullen.
+
+De live vervolgbug uit PR #1779 is als twee extra journeys toegevoegd: eerst
+‘deze bot’ op een server-gecontroleerde botpagina, dan een anaforische vraag
+over dat voorstel, de uitgevoerde koop, huidige waarde/kostprijs en botkas
+versus de hele Paper-kas. BTC/EUR en SOL/USDT zijn afzonderlijke fixturedata;
+een tweede bot heeft een andere kas. De historische order heeft bewust geen
+besluit- of markt-ID. Geen profiel of financewaarde mag uit eerdere vrije
+antwoordtekst als nieuw bewijs worden overgenomen.

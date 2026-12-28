@@ -1,0 +1,11 @@
+{
+  "source_sha": "0149564c73794d8073b93ee798eb3dfecd7863f6",
+  "command": "validationvenv/python -m pytest -q -ra",
+  "exit_code": 0,
+  "passed": 9667,
+  "skipped": 11,
+  "warnings": 2839,
+  "seconds": 476.05,
+  "log": "/tmp/cfo-context-parity-backend-0149564c7.log",
+  "limits": "11 existing disposable-PostgreSQL-specific skips retained; no new skips or weaker assertions. Full unit gate, not provider/live acceptance."
+}

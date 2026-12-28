@@ -1,0 +1,12 @@
+{
+  "source_pin": "c1b7556be16f132cbf8e1271145c65dc2e356101",
+  "result": "failed_incomplete",
+  "route": "factual_source",
+  "verification_reason": "factual_source_verified",
+  "sdk_call_count": 0,
+  "decision_observations": 0,
+  "normal_worker_provider": false,
+  "original_summary_correction": "normal_worker_provider was incorrectly a helper constant; actual SDK count zero is authoritative",
+  "product_source_changed": false,
+  "retained": true
+}

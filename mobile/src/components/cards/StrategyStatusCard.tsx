@@ -48,7 +48,7 @@ export function StrategyStatusCard({
             <Text style={[styles.bias, { color: colors.textDim }]}>{bias}</Text>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 2 }}>
-            <Text style={{ fontSize: 11, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>CONFIDENCE</Text>
+            <Text style={{ fontSize: 12, color: colors.textDim, fontWeight: '700', letterSpacing: 0.5 }}>CONFIDENCE</Text>
             <Text style={{ fontSize: 16, color: colors.text, fontWeight: '700' }}>{confidence}</Text>
           </View>
         </View>
@@ -72,8 +72,8 @@ export function StrategyStatusCard({
 function Metric({ label, value, colors }: { label: string; value: string; colors: ReturnType<typeof preferenceColors> }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 }}>
-      <Text style={{ fontSize: 13, color: colors.textDim }}>{label}</Text>
-      <Text style={{ fontSize: 13, color: colors.text, fontWeight: '600' }}>{value}</Text>
+      <Text style={{ fontSize: 14, color: colors.textDim }}>{label}</Text>
+      <Text style={{ fontSize: 14, color: colors.text, fontWeight: '600' }}>{value}</Text>
     </View>
   );
 }
@@ -96,14 +96,14 @@ const styles = StyleSheet.create({
   },
   confidenceLabel: {
     color: theme.colors.textDim,
-    fontSize: 10,
-    fontWeight: '900',
+    fontSize: 12,
+    fontWeight: '700',
     marginTop: 2,
   },
   confidenceValue: {
     color: theme.colors.text,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   explanation: {
     color: theme.colors.textMuted,
@@ -125,8 +125,8 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.accent,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.7,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   metric: {
@@ -139,14 +139,14 @@ const styles = StyleSheet.create({
   metricLabel: {
     color: theme.colors.textDim,
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   metricValue: {
     color: theme.colors.text,
     fontSize: theme.typography.body,
-    fontWeight: '900',
+    fontWeight: '700',
     marginTop: 5,
   },
   pressed: {

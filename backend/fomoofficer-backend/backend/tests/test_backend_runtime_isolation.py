@@ -119,14 +119,16 @@ def test_rollback_requires_existing_runtime_and_never_installs_one(tmp_path):
     assert 'Rollback runtime missing' in result.stderr
 
 
-def test_rollback_never_reloads_when_deleting_an_existing_process_failed():
+def test_rollback_reconciles_before_reload_and_fails_closed():
     source=(ROOT/'ops/deploy/rollback_env.sh').read_text()
-    loop=source.split('for rollback_app in $EXPECTED_PM2_APPS; do',1)[1].split('\ndone',1)[0]
-    script='''set -euo pipefail
-EXPECTED_PM2_APPS="frontend backend celery-worker-finn-interactive"
-CURRENT_PM2_APPS="$EXPECTED_PM2_APPS"
-pm2() { if [ "$1" = delete ]; then return 17; fi; echo unexpected_reload; }
-for rollback_app in $EXPECTED_PM2_APPS; do'''+loop+'\ndone\npm2 startOrReload config.js\n'
-    result=subprocess.run(['bash','-c',script],text=True,capture_output=True)
-    assert result.returncode==17
+    reconcile='node "$PRE_ROLLBACK_PM2_RECONCILER" "$PM2_CONFIG"'
+    reload='pm2 startOrReload "$PM2_CONFIG" --update-env'
+    assert source.index(reconcile) < source.index(reload)
+    assert source.index(reconcile) < source.index('check_pm2_apps_online', source.index(reload))
+    assert 'set -euo pipefail' in source
+    script = ("set -euo pipefail\nPRE_ROLLBACK_PM2_RECONCILER=helper.js\nPM2_CONFIG=config.js\n"
+              "node() { return 17; }\npm2() { echo unexpected_reload; }\n"
+              + reconcile + "\n" + reload + "\n")
+    result = subprocess.run(['bash', '-c', script], text=True, capture_output=True)
+    assert result.returncode == 17
     assert 'unexpected_reload' not in result.stdout

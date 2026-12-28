@@ -1,4 +1,5 @@
 "use client";
+import brokerCopies from "@/lib/brokerAccountsCopy.json";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackAssistantEvent } from "@/lib/api/assistantAnalytics";
@@ -212,12 +213,14 @@ export default function OrderPreviewModal({
       rows.push({ id: "fee", label: copy.feeLabel, value: `${formatNumber(feeRate * 100, locale, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}%` });
     }
     if (isLive) {
+      if(preview?.broker_binding) rows.push({id:"brokerAccount",label:(brokerCopies[locale?.slice(0,2)]||brokerCopies.en).account,
+        value:`${preview.broker_binding.broker_name} · ${preview.broker_binding.broker_region?.toUpperCase()} · #${preview.broker_binding.broker_connection_id}`});
       rows.push({ id: "exchangeEffect", label: copy.exchangeEffectLabel, value: isBlocked ? copy.noOrderPossible : copy.confirmPlacesLiveOrder });
     } else {
       rows.push({ id: "exchangeEffect", label: copy.paperEffectLabel, value: copy.paperConfirmEffect });
     }
     return rows;
-  }, [botName, copy.assetLabel, copy.botLabel, copy.buy, copy.confirmPlacesLiveOrder, copy.exchangeEffectLabel, copy.paperEffectLabel, copy.feeLabel, copy.liveManualOrder, copy.noOrderPossible, copy.orderValueLabel, copy.paperConfirmEffect, copy.paperPreview, copy.pathLabel, copy.priceLabel, copy.quantityLabel, copy.sell, copy.sideLabel, currencySymbol, feeRate, isBlocked, isBuy, isLive, locale, orderAmount, preview?.price, preview?.quantity, preview?.symbol]);
+  }, [botName, copy.assetLabel, copy.botLabel, copy.buy, copy.confirmPlacesLiveOrder, copy.exchangeEffectLabel, copy.paperEffectLabel, copy.feeLabel, copy.liveManualOrder, copy.noOrderPossible, copy.orderValueLabel, copy.paperConfirmEffect, copy.paperPreview, copy.pathLabel, copy.priceLabel, copy.quantityLabel, copy.sell, copy.sideLabel, currencySymbol, feeRate, isBlocked, isBuy, isLive, locale, orderAmount, preview?.price, preview?.quantity, preview?.symbol,preview?.broker_binding]);
 
   const liveContextRows = [
     livePreflight?.token ? [copy.preflightTokenLabel, copy.valid] : null,

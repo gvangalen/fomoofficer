@@ -1149,6 +1149,9 @@ def test_review_history_separates_owner_bot_decisions_from_closed_trade_evidence
     assert result["data"].closed_trade_review_ids == []
     assert len(result["data"].latest_bot_decisions) == 1
     assert result["data"].latest_bot_decisions[0]["decision_at_amsterdam"] == "2026-10-09 14:00:00 CEST"
+    assert result["data"].latest_bot_decisions[0]["decision_source_time_raw"] == instant.isoformat()
+    assert result["data"].latest_bot_decisions[0]["decision_time_basis"] == "legacy_naive_utc_convention"
+    assert result["data"].latest_bot_decisions[0]["decision_time_zone_verified"] is False
     assert result["data"].paper_fills == [{
             "execution_id": 81, "bot_id": 9, "decision_id": None, "market_id": None,
             "bot_name": "BTC Paper", "symbol": "BTC",
@@ -1156,7 +1159,8 @@ def test_review_history_separates_owner_bot_decisions_from_closed_trade_evidence
         "side": "buy", "filled_qty": 0.0002, "filled_amount_eur": None,
         "displayed_trade_amount_eur": None,
         "order_quote_amount_eur": 10,
-        "executed_at": instant.isoformat(), "source": "manual",
+        "executed_at": instant.isoformat(),
+        "execution_source_time_raw": instant.isoformat(), "source": "manual",
     }]
 
 
@@ -1247,11 +1251,16 @@ def test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_win
     result = asyncio.run(adapter.execute(user_id=42, asset="BTC"))
     assert result["data"].latest_bot_decisions[0] == {
         "bot_id": 129, "decision_id": 5001,
+        "decision_setup_id": None, "decision_strategy_id": None,
+        "decision_market_id": 88,
         "bot_name": "BTC Paper", "symbol": "BTC", "pair": "BTC/USDT",
         "is_live": False,
         "action": "hold", "persistence_status": "completed",
         "decision_kind": "assessment", "decision_at": "2026-10-18T07:48:54+00:00",
         "decision_at_amsterdam": "2026-10-18 09:48:54 CEST",
+        "decision_source_time_raw": "2026-10-18T07:48:54+00:00",
+        "decision_time_basis": "legacy_naive_utc_convention",
+        "decision_time_zone_verified": False,
         "bot_pair_bound": False,
         "bot_pair_configured": False,
     }

@@ -9,7 +9,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping
 
-from backend.services.finn_v2_verified_setup_reference import references_selected_setup
+from backend.services.finn_v2_verified_setup_reference import references_selected_setup, portfolio_value_cost_read_question
 from backend.services.finn_v2_coach_evidence_plan import CoachEvidencePlan, coach_answer_gap
 
 
@@ -169,7 +169,7 @@ def build_turn_contract(
     prior_asset = str((previous_subject or {}).get("symbol") or "")
     if (
         not named_ids and isinstance(prior_id, int) and prior_id in setups
-        and references_selected_setup(message, prior_asset)
+        and (references_selected_setup(message, prior_asset) or portfolio_value_cost_read_question(message))
     ):
         named_ids = [prior_id]
 

@@ -973,3 +973,31 @@ def test_finn_match_tool_can_read_all_owned_setup_assets(monkeypatch):
         assert payload["data"].symbol == "ALL"
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize('symbol,quote', [('BTC','EUR'), ('SOL','USDT')])
+@pytest.mark.parametrize('change', ['stable','new_quote','new_configuration'])
+def test_exact_score_snapshot_eligibility_retains_quote_and_configuration_proof(symbol, quote, change):
+    async def run():
+        now=datetime.now(timezone.utc).replace(microsecond=0)
+        observed=now-timedelta(seconds=30)
+        config_at=now-timedelta(seconds=1) if change=='new_configuration' else now-timedelta(hours=1)
+        quote_at=now-timedelta(seconds=5) if change=='new_quote' else observed
+        class Result:
+            def __init__(self, rows): self.rows=rows
+            def fetchall(self): return self.rows
+            def first(self): return self.rows[0] if self.rows else None
+            def all(self): return self.rows
+        session=SimpleNamespace(execute=AsyncMock(side_effect=[
+            Result([('change_24h',config_at)]), Result([('change_24h',14.5,observed)]),
+            Result([(SimpleNamespace(id=1,symbol=symbol,price=100000,quote_currency=quote,
+                price_provider='binance',source_observed_at=quote_at,timestamp=quote_at,
+                change_24h=0.02 if change=='new_quote' else 14.5),symbol,quote)])]))
+        source={'calculated_at':now-timedelta(seconds=10), 'indicator_evidence':{'market':{'change_24h':{
+            'value':14.5,'source_observed_at':observed.isoformat(),'rule_origin':'system_template','score':50}}}}
+        diagnostics={}
+        fresh=await SetupMarketMatchService(session)._source_is_fresh(7,symbol,'market',source,
+            diagnostics=diagnostics,market_id=43)
+        assert fresh is (change=='stable')
+        if change!='stable': assert diagnostics['market_score']=='score_rebuild_pending'
+    asyncio.run(run())

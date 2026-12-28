@@ -13,12 +13,25 @@ from backend.services.finn_v2_json_safety import to_json_safe
 @pytest.mark.parametrize(
     ("changed_fields", "expected_error"),
     [({"unsupported_field": "weekly"}, "invalid_bot_change_fields"),
-     ({"is_live": True}, "live_bot_update_not_allowed"),
+     ({"is_live": True}, "invalid_bot_change_fields"),
+     ({"is_live": False}, "invalid_bot_change_fields"),
+     ({"risk_acknowledged": True}, "invalid_bot_change_fields"),
+     ({"expected_updated_at": datetime(2026, 12, 8, tzinfo=timezone.utc)}, "invalid_bot_change_fields"),
      ({"budget_total_eur": 150}, None),
      ({"cadence": "wekelijks"}, None)],
 )
 def test_bot_update_fields_are_checked_before_confirmation(changed_fields, expected_error):
     service = FinnV2ProposalService(session=object())
+    owner_resolution = []
+
+    async def resolve_bot(*, user_id, selector, strategy):
+        owner_resolution.append((user_id, selector, strategy))
+        assert (user_id, selector, strategy) == (7, {"bot_id": 42}, None)
+        return {"bot": {"id": 42, "name": "Rust", "is_live": False,
+                        "is_active": False, "budget_total_eur": 100,
+                        "cadence": "daily", "updated_at": datetime(2026, 12, 8, tzinfo=timezone.utc)}}
+
+    service.resolver.resolve_bot = resolve_bot
     proposal_input = ValidatedProposalInput(
         operation_type="update_bot",
         target=ProposalTarget(target_type="bot", target_id="42", asset="BTC"),
@@ -31,11 +44,15 @@ def test_bot_update_fields_are_checked_before_confirmation(changed_fields, expec
     if expected_error:
         with pytest.raises(ValueError, match=expected_error):
             asyncio.run(service._hydrate_domain_change(user_id=7, proposal_input=proposal_input))
+        assert owner_resolution == []
     else:
         result = asyncio.run(service._hydrate_domain_change(user_id=7, proposal_input=proposal_input))
+        assert owner_resolution == [(7, {"bot_id": 42}, None)]
         assert result.change.changed_fields == (
             {"cadence": "weekly"} if "cadence" in changed_fields else changed_fields
         )
+        assert result.change.before_state["updated_at"] == datetime(2026, 12, 8, tzinfo=timezone.utc)
+        assert result.change.target_revision
 
 
 def test_proposal_creation_is_idempotent_per_user():

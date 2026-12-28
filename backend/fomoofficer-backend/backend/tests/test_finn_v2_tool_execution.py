@@ -687,6 +687,26 @@ def test_setup_inventory_pair_selector_reads_base_asset_without_hiding_other_pai
     assert result["data"].complete is True
 
 
+def test_setup_inventory_preserves_legacy_complete_and_bounds_typed_coverage():
+    from datetime import datetime, timezone
+    from backend.schemas.finn_v2_evidence_schema import InventoryReadCoverage, InventoryReadFilters
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+
+    adapter = SetupInventoryToolAdapter()
+    setup = {"id": 41, "name": "Owned plan", "symbol": "BTC", "timeframe": "4H"}
+    assert asyncio.run(adapter.execute(setups=[setup], complete=True))["data"].complete is True
+    assert asyncio.run(adapter.execute(setups=[setup], complete=False))["data"].complete is False
+    coverage = InventoryReadCoverage(
+        owner_user_id=7, run_id="run-7", read_at=datetime.now(timezone.utc),
+        filters=InventoryReadFilters(), query_limit=200, source_head_count=1,
+        heads_complete=False, strategies_complete=True, bots_complete=True,
+    )
+    typed = asyncio.run(adapter.execute(setups=[setup], strategies=[], bots=[],
+                                        complete=True, coverage=coverage))["data"]
+    assert typed.complete is False
+    assert typed.coverage.heads_complete is False
+
+
 def test_setup_inventory_rejects_non_crypto_pair_selector_before_owner_read():
     service = FinnV2ToolExecutionService(session=_FakeSession())
     service.resolver.setups.get_user_setups = AsyncMock()
@@ -954,3 +974,24 @@ def test_tool_execution_skips_evidence_ingestion_after_tool_call_completion_roll
     assert session.rollback_calls == 1
     assert service.evidence.ingest_tool_result.await_count == 0
     assert service.traces.events == []
+
+
+@pytest.mark.parametrize('asset,quote', [('BTC','USDT'),('SOL','EUR')])
+@pytest.mark.parametrize('source', ['matching','wrong_asset','wrong_quote','missing','boolean_id'])
+def test_selected_setup_score_scope_requires_canonical_market_identity(asset,quote,source):
+    market=SimpleNamespace(id=43,asset_symbol=asset,quote_currency=quote)
+    if source=='wrong_asset':market.asset_symbol='ETH'
+    if source=='wrong_quote':market.quote_currency='EUR' if quote=='USDT' else 'USDT'
+    if source=='missing':market=None
+    result=SimpleNamespace(scalars=lambda:SimpleNamespace(first=lambda:market))
+    session=SimpleNamespace(execute=AsyncMock(return_value=result))
+    service=FinnV2ToolExecutionService(session=session)
+    setup=dict(symbol=asset,market_id=True if source=='boolean_id' else 43,quote_currency=quote)
+    async def run():
+        return await service._resolve_read_market_scope(user_id=7,asset=asset,
+            selector={'asset':f'{asset}/{quote}'},run=SimpleNamespace(workspace_hints_json={},client_context_json={}),
+            shared_state={'setup':setup})
+    if source=='matching':
+        assert asyncio.run(run())=={'market_id':43,'quote_currency':quote}
+    else:
+        with pytest.raises(LookupError,match='market_pair_not_supported'):asyncio.run(run())

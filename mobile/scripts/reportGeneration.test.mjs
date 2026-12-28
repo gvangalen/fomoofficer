@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {awaitReportGeneration,validReportDate} from '../src/services/reportGeneration.ts';
+test('history dates are real canonical dates',()=>{assert.equal(validReportDate('2026-02-28'),true);for(const d of ['2026-02-30','garbage','2026-1-2'])assert.equal(validReportDate(d),false);});
+test('poll uses same owner token and stops on terminal status',async()=>{const tokens=[];let calls=0;assert.equal(await awaitReportGeneration('owner-token',async token=>{tokens.push(token);return {state:++calls===2?'SUCCESS':'PENDING'};},()=>true,async()=>{}),true);assert.deepEqual(tokens,['owner-token','owner-token']);for(const state of ['FAILURE','REVOKED'])await assert.rejects(awaitReportGeneration('token',async()=>({state,error_code:'ai_rate_limited'}),()=>true),/AI-limiet/);});
+test('cancelled owner cannot commit success; timeout never enqueues more work',async()=>{let active=true;assert.equal(await awaitReportGeneration('token',async()=>{active=false;return {state:'SUCCESS'};},()=>active),false);let clock=0;let polls=0;await assert.rejects(awaitReportGeneration('token',async()=>{polls++;return {state:'PENDING'};},()=>true,async()=>{clock+=60000;},()=>clock),/twee minuten/);assert.equal(polls,2);});

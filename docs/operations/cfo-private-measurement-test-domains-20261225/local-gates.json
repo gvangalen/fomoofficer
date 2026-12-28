@@ -1,0 +1,49 @@
+{
+  "source_author": "9a96a8686a40a1595153102ef86d1c21316a9583",
+  "independent_qa": {
+    "verdict": "SCOPED_SOURCE_CLEAR",
+    "tests_passed": 76,
+    "report_sha256": "8b2dd67f95d36172da637640ac08334d053c704c60d4bc5a1c91ecfd6343cedb"
+  },
+  "independent_security_architecture": {
+    "verdict": "SCOPED_SOURCE_CLEAR",
+    "tests_passed": 74
+  },
+  "own_synthetic_realpg_asgi": {
+    "verdict": "PASS",
+    "receipt_sha256": "863d97fa5ad7d54fe3f9ea7ca6f97944785fbe032d302bddf16717432f3d00d1",
+    "positive": "example.com -> 200 armed",
+    "provider_calls": 0,
+    "own_containers_remaining": 0
+  },
+  "full_backend": {
+    "source_integrated": "b7ca53837",
+    "passed": 10166,
+    "skipped_existing": 35,
+    "warnings_existing": 2864,
+    "seconds": 536.64,
+    "exit_code": 0,
+    "log_sha256": "176d75e81262fb2bc263bcaeba3a101889a5bc1c275114d4375cab63ee7f77d8"
+  },
+  "worker_provider_contract_matrix": {
+    "source_sha": "f527e24e9f4138a73c73c622afcc5f8dadc06e34",
+    "summary": {
+      "artifact_version": "finn_v2.local_action_matrix.v1",
+      "broker_orders": 0,
+      "complete": true,
+      "contracts_failed": 0,
+      "contracts_passed": 18,
+      "contracts_total": 18,
+      "live_bot_count": 0,
+      "live_trading_calls": 0,
+      "production_connections": 0,
+      "synthetic_local_only": true
+    },
+    "sha256": "3588148635a1262cbf661c95721f39ebbe5c4011ce10cee03be07ff42a4c6a71",
+    "exit_code": 0,
+    "own_services_stopped": true
+  },
+  "frontend_mobile_ops_workflows_destructive_policies": "BYTE_IDENTICAL_818; earlier measured gates and export are source-equivalent evidence, not fresh local reruns",
+  "live_818": "BLOCKED_UNTESTED0_OF_3; fixeddomain refusal; namespace class correction retained",
+  "permanent_monitor": "NOT_IMPLEMENTED"
+}

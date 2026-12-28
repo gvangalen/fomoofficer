@@ -1,0 +1,22 @@
+[
+  {
+    "gate": "typecheck",
+    "exit": 0,
+    "seconds": 7.68
+  },
+  {
+    "gate": "lint:i18n",
+    "exit": 0,
+    "seconds": 0.41
+  },
+  {
+    "gate": "test:commands",
+    "exit": 0,
+    "seconds": 0.57
+  },
+  {
+    "gate": "build",
+    "exit": 0,
+    "seconds": 25.16
+  }
+]

@@ -197,6 +197,16 @@ def requests_execution_capability_question(message: str, context: dict[str, Any]
         and _CAPABILITY_QUESTION.search(clause)
         for clause in re.findall(r"[^.!?]+\?", text)
     )
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    from backend.services.asset_catalog_service import catalog_position_intent_text
+    facts = FinnV2RequestPreprocessorService().preprocess(message=text)
+    if (facts.action_polarity == "evaluate" and facts.explicit_plan_subject
+            and re.search(r"\b(?:mijn|my|mein\w*)\s+(?:bestaande\s+|huidige\s+)?(?:[\w/-]+\s+)?(?:positie|position)\b",
+                          catalog_position_intent_text(text), re.I)
+            and not facts.financial_execution_intent):
+        # A capability limitation can be part of a personal risk review.
+        # Evaluation still needs the owner's sources; it grants no action.
+        return False
     if asks_pair_position_decision(text) and not explicit_capability_clause:
         # A trader describing an existing position without an automatic stop
         # asks for owner-bound coaching, not whether that rule is executable.

@@ -51,6 +51,88 @@ from backend.services.finn_v2_responses_answer_verifier import FinnResponsesAnsw
 from backend.services.finn_v2_run_service import _responses_verifier_message
 
 
+from backend.services.finn_v2_responses_loop import FinnResponsesLoop
+_REAL_LOOP_RUN = FinnResponsesLoop.run
+
+
+async def _legacy_and_native(front, **kwargs):
+    """Keep old bounded repair checks and independently test native publication.
+
+    This is scripted protocol coverage only. Bad Main prose is deliberately
+    preserved as a content-quality negative, never accepted as a fact.
+    """
+    from types import SimpleNamespace
+    import json
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    mocked_loop = FinnResponsesLoop.run
+    legacy = await front.run(**{**kwargs, "force_read_repair": True})
+    original = getattr(mocked_loop, "return_value", None)
+    draft = getattr(original, "text", None)
+    if not isinstance(draft, str) or not draft.strip():
+        draft = "Welke opgeslagen setup bedoel je? Ik heb nog geen keuze bevestigd."
+    catalog = FinnResponsesToolCatalog()
+    definitions = {d["name"]: d for d in catalog.definitions()}
+    scripted = []
+    source_outputs = []
+    for index, row in enumerate(legacy.response.tool_trace):
+        name = row.get("name")
+        if name == "ask_for_clarification":
+            continue
+        assert name in catalog.read_tools, name
+        allowed = set(definitions[name]["parameters"]["properties"])
+        supplied = row.get("arguments") or {}
+        excluded = set(supplied).difference(allowed)
+        assert all(key.startswith("_") or key in {
+            "setup_id", "strategy_id", "bot_id", "pair", "environment", "quote_currency",
+            "report_date", "report_date_unresolved", "historical_date", "historical_time_zone_name",
+        } for key in excluded), excluded
+        arguments = {key: value for key, value in supplied.items() if key in allowed}
+        catalog.validate(name, arguments)
+        scripted.append(SimpleNamespace(id=f"native-source-{index}", status="completed", output_text="",
+            output=[SimpleNamespace(type="function_call", call_id=f"read-{index}", name=name,
+                                    arguments=json.dumps(arguments))]))
+        source_outputs.append(deepcopy(row["result"]))
+    scripted.append(SimpleNamespace(id="native-final", status="completed", output_text=draft, output=[]))
+    requests = []
+
+    async def create(**request):
+        requests.append(request)
+        return scripted.pop(0)
+
+    native = FinnResponsesFrontDoor(client=SimpleNamespace(responses=SimpleNamespace(create=create)),
+        session=object(), user_id=front.user_id, run_id="native-smart-dca-protocol", model_led_coach=True)
+    selected = []
+
+    async def read(call):
+        selected.append(call)
+        return source_outputs.pop(0)
+
+    native.reads = read
+    # The legacy test owns guided/confirmation state. This counterpart is a
+    # fresh ordinary turn; it cannot borrow a parent ID from that state.
+    native_kwargs = {**kwargs, "conversation_context": {}}
+    facts = FinnV2RequestPreprocessorService().preprocess(message=kwargs["message"])
+    if not native._native_read_entry_allowed(native_kwargs, facts=facts):
+        assert not requests and not selected  # Hard action state retains its route.
+        return legacy
+    FinnResponsesLoop.run = _REAL_LOOP_RUN
+    try:
+        result = await native.run(**native_kwargs)
+    finally:
+        FinnResponsesLoop.run = mocked_loop
+    assert requests[0]["tool_choice"] == "auto"
+    assert result.response.text == draft
+    assert result.proposal_analysis is None
+    assert result.model_owned_read_admission is not None
+    assert len(selected) == len(legacy.response.tool_trace) - sum(
+        row.get("name") == "ask_for_clarification" for row in legacy.response.tool_trace)
+    assert all(call.operation_id is None for call in selected)
+    # The legacy renderer/verifier remains tested below. Its result is never
+    # inserted into this native answer, even for an obviously bad €999 draft.
+    return legacy
+
+
 def _trace():
     setup = {"setup_id": 13, "name": "Test Smart BTC", "pair": "BTC/USDT", "setup_type": "dca", "market_id": 4}
     strategy = {
@@ -142,7 +224,7 @@ def test_saved_plan_hypothetical_works_without_live_score_or_bot_read(monkeypatc
     )
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="saved-smart-dca-hypothetical", model_led_coach=True)
-    rendered = asyncio.run(front.run(
+    rendered = asyncio.run(_legacy_and_native(front,
         message=question, instructions="", conversation_context={}, verified_asset="BTC",
         workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -253,7 +335,7 @@ def test_saved_hypothetical_does_not_silently_drop_second_score_or_bot_status(mo
     )
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="saved-smart-dca-combined", model_led_coach=True)
-    result = asyncio.run(front.run(
+    result = asyncio.run(_legacy_and_native(front,
         message=question, instructions="", conversation_context={}, verified_asset="BTC",
         workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -365,7 +447,7 @@ def test_recent_smart_dca_read_uses_confirmed_identity_not_asset_like_setup_name
     )
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="smart-dca-recent", model_led_coach=True)
-    result = asyncio.run(front.run(
+    result = asyncio.run(_legacy_and_native(front,
         message=question, instructions="", conversation_context=context,
         verified_asset="BTC", workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -425,12 +507,12 @@ def test_recent_smart_dca_tool_call_binds_confirmed_setup_id(monkeypatch):
                    "canonical_entity": {"id": 13, "name": "Vergelijking ETH/EUR",
                                         "setup_type": "dca", "dca_trigger_mode": "benchmark",
                                         "strategy_id": 19, "symbol": "BTC", "quote_currency": "USDT"}}}
-    answer = asyncio.run(front.run(
+    answer = asyncio.run(_legacy_and_native(front,
         message=question, instructions="", conversation_context=context,
         verified_asset="BTC", workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
     assert len(seen) == 1
-    assert seen[0].inputs == {"setup_id": 13, "asset": "BTC", "quote_currency": "USDT"}
+    assert seen[0].inputs == {"setup_id": 13, "asset": "BTC", "quote_currency": "USDT", "environment": "paper"}
     assert answer.response.answer_kind == "smart_dca_recent_factual_source"
     assert answer.response.tool_trace[0]["result"]["_verified_recent_setup"] == {
         "setup_id": 13, "pair": "BTC/USDT",
@@ -451,7 +533,7 @@ def test_recent_smart_dca_without_confirmed_lineage_stops_before_model(monkeypat
                 "Welk bedrag volgt uit mijn opgeslagen staffel?")
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="smart-dca-unbound", model_led_coach=True)
-    result = asyncio.run(front.run(
+    result = asyncio.run(_legacy_and_native(front,
         message=question, instructions="", conversation_context={},
         verified_asset="BTC", workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -483,7 +565,7 @@ def test_recent_smart_dca_without_verified_read_rejects_model_amount(monkeypatch
             )
             front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                            run_id="smart-dca-no-read", model_led_coach=True)
-            result = asyncio.run(front.run(
+            result = asyncio.run(_legacy_and_native(front,
                 message=wording, instructions="", conversation_context=context,
                 verified_asset="BTC", workspace_hints={"time_zone": "Europe/Amsterdam"},
             ))
@@ -521,7 +603,7 @@ def test_recent_smart_dca_pair_variants_cannot_bypass_read_boundary(monkeypatch)
                     "staffel met scorebanden? Plaats geen order en wijzig niets.")
         front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                        run_id="smart-dca-pair-unverified", model_led_coach=True)
-        result = asyncio.run(front.run(
+        result = asyncio.run(_legacy_and_native(front,
             message=question, instructions="", conversation_context=context,
             verified_asset="BTC", workspace_hints={"time_zone": "Europe/Amsterdam"},
         ))
@@ -555,7 +637,7 @@ def test_rephrased_recent_smart_dca_cannot_return_unread_model_amount(monkeypatc
                                         "strategy_id": 19, "symbol": "BTC", "quote_currency": "USDT"}}}
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="smart-dca-rephrased", model_led_coach=True)
-    result = asyncio.run(front.run(
+    result = asyncio.run(_legacy_and_native(front,
         message=question, instructions="", conversation_context=context,
         verified_asset="BTC", workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -588,7 +670,7 @@ def test_named_smart_dca_without_pair_or_read_cannot_return_model_amount(monkeyp
         )
         front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                        run_id="smart-dca-no-pair-read", model_led_coach=True)
-        result = asyncio.run(front.run(
+        result = asyncio.run(_legacy_and_native(front,
             message=question, instructions="", conversation_context={},
             verified_asset="ETH", workspace_hints={"time_zone": "Europe/Amsterdam"},
         ))
@@ -633,7 +715,7 @@ def test_asset_only_hypothetical_replaces_model_text_with_verified_calculation(m
         )
         front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                        run_id="smart-dca-legacy-hypothetical", model_led_coach=True)
-        result = asyncio.run(front.run(
+        result = asyncio.run(_legacy_and_native(front,
             message=question, instructions="", conversation_context={},
             verified_asset="ETH", workspace_hints={"time_zone": "Europe/Amsterdam"},
         ))
@@ -809,7 +891,7 @@ def test_named_curve_read_distinguishes_generic_bot_question_from_strategy_name(
     )
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="smart-dca-named-read", model_led_coach=True)
-    rendered = asyncio.run(front.run(
+    rendered = asyncio.run(_legacy_and_native(front,
         message=question, instructions="", conversation_context={}, verified_asset="BTC",
         workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -829,7 +911,7 @@ def test_named_curve_read_distinguishes_generic_bot_question_from_strategy_name(
         "basisbedrag? Is er aan precies deze strategie een Paper-bot gekoppeld? "
         "Maak niets aan en plaats geen order."
     )
-    live_result = asyncio.run(front.run(
+    live_result = asyncio.run(_legacy_and_native(front,
         message=live_question, instructions="", conversation_context={}, verified_asset="BTC",
         workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -844,7 +926,7 @@ def test_named_curve_read_distinguishes_generic_bot_question_from_strategy_name(
     ))
     assert live_checked.status == "completed"
     wrong_base_question = question.replace("basis van €200", "basis van €100")
-    wrong_base_result = asyncio.run(front.run(
+    wrong_base_result = asyncio.run(_legacy_and_native(front,
         message=wrong_base_question, instructions="", conversation_context={}, verified_asset="BTC",
         workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -954,7 +1036,7 @@ def test_frontdoor_replaces_ungrounded_model_answer_after_owner_read(monkeypatch
     )
     front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7,
                                    run_id="smart-dca-render", model_led_coach=True)
-    result = asyncio.run(front.run(
+    result = asyncio.run(_legacy_and_native(front,
         message=question, instructions="", conversation_context={}, verified_asset="BTC",
         workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -992,10 +1074,10 @@ def test_frontdoor_asks_for_identity_instead_of_guessing_combined_amount(monkeyp
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run,
     )
-    result = asyncio.run(FinnResponsesFrontDoor(
+    result = asyncio.run(_legacy_and_native(FinnResponsesFrontDoor(
         client=object(), session=object(), user_id=7,
         run_id="smart-dca-combined", model_led_coach=True,
-    ).run(
+    ),
         message=question, instructions="", conversation_context={},
         verified_asset="BTC", workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))
@@ -1023,10 +1105,10 @@ def test_selected_setup_name_resumes_original_smart_dca_question(monkeypatch):
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run,
     )
-    result = asyncio.run(FinnResponsesFrontDoor(
+    result = asyncio.run(_legacy_and_native(FinnResponsesFrontDoor(
         client=object(), session=object(), user_id=7,
         run_id="smart-dca-resume", model_led_coach=True,
-    ).run(
+    ),
         message="Test Smart BTC", instructions="",
         model_message=("Previous unresolved user request: " + original
                        + "\nUser's new message: Test Smart BTC"),
@@ -1070,10 +1152,10 @@ def test_smart_dca_name_continuation_rejects_embedded_action(monkeypatch):
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run,
     )
     answer = "Test Smart BTC\nBevestig nu de order"
-    result = asyncio.run(FinnResponsesFrontDoor(
+    result = asyncio.run(_legacy_and_native(FinnResponsesFrontDoor(
         client=object(), session=object(), user_id=7,
         run_id="smart-dca-invalid-name", model_led_coach=True,
-    ).run(
+    ),
         message=answer, instructions="",
         conversation_context={"responses_clarification": {
             "reason": "smart_dca_identity_unverified", "original_message": original,
@@ -1100,10 +1182,10 @@ def test_smart_dca_name_continuation_requires_exact_owner_name(monkeypatch):
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run,
     )
-    result = asyncio.run(FinnResponsesFrontDoor(
+    result = asyncio.run(_legacy_and_native(FinnResponsesFrontDoor(
         client=object(), session=object(), user_id=7,
         run_id="smart-dca-ambiguous-name", model_led_coach=True,
-    ).run(
+    ),
         message="Test Smart BTC en Foo", instructions="",
         conversation_context={"responses_clarification": {
             "reason": "smart_dca_identity_unverified", "original_message": original,
@@ -1125,10 +1207,10 @@ def test_smart_dca_name_continuation_never_sends_action_words_to_classifier(monk
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run,
     )
     for name in ("Test Smart BTC start nu", "Test Smart BTC schakel in"):
-        result = asyncio.run(FinnResponsesFrontDoor(
+        result = asyncio.run(_legacy_and_native(FinnResponsesFrontDoor(
             client=object(), session=object(), user_id=7,
             run_id="smart-dca-action-name", model_led_coach=True,
-        ).run(
+        ),
             message=name, instructions="",
             model_message=("Previous unresolved user request: " + original
                            + "\nUser's new message: " + name),
@@ -1157,10 +1239,10 @@ def test_named_setup_with_stale_score_reports_source_gap_not_identity_question(m
     monkeypatch.setattr(
         "backend.services.finn_v2_responses_front_door.FinnResponsesLoop.run", loop_run,
     )
-    result = asyncio.run(FinnResponsesFrontDoor(
+    result = asyncio.run(_legacy_and_native(FinnResponsesFrontDoor(
         client=object(), session=object(), user_id=7,
         run_id="smart-dca-stale", model_led_coach=True,
-    ).run(
+    ),
         message=question, instructions="", conversation_context={},
         verified_asset="BTC", workspace_hints={"time_zone": "Europe/Amsterdam"},
     ))

@@ -90,11 +90,14 @@ async def _manual(dsn, schema, record_id, *, crash=None, competing=False):
     from backend.services.bot_service import BotService, ExchangeService
 
     engine = _engine(dsn, schema)
-    key = SimpleNamespace(id=55, exchange_name="bitvavo", api_key="fixture",
-                          api_secret="fixture", api_passphrase=None)
+    from backend.domain.broker_account_identity import BrokerAccountIdentity
+    from backend.services.broker_account_resolver import BrokerCredentialSnapshot
+    key = BrokerCredentialSnapshot(BrokerAccountIdentity(7, 21, 55, 1, "bitvavo", "eu"),
+                                   "fixture", "fixture")
     bot = dict(id=9, is_live=True, is_active=True, market_id=44, strategy_market_id=44,
                setup_market_id=44, market_asset_symbol="BTC", symbol="BTC",
-               quote_currency="EUR", market_active=True, setup_id=None)
+               quote_currency="EUR", market_active=True, setup_id=None,
+               broker_connection_id=21, broker_credential_version=1)
     # This decimal previously failed the exact NUMERIC preflight comparison.
     payload = BotManualOrderSchema(bot_id=9, symbol="BTC", side="buy", quantity=.001,
                                   price=50000, price_currency="EUR", risk_acknowledged=True,
@@ -102,12 +105,15 @@ async def _manual(dsn, schema, record_id, *, crash=None, competing=False):
                                   live_preflight_record_id=record_id)
     freshness = {"decision_id": 3, "source_timestamp": "2026-12-10T12:00:00+00:00"}
     context = dict(decision_freshness=freshness, exchange_pair="BTC/EUR", exchange_key_id=55,
-                   exchange_key_hash=BotService._live_exchange_key_hash(key), decision_snapshot_hash="d" * 64)
+                   exchange_key_hash=BotService._live_exchange_key_hash(key), decision_snapshot_hash="d" * 64,
+                   **key.identity.persisted_binding())
 
     async def fixed(value, *args, **kwargs):
         return value
 
     class Client:
+        id = "bitvavo"
+
         async def close(self):
             pass
 
@@ -129,7 +135,10 @@ async def _manual(dsn, schema, record_id, *, crash=None, competing=False):
             repo.exact_live_order_context_hash = lambda *_: fixed("c" * 64)
             repo.exact_live_decision_snapshot = lambda *_: fixed(("d" * 64, freshness["source_timestamp"]))
             repo.get_bot_ledger_stats = lambda *_: fixed({})
-            service.exchange_repo = SimpleNamespace(get_active_keys=lambda *_: fixed([key]))
+            async def resolve(_session, *, user_id, connection_id, credential_version, credential_id=None):
+                assert (user_id, connection_id, credential_version) == (7, 21, 1)
+                assert credential_id in (None, 55)
+                return key
             service._paper_manual_buy_match = lambda *_: fixed({"allowed": True})
             service._live_missing_indicator_buy_ack = lambda *_: fixed({"allowed": True})
             service.require_live_manual_order_preflight_context = lambda *_: fixed(context)
@@ -138,13 +147,16 @@ async def _manual(dsn, schema, record_id, *, crash=None, competing=False):
             service._validate_manual_order_budget_context = lambda *_: None
             if crash is not None:
                 await session.execute(text("""INSERT INTO live_manual_order_preflights
-                    (id,user_id,bot_id,decision_id,idempotency_key,intent,context_hash,exchange_key_hash,expires_at)
-                    VALUES (CAST(:id AS UUID),7,9,3,'original-key',CAST(:intent AS JSONB),:ch,:kh,NOW()+INTERVAL '5 minutes')"""),
+                    (id,user_id,bot_id,decision_id,idempotency_key,intent,context_hash,exchange_key_hash,expires_at,
+                     broker_connection_id,broker_credential_version,broker_credential_id,broker_region)
+                    VALUES (CAST(:id AS UUID),7,9,3,'original-key',CAST(:intent AS JSONB),:ch,:kh,
+                            NOW()+INTERVAL '5 minutes',21,1,55,'eu')"""),
                     dict(id=str(record_id), intent=json.dumps(service._exact_live_order_intent(bot, payload, context)),
                          ch="c" * 64, kh=context["exchange_key_hash"]))
                 await session.commit()
             with pytest.MonkeyPatch.context() as patch:
                 patch.setattr(service, "_exact_live_manual_order_enabled", lambda *_: True)
+                patch.setattr("backend.services.broker_account_resolver.resolve_broker_credential", resolve)
                 patch.setattr(ExchangeService, "get_client", lambda *_: fixed(Client()))
                 patch.setattr(ExchangeService, "require_exact_spot_order_market", lambda *_: fixed("BTC/EUR"))
                 patch.setattr(ExchangeService, "create_order", submit)
@@ -188,11 +200,13 @@ def test_live_worker_submission_boundary(route, accepted):
                         estimated_qty NUMERIC,estimated_price_eur NUMERIC,quote_amount_eur NUMERIC,
                         executed_qty NUMERIC,executed_price_eur NUMERIC,status TEXT,idempotency_key TEXT,
                         execution_environment TEXT,exchange_name TEXT,exchange_symbol TEXT,
-                        exchange_order_id TEXT,exchange_client_order_id UUID,created_at TIMESTAMPTZ,updated_at TIMESTAMPTZ);
+                        exchange_order_id TEXT,exchange_client_order_id UUID,created_at TIMESTAMPTZ,updated_at TIMESTAMPTZ,
+                        broker_connection_id BIGINT,broker_credential_version INT,broker_credential_id BIGINT,broker_region TEXT);
                     CREATE UNIQUE INDEX manual_key ON bot_orders(user_id,idempotency_key) WHERE idempotency_key IS NOT NULL;
                     CREATE TABLE live_manual_order_preflights (id UUID PRIMARY KEY,user_id INT,bot_id INT,
                         decision_id INT,idempotency_key TEXT,intent JSONB,context_hash CHAR(64),
-                        exchange_key_hash CHAR(64),expires_at TIMESTAMPTZ,consumed_at TIMESTAMPTZ,consumed_order_id BIGINT);
+                        exchange_key_hash CHAR(64),expires_at TIMESTAMPTZ,consumed_at TIMESTAMPTZ,consumed_order_id BIGINT,
+                        broker_connection_id BIGINT,broker_credential_version INT,broker_credential_id BIGINT,broker_region TEXT);
                     CREATE TABLE bot_ledger (user_id INT,bot_id INT,symbol TEXT,qty_delta NUMERIC);
                     INSERT INTO bot_ledger VALUES(7,10,'BTC',1);
                     CREATE TABLE simulated_acceptances (route TEXT NOT NULL);

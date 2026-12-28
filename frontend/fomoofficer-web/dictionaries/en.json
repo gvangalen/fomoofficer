@@ -4185,6 +4185,11 @@
       "savedMemoryMore": "More preferences",
       "memoryDecline": "Do not remember",
       "adviceChoiceQuestion": "What will you do with this answer about {pair}?",
+      "diagnosticActive": "Private diagnosis active for up to three questions. Reference:",
+      "diagnosticStart": "Start three-question private diagnosis",
+      "diagnosticStop": "Stop diagnosis",
+      "diagnosticStopFailed": "The diagnosis could not be stopped.",
+      "diagnosticUnavailable": "Private diagnosis is unavailable.",
       "adviceConsider": "I will consider it",
       "adviceDepart": "I will depart from it",
       "adviceSkip": "I will not use it",
@@ -4945,6 +4950,57 @@
     }
   },
   "adminUsersPage": {
+    "removal": {
+      "filterLabel": "Show accounts",
+      "views": {
+        "regular": "Regular addresses",
+        "test": "Test addresses",
+        "all": "All accounts"
+      },
+      "filterHelp": "Test addresses (.example, .invalid and .test) have a separate view. Blocked test accounts without Live data or unfinished work can be permanently deleted.",
+      "remove": "Delete permanently",
+      "body": "This deletes the test account and its linked test data, such as conversations and Paper data. This cannot be undone. Anonymized cost records and the admin audit event are retained.",
+      "confirmLabel": "Type the email address to confirm",
+      "acknowledge": "I understand that this account and its linked test data will be permanently deleted.",
+      "cancel": "Cancel",
+      "saving": "Deleting…",
+      "deleted": "Test account permanently deleted.",
+      "blockFirst": "Block access in the account settings first.",
+      "errors": {
+        "ACCOUNT_NOT_FOUND": "This account no longer exists. Refresh the overview.",
+        "ACCOUNT_PROTECTED": "This account is protected and cannot be deleted.",
+        "ACCOUNT_MUST_BE_BLOCKED": "Block this account’s access first.",
+        "ACCOUNT_NOT_TEST_ADDRESS": "This cleanup feature is only for accounts with a test address.",
+        "EMAIL_CONFIRMATION_MISMATCH": "The email address does not match.",
+        "ACCOUNT_HAS_ACTIVE_WORK": "This account still has active bots, a test lease or unfinished processing. Deletion is blocked.",
+        "ACCOUNT_HAS_LIVE_DATA": "This account has broker connections or Live data and cannot be deleted here.",
+        "ACCOUNT_CROSS_OWNER_REFERENCE": "Other accounts reference this test data. Nothing was deleted.",
+        "ACCOUNT_DEPENDENCIES": "The linked data cannot be safely deleted. Nothing was changed.",
+        "ACCOUNT_TOO_LARGE": "This account contains too much data for this targeted cleanup.",
+        "generic": "Could not delete. Please try again."
+      },
+      "bulk": {
+        "selectPage": "Select all on this page",
+        "selectOne": "Select {email}",
+        "selected": "{count} selected",
+        "selectionHelp": "Only blocked test accounts on this page, up to 50. The server checks each account again. Searching, filtering or changing pages clears the selection.",
+        "remove": "Delete selection ({count})",
+        "title": "Permanently delete {count} test accounts",
+        "body": "This deletes the accounts listed below and their linked test data, including conversations and Paper data. This cannot be undone. Cost records and the audit log are retained. Accounts are processed separately; a refusal does not restore accounts already deleted.",
+        "phrase": "DELETE {count} TEST ACCOUNTS",
+        "confirmLabel": "Type “{phrase}” to confirm this selection",
+        "acknowledge": "I understand that these selected accounts and their test data will be permanently deleted.",
+        "progress": "{done} of {total} processed…",
+        "summary": "{deleted} of {total} accounts confirmed deleted.",
+        "resultHelp": "Unconfirmed outcomes may still have been processed. Close this dialog and check the refreshed overview before selecting again. Nothing is retried automatically.",
+        "outcomes": {
+          "deleted": "Deleted",
+          "unconfirmed": "Deletion not confirmed",
+          "not_attempted": "Not attempted: processing stopped"
+        },
+        "closeResults": "Close and refresh overview"
+      }
+    },
     "pagination": { "showing": "Showing", "of": "of", "previous": "Previous", "next": "Next" },
     "loading": "Loading users...",
     "loadError": "You do not have admin rights or the API is offline.",

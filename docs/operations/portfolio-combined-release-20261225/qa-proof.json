@@ -1,0 +1,79 @@
+{
+  "source": "1a389eb5053ad6a12acb1d91ca25acb96dcd0ba2",
+  "changed_files_from_rejected8e": [
+    "mobile/src/components/portfolio/BrokerAccountResult.tsx",
+    "mobile/src/screens/PortfolioScreen.tsx"
+  ],
+  "source_hashes": {
+    "mobile/src/components/portfolio/BrokerAccountResult.tsx": "a9107b33fe93c6aebdadb6dc8fa0c02d7c97eb35211a9157a54a8bc74f56f85e",
+    "mobile/src/screens/PortfolioScreen.tsx": "ec4178cc336701c5727a9cbf242ea80ca9f96c403b53fea6544ba77ce3f504bd"
+  },
+  "geometry_scope": "source-derived flex geometry, no Yoga/device rendering",
+  "geometry": [
+    {
+      "window": 320,
+      "inner_metric_grid": 264,
+      "metrics_per_row": 2,
+      "equal_item_width": 124.0,
+      "live_and_paper_same": true
+    },
+    {
+      "window": 375,
+      "inner_metric_grid": 319,
+      "metrics_per_row": 2,
+      "equal_item_width": 151.5,
+      "live_and_paper_same": true
+    },
+    {
+      "window": 720,
+      "inner_metric_grid": 640,
+      "metrics_per_row": 4,
+      "equal_item_width": 148.0,
+      "live_and_paper_same": true
+    },
+    {
+      "window": 768,
+      "inner_metric_grid": 688,
+      "metrics_per_row": 4,
+      "equal_item_width": 160.0,
+      "live_and_paper_same": true
+    },
+    {
+      "window": 999,
+      "inner_metric_grid": 919,
+      "metrics_per_row": 4,
+      "equal_item_width": 217.75,
+      "live_and_paper_same": true
+    },
+    {
+      "window": 1000,
+      "inner_metric_grid": 434.0,
+      "metrics_per_row": 2,
+      "equal_item_width": 209.0,
+      "live_and_paper_same": true
+    },
+    {
+      "window": 1032,
+      "inner_metric_grid": 450.0,
+      "metrics_per_row": 2,
+      "equal_item_width": 217.0,
+      "live_and_paper_same": true
+    },
+    {
+      "window": 1280,
+      "inner_metric_grid": 574.0,
+      "metrics_per_row": 2,
+      "equal_item_width": 279.0,
+      "live_and_paper_same": true
+    },
+    {
+      "window": 1366,
+      "inner_metric_grid": 574.0,
+      "metrics_per_row": 2,
+      "equal_item_width": 279.0,
+      "live_and_paper_same": true
+    }
+  ],
+  "targeted_native_tests_passed": 28,
+  "retained_other_paths_unchanged": true
+}

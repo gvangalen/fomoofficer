@@ -1,9 +1,11 @@
 "use client";
+import { useForegroundSync } from "@/hooks/useForegroundSync";
+import { appendConversationSuffix, hasUnseenConversationReview } from "@/lib/conversationSync.mjs";
 
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, saveFinnAnswerFeedback, deleteFinnAnswerFeedback, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
+import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, saveFinnAnswerFeedback, deleteFinnAnswerFeedback, consentFinnLiveDiagnostic, stopFinnLiveDiagnostic, recordFinnLiveDiagnosticReceipt, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
 import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check, MoreHorizontal, ThumbsUp, ThumbsDown } from "lucide-react";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -17,7 +19,8 @@ import { useActiveBot } from "@/app/providers/ActiveBotProvider";
 import BrandMark from "@/components/ui/BrandMark";
 import { actionButtonStyles } from "@/components/ui/actionButtonStyles";
 import { getAssistantSessionId, trackAssistantEvent } from "@/lib/api/assistantAnalytics";
-import { explicitQuestionPairs, feedHeaderInstrument, finnInstrumentOptions, finnPageInstrumentKey, finnSelectedInstrument, normalizeScopedAssetSymbol, resolveFinnBotPageContext, resolveFinnContextSymbol, resolveFinnSubmissionContext, shouldBlockFinnSubmission } from "@/lib/finnAssetIsolation";
+import { explicitQuestionPairs, feedHeaderInstrument, finnInstrumentOptions, finnPageInstrumentKey, finnSelectedInstrument, normalizeScopedAssetSymbol, resolveFinnAssetPageSetup, resolveFinnBotPageContext, resolveFinnContextSymbol, resolveFinnSubmissionContext, shouldBlockFinnSubmission } from "@/lib/finnAssetIsolation";
+import { diagnosticConsentDenial } from "@/lib/finnDiagnosticStatus";
 import { normalizeTraderProfilePreferences } from "@/lib/traderProfileOptions";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import FinnCommandCenter from "@/components/finn/FinnCommandCenter";
@@ -27,15 +30,15 @@ import { MARKET_CONDITIONS } from "@/lib/setup/scoreConditions.mjs";
 import { indicatorDisplayName } from "@/lib/indicators/configuredIndicatorRows.mjs";
 import { formatDraftCardValue, formatExecutionMode } from "@/lib/contractValueFormatter.mjs";
 import { buildFinnTaskContinuationPrompt } from "@/lib/ai/finnTaskContinuation.mjs";
-import { affirmativeJourneyReply, journeyNextStepAfterConfirmedWrite } from "@/lib/finnJourneyNextStep.mjs";
+import { journeyNextStepAfterConfirmedWrite } from "@/lib/finnJourneyNextStep.mjs";
 import { clearActiveFinnConversation, readActiveFinnConversation, writeActiveFinnConversation } from "@/lib/finnActiveConversation.mjs";
 import { parseFinnChatText } from "@/lib/finnChatText.mjs";
 import { finnSubmissionLocale } from "@/lib/finnChatLocale.mjs";
-import { inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
+import { finnProjectionDraft, inactiveProposalIds, isFinnProposalCorrection, mapBackendSessionMessages, retireEarlierFinnProposalCards, retireFinnProposalCards, setupDraftFrequencyLabel, setupDraftFromProposal, shouldRemoveAnswerFeedback, tradeSetupReviewComplete, suspendedProposalIds, suspendFinnProposalCards, verifiedPaperBotStrategy } from "@/lib/finnProposalCardState.mjs";
 import { conversationQuestionChoices, draftConversationCopy, hasConfirmableDraft, isCollectingDraft, isOpenClarification } from "@/lib/finnDraftConversation.mjs";
-import { matchAssetsInText, fetchTradingMarkets } from "@/lib/api/assets";
+import { fetchTradingMarkets } from "@/lib/api/assets";
 import { fetchWatchlist } from "@/lib/api/watchlist";
-import { watchlistIntent, watchlistChoices, watchlistScopeChoices, needsWatchlistListingChoice, replacementAfterConfirmedAdd, watchlistNextStepAfterConfirmedAdd } from "@/lib/finnWatchlistConversation.mjs";
+import { watchlistScopeChoices, replacementAfterConfirmedAdd, watchlistNextStepAfterConfirmedAdd } from "@/lib/finnWatchlistConversation.mjs";
 
 const INDICATOR_MODAL_OPEN_EVENT = "finn-indicator-config:open";
 const INDICATOR_MODAL_COMPLETED_EVENT = "finn-indicator-config:completed";
@@ -523,12 +526,50 @@ function AIAssistantContent({
   const [chatAssetOverride, setChatAssetOverride] = useState(null);
   const [activeFinnSessionId, setActiveFinnSessionId] = useState(null);
   const [availableFinnSessions, setAvailableFinnSessions] = useState([]);
+  // Shown only from an explicit QA diagnostic link. No chat or model context
+  // receives this state; the server independently checks owner consent.
+  const diagnosticLink = searchParams?.get("cfo_diagnostic") === "1";
+  const [diagnosticConsent, setDiagnosticConsent] = useState(null);
+  const [diagnosticDenialReason, setDiagnosticDenialReason] = useState(null);
+  const diagnosticStreamsRef = useRef(new Set());
+  const diagnosticRunIdsRef = useRef(new Set());
+  const diagnosticReceiptsRef = useRef(new Set());
 
   const visibleManualTradePlans = savedManualTradePlans.ownerId === user?.id
     ? savedManualTradePlans.items
     : [];
 
   useEffect(() => { setSavedManualTradePlans({ ownerId: null, items: [] }); }, [user?.id]);
+
+  useEffect(() => {
+    setDiagnosticConsent(null);
+    setDiagnosticDenialReason(null);
+    diagnosticStreamsRef.current.clear();
+    diagnosticRunIdsRef.current.clear();
+    diagnosticReceiptsRef.current.clear();
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!diagnosticLink || !diagnosticConsent) return;
+    for (const message of messages) {
+      const runId = message?.state?.run_id;
+      if (!runId || message.role !== "assistant" || message.isComplete === false
+          || !diagnosticRunIdsRef.current.has(runId)
+          || diagnosticReceiptsRef.current.has(runId)) continue;
+      const element = document.querySelector(`[data-finn-diagnostic-answer="${CSS.escape(runId)}"]`);
+      if (!element) continue;
+      diagnosticReceiptsRef.current.add(runId);
+      void recordFinnLiveDiagnosticReceipt({
+        run_id: runId, displayed_text: element.textContent || "",
+        displayed_subject: document.querySelector(
+          `[data-finn-diagnostic-feedback-subject="${CSS.escape(runId)}"]`
+        )?.textContent || null,
+      }).catch(() => {
+        // A missing browser observation leaves diagnostic evidence incomplete;
+        // it must not change the already published answer.
+      });
+    }
+  }, [messages, diagnosticConsent, diagnosticLink]);
 
   useEffect(() => {
     setShowMemoryPanel(false);
@@ -636,6 +677,25 @@ function AIAssistantContent({
   const [newConversationReadyNonce, setNewConversationReadyNonce] = useState(null);
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => () => clearTimeout(copyFeedbackTimerRef.current), []);
+  const syncBusy = useRef(false);
+  syncBusy.current = loading || executingAction || Boolean(restoringSessionId) || Boolean(finnDraft);
+  useForegroundSync(async (current) => {
+    if (syncBusy.current || restoringSessionRef.current || activeStreamIdRef.current) return;
+    const generation = sessionRestoreGenerationRef.current;
+    const id = activeFinnSessionIdRef.current;
+    const transcript = messagesRef.current;
+    const sessions = await getFinnV2Conversations();
+    if (!current() || generation !== sessionRestoreGenerationRef.current || syncBusy.current) return;
+    setAvailableFinnSessions(sessions);
+    if (!id) return;
+    const detail = await getFinnV2ConversationDetail(id);
+    if (!current() || generation !== sessionRestoreGenerationRef.current || id !== activeFinnSessionIdRef.current
+        || transcript !== messagesRef.current || syncBusy.current || restoringSessionRef.current || activeStreamIdRef.current) return;
+    // Reopening a conversation explicitly restores action reviews; background sync never imports them.
+    if (hasUnseenConversationReview(transcript.length, detail.messages || [])) return;
+    const remote = mapBackendSessionMessages(detail.messages);
+    setMessages(local => local === transcript ? appendConversationSuffix(local, remote) : local);
+  }, Boolean(user?.id) && isOpen && !loading && !executingAction && !finnDraft && !restoringSessionId, `${user?.id}:${activeFinnSessionId}`);
   const at = createAssistantTranslator(t);
   const handleCopyMessage = async (messageText, index) => {
     try {
@@ -662,6 +722,19 @@ function AIAssistantContent({
         setMessages((current) => current.map((item) => item?.state?.run_id === runId
           ? { ...item, feedbackRating: rating, feedbackReason: reason,
               feedbackReasonOpen: rating === "down" && reason === null, feedbackSaving: false } : item));
+      }
+      if (diagnosticLink && diagnosticConsent && diagnosticRunIdsRef.current.has(runId)) {
+        const element = document.querySelector(`[data-finn-diagnostic-answer="${CSS.escape(runId)}"]`);
+        void recordFinnLiveDiagnosticReceipt({
+          run_id: runId, displayed_text: element?.textContent || currentMessage.text || "",
+          displayed_subject: document.querySelector(
+            `[data-finn-diagnostic-feedback-subject="${CSS.escape(runId)}"]`
+          )?.textContent || null,
+          feedback_rating: shouldRemoveAnswerFeedback(currentMessage.feedbackRating, rating, reason)
+            ? null : rating,
+          feedback_reason: shouldRemoveAnswerFeedback(currentMessage.feedbackRating, rating, reason)
+            ? null : reason,
+        }).catch(() => {});
       }
     } catch {
       setMessages((current) => current.map((item) => item?.state?.run_id === runId
@@ -910,6 +983,12 @@ function AIAssistantContent({
       activeSetupSymbol: contextualSetup?.symbol,
       selectedAsset: globalSymbol,
     });
+    const visibleAssetQuote = pathname === "/asset"
+      && ["EUR", "USDT"].includes(String(routeParams.get("quote") || "").toUpperCase())
+      ? String(routeParams.get("quote")).toUpperCase() : null;
+    const matchingSetup = pathname === "/asset"
+      ? resolveFinnAssetPageSetup({ setup: contextualSetup, symbol: resolvedWorkspaceSymbol,
+          quote_currency: visibleAssetQuote }) : contextualSetup;
     const visibleReflectionWeek = pathname === "/report" && typeof document !== "undefined"
       ? document.getElementById("reflection-week")?.value : null;
 
@@ -932,10 +1011,8 @@ function AIAssistantContent({
       locale,
       page_type: pageMap[pathname] || t?.common?.unknown || "Unknown",
       symbol: resolvedWorkspaceSymbol,
-      quote_currency: pathname === "/asset"
-        ? (["EUR", "USDT"].includes(String(routeParams.get("quote") || "").toUpperCase())
-            ? String(routeParams.get("quote")).toUpperCase() : null)
-        : (contextualSetup?.quote_currency || contextualBot?.quote_currency || null),
+      quote_currency: pathname === "/asset" ? visibleAssetQuote
+        : (matchingSetup?.quote_currency || contextualBot?.quote_currency || null),
       asset_resolution_status: assetStatus,
       timeframe:
         searchParams.get("tf") ||
@@ -943,13 +1020,15 @@ function AIAssistantContent({
         (pathname.includes("dashboard") || pathname === "/"
           ? t?.common?.week || "Week"
           : t?.common?.day || "Day"),
-      setup_id: getActiveSetupId(contextualSetup),
-      setup_type: contextualSetup?.setup_type || contextualSetup?.type || null,
-      setup_symbol: contextualSetup?.symbol || null,
-      setup_timeframe: contextualSetup?.timeframe || null,
-      bot_id: botPage ? botContext.botId : focusedBotId || null,
-      strategy_id: contextualStrategy?.id || contextualSetup?.strategy_id || null,
-      setup_name: botPage ? contextualSetup?.name || null : searchParams.get("name") || contextualSetup?.name || null,
+      setup_id: getActiveSetupId(matchingSetup),
+      setup_type: matchingSetup?.setup_type || matchingSetup?.type || null,
+      setup_symbol: matchingSetup?.symbol || null,
+      setup_timeframe: matchingSetup?.timeframe || null,
+      bot_id: botPage ? botContext.botId
+        : pathname === "/asset" && !matchingSetup ? null : focusedBotId || null,
+      strategy_id: contextualStrategy?.id || matchingSetup?.strategy_id || null,
+      setup_name: botPage || pathname === "/asset" ? matchingSetup?.name || null
+        : searchParams.get("name") || matchingSetup?.name || null,
       reflection_week: /^\d{4}-\d{2}-\d{2}$/.test(visibleReflectionWeek || "")
         ? visibleReflectionWeek : null,
       finn_draft: finnDraft,
@@ -1176,6 +1255,7 @@ function AIAssistantContent({
   };
 
   const startNewFinnConversation = async () => {
+    setDiagnosticDenialReason(null);
     sessionRestoreGenerationRef.current += 1;
     // Starting a fresh conversation abandons an unsubmitted feed selection.
     // A later unrelated question must not inherit that item's identity.
@@ -1296,7 +1376,7 @@ function AIAssistantContent({
       }
       const verified = run?.response;
       const projection = run?.runtime_trace?.terminal_projection || run?.runtime_trace || {};
-      const setupDraft = projection?.setup_draft || null;
+      const setupDraft = finnProjectionDraft(projection?.setup_draft, "create_setup");
       const draftOperations = [
         "create_strategy", "create_bot",
         "create_manual_trade_plan",
@@ -1306,7 +1386,7 @@ function AIAssistantContent({
       const initialOperationId = projection?.initial_operation_id;
       const finalOperationId = projection?.final_operation_id;
       const operationId = draftOperations.includes(initialOperationId) ? initialOperationId : finalOperationId;
-      const persistedActionDraft = projection?.action_draft || null;
+      const persistedActionDraft = finnProjectionDraft(projection?.action_draft);
       const actionDraft = persistedActionDraft || (draftOperations.includes(operationId)
         ? {
             operation_id: operationId,
@@ -1644,41 +1724,12 @@ function AIAssistantContent({
   async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null) {
     if (loading || activeStreamIdRef.current || restoringSessionRef.current) return;
     const enteredQuery = directQuery !== undefined ? directQuery : activeQuery;
-    const nextQuery = !isSilent ? affirmativeJourneyReply(enteredQuery, messagesRef.current) || enteredQuery : enteredQuery;
+    const nextQuery = enteredQuery;
     if (!nextQuery.trim()) return;
     if (!skipWatchlistGuidance) pendingWatchlistReplacementRef.current = null;
     if (shouldBlockFinnSubmission({ isAuthenticated: Boolean(user?.id), assetStatus })) {
       showSnackbar("CFO wacht nog op je accountcontext. Probeer het zo opnieuw.", "warning");
       return;
-    }
-
-    // Resolve explicit watchlist choices from catalog assets and market pairs.
-    // A selected pair still goes through the FINN V2 proposal confirmation.
-    if (!isSilent && !skipWatchlistGuidance && /watchlist|wachtlist|wachtlijst|volglijst|marktenlijst|volgen|aandeel.*(?:aanpassen|wijzigen|veranderen)|(?:haal|verwijder|remove).*?(?:voeg|add)|(?:voeg|add).*?(?:haal|verwijder|remove)/i.test(nextQuery)) {
-      setLoading(true);
-      try {
-        const resolved = await matchAssetsInText(nextQuery);
-        const ownedRows = await fetchWatchlist();
-        const intent = watchlistIntent(nextQuery, resolved?.mentions || [], ownedRows || []);
-        if (needsWatchlistListingChoice(intent, ownedRows || [])) {
-          let markets = [];
-          if (["add", "replace"].includes(intent.kind) && intent.target?.asset_class === "crypto") {
-            const result = await fetchTradingMarkets(intent.target.symbol);
-            markets = result?.markets || [];
-          }
-          const guidance = watchlistChoices(intent, ownedRows || [], markets, locale);
-          updateQuery("");
-          setMessages((current) => [...current,
-            { role: "user", text: nextQuery },
-            { role: "assistant", text: guidance.question, watchlistGuidance: guidance, isComplete: true },
-          ]);
-          setLoading(false);
-          return;
-        }
-      } catch (error) {
-        console.warn("Watchlist guidance unavailable; continuing with FINN", error);
-      }
-      setLoading(false);
     }
 
     setLoading(true);
@@ -1703,6 +1754,7 @@ function AIAssistantContent({
     }
 
     const streamId = `stream-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    if (diagnosticLink && diagnosticConsent) diagnosticStreamsRef.current.add(streamId);
     stopRequestedStreamIdRef.current = null;
     activeStreamIdRef.current = streamId;
 
@@ -1795,6 +1847,9 @@ function AIAssistantContent({
           await persistActiveFinnSessionId(envelope?.session_id || chatSessionId);
           if (activeStreamIdRef.current !== streamId) return;
           const pendingRunId = envelope?.state?.run_id || envelope?.response_trace?.run_id;
+          if (pendingRunId && diagnosticStreamsRef.current.has(streamId)) {
+            diagnosticRunIdsRef.current.add(pendingRunId);
+          }
           if (stopRequestedStreamIdRef.current === streamId) {
             stopRequestedStreamIdRef.current = null;
             if (pendingRunId) {
@@ -1977,6 +2032,7 @@ function AIAssistantContent({
         2,
         chatSessionId,
         selectedFeedItemId,
+        Boolean(diagnosticLink && diagnosticConsent),
       );
     } catch (err) {
       if (activeStreamIdRef.current !== streamId) return;
@@ -3303,7 +3359,9 @@ function AIAssistantContent({
                     ? "rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
                     : "text-foreground dark:text-slate-100"
                 }`}>
-                <p className={`whitespace-pre-line break-words text-[15px] ${dock ? "leading-relaxed" : "leading-7"}`}>
+                <p data-finn-diagnostic-answer={diagnosticLink && diagnosticConsent && m.role === "assistant"
+                    ? m.state?.run_id : undefined}
+                   className={`whitespace-pre-line break-words text-[15px] ${dock ? "leading-relaxed" : "leading-7"}`}>
                   {m.role === "assistant"
                     ? parseFinnChatText(m.text).map((part, index) => part.bold
                       ? <strong key={index}>{part.text}</strong>
@@ -3337,7 +3395,9 @@ function AIAssistantContent({
                 )}
                 {m.role === "assistant" && m.isComplete !== false && m.adviceCapture?.market_id && m.state?.run_id && !m.adviceRecorded && !m.isError && (
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400">{at("draftCards.adviceChoiceQuestion", "", { pair: m.adviceCapture.trading_pair })}</span>
+                    <span data-finn-diagnostic-feedback-subject={diagnosticLink && diagnosticConsent
+                        ? m.state.run_id : undefined}
+                      className="text-slate-500 dark:text-slate-400">{at("draftCards.adviceChoiceQuestion", "", { pair: m.adviceCapture.trading_pair })}</span>
                     {[["consider", at("draftCards.adviceConsider")], ["depart", at("draftCards.adviceDepart")], ["skip", at("draftCards.adviceSkip")]].map(([choice, label]) => (
                       <button key={choice} type="button" disabled={loading || executingAction}
                         onClick={async () => {
@@ -3556,6 +3616,41 @@ function AIAssistantContent({
               className="mb-3 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">
               {at("uiText.backToChat")}
             </button>
+          ) : null}
+          {diagnosticLink && user?.id ? (
+            <div className="mb-2 rounded-lg border border-amber-300 p-2 text-xs dark:border-amber-700">
+              {diagnosticConsent ? (
+                <>
+                  <span>{at("draftCards.diagnosticActive")} </span>
+                  <code>{diagnosticConsent.lease_ref}</code>{" "}
+                  <button type="button" className="underline" onClick={async () => {
+                    setDiagnosticDenialReason(null);
+                    try {
+                      await stopFinnLiveDiagnostic();
+                      setDiagnosticConsent(null);
+                    } catch { showSnackbar(at("draftCards.diagnosticStopFailed"), "warning"); }
+                  }}>{at("draftCards.diagnosticStop")}</button>
+                </>
+              ) : (
+                <button type="button" className="underline" onClick={async () => {
+                  setDiagnosticDenialReason(null);
+                  try {
+                    const consent = await consentFinnLiveDiagnostic();
+                    if (consent?.status === "armed" && consent?.lease_ref) {
+                      setDiagnosticConsent({ lease_ref: consent.lease_ref });
+                    } else { showSnackbar(at("draftCards.diagnosticUnavailable"), "warning"); }
+                  } catch (error) {
+                    setDiagnosticDenialReason(diagnosticConsentDenial(error));
+                    showSnackbar(at("draftCards.diagnosticUnavailable"), "warning");
+                  }
+                }}>{at("draftCards.diagnosticStart")}</button>
+              )}
+              {!diagnosticConsent && diagnosticDenialReason ? (
+                <span data-finn-diagnostic-denial={diagnosticDenialReason} className="ml-2">
+                  {diagnosticDenialReason}
+                </span>
+              ) : null}
+            </div>
           ) : null}
           <div className="relative group">
           {isSimpleFinnModal && showComposerMenu ? (

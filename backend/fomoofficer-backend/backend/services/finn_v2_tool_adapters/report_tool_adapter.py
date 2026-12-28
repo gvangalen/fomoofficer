@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, datetime
 
 from backend.infrastructure.repositories.report_repository import ReportRepository
 from backend.schemas.finn_v2_evidence_schema import LatestReportData
@@ -93,6 +93,15 @@ class ReportToolAdapter:
             id=row.get("id"),
             generated_at=display_source_moment(row.get("generated_at")),
             generated_at_amsterdam=amsterdam_source_moment(row.get("generated_at")),
+            generation_source_time_raw=(row["generated_at"].isoformat()
+                                        if isinstance(row.get("generated_at"), datetime)
+                                        else str(row["generated_at"])
+                                        if row.get("generated_at") is not None else None),
+            generation_time_zone_verified=(
+                isinstance(row.get("generated_at"), datetime)
+                and row["generated_at"].tzinfo is not None
+                and row["generated_at"].utcoffset() is not None),
+            generation_time_basis="saved_report_generation_source_timestamp",
             market_score=row.get("market_score"),
             macro_score=row.get("macro_score"),
             technical_score=row.get("technical_score"),

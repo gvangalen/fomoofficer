@@ -1,0 +1,11 @@
+{
+  "initial_export_pin": "cdf58eb48d2c6b41e074806cbdf6c97bf4861f39",
+  "initial_independent_verdict": "BLOCKED_LOCALHOST_FALLBACK",
+  "retained_report_sha256": "068a565e910fe1ffbfd328bd787601d662684d49340f884ff450a087c7862287",
+  "corrective_build_env": {
+    "NEXT_PUBLIC_API_BASE_URL": "https://fomoofficer.com"
+  },
+  "corrective_build_exit": 0,
+  "corrective_build_log_sha256": "eefc1a2d7360e05a415d5e352c858aaaed933a83762f6464e4c97ec68735b928",
+  "independent_corrected_export_verdict": "PENDING"
+}

@@ -1,0 +1,14 @@
+{
+  "nl": {
+    "allocationTitle": "Huidige verdeling",
+    "allocationUnavailable": "De verdeling verschijnt zodra alle posities een gecontroleerde waarde hebben."
+  },
+  "en": {
+    "allocationTitle": "Current allocation",
+    "allocationUnavailable": "The allocation appears once every position has a verified value."
+  },
+  "de": {
+    "allocationTitle": "Aktuelle Verteilung",
+    "allocationUnavailable": "Die Verteilung erscheint, sobald alle Positionen einen geprüften Wert haben."
+  }
+}

@@ -105,14 +105,20 @@ def asks_explicit_bot_score_gap(message: str) -> bool:
                 and _bot_score_gap_clause(text))
 
 
-def asks_bot_execution_readback(message: str) -> bool:
+def asks_bot_execution_readback(message: str, *, allow_other_domains: bool = False,
+                                include_inflected_past: bool = False) -> bool:
     """A factual question about whether a named saved bot proposal filled."""
     text = str(message or "")
     return bool(_BOT.search(text) and _DECISION.search(text)
-                and re.search(r"\b(?:uitgevoerd|gevuld|aangekocht|gekocht|trade)\b", text, re.I)
+                and re.search(
+                    r"\b(?:uitgevoer\w*|gevuld\w*|aangekocht|gekocht|trade)\b"
+                    if include_inflected_past else
+                    r"\b(?:uitgevoerd|gevuld|aangekocht|gekocht|trade)\b",
+                    text, re.I,
+                )
                 and re.search(r"\b(?:voorstel|besluit|beslissing|koopvoorstel)\w*\b", text, re.I)
                 and not _CAPABILITY.search(_NEGATED_ACTION.sub("", text))
-                and not _OTHER_SOURCE_DOMAINS.search(text))
+                and (allow_other_domains or not _OTHER_SOURCE_DOMAINS.search(text)))
 
 
 def pair_identifies_bot(message: str, pair: str | None) -> bool:

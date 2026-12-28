@@ -7,6 +7,7 @@ from backend.infrastructure.database import get_db
 from backend.utils.auth_utils import get_current_user
 from backend.services.admin_ai_service import AdminAiService
 from backend.services.admin_user_service import AdminUserService
+from backend.services.admin_user_delete_service import AdminUserDeleteService
 from backend.services.admin_finn_v2_service import AdminFinnV2Service
 from backend.schemas.admin_schema import (
     AdminAiStatsResponse,
@@ -14,6 +15,8 @@ from backend.schemas.admin_schema import (
     AdminUserPage,
     AdminUserUsageDetail,
     AdminUserUpdate,
+    AdminUserDeleteRequest,
+    AdminUserDeleteResult,
     FinnV2AdminOverview,
     AdminSystemLog,
     AdminLogAnalysisResponse
@@ -81,14 +84,29 @@ async def get_admin_users_page(
     limit: int = Query(50, ge=1, le=100),
     search: str = Query("", max_length=120),
     plan: str = Query("all", max_length=20),
+    account_view: str = Query("all", max_length=20),
     current_user: dict = Depends(check_admin),
     db: AsyncSession = Depends(get_db),
 ):
     if plan not in {"all", "free", "basis", "pro", "premium"}:
         raise HTTPException(status_code=422, detail="Invalid plan filter")
+    if account_view not in {"all", "regular", "test"}:
+        raise HTTPException(status_code=422, detail="Invalid account view")
     return await AdminUserService(db).get_users_page(
-        offset=offset, limit=limit, search=search, plan=plan
+        offset=offset, limit=limit, search=search, plan=plan, account_view=account_view
     )
+
+@router.delete("/admin/users/{user_id}", response_model=AdminUserDeleteResult)
+async def delete_admin_user(
+    user_id: int,
+    confirmation: AdminUserDeleteRequest,
+    current_user: dict = Depends(check_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    return await AdminUserDeleteService(db).delete(
+        user_id, actor_id=current_user["id"], confirm_email=confirmation.confirm_email
+    )
+
 
 @router.get("/admin/users/{user_id}/usage", response_model=AdminUserUsageDetail)
 async def get_admin_user_usage(

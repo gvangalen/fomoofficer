@@ -8,19 +8,51 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from math import isfinite
+import re
 
 from backend.schemas.finn_v2_evidence_schema import PortfolioBotData, PortfolioData, PortfolioGlobalData
 
 
+def canonical_portfolio_selector(asset: str | None,
+                                 quote_currency: str | None = None) -> tuple[str | None, str | None]:
+    """Keep a requested pair exact while filtering bot rows by base asset."""
+    selected = str(asset or "").strip().upper() or None
+    quote = str(quote_currency or "").strip().upper() or None
+    component = r"[A-Z0-9][A-Z0-9._-]{0,30}"
+    if selected and "/" in selected:
+        parts = selected.split("/")
+        if len(parts) != 2 or not all(re.fullmatch(component, part) for part in parts):
+            raise ValueError("portfolio_pair_invalid")
+        selected, pair_quote = parts
+        if quote is not None and quote != pair_quote:
+            raise ValueError("portfolio_pair_conflict")
+        quote = pair_quote
+    if (selected is not None and not re.fullmatch(component, selected)
+            or quote is not None and not re.fullmatch(component, quote)
+            or quote is not None and selected is None):
+        raise ValueError("portfolio_pair_invalid")
+    return selected, quote
+
+
 def project_portfolio(
-    payload: dict, *, asset: str | None = None, environment: str | None = None
+    payload: dict, *, asset: str | None = None, quote_currency: str | None = None,
+    environment: str | None = None
 ) -> PortfolioData:
     if environment not in (None, "paper", "live"):
         raise ValueError("Unknown portfolio environment")
-    symbol = str(asset or "").strip().upper() or None
+    symbol, quote = canonical_portfolio_selector(asset, quote_currency)
+    pair_unknown = bool(quote is not None and any(
+        str(row.get("symbol") or "").strip().upper() == symbol
+        and not row.get("saved_pair")
+        and (environment is None or bool(row.get("is_live")) == (environment == "live"))
+        for row in payload.get("bots", [])))
+    if environment == "live" and "broker_context" in payload:
+        return _project_multi_broker(payload,asset=symbol,quote_currency=quote,
+                                     pair_unknown=pair_unknown)
     rows = [
         row for row in payload.get("bots", [])
         if (symbol is None or str(row.get("symbol") or "").strip().upper() == symbol)
+        and (quote is None or str(row.get("saved_pair") or "").strip().upper() == f"{symbol}/{quote}")
         and (environment is None or bool(row.get("is_live")) == (environment == "live"))
     ]
     read_at = payload.get("read_at") or datetime.now(timezone.utc)
@@ -43,7 +75,8 @@ def project_portfolio(
     allocations_reconciled = bool(account) and all(
         isfinite(amount) and amount >= 0 for amount in live_allocations.values()
     ) and sum(live_allocations.values()) <= float(account["cash_eur"]) + 0.005
-    unverified = any(row.get("unverified_ledger", False) for row in rows)
+    unverified = any(row.get("unverified_ledger", False) or
+                     row.get("asset_identity_conflict", False) for row in rows)
     funded_rows = [row for row in rows if row.get("portfolio_initialized", True)]
     # An empty Paper bot contributes zero. It must remain visibly unfunded,
     # but it cannot erase the known cash held by another Paper bot.
@@ -81,7 +114,9 @@ def project_portfolio(
 
     bots = []
     for row in rows:
-        row_initialized = bool(row.get("portfolio_initialized", True)) and not bool(row.get("unverified_ledger", False))
+        row_initialized = (bool(row.get("portfolio_initialized", True))
+                           and not bool(row.get("unverified_ledger", False))
+                           and not bool(row.get("asset_identity_conflict", False)))
         row_priced = row_initialized and bool(row.get("price_available", True))
         row_live = bool(row.get("is_live"))
         bot_id = int(row.get("bot_id") or 0)
@@ -101,7 +136,15 @@ def project_portfolio(
         row_realized = float(row.get("realized_pnl") or 0) if row_initialized and (not row_live or row_priced) else None
         row_unrealized = row_position - row_invested if row_position is not None and row_invested is not None else None
         bots.append(PortfolioBotData(
+            broker_connection_id=row.get("broker_connection_id"),
+            broker_credential_version=row.get("broker_credential_version"),
+            broker_binding_status=("bound" if account and row_live
+                and row.get("broker_connection_id")==account.get("connection_id")
+                and row.get("broker_credential_version")==account.get("broker_credential_version") else
+                "required" if row_live else None),
             bot_id=row.get("bot_id"), name=row.get("name"), symbol=row.get("symbol"),
+            saved_pair=row.get("saved_pair"),
+            linked_plan_pair_status=row.get("linked_plan_pair_status") or "unknown",
             strategy_id=row.get("strategy_id"), strategy_name=row.get("strategy_name"),
             setup_id=row.get("setup_id"), setup_name=row.get("setup_name"), mode=row.get("mode"),
             equity=(row_cash + row_position if row_cash is not None and row_position is not None else None),
@@ -112,6 +155,7 @@ def project_portfolio(
             result_eur=(row_realized + row_unrealized if row_realized is not None and row_unrealized is not None else None),
             portfolio_initialized=row_initialized, valuation_available=(row_priced and row_cash is not None),
             valuation_status=(
+                "asset_identity_conflict" if row.get("asset_identity_conflict") else
                 "unverified_ledger" if row.get("unverified_ledger") else
                 "unreconciled_live" if row_live and not row_priced else
                 "unallocated_live_cash" if row_live and row_cash is None else
@@ -160,6 +204,8 @@ def project_portfolio(
 
     if account and symbol is None:
         status = "available" if equity is not None else "missing_price"
+    elif not rows and pair_unknown:
+        status = "saved_pair_identity_incomplete"
     elif not rows:
         status = "empty"
     elif live:
@@ -200,6 +246,8 @@ def project_portfolio(
         "read_at": read_at, "valuation_as_of": valuation_as_of,
         "valuation_available": equity is not None,
         "valuation_status": status, "environment": environment,
+        "pair_match_completeness": ("unknown_marketless_owner_rows" if pair_unknown else
+                                    "attested" if quote is not None else "not_applicable"),
         "unallocated_cash_eur": (
             round(max(0, float(account["cash_eur"]) - sum(live_allocations.values())), 2)
             if account and allocations_reconciled and symbol is None else None
@@ -216,3 +264,73 @@ def project_portfolio(
                             if account and symbol is None else
                             ["broker_account_total", "trade_transaction_history", "tax_records", "tax_calculations"]),
     })
+
+
+def _finite_account_sum(accounts,name):
+    """Unknown or overflowing combined cash never reaches a public float."""
+    from decimal import Decimal,InvalidOperation
+    from math import isfinite
+    try:
+        if not accounts or any(account.get(name) is None for account in accounts):return None
+        total=sum((Decimal(str(account[name])) for account in accounts),Decimal(0))
+        value=float(total)
+        return value if total.is_finite() and isfinite(value) and value>=0 else None
+    except (TypeError,ValueError,InvalidOperation,OverflowError):return None
+
+
+def _project_multi_broker(payload: dict,*,asset=None,quote_currency=None,pair_unknown=False) -> PortfolioData:
+    """The same account facts feed desktop, native and CFO READ DTOs."""
+    context=payload["broker_context"]
+    accounts=context["accounts"]
+    combined=context["combined"]
+    symbol=str(asset or "").strip().upper() or None
+    all_rows=[row for row in payload.get("bots",[]) if row.get("is_live")
+              and (symbol is None or str(row.get("symbol") or "").strip().upper()==symbol)
+              and (quote_currency is None or str(row.get("saved_pair") or "").strip().upper()
+                   == f"{symbol}/{quote_currency}")]
+    result_bots=[];covered_bot_ids=set();projected_accounts=[]
+    allocations_by_account=payload.get("account_allocations") or {}
+    for reading in accounts:
+        connection_id=reading["broker_connection_id"]
+        version=reading["broker_credential_version"]
+        raw=context.get("_raw_accounts",{}).get(connection_id) if reading["status"]=="complete" else None
+        selected=[row for row in all_rows if row.get("broker_connection_id")==connection_id
+                  and row.get("broker_credential_version")==version]
+        subset={"bots":selected,"read_at":payload.get("read_at"),"live_account":raw,
+                "live_allocations":allocations_by_account.get(connection_id,{})}
+        data=project_portfolio(subset,asset=asset,environment="live")
+        projected_accounts.append({**reading,"unallocated_cash_eur":data.unallocated_cash_eur})
+        for item in data.bots:
+            item.broker_binding_status="bound" if connection_id in context.get("_raw_accounts",{}) else "required"
+        result_bots.extend(data.bots)
+        covered_bot_ids.update(bot.bot_id for bot in data.bots)
+    unbound=[row for row in all_rows if row.get("bot_id") not in covered_bot_ids]
+    if unbound:
+        result_bots.extend(project_portfolio({"bots":unbound,"read_at":payload.get("read_at")},
+                           asset=asset,environment="live").bots)
+    known=combined.get("status")=="complete" and asset is None
+    equity=combined.get("total_equity") if known else None
+    cash=combined.get("cash_balance") if known else None
+    position=combined.get("current_position_value") if known else None
+    slices={}
+    if known and equity is not None and equity>0:
+        slices["Cash"]=round(100*cash/equity,2)
+        for holding in combined["holdings"]:
+            slices[holding["asset"]]=round(100*holding["value_eur"]/equity,2)
+    return PortfolioData.parse_obj({"broker_accounts":projected_accounts,"bots":[bot.dict() for bot in result_bots],
+        "global":{"currency":"EUR","total_equity":equity,"cash_balance":cash,
+                  "current_position_value":position,"realized_pnl":None,"unrealized_pnl":None,
+                  "invested_value":None,"allocations_pct":slices,
+                  "total_budget_limit":sum(float(row.get("budget_total") or 0) for row in all_rows)},
+        "broker_holdings":combined["holdings"] if known else [],
+        "environment":"live","valuation_available":known,"valuation_status":(
+            "saved_pair_identity_incomplete" if pair_unknown and not result_bots else
+            "available" if known else "incomplete_accounts"),
+        "pair_match_completeness": ("unknown_marketless_owner_rows" if pair_unknown else
+                                    "attested" if quote_currency is not None else "not_applicable"),
+        "read_at":payload.get("read_at"),"valuation_as_of":combined.get("as_of") if known else None,
+        "exchange_name":accounts[0]["broker_name"] if len(accounts)==1 else None,
+        **{name:_finite_account_sum(projected_accounts,name) if asset is None else None
+           for name in ("available_cash_eur","reserved_cash_eur","unallocated_cash_eur")},
+        "covered_scopes":["broker_accounts","bot_ledger","budget","exposure"],
+        "excluded_scopes":["broker_account_result","trade_transaction_history","tax_records","tax_calculations"]})

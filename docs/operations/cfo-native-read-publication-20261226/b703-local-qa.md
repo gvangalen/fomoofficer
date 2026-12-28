@@ -1,0 +1,19 @@
+# Independent QA: b703 local synthetic three turns
+
+Source: `b7036d92419e52ec8f1fafd1a0d89106860b81c0`. Evidence: `capture-probe/result.json` and `capture-probe/own-synthetic-visible-events.json` in the Root-owned synthetic artifact directory. Read-only review; no provider calls by QA.
+
+## Scope and technical chain
+
+- One synthetic conversation, three original READ questions. All three terminal statuses are `completed`; capture is complete; SDK request counts are 3, 2, 2. First SDK request in each turn had `tool_choice=auto`, so the observed first tools were model-selected, not forced by a required-tool preflight.
+- For all three turns, the final SDK `output_text`, visible message text, `responses_exchange.answer`, terminal `response_json.content`, HTTP readback client receipt, and result answer are identical. Each terminal is READ, `verifier_status=not_run`, `answer_boundary=model_owned_read_unverified`, with no proposal or confirmation. No action tool appears in the captured traces.
+- The receipt is synthetic HTTP readback, not a mounted DOM or production UI. This evidence does not establish live behavior, a verifier pass, a source/business-state snapshot, or universal answer quality.
+
+## Four-step grading
+
+| Turn | 1. Question and context | 2. Data and contract | 3. AI answer | 4. Published result |
+| --- | --- | --- | --- | --- |
+| Q1, latest bot decision for plan | **Pass.** The selected bot and linked AAPL/USD 4H plan remain the subject. | **Pass.** Main selected `get_decision_history`, then `get_active_plan_and_strategy`. The former returned a completed bot-decision row and unavailable latest report; the latter returned the exact linked setup, strategy, and bot while market/score reads were unavailable. | **Pass.** It identifies a recorded `hold` assessment and saved reason, distinguishes this from a fill and from the bot's paused/manual state, explains that saved plan conditions did not change, and states that the decision clock's zone is unknown. Its suggested new safety check is advice, not an executed action. | **Pass for HTTP scope.** Full final SDK text equals exchange, terminal and HTTP receipt. DOM: **not established**. |
+| Q2, fit with saved trading style | **Pass.** Current question follows Q1; the SDK input includes the preceding visible dialogue without labeling its native answer verified. | **Pass.** Main selected registered `evaluate_plan`. Owner-scoped evidence contains swing style, 4h/1d horizons, balanced risk, 4H setup, paused/manual bot, recorded hold, and linked strategy. Market sources are unavailable; score DTO says `missing_scores`. EVALUATE collects evidence, not an assessment verdict. | **Pass.** The answer says partial fit, ties the 4H plan to the saved style, and explicitly avoids claiming the bot decided because of that style. It states the limits from unavailable price/scores. | **Pass for HTTP scope.** Same full-text parity; no rewrite observed. DOM: **not established**. |
+| Q3, current strategy base amount | **Pass.** SDK input includes both prior visible turns and the current request; the linked strategy remains the subject. | **Pass.** Main selected `get_active_plan_and_strategy` for AAPL/USD; the returned linked strategy belongs to the selected setup and has `base_amount=400.0`. | **Pass.** It gives €400 as the fixed base amount of the selected AAPL/USD 4H strategy, without substituting a portfolio balance or another strategy. | **Pass for HTTP scope.** Same full-text parity; no rewrite observed. DOM: **not established**. |
+
+**Scoped verdict: ACCEPTED for this one local synthetic three-question diagnostic, 3/3 content and HTTP publication.** No evidenced first deviation in these three turns. Earlier native/legacy broad-test reds and the previous live QA failures remain open; this result does not clear a release or ordinary production coaching.

@@ -345,80 +345,43 @@ def _clear_existing_pending_orders_for_day(
                 (user_id, user_id, bot_id, decision_id),
             )
 
-def _execute_on_exchange_sync(conn, user_id: int, exchange_name: str, symbol: str, side: str, qty: float, price: float):
+def _execute_on_exchange_sync(conn,user_id,exchange_name,symbol,side,qty,price,*,order_id=None):
+    """Legacy automation cannot send without an atomically consumed preflight.
+
+    Account-aware confirmed manual orders use BotService. Keep this old worker
+    entrance closed rather than allowing a second unreviewed submission path.
     """
-    Sync wrapper to execute on exchange using the async ExchangeService.
-    """
-    # 1. Fetch keys
-    with conn.cursor() as cur:
-        cur.execute(
-            "SELECT api_key, api_secret, api_passphrase FROM exchange_keys WHERE user_id=%s AND exchange_name=%s AND is_active=TRUE LIMIT 1",
-            (user_id, exchange_name)
-        )
-        row = cur.fetchone()
-    
-    if not row:
-        raise RuntimeError(f"No active keys found for {exchange_name}")
-    
-    api_key, api_secret, api_passphrase = row
-
-    async def _run():
-        client = await ExchangeService.get_client(exchange_name, api_key, api_secret, api_passphrase)
-        # Always use limit for safety in manual/bot trades
-        return await ExchangeService.create_order(client, symbol, side, qty, price, order_type='limit')
-
-    try:
-        return asyncio.run(_run())
-    except Exception:
-        logger.error("Exchange order submission failed")
-        raise
-
-def _get_live_exchange_balance(conn, user_id: int) -> tuple[str, dict]:
-    with conn.cursor() as cur:
-        cur.execute(
-            "SELECT exchange_name, api_key, api_secret, api_passphrase FROM exchange_keys "
-            "WHERE user_id=%s AND is_active=TRUE ORDER BY id ASC LIMIT 2",
-            (user_id,),
-        )
-        rows = cur.fetchall()
-    if len(rows) != 1:
-        raise RuntimeError("Exactly one active exchange connection is required for live execution")
-    row = rows[0]
-
-    async def _fetch():
-        client = await ExchangeService.get_client(*row)
-        try:
-            return await asyncio.wait_for(ExchangeService.fetch_balance(client), timeout=10)
-        finally:
-            await client.close()
-
-    return row[0], asyncio.run(_fetch())
+    raise RuntimeError("Live worker submission requires the confirmed account-bound preflight workflow")
 
 
-def _get_live_cash_balance(conn, user_id: int) -> float:
-    _, balance = _get_live_exchange_balance(conn, user_id)
-    available = float((balance.get("free") or {}).get("EUR") or 0)
-    if not math.isfinite(available) or available < 0:
-        raise RuntimeError("Invalid exchange cash balance")
+def _get_live_exchange_balance(conn,user_id,bot_id=None):
+    from backend.services.broker_account_resolver import resolve_live_bot_credential_sync
+    credential=resolve_live_bot_credential_sync(conn,user_id=user_id,bot_id=bot_id)
+    async def fetch():
+        client=await credential.open_client()
+        try:return await asyncio.wait_for(client.fetch_balance(),timeout=10)
+        finally:await client.close()
+    return credential.exchange_name,asyncio.run(fetch())
+
+
+def _get_live_cash_balance(conn,user_id,bot_id=None):
+    _,balance=_get_live_exchange_balance(conn,user_id,bot_id)
+    free=balance.get("free") if isinstance(balance,dict) else None
+    if not isinstance(free,dict) or "EUR" not in free:
+        raise RuntimeError("Missing exchange cash balance")
+    available=float(free["EUR"])
+    if not math.isfinite(available) or available<0:raise RuntimeError("Invalid exchange cash balance")
     return available
 
 
-def _get_live_asset_eur_price(conn, user_id: int, exchange_name: str, asset: str) -> float:
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT api_key, api_secret, api_passphrase FROM exchange_keys
-            WHERE user_id=%s AND exchange_name=%s AND is_active=TRUE LIMIT 1
-        """, (user_id, exchange_name))
-        credentials = cur.fetchone()
-    if not credentials:
-        raise RuntimeError("Exchange connection unavailable for asset valuation")
-
-    async def _fetch():
-        client = await ExchangeService.get_client(exchange_name, *credentials)
-        return await ExchangeService.fetch_ticker(client, asset)
-
-    ticker = asyncio.run(_fetch())
-    return ExchangeService.verified_eur_ticker_price(ticker, asset)
+def _get_live_asset_eur_price(conn,user_id,exchange_name,asset,*,bot_id=None):
+    from backend.services.broker_account_resolver import resolve_live_bot_credential_sync
+    credential=resolve_live_bot_credential_sync(conn,user_id=user_id,bot_id=bot_id)
+    if exchange_name!=credential.exchange_name:raise RuntimeError("Broker identity mismatch")
+    async def fetch():
+        client=await credential.open_client()
+        return await ExchangeService.fetch_ticker(client,asset)
+    return ExchangeService.verified_spot_ticker_price(asyncio.run(fetch()),asset,"EUR",require_timestamp=True)
 
 
 def _validate_live_auto_order_risk(
@@ -484,14 +447,14 @@ def _validate_live_auto_order_risk(
                     return price
             if not exchange_name:
                 raise RuntimeError("Exchange asset price unavailable for exposure check")
-            return _get_live_asset_eur_price(conn, user_id, exchange_name, asset)
+            return _get_live_asset_eur_price(conn, user_id, exchange_name, asset,bot_id=bot_id)
 
         target_price = fresh_price(symbol)
         if order_price is not None:
             # An unattended order must not cross the market after its proposal ages.
             if not exchange_name:
                 raise RuntimeError("Exchange quote unavailable for live order price check")
-            exchange_price = _get_live_asset_eur_price(conn, user_id, exchange_name, symbol)
+            exchange_price = _get_live_asset_eur_price(conn, user_id, exchange_name, symbol,bot_id=bot_id)
             if abs(float(order_price) - exchange_price) / exchange_price > 0.03:
                 raise RuntimeError("Live order price deviates from current exchange quote")
             target_price = exchange_price
@@ -1540,7 +1503,7 @@ def record_bot_ledger_entry(
                 symbol, market_id, cash_delta_eur, qty_delta, price_eur, note, meta,
                 fill_sequence, valuation_version, ts
             )
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,NOW())
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,(NOW() AT TIME ZONE 'UTC'))
             ON CONFLICT (user_id, order_id, entry_type, fill_sequence)
             WHERE entry_type = 'execute' AND order_id IS NOT NULL
             DO NOTHING
@@ -2690,7 +2653,7 @@ def run_trading_bot_execution(
             # =========================
             # LIVE PRICE (CACHED)
             # =========================
-            price_key = (symbol, market_id, bool(bot.get("is_live")))
+            price_key = (symbol, market_id, bool(bot.get("is_live")),bot["bot_id"] if bot.get("is_live") else None)
             if price_key not in price_cache:
                 if bot.get("is_live"):
                     from backend.services.bot_service import LIVE_MARKET_PRICE_STALE_AFTER_SECONDS
@@ -2700,8 +2663,8 @@ def run_trading_bot_execution(
                     )
                     if live_price is None and not live_assessment_only:
                         try:
-                            exchange_name, _ = _get_live_exchange_balance(conn, user_id)
-                            live_price = _get_live_asset_eur_price(conn, user_id, exchange_name, symbol)
+                            exchange_name, _ = _get_live_exchange_balance(conn, user_id,bot["bot_id"])
+                            live_price = _get_live_asset_eur_price(conn, user_id, exchange_name, symbol,bot_id=bot["bot_id"])
                         except Exception:
                             logger.warning("Verified live EUR price unavailable for %s", symbol)
                     price_cache[price_key] = live_price
@@ -2904,7 +2867,7 @@ def run_trading_bot_execution(
             live_cash_error = None
             if bot.get("is_live"):
                 try:
-                    cash_balance_eur = _get_live_cash_balance(conn, user_id)
+                    cash_balance_eur = _get_live_cash_balance(conn, user_id,bot["bot_id"])
                 except Exception:
                     live_cash_error = "cash_unavailable"
                     cash_balance_eur = 0.0
@@ -3683,81 +3646,10 @@ def _auto_execute_decision(
         # confirmed exchange fill may update the ledger and Paper-style
         # portfolio projection.
         if is_live:
-            exchange_name, balance = _get_live_exchange_balance(conn, user_id)
-            if side == "buy":
-                available = float((balance.get("free") or {}).get("EUR") or 0)
-                if not math.isfinite(available) or available < notional:
-                    raise BotSafetyBlock("Het actuele exchange-kassaldo is te laag voor deze Live order.")
-                _recheck_auto_buy_limits(
-                    conn=conn, user_id=user_id, bot_id=bot_id, symbol=symbol,
-                    notional=notional, price=price, cash=available,
-                    current_bot=current_bot,
-                )
-                _validate_live_auto_order_risk(
-                    conn, user_id, symbol, notional, balance,
-                    float(100 if current_bot[3] is None else current_bot[3]), bot_id, decision_id,
-                    exchange_name, order_price=price,
-                )
-            else:
-                available = float((balance.get("free") or {}).get(symbol) or 0)
-                with conn.cursor() as cur:
-                    cur.execute("""
-                        SELECT COALESCE(SUM(qty_delta), 0) FROM bot_ledger
-                        WHERE user_id=%s AND bot_id=%s AND symbol=%s
-                    """, (user_id, bot_id, symbol))
-                    bot_position = float(cur.fetchone()[0] or 0)
-                if not math.isfinite(available) or available < qty or bot_position < qty:
-                    raise RuntimeError("Insufficient live asset balance at execution time")
-            with conn.cursor() as cur:
-                cur.execute("""
-                    UPDATE bot_orders SET status='sending', exchange_name=%s,
-                        updated_at=NOW()
-                    WHERE user_id=%s AND bot_id=%s AND decision_id=%s
-                      AND execution_environment='live' AND status='ready'
-                    RETURNING id
-                """, (exchange_name, user_id, bot_id, decision_id))
-                if not cur.fetchone():
-                    raise RuntimeError("Live order is no longer ready")
-            conn.commit()
-            submission_started = True
-            try:
-                exchange_order = _execute_on_exchange_sync(
-                    conn, user_id, exchange_name, symbol, side, qty, price
-                )
-            except Exception:
-                logger.error("Automatic live exchange response uncertain: bot=%s decision=%s", bot_id, decision_id)
-                with conn.cursor() as cur:
-                    cur.execute("""
-                        UPDATE bot_orders SET status='unknown_exchange_state', updated_at=NOW()
-                        WHERE user_id=%s AND bot_id=%s AND decision_id=%s
-                    """, (user_id, bot_id, decision_id))
-                    cur.execute("""
-                        UPDATE bot_decisions SET status='unknown_exchange_state', updated_at=NOW()
-                        WHERE id=%s AND user_id=%s AND bot_id=%s
-                    """, (decision_id, user_id, bot_id))
-                conn.commit()
-                return "unknown_exchange_state"
-            exchange_id = str((exchange_order or {}).get("id") or "")
-            with conn.cursor() as cur:
-                cur.execute("""
-                    UPDATE bot_orders SET status=%s, exchange_order_id=%s,
-                        exchange_symbol=%s, updated_at=NOW()
-                    WHERE user_id=%s AND bot_id=%s AND decision_id=%s
-                """, (
-                    "sent" if exchange_id else "unknown_exchange_state",
-                    exchange_id or None,
-                    str((exchange_order or {}).get("symbol") or f"{symbol}/EUR"),
-                    user_id, bot_id, decision_id,
-                ))
-                cur.execute("""
-                    UPDATE bot_decisions SET status=%s, updated_at=NOW()
-                    WHERE id=%s AND user_id=%s AND bot_id=%s
-                """, (
-                    "awaiting_exchange" if exchange_id else "unknown_exchange_state",
-                    decision_id, user_id, bot_id,
-                ))
-            conn.commit()
-            return "awaiting_exchange" if exchange_id else "unknown_exchange_state"
+            # This legacy assessment executor has no durable exact preflight.
+            # Account-aware Live submission is exclusively the confirmed
+            # BotService path, retaining its pilot/identity/risk gates.
+            raise BotSafetyBlock("Live-uitvoering vereist de rekeninggebonden exacte ordervoorcontrole.")
 
         with conn.cursor() as cur:
             if paper_buy_evidence is not None:

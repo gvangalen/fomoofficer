@@ -10,6 +10,7 @@ from backend.services.finn_v2_tool_adapters.display_source_moment import (
 )
 
 from backend.schemas.finn_v2_evidence_schema import BotStatusData, LinkedBotData
+from backend.services.finn_v2_tool_adapters.decision_reason import bounded_decision_reason
 
 
 class BotToolAdapter:
@@ -36,6 +37,7 @@ class BotToolAdapter:
             operational_status="active" if bot.get("is_active") else "paused",
             is_live=bool(bot.get("is_live")),
             mode=bot.get("mode"),
+            risk_profile=bot.get("risk_profile"),
             budget_total_eur=bot.get("budget_total_eur"),
             budget_limit_enabled=(float(bot["budget_total_eur"]) > 0) if bot.get("budget_total_eur") is not None else None,
             paper_initial_cash_eur=bot.get("paper_initial_cash_eur"),
@@ -76,17 +78,31 @@ class BotToolAdapter:
                     "execution_failure": scores.get("execution_failure"),
                     "strategy_reason": scores.get("strategy_reason"),
                 }, bool(bot.get("is_live")))
+                saved_reason = bounded_decision_reason(next(iter(
+                    BotService._display_reasons(decision.get("reason_json"))
+                ), None))
+                guardrail_reason = bounded_decision_reason(safety["reason"]) if safety else None
                 latest = {
                     "decision_id": decision["id"], "action": decision["action"],
+                    "decision_setup_id": decision.get("setup_id"),
+                    "decision_strategy_id": decision.get("strategy_id"),
+                    "decision_market_id": decision.get("market_id"),
                     "decision_kind": decision.get("decision_kind") or "assessment",
                     "persistence_status": decision["status"],
                     "decision_at": display_source_moment(decision.get("decision_ts")),
                     "decision_at_amsterdam": amsterdam_source_moment(decision.get("decision_ts")),
+                    "decision_source_time_raw": (decision["decision_ts"].isoformat()
+                                                 if isinstance(decision.get("decision_ts"), datetime)
+                                                 else decision.get("decision_ts")),
+                    "decision_time_basis": "legacy_naive_utc_convention",
+                    "decision_time_zone_verified": False,
                     "exit_trigger": scores.get("trigger") if is_exit else None,
                     "execution_failure": scores.get("execution_failure") if is_exit else None,
                     "safety_state": safety["state"] if safety else None,
                     "reason_code": safety["reason_code"] if safety else None,
-                    "reason": safety["reason"] if safety else None,
+                    "decision_reason": saved_reason,
+                    "guardrail_reason": guardrail_reason,
+                    "reason": saved_reason or guardrail_reason,
                     "next_step": safety["next_step"] if safety else None,
                     "safety_checked_at": display_source_moment(safety["checked_at"]) if safety else None,
                 }
@@ -99,6 +115,7 @@ class BotToolAdapter:
             last_run=last_run if isinstance(last_run, datetime) else None,
             mode=bot.get("mode"),
             cadence=bot.get("cadence"),
+            risk_profile=bot.get("risk_profile"),
             latest_decision=latest,
         )
         return {

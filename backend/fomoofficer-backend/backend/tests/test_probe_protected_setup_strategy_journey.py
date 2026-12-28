@@ -16,7 +16,11 @@ def test_terminal_transport_parity_is_owner_bound_and_compares_full_envelope(mon
     seen = []
     payload = {"run_id": "synthetic-run", "status": "completed",
                "response": {"content": "synthetic answer"}}
-    envelope = SimpleNamespace(status="completed", dict=lambda: payload)
+    def model_dump(*, mode):
+        assert mode == "json"
+        return payload
+
+    envelope = SimpleNamespace(status="completed", model_dump=model_dump)
 
     async def poll(*, run_id, current_user):
         seen.append(("poll", run_id, current_user["id"]))
@@ -56,6 +60,58 @@ def test_terminal_transport_parity_is_owner_bound_and_compares_full_envelope(mon
 
     monkeypatch.setattr(finn_v2_api, "stream_finn_v2_run", never_terminal)
     assert asyncio.run(probe._terminal_transport_parity(42, "synthetic-run")) is False
+
+
+def test_terminal_transport_parity_uses_actual_http_response_model_wire(monkeypatch):
+    from datetime import datetime, timezone
+
+    from fastapi import FastAPI
+    from fastapi.encoders import jsonable_encoder
+    from fastapi.testclient import TestClient
+    from backend.api import finn_v2_api
+    from backend.schemas.finn_v2_schema import AgentRunStatusEnvelope
+
+    stamp = datetime(2026, 12, 27, 10, 0, tzinfo=timezone.utc)
+    envelope = AgentRunStatusEnvelope(
+        run_id="synthetic-run", conversation_id="synthetic-conversation",
+        status="completed", mode="READ", visibility="visible",
+        created_at=stamp, updated_at=stamp, completed_at=stamp,
+    )
+    app = FastAPI()
+
+    @app.get("/synthetic", response_model=AgentRunStatusEnvelope)
+    def polling_wire():
+        return envelope
+
+    with TestClient(app) as client:
+        wire = client.get("/synthetic").json()
+    assert wire["created_at"] == "2026-12-27T10:00:00Z"
+    assert jsonable_encoder(envelope.model_dump())["created_at"] != wire["created_at"]
+
+    async def poll(*, run_id, current_user):
+        assert run_id == envelope.run_id and current_user == {"id": 42}
+        return envelope
+
+    async def stream(*, run_id, raw_request, current_user):
+        assert run_id == envelope.run_id and current_user == {"id": 42}
+
+        async def events():
+            yield finn_v2_api._sse("run.completed", wire)
+
+        return SimpleNamespace(body_iterator=events())
+
+    monkeypatch.setattr(finn_v2_api, "get_finn_v2_run", poll)
+    monkeypatch.setattr(finn_v2_api, "stream_finn_v2_run", stream)
+    assert asyncio.run(probe._terminal_transport_parity(42, envelope.run_id)) is True
+
+    async def altered_stream(**_kwargs):
+        async def events():
+            yield finn_v2_api._sse("run.completed", {**wire, "error_code": "synthetic_wrong"})
+
+        return SimpleNamespace(body_iterator=events())
+
+    monkeypatch.setattr(finn_v2_api, "stream_finn_v2_run", altered_stream)
+    assert asyncio.run(probe._terminal_transport_parity(42, envelope.run_id)) is False
 
 
 def _mock_lifecycle_services(monkeypatch, execute):

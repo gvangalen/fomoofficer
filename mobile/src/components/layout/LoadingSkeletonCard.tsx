@@ -1,16 +1,21 @@
 import { Animated, StyleSheet, View } from 'react-native';
 
+import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
+
 import { theme } from '../../constants/theme';
 
 export function LoadingSkeletonCard() {
+  const { appearance } = useAppPreferences();
+  const colors = preferenceColors(appearance);
+  const fill = { backgroundColor: colors.surfaceMuted };
   return (
-    <View style={styles.card}>
-      <Animated.View style={[styles.line, styles.short]} />
-      <Animated.View style={[styles.line, styles.long]} />
-      <Animated.View style={[styles.line, styles.medium]} />
+    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Animated.View style={[styles.line, fill, styles.short]} />
+      <Animated.View style={[styles.line, fill, styles.long]} />
+      <Animated.View style={[styles.line, fill, styles.medium]} />
       <View style={styles.row}>
-        <View style={styles.block} />
-        <View style={styles.block} />
+        <View style={[styles.block, fill]} />
+        <View style={[styles.block, fill]} />
       </View>
     </View>
   );

@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.text,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   status: {
     color: theme.colors.textMuted,
@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
   value: {
     color: theme.colors.accent,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
 });

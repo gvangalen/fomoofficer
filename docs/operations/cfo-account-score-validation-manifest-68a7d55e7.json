@@ -1,0 +1,17 @@
+{
+  "application_sha": "68a7d55e73b058c1e1e95a5f3ca51df274e2e2b6",
+  "artifacts": {
+    "cfo-account-score-quality-68a7d55e7.json": "0507063cbc7a8812187bdcbeaecabee9b17c0db1d4001dab8d756dda3835cc54",
+    "cfo-account-score-action-68a7d55e7.json": "841b2a3efaf322e91fd277653bb24bf8c40b01888ca64b836ea6943bbab0a14f",
+    "cfo-account-score-cursor-68a7d55e7.json": "17e2f22bb38ef295a5825f0b9382e8574c7e0f9f568d5dab26515195f87276d3",
+    "cfo-account-score-backend-68a7d55e7.log": "5a0938644558005c1acfa28f156211b10a8f8304d7bed1640eb1b16403a8fedf",
+    "cfo-portfolio-snapshot-source-qa-68a7d55e7.md": "ef14c417fe2da7d8827828649058681b13cf18feaff1f4547e1a5f381f0f647e",
+    "cfo-portfolio-snapshot-security-68a7d55e7.md": "101302fe51f60ccc4d1c13b45739b922b2b71331871ffd7e59772491ede6a1a7",
+    "cfo-account-score-architecture-68a7d55e7.md": "67705cf527f1122952098aad38d7869ad6a0932a1ba72ecf76972b2f6aa9f1c8",
+    "cfo-exact-pair-provenance-68a7d55e7.json": "f0ce070b3ed13a92041c06c5816ac844c975222cae04ee13119d9e8f153355f2",
+    "cfo-account-score-qa-local-68a7d55e7.md": "d631b343dce343c2af4b87e600c4efca3c455bb0094af3262e5a16929ab8f0f9",
+    "cfo-account-score-cursor-storage-68a7d55e7.json": "d9273fe0295ef50b77c0de702e0248e25b015d9bbf5f98f081c3396a758ec4f2"
+  },
+  "independent_content_review": "ACCEPTED_LOCAL64/64",
+  "deployment": "NOT_STARTED"
+}

@@ -1,0 +1,7 @@
+# Selected bot source on a shared strategy
+
+The frozen 4408 source review found a false clarification when a user explicitly requested owned Paper bot 7953 and a separate completed read returned coherent owned bot 7954 on the same setup and strategy. Both bots used the same saved USD base amount. The old source projector and USD claim verifier compared all bot rows for that strategy, treating the second actor as a contradiction.
+
+This successor compares repeated direct rows for the positively requested bot ID. The complete owner inventory must still contain that bot with the selected setup, strategy, and Paper mode. A different bot cannot select the answer subject; a conflicting second observation of the requested bot, changed inventory edge, unknown selected mode, or unknown user bot remains unresolved. Generic strategy questions use strategy identity without borrowing either bot identity.
+
+Public in-memory tests include two actual `FinnResponsesReadExecutor` calls, one per bot, followed by the existing final answer controller. No tool contract, owner authority, action, storage, frontend, mobile, provider matrix, or release rubric changed. The 4408 [QA](cfo-context-parity-source-qa-4408ec93a.md) and [Security/Architecture](cfo-context-parity-security-architecture-4408ec93a.md) reviews remain preserved. Development checks do not constitute independent source or release acceptance.

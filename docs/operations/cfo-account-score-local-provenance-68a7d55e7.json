@@ -1,0 +1,22 @@
+{
+  "source_sha": "68a7d55e73b058c1e1e95a5f3ca51df274e2e2b6",
+  "recorded_at_utc": "2026-12-19T18:53:21.382374+00:00",
+  "application_diff_empty": true,
+  "actual_listening_api_pids": [
+    "30718"
+  ],
+  "worker_pids": [
+    "30720"
+  ],
+  "process_cwds": {
+    "30718": "/Users/gvangalen/.codex/worktrees/cfo-score-freshness/fomoofficer/backend/fomoofficer-backend",
+    "30720": "/Users/gvangalen/.codex/worktrees/cfo-score-freshness/fomoofficer/backend/fomoofficer-backend"
+  },
+  "loopback_health_status": "ok",
+  "loopback_build_metadata": {
+    "service": "backend",
+    "commit_sha": "unknown",
+    "build_time": "unknown"
+  },
+  "scope": "Build frozen source/process/cwd evidence, not independent process-code attestation. Local build metadata unknown is retained, never substituted for deployed SHA."
+}

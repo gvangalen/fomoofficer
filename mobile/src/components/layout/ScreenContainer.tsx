@@ -1,6 +1,10 @@
-import { ReactNode, useCallback, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { useMobileChrome } from '../../hooks/useMobileChrome';
+import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout';
+import { DesktopWorkspaceFrame } from '../workspace/DesktopWorkspaceFrame';
 
 import { theme } from '../../constants/theme';
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
@@ -10,23 +14,28 @@ type ScreenContainerProps = {
   children: ReactNode;
   scroll?: boolean;
   refreshingEnabled?: boolean;
-  contentInsetBottom?: number;
   refreshing?: boolean;
   onRefresh?: () => Promise<void> | void;
   edgeToEdge?: boolean;
+  workspaceHelp?: ReactNode;
+  scrollResetKey?: string;
 };
 
 export function ScreenContainer({
   children,
   scroll = true,
   refreshingEnabled = true,
-  contentInsetBottom = 112,
   refreshing: externalRefreshing,
   onRefresh,
-  edgeToEdge = false,
+  workspaceHelp,
+  scrollResetKey,
 }: ScreenContainerProps) {
   const { appearance } = useAppPreferences();
   const colors = preferenceColors(appearance);
+  const chrome = useMobileChrome();
+  const layout = useWorkspaceLayout();
+  const scrollRef = useRef<ScrollView>(null);
+  useEffect(() => { if (scrollResetKey !== undefined) scrollRef.current?.scrollTo({ y: 0, animated: false }); }, [scrollResetKey]);
   const [refreshing, setRefreshing] = useState(false);
   const isRefreshing = externalRefreshing ?? refreshing;
 
@@ -44,29 +53,31 @@ export function ScreenContainer({
 
   if (!scroll) {
     return (
-    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
         <View
           style={[
             styles.staticContent,
             { backgroundColor: colors.background },
-            edgeToEdge && { paddingHorizontal: 0 },
+            { paddingHorizontal: layout.pageGutter },
           ]}
         >
-          {children}
+          <DesktopWorkspaceFrame help={workspaceHelp}>{children}</DesktopWorkspaceFrame>
         </View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={[]} style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <ScrollView
+        ref={scrollRef}
+        automaticallyAdjustKeyboardInsets
         automaticallyAdjustContentInsets={false}
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: contentInsetBottom },
-          edgeToEdge && { paddingHorizontal: 0 },
+          { paddingBottom: chrome.contentBottom },
+          { paddingHorizontal: layout.pageGutter },
         ]}
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
@@ -79,7 +90,7 @@ export function ScreenContainer({
         }
         showsVerticalScrollIndicator={false}
       >
-        {children}
+        <DesktopWorkspaceFrame help={workspaceHelp}>{children}</DesktopWorkspaceFrame>
       </ScrollView>
     </SafeAreaView>
   );
@@ -89,10 +100,11 @@ const styles = StyleSheet.create({
   content: {
     alignItems: 'stretch',
     gap: 8,
-    minWidth: '100%',
     width: '100%',
-    paddingHorizontal: 0,
-    paddingTop: 0,
+    maxWidth: 1280,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+    paddingTop: 20,
   },
   scroll: {
     marginTop: 0,
@@ -105,9 +117,10 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     backgroundColor: theme.colors.background,
     flex: 1,
-    minWidth: '100%',
     width: '100%',
-    paddingHorizontal: 0,
-    paddingTop: 0,
+    maxWidth: 1280,
+    alignSelf: 'center',
+    paddingHorizontal: 12,
+    paddingTop: 20,
   },
 });

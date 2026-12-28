@@ -80,12 +80,12 @@ def test_auto_live_exposure_fails_without_market_price():
 def test_auto_live_exposure_uses_exchange_ticker_for_unpriced_holdings(monkeypatch):
     from backend.engine import trading_bot_execution
 
-    monkeypatch.setattr(trading_bot_execution, "_get_live_asset_eur_price", lambda *_args: 0.9)
+    monkeypatch.setattr(trading_bot_execution, "_get_live_asset_eur_price", lambda *_args, bot_id: 0.9 if bot_id == 77 else pytest.fail("wrong bot"))
     _validate_live_auto_order_risk(
         _Connection(market_by_asset={"BTC": [(50000, 0, "EUR")], "USDT": []}),
         1, "BTC", 10,
         {"total": {"EUR": 900, "USDT": 100}}, 100,
-        exchange_name="bybit",
+        exchange_name="bybit", bot_id=77,
     )
 
 
@@ -103,14 +103,15 @@ def test_auto_live_exposure_uses_verified_eur_ticker_instead_of_usdt_market_data
     from backend.engine import trading_bot_execution
 
     prices = []
-    def eur_ticker(_conn, _user_id, _exchange, asset):
+    def eur_ticker(_conn, _user_id, _exchange, asset, *, bot_id):
+        assert bot_id == 77
         prices.append(asset)
         return 50000
     monkeypatch.setattr(trading_bot_execution, "_get_live_asset_eur_price", eur_ticker)
     _validate_live_auto_order_risk(
         _Connection(market=[(49000, 0, "USDT")]), 1, "BTC", 100,
         {"total": {"EUR": 900, "BTC": 0.002}}, 100,
-        exchange_name="bitvavo",
+        exchange_name="bitvavo", bot_id=77,
     )
     assert prices == ["BTC"]
 
@@ -118,20 +119,21 @@ def test_auto_live_exposure_uses_verified_eur_ticker_instead_of_usdt_market_data
 def test_auto_live_order_rechecks_limit_against_exchange_quote(monkeypatch):
     from backend.engine import trading_bot_execution
 
-    monkeypatch.setattr(trading_bot_execution, "_get_live_asset_eur_price", lambda *_args: 50000)
+    monkeypatch.setattr(trading_bot_execution, "_get_live_asset_eur_price", lambda *_args, bot_id: 50000 if bot_id == 77 else pytest.fail("wrong bot"))
     with pytest.raises(RuntimeError, match="deviates from current exchange quote"):
         _validate_live_auto_order_risk(
             _Connection(), 1, "BTC", 100,
             {"total": {"EUR": 900, "BTC": 0.002}}, 100,
-            exchange_name="bitvavo", order_price=55000,
+            exchange_name="bitvavo", bot_id=77, order_price=55000,
         )
     _validate_live_auto_order_risk(
         _Connection(), 1, "BTC", 100,
         {"total": {"EUR": 900, "BTC": 0.002}}, 100,
-        exchange_name="bitvavo", order_price=50100,
+        exchange_name="bitvavo", bot_id=77, order_price=50100,
     )
 
-    def unavailable_quote(*_args):
+    def unavailable_quote(*_args, bot_id):
+        assert bot_id == 77
         raise ValueError("Exchange quote is stale")
 
     monkeypatch.setattr(trading_bot_execution, "_get_live_asset_eur_price", unavailable_quote)
@@ -139,30 +141,18 @@ def test_auto_live_order_rechecks_limit_against_exchange_quote(monkeypatch):
         _validate_live_auto_order_risk(
             _Connection(), 1, "BTC", 100,
             {"total": {"EUR": 900, "BTC": 0.002}}, 100,
-            exchange_name="bitvavo", order_price=50000,
+            exchange_name="bitvavo", bot_id=77, order_price=50000,
         )
 
 
-def test_auto_live_execution_rejects_ambiguous_exchange_connection():
-    class ExchangeCursor:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_args):
-            return False
-
-        def execute(self, *_args):
-            pass
-
-        def fetchall(self):
-            return [("bitvavo", "key", "secret", None), ("bybit", "key", "secret", None)]
-
-    class ExchangeConnection:
+@pytest.mark.parametrize("bot_id", [None, 0, False])
+def test_live_balance_without_bound_bot_rejects_before_provider_or_sql(monkeypatch, bot_id):
+    class NoDatabase:
         def cursor(self):
-            return ExchangeCursor()
-
-    with pytest.raises(RuntimeError, match="Exactly one active exchange"):
-        _get_live_exchange_balance(ExchangeConnection(), 1)
+            pytest.fail("Missing bot identity must stop before queries or provider reads")
+    from backend.domain.broker_account_identity import BrokerIdentityError
+    with pytest.raises(BrokerIdentityError):
+        _get_live_exchange_balance(NoDatabase(), 1, bot_id=bot_id)
 
 
 def test_auto_live_execution_serializes_with_manual_orders_and_rejects_unresolved_order():

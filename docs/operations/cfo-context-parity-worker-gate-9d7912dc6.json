@@ -1,0 +1,27 @@
+{
+  "source_sha": "9d7912dc64f8e8b0b51395c22a18a41663c68308",
+  "command": "PATH=/tmp/cfo-integrated-validation-venv/bin:$PATH ops/local-finn/finn-local.sh matrix",
+  "exit_code": 0,
+  "contracts": {
+    "artifact_version": "finn_v2.local_action_matrix.v1",
+    "broker_orders": 0,
+    "complete": true,
+    "contracts_failed": 0,
+    "contracts_passed": 18,
+    "contracts_total": 18,
+    "live_bot_count": 0,
+    "live_trading_calls": 0,
+    "production_connections": 0,
+    "synthetic_local_only": true
+  },
+  "registry": "28 passed /46warnings",
+  "extras": [
+    "smart_dca_schedule_migration PASS",
+    "smart_dca_confirmed_runtime PASS",
+    "calendar_dca_confirmed_runtime PASS"
+  ],
+  "artifact": "/tmp/cfo-context-parity-action-matrix-9d7912dc6.json",
+  "artifact_sha256": "7371820bf092727157b8e87ab348c0761298e6783fcb5f79d7bba05c7a64fc95",
+  "log": "/tmp/cfo-context-parity-worker-9d7912dc6.log",
+  "limits": "Own synthetic local real worker only; not production or independent live QA."
+}

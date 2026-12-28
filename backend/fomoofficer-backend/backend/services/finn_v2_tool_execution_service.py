@@ -22,13 +22,19 @@ from backend.infrastructure.repositories.finn_v2_tool_call_repository import Fin
 from backend.infrastructure.repositories.finn_v2_trace_repository import FinnV2TraceRepository
 from backend.infrastructure.repositories.finn_v2_validation_repository import FinnV2ValidationRepository
 from backend.schemas.finn_v2_tool_schema import ToolExecutionEnvelope
-from backend.schemas.finn_v2_evidence_schema import LinkedStrategyCollectionData, SetupMarketMatchesData
+from backend.schemas.finn_v2_evidence_schema import (
+    LinkedStrategyCollectionData, SetupMarketMatchesData,
+    InventoryReadCoverage, InventoryReadFilters,
+)
 from backend.schemas.finn_v2_orchestrator_schema import ToolPlan
 from backend.services.finn_v2_evidence_ingestion_service import FinnV2EvidenceIngestionService
 from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
 from backend.services.finn_v2_evidence_validator_service import FinnV2EvidenceValidatorService
 from backend.services.finn_v2_flag_service import FinnV2FlagService
 from backend.services.finn_v2_freshness_service import FinnV2FreshnessService
+from backend.services.finn_v2_read_source_binding import (
+    MODE_FILTERED_ACCOUNT_READS, UNPARTITIONED_ENVIRONMENT_READS, excluded_read_environments,
+)
 from backend.services.finn_v2_state_assembly_service import FinnV2StateAssemblyService
 from backend.services.finn_v2_tool_adapters.asset_tool_adapter import AssetToolAdapter
 from backend.services.finn_v2_tool_adapters.bot_tool_adapter import BotToolAdapter
@@ -571,6 +577,19 @@ class FinnV2ToolExecutionService:
         }
 
     async def _dispatch_tool(self, *, tool_name: str, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:
+        # ``run`` is the immutable context loaded by execute_tool for this
+        # owner/run. Direct legacy callers need the same boundary even when
+        # they never passed through the model tool-call binder.
+        excluded = excluded_read_environments(str(getattr(run, "message", "") or ""))
+        if excluded:
+            if tool_name in UNPARTITIONED_ENVIRONMENT_READS:
+                raise LookupError("read_environment_scope_not_supported")
+            if tool_name in MODE_FILTERED_ACCOUNT_READS:
+                allowed = {"paper", "live"} - excluded
+                if selector.get("environment") in excluded or not allowed:
+                    raise LookupError("native_read_environment_mismatch")
+                if selector.get("environment") is None and len(allowed) == 1:
+                    selector["environment"] = next(iter(allowed))
         workspace_hints = getattr(run, "workspace_hints_json", {}) or {}
         client_context = getattr(run, "client_context_json", {}) or {}
 
@@ -638,8 +657,26 @@ class FinnV2ToolExecutionService:
                 if len(selected_matches) != 1:
                     raise LookupError("setup_not_resolved")
                 assessment = {**assessment, "matches": selected_matches}
+            from backend.services.setup_market_match_service import verified_indicator_evidence
+            from backend.services.score_source_registration_dates import score_source_registration_provenance
+            from backend.services.finn_v2_tool_adapters.display_source_moment import display_source_moment
+            from backend.services.finn_v2_source_moment_claims import score_temporality
+            verified = verified_indicator_evidence(
+                assessment, getattr(getattr(context_service, "matches", None), "last_source_row", None) if exact_target else None)
+            snapshot_sources = {
+                category: {name: {"score": value.get("score"), "source_observed_at":
+                                 display_source_moment(value.get("source_observed_at"))}
+                           for name, value in indicators.items() if isinstance(value, dict)}
+                for category, indicators in verified.items() if isinstance(indicators, dict)
+            }
+            source_projection = {**assessment, "indicator_evidence": snapshot_sources}
+            oldest = score_temporality(source_projection, None)["oldest_indicator_source_observed_at"]
             payload = SetupMarketMatchesData(
-                **{**assessment, "market_id": scope["market_id"]},
+                **{**assessment, "market_id": scope["market_id"],
+                   "oldest_indicator_source_observed_at": oldest,
+                   "indicator_evidence": snapshot_sources,
+                   "source_registration_date_provenance": score_source_registration_provenance(
+                       assessment, verified)},
                 quote_currency=scope["quote_currency"],
                 pair=(f"{assessment['symbol']}/{scope['quote_currency']}"
                       if scope["market_id"] is not None else None))
@@ -699,11 +736,13 @@ class FinnV2ToolExecutionService:
                 asset_filter = base
             timeframe_filter = str(selector.get("timeframe") or "").strip().upper() or None
             rows = [dict(row) for row in await self.resolver.setups.get_user_setups(user_id)]
+            source_head_count = len(rows)
             complete = len(rows) < 200  # repository caps this read at 200
             reference_ids = selector.get("setup_ids")
-            if isinstance(reference_ids, list) and all(
-                isinstance(value, int) and value > 0 for value in reference_ids
-            ):
+            if reference_ids is not None:
+                if (not isinstance(reference_ids, list) or len(reference_ids) > 200
+                        or any(type(value) is not int or value <= 0 for value in reference_ids)):
+                    raise LookupError("invalid_inventory_setup_filter")
                 requested_ids = set(reference_ids)
                 rows = [row for row in rows if (row.get("setup_id") or row.get("id")) in requested_ids]
             if asset_filter:
@@ -728,11 +767,22 @@ class FinnV2ToolExecutionService:
                 row for row in await self.resolver.bots.get_bot_configs(user_id)
                 if row.get("strategy_id") in strategy_ids
             ] if strategy_ids else []
+            # Declare all actual selectors, including internal ID narrowing.
+            # Stored creation/valuation times do not date this owner lookup.
+            coverage = (InventoryReadCoverage(
+                owner_user_id=user_id, run_id=run.id,
+                read_at=datetime.now(timezone.utc),
+                filters=InventoryReadFilters(asset=asset_filter,
+                    quote_currency=quote_filter, timeframe=timeframe_filter,
+                    setup_ids=sorted(set(reference_ids)) if reference_ids is not None else None),
+                query_limit=200, source_head_count=source_head_count,
+                heads_complete=complete, strategies_complete=True, bots_complete=True,
+            ) if isinstance(getattr(run, "id", None), str) and run.id else None)
             return await self.setup_inventory_adapter.execute(
                 setups=rows, asset_filter=asset_filter,
                 quote_currency_filter=quote_filter,
                 timeframe_filter=timeframe_filter, strategies=strategies,
-                bots=bots, complete=complete,
+                bots=bots, complete=complete, coverage=coverage,
             )
         if tool_name == "read_linked_strategy":
             setup_state = await self._ensure_setup(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
@@ -768,6 +818,11 @@ class FinnV2ToolExecutionService:
         if tool_name == "read_linked_bot":
             strategy_state = await self._ensure_strategy(user_id=user_id, selector=selector, run=run, shared_state=shared_state)
             resolved = await self.resolver.resolve_bot(user_id=user_id, selector=selector, strategy=strategy_state["strategy"])
+            requested_mode = selector.get("environment")
+            if requested_mode in {"paper", "live"}:
+                current_mode = (resolved.get("bot") or {}).get("is_live")
+                if type(current_mode) is not bool or current_mode != (requested_mode == "live"):
+                    raise LookupError("bot_environment_mismatch")
             shared_state.update(resolved)
             return await self.bot_adapter.execute_linked_bot(**resolved)
         if tool_name == "read_bot_status":
@@ -787,6 +842,7 @@ class FinnV2ToolExecutionService:
             # contract. It originates from the persisted contract-derived
             # selector view, never a client-supplied user identity.
             kwargs = {"user_id": user_id, "asset": selector.get("asset"),
+                      "quote_currency": selector.get("quote_currency"),
                       "environment": selector.get("environment")}
             if selector.get("historical_date"):
                 kwargs["historical_date"] = selector["historical_date"]
@@ -809,11 +865,32 @@ class FinnV2ToolExecutionService:
             return await self.report_adapter.execute(user_id=user_id, asset=selected_asset, selector=selector)
         if tool_name == "read_review_history":
             message = str(getattr(run, "message", "") or "")
+            from backend.services.finn_v2_bot_subject_claims import positive_bot_ids
+            requested_bot_ids = positive_bot_ids(message)
             message_review_id = self.review_adapter.requested_review_id(message)
             asks_weekly_reflection = any(
                 not re.match(r"\s*#\s*\d", message[subject.end():])
                 for subject in ReviewToolAdapter.positive_week_subjects(message)
             )
+            actor_decision_scope = (not selector.get("_selected_paper_feed_decision")
+                                    and len(requested_bot_ids) in {1, 2})
+            # Only the actual request supplies actor authority. This binds the
+            # decision subread for both factual and mixed account questions;
+            # a requested review ID or week still selects its own separate
+            # source, while selected historical feed events keep their card.
+            selector = {key: value for key, value in selector.items()
+                        if key not in {"_latest_bot_decision_ids", "_owner_bot_decision_subject"}}
+            if actor_decision_scope:
+                selector["_owner_bot_decision_subject"] = True
+                if len(requested_bot_ids) == 2:
+                    selector["_latest_bot_decision_ids"] = sorted(requested_bot_ids)
+                    for field in ("bot_id", "pair", "quote_currency", "market_id"):
+                        selector.pop(field, None)
+                else:
+                    selector["bot_id"] = next(iter(requested_bot_ids))
+                    if not selector.get("_historical_paper_decision_with_setup"):
+                        for field in ("pair", "quote_currency", "market_id"):
+                            selector.pop(field, None)
             feed_context = getattr(run, "client_context_json", {}) or {}
             selected_week = None
             if feed_context.get("page") == "/report":
@@ -834,11 +911,13 @@ class FinnV2ToolExecutionService:
             if asks_weekly_reflection and not invalid_requested_week and requested_week_start is None:
                 requested_week_start = selected_week
             feed_item_id = str(feed_context.get("feed_item_id") or "").strip()
-            if selector.get("_historical_paper_decision_with_setup"):
+            if selector.get("_historical_paper_decision_with_setup") or actor_decision_scope:
                 # An explicit historical clock in a free chat outranks any
-                # feed card left in the conversation context.
+                # feed card left in the conversation context. Two explicit
+                # owner bot IDs likewise outrank a single selected card.
                 feed_item_id = ""
             if (not feed_item_id and not selector.get("_historical_paper_decision_with_setup")
+                    and not actor_decision_scope
                     and getattr(run, "conversation_id", None)):
                 from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
                 saved_context = await FinnV2ConversationRepository(self.session).get_context(
@@ -860,7 +939,11 @@ class FinnV2ToolExecutionService:
                         selected_decision_id = int(raw_id)
                         selected_feed_snapshot = feed_item
             return await self.review_adapter.execute(
-                user_id=user_id, asset=selector.get("asset"), selector=selector,
+                user_id=user_id,
+                asset=None if (actor_decision_scope
+                               and not selector.get("_historical_paper_decision_with_setup"))
+                     else selector.get("asset"),
+                selector=selector,
                 selected_feed_decision_id=selected_decision_id,
                 selected_feed_snapshot=selected_feed_snapshot,
                 include_weekly_reflection=asks_weekly_reflection and not invalid_requested_week,
@@ -1030,6 +1113,18 @@ class FinnV2ToolExecutionService:
                 quote = stock_source_quote
             if requested_quote and quote != requested_quote:
                 raise LookupError("market_quote_mismatch")
+            if market_id is not None:
+                if type(market_id) is not int or market_id <= 0:
+                    raise LookupError("market_pair_not_supported")
+                result = await self.session.execute(select(TradingMarket).where(
+                    TradingMarket.id == market_id,
+                    TradingMarket.is_active.is_(True),
+                    TradingMarket.venue == "BINANCE",
+                ).limit(1))
+                market = result.scalars().first()
+                if (market is None or str(market.asset_symbol or "").upper() != asset
+                        or str(market.quote_currency or "").upper() != quote):
+                    raise LookupError("market_pair_not_supported")
             return {"market_id": int(market_id) if market_id is not None else None,
                     "quote_currency": quote}
 
@@ -1080,13 +1175,38 @@ class FinnV2ToolExecutionService:
 
     @staticmethod
     def _verify_setup_pair(setup: Dict[str, Any], selector: Dict[str, Any]) -> None:
-        requested = selector.get("_verified_coach_read_pair")
-        if not requested:
+        if not any(selector.get(key) for key in (
+                "_verified_coach_read_pair", "asset", "_native_read_selected_asset", "quote_currency")):
             return
-        saved = str(setup.get("trading_pair") or setup.get("pair") or "").upper()
-        if not saved and setup.get("symbol") and setup.get("quote_currency"):
-            saved = f"{setup['symbol']}/{setup['quote_currency']}".upper()
-        if saved != requested:
+        from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_pair
+        from backend.services.asset_catalog_service import resolve_catalog_symbol
+        saved = setup_pair(setup)
+        selected_assets = [str(selector[key]).upper() for key in (
+            "asset", "_native_read_selected_asset") if selector.get(key)]
+        selected_assets = [(resolve_catalog_symbol(asset) or asset) if "/" not in asset else asset
+                           for asset in selected_assets]
+        if saved is None:
+            # A marketless saved setup can still be read by its exact asset.
+            # Its missing quote does not establish a pair or a tradable market.
+            symbol = str(setup.get("symbol") or "").upper()
+            if (setup.get("market_id") is None
+                    and all(setup.get(field) is None for field in (
+                        "quote_currency", "trading_pair", "pair"))
+                    and re.fullmatch(r"[A-Z0-9][A-Z0-9._-]*", symbol)
+                    and selected_assets and all(asset == symbol for asset in selected_assets)
+                    and not selector.get("quote_currency")
+                    and not selector.get("_verified_coach_read_pair")):
+                return
+            raise LookupError("setup_pair_conflict")
+        if not saved or saved.count("/") != 1:
+            raise LookupError("setup_pair_conflict")
+        symbol, quote = saved.upper().split("/")
+        if (selector.get("_verified_coach_read_pair")
+                and saved.upper() != str(selector["_verified_coach_read_pair"]).upper()
+                or any(asset not in {symbol, saved.upper()} for asset in selected_assets)
+                or selector.get("quote_currency") and quote != str(selector["quote_currency"]).upper()
+                or any(str(setup.get(field)).upper() != saved.upper()
+                       for field in ("trading_pair", "pair") if setup.get(field) is not None)):
             raise LookupError("setup_pair_conflict")
 
     async def _ensure_setup(self, *, user_id: int, selector: Dict[str, Any], run, shared_state: Dict[str, Any]) -> Dict[str, Any]:

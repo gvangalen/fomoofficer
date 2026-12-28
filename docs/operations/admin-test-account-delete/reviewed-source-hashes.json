@@ -1,0 +1,14 @@
+{
+  "backend/fomoofficer-backend/backend/services/admin_user_delete_service.py": "1515b58f2c6aed8beed36515281612ee803ef3aee152a8355a9547e907b961de",
+  "backend/fomoofficer-backend/backend/services/admin_user_service.py": "393c0548bf9afb0011bcf566b0ecc62f0e28a5ffa6dabb917444e544348e8a81",
+  "backend/fomoofficer-backend/backend/api/admin_api.py": "68d01f7e1570040575c0da03e1791c7b987d7e1699b477cfeb8321eaa43d8709",
+  "backend/fomoofficer-backend/backend/schemas/admin_schema.py": "b8a6d8b5905dab307bfc3eb7eaf0d97a885d6c0edbae500389af2d152ad78aea",
+  "backend/fomoofficer-backend/backend/tests/test_admin_user_delete.py": "faf9d501510b5b271f1d4f72463f52006d895bfb30cb0c5862f34cc9c0e61709",
+  "backend/fomoofficer-backend/backend/tests/test_admin_user_delete_postgres.py": "dabb581df745bfb846dcf3af7297d535a3f87e17180387dedb083fd61c73f32e",
+  "frontend/fomoofficer-web/app/(protected)/admin/users/page.jsx": "4ea5111284a560487068371dcf20d2e8e4c6003c0b4e557d04cafda2ecd18241",
+  "frontend/fomoofficer-web/lib/api/admin.js": "37abb1e9632648a6eda4f91518add9e40a023abe91a78ba66bcbd8dc77599bd9",
+  "frontend/fomoofficer-web/lib/adminTestAccounts.js": "cab9e6cf2a8694ffa9bcd4c2aaadd26808422e8628d20c0d7fa10ef17de96c6f",
+  "frontend/fomoofficer-web/dictionaries/nl.json": "f48377806290de2225e9739fb9d140b78ff0b5e2f1fbd04feb2a800d5ce2e045",
+  "frontend/fomoofficer-web/dictionaries/en.json": "bd95cfef724ffd12caad521e1d5f8a0b9be02d320c8214f57393681ad24dcbc6",
+  "frontend/fomoofficer-web/dictionaries/de.json": "b58e287b69578643123a6cfa6e7cabb35894271063d4c3af4760be2ba943a0ec"
+}

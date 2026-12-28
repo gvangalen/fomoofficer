@@ -181,7 +181,7 @@ function BotPageInner() {
     generateDecisionForBot,
     assessLiveBotForBot,
     runBacktest,
-  } = useBotData();
+  } = useBotData({ synchronize: true, syncConfigs: !drawer && !tradePanelBotId, syncBotId: activeBot?.id });
 
   const { strategies = [], setups = [], loadStrategies, loadSetups } = useStrategyData();
 

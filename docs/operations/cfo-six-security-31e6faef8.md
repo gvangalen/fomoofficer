@@ -1,0 +1,17 @@
+# Security and structural source review — 31e6faef8
+
+**Pin:** `31e6faef8c6e685f2a3aee7ab05fa6a0dc6518a3`, clean worktree `/Users/gvangalen/.codex/worktrees/cfo-known-context-positive-source/fomoofficer`. Read-only review of the complete small product delta from `7b98957776277322691bbf68cbea70280b242d1a`, surrounding source-conflict graph and public fixtures. Earlier `7b` NOT CLEARED report is retained. Source review is not provider, production, or live QA acceptance.
+
+## Verdict: scoped source clearance
+
+The change applies the existing exclusion-aware `positive_catalog_symbol_mentions(question)` at all three relevant source boundaries: `_current_question_source_rows`, `conflict_safe_read_evidence`, and both direct-node checks in `current_owner_source_conflicts`. The change does not add an owner, parent, bot, tool, action, storage, or authorization route. The previous defect, where a directly excluded pair made unrelated contradictory observations relevant, is closed in the measured public fixture.
+
+I repeated the AAPL fixture probe with two contradictory unrelated BTC setup-999 rows, then SOL setup-999 rows. The original AAPL question, `Niet BTC/EUR, lees alleen.`, `Ik bedoel AAPL/USD, niet BTC/EUR.`, and equivalent SOL exclusions all yielded no source conflict; the positive asset set remained `{'AAPL'}` for excluded cases. Explicitly adding `BTC/EUR is ook relevant` or `SOL/EUR is ook relevant` yielded both `direct_node_repeated` and `direct_setup_absent_from_inventory`, as expected for a genuinely positive second subject. Reusing the actual AAPL setup ID with conflicting BTC instrument data still yielded `direct_node_identity` and `direct_node_repeated` even without a BTC mention. The question filter therefore does not hide a same-ID identity contradiction.
+
+The new public controller regression also asserts that the excluded BTC answer cannot contain BTC/EUR. Prior graph coverage remains: complete owner inventory child membership and repeated typed identities/configuration are compared independent of order; supplied empty child lists mean absence, omitted legacy lists mean unknown; linked direct bot/status and same-ID saved decision observations cannot silently replace conflicting earlier observations. These checks are consistency obligations rather than independent selection authority. I found no separate cross-owner or action-execution concern in this source delta.
+
+**My validation:** 222 passed, 103 warnings, across `test_cfo_owner_inventory_coverage.py`, `test_cfo_parent_identity_and_fill_clocks.py`, and `test_cfo_live_partial_context_regressions.py` on this exact pin. Build's 333 near-pass and any broader backend/worker/provider results are separate evidence and not my measurements.
+
+## Structural conclusion
+
+The original complete owner inventory remains the source of parent and child authority. The narrowed question projection now uses positive, exclusion-aware catalog subjects consistently for relevance and independent fact preservation, while same-ID graph contradictions are still checked. This repairs the measured structural leak from negated unrelated observations into the current answer without broadening dependent reads or action authority. It does not establish universal CFO coaching quality or runtime acceptance; final provider, backend, worker, CI, deployment identity, and independent live QA remain their respective gates.

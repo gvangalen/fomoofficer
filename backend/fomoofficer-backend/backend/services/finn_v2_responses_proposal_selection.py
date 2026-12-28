@@ -206,6 +206,7 @@ class FinnResponsesProposalSelection:
         verified_parent_setup: Mapping[str, object] | None = None,
         verified_target_inputs: Mapping[str, object] | None = None,
         verified_memory_candidate_text: str | None = None,
+        verified_unsaved_guided_continuation: bool = False,
     ) -> RequestAnalysisResult:
         if call.operation_id is None:
             raise ValueError("proposal_operation_required")
@@ -260,12 +261,12 @@ class FinnResponsesProposalSelection:
         if contract.operation_id in {"update_setup", "update_strategy", "update_bot"}:
             from backend.services.setup_service import SetupService
             from backend.services.strategy_service import StrategyService
-            from backend.schemas.bot_schema import BotConfigUpdateSchema
+            from backend.schemas.bot_schema import BotConfigUpdateSchema, BOT_BROKER_BINDING_FIELDS
 
             allowed_fields = {
                 "update_setup": SetupService.UPDATE_ALLOWED_FIELDS,
                 "update_strategy": StrategyService.UPDATE_ALLOWED_FIELDS,
-                "update_bot": frozenset(BotConfigUpdateSchema.__fields__) | {"budget"},
+                "update_bot": (frozenset(BotConfigUpdateSchema.__fields__) - BOT_BROKER_BINDING_FIELDS) | {"budget"},
             }[contract.operation_id]
             model_changes = inputs.get("changed_fields")
             if isinstance(model_changes, dict):
@@ -556,14 +557,29 @@ class FinnResponsesProposalSelection:
             r"\b(?:nog een|another|weitere|tweede|second|aparte|separate)\s+(?:setup|plan|strategie|strategy|bot)\b",
             message, re.IGNORECASE,
         ))
+        if (verified_unsaved_guided_continuation and call.draft_intent == "revise"
+                and separate_object_requested):
+            raise ValueError("unsaved_guided_revision_target_conflict")
         revising_current_draft = (
             revision.get("operation_id") == contract.operation_id
             and bool(revision.get("proposal_id"))
             and not separate_object_requested
         )
+        unsaved_guided_revision = (
+            verified_unsaved_guided_continuation
+            and call.draft_intent == "revise"
+            and not separate_object_requested
+            and not context.get("proposal_revision")
+            and not context.get("open_proposal_id")
+            and (existing_guided := self.states._existing_state(contract, context)) is not None
+            and existing_guided.status == "collecting"
+            and bool(existing_guided.missing_required_inputs)
+            and not existing_guided.open_proposal_id
+        )
         if revising_current_draft or (call.draft_intent == "revise" and not separate_object_requested):
             if revision.get("operation_id") != contract.operation_id or not revision.get("proposal_id"):
-                if not contract.operation_id.startswith(("update_", "delete_", "deactivate_")):
+                if (not unsaved_guided_revision
+                        and not contract.operation_id.startswith(("update_", "delete_", "deactivate_"))):
                     raise ValueError("revisable_proposal_not_found_in_conversation")
                 context.pop("proposal_revision", None)
             else:

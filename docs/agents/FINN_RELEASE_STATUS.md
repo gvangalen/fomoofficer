@@ -1,18 +1,2690 @@
+# Passive capture continuation repair active
+
+Active goal docs/operations/cfo-capture-continuation-20261228/goal.md. Definitive main/live0e4/captureOFF, prior ordinaryLIVE12 measurement9/12/contentBLOCKED39PASS9UNKNOWN preserved on evidencee99609b19. New local diagnosis only; no candidate/runtime/deploy/QA yet. Coach/provider/source/publication/action/client contracts frozen; Root reserves main/deploy/profile slot through this explicitly authorized repair and unchanged live12. Main status below is historical; terminal source proof is on previous evidence branch, not inferred green.
+
+Local Build candidate: bounded enum capture-failure stage/class and owner-joined server-result storage status, with no exception text or value/path retention. A synthetic 30-asset nested saved report reproduced a structural-node budget denial below the existing byte cap; the fixed count cap is replaced by a cumulative byte-derived work bound while retaining privacy and size/depth limits. Prior A1/A2/C3 live error class remains unknown. Focused capture tests are local evidence only; provider/runtime/live acceptance is pending.
+
+# Source-clock/Paper-read local gates complete — candidate next
+
+Active goal docs/operations/cfo-source-clock-paper-read-20261228/goal.md. Tested applicationf469; test-only successor00e5341230f206368dc8ae317be41216d239f352. Focused1337, targeted76, fullcanonical11336/0skip/exit0, real-provider whole18/18/55sessionsrevoked-reuse401, all7webcommands green. Independent source QA/Security/Architecture scoped clear; full/provider audit pending. [Measured evidence and retained failures](../operations/cfo-source-clock-paper-read-20261228/local-validation-00e.md). READ sources fixed before Main; original publication unchanged. Client/ops/workflowbytes remain67c.
+
+Main/live67c/captureOFF unchanged. No new candidateCI/deploy/liveverdict yet. Root holds main/deploy/profilefreeze through exact release and same ordinaryLIVE12 plus captureOFF. [Next QA goal NOTREADY](../operations/cfo-source-clock-paper-read-20261228/live12-goal.md). All historicalnegative/unknown evidence retained.
+
+# Source-clock/Paper-read batch active
+
+Active goal docs/operations/cfo-source-clock-paper-read-20261228/goal.md. Definitive main/live67c706b, previous QA12 measurementCOMPLETE/contentNOT_ACCEPTED40PASS8FAIL; prior terminal evidence45fcf4128 remains separate. New source diagnosis only, no candidate/deploy/QA yet. Root reserves main/deployslot; owner/pair/mode/action guards and originalMain publication unchanged.
+
+# Canonical Main local gates complete — candidate CI pending
+
+The [active goal](../operations/cfo-canonical-model-entry-20261227/goal.md) now has measured local implementation and validation. Tested application source `37e2e2b8f78678da012ed9f607a2d3e9422ab059`: **11,328 backend passed / one existing Sunday skip**, **18/18 real-provider worker-driven action contracts**, explicit draft READ/update continuity, web gates and independent source/action reviews. [Measured evidence and limits](../operations/cfo-canonical-model-entry-20261227/local-validation-37e.md). The release metadata delta is documentation only; application component trees remain identical to the tested source.
+
+Ordinary typed questions reach Main unchanged. Main chooses READ/EVAL, a current-user registered proposal, or a separately offered verified saved-action next step. Backend owner, typed target, draft/revision, confirmation and execution controls remain. READ coaching publishes the original Main answer without later semantic rewriting.
+
+Main/live remains `5f271e9a94b324eb0b39151745fbaf3534fa2f63`, capture off. No candidate CI, new deployment or live verdict is claimed yet. Root retains the coordinated main/deploy reservation. Earlier red/unknown evidence is preserved; local action acceptance is not broad coach acceptance.
+
+---
+
+# Canonical model-first entry — structural implementation starting
+
+Latest user explicitly requires OpenAI question/context/source/proposal choice and original coaching publication; four-step checks QA-only. [Active goal](../operations/cfo-canonical-model-entry-20261227/goal.md). Independent live/source evidence proves two pre-Main legacy bypasses (C3 serverrefusal; B3 restrictedcapabilityprompt). Native Main/proposal loop and sealed publication already exist; migrate ordinary coaching into that canonicalentry rather than adding phrases or rewrites. Isolatedbranch codex/cfo-canonical-model-entry-20261227 on definitive5f271; no otherWIP. No newcoachcode/candidate/deploy yet. CaptureOFF52149095567/public18:03:32Z exact5f271; round3continuation cancelled/no questions, oldnegatives retained. Root reserves coordination for this user-prioritized structural batch.
+
+---
+
+# Generic export-argument repair — new exact candidate next
+
+Source97dedfb on e680 changes only existing exportworkflow argvbinding and an offline parser regression. Local25/25, independent5/5, actionlint/diffcheck and QA/Security/Architecture sourceclear. [Repair scope and retained evidence](../operations/cfo-coach-content-measurement-20261227/export-argv-repair.md). All round2 questions actually ran live; measurement9/12BLOCKED/contentNOT_ACCEPTED34P4F10U. C3's server-authored refusal is now proven, not attributed to OpenAI. Captureoff52143246921SUCCESS/exacte680. New candidateCI/mainCI/defaultdeploy/newwholelive12 still required; Root retains main/deploy/profile reservation. No coaching edits.
+
+---
+
+# Live12 round2 asked in full — last export blocked, capture off
+
+All twelve fixed questions were sent exactly once and all four UI leases stopped on e680. A/B/C ciphertext exports52142174906/52142538604/52142725261 are privately downloaded and SHA-verified by QA. D export52142941215 fails before artifact: a valid32base64url lease beginning '-' is passed as a separate argparse token. No reviewed rescue route exists without changing the source/guard boundary; no bypass, hotpatch or extra question. D SDK/Main remains UNKNOWN. Independent QA is grading the safe evidence offline; no content verdict inferred.
+
+Capture is OFF through last same-SHA AutoDeploy52143246921 SUCCESS, cap3/keyempty/readcanaryfalse. NormalTLS17:15:38Z both200/exacte680/build17:13:43Z. Root retains reservation for the explicitly authorized completion of the measurement chain: generic workflow argument binding repair in an isolated branch, unchanged coach/model/actions, new independent review and exact release before a whole new12. No selected D-only retry or old-evidence overwrite.
+
+---
+
+# Immutable ordinary live12 round2 — independent QA active
+
+Main/backend/frontend e680b613ec48e216e160133af30ddb9f0deb6ed4. PRCI52137726123/mainCI52139345834 all5SUCCESS; last defaultAutoDeploy52141171375 and later same-SHA bounded capture activation52141484568 SUCCESS. NormalTLS17:01:44Z both200/exacte680/backendokproduction/build16:59:53Z, remote main exact, no newer pending deploy. [Goal](../operations/cfo-coach-content-measurement-20261227/live12-round2-goal.md) pins twelve unchanged questions/four conversations/ordinary owner. Existing independent QA assigned; no content result inferred. Capturecap12/canaryfalse/QApublicrecipientba11501f, privatekey QA-only. No main/source/deploy/profile/plan/strategy/settings/feedback or business action during QA. Root owns teardown after safe exports and final separate verdicts.
+
+---
+
+# Final main CI green — default deployment in progress
+
+PR1822 release e680b613ec48e216e160133af30ddb9f0deb6ed4 remains immutable. MainCI52139345834 all5SUCCESS, backend11157passed/85skipped/841.17s, firstattempt/retry skipped. Last defaultAutoDeploy52141171375 is running, so no public-live or QA-start claim. Evidence branch only, no mainpush.
+
+---
+
+# PR1822 merged — final main CI/default deploy pending
+
+Definitive main e680b613ec48e216e160133af30ddb9f0deb6ed4, fulltree6c7e8431964983f00fc33a35398bc369c768a808 exact candidatefbc17. PR CI52137726123 all5SUCCESS; backend11157passed/85existing skips/703.24s, firstattempt/retry skipped. Local observation11240/2 and4/4 remain scoped evidence. MainCI52139345834 pending; no new public SHA or live acceptance claimed. [Independent next live goal](../operations/cfo-coach-content-measurement-20261227/live12-round2-goal.md). This branch is evidence-only; no main docs push/deploy. Root retains main/deploy/profile reservation.
+
+---
+
+# Observation-only repair — local gates complete, candidate CI next
+
+Application source `dde7ae97ec4fb79c278e29623521e1009e1de767`; [validated manifest](../operations/cfo-coach-content-measurement-20261227/validated-observation-dde.json). Independent QA: [NO_BLOCKER_LOCAL_SCOPE](../operations/cfo-coach-content-measurement-20261227/independent-local-dde-qa.md). Full canonical backend **11,240 passed / 0 failed / 2 existing skips**, exit0; 1,313 affected tests passed. Skips are the Sunday boundary and separate trade-review owner PG opt-in; no new execution of the unchanged owner/action/client contracts is claimed.
+
+Actual isolated API/worker/provider measurement: **4/4 complete**. Three natural READ tools each recorded two SDK rounds, including typed public metadata in the second input and server trace. The fourth recorded the existing premodel server route with zero SDK calls. This proves observation boundaries, not coaching quality or browser DOM. Broker egress was denied by harness/flags; the result's literal broker counter is not treated as an independent measurement. API/worker/own Postgres/Redis stopped; queue/unacked0. Earlier source717 full-suite three failures and first local capture DNS startup failure (zero questions/provider calls) remain retained.
+
+Only diagnostic serialization, terminal observation, passive witness emission and owning tests changed. Coach/model/action publication, confirmation rights, clients and workflows remain unchanged. Exact candidate CI/main CI/default deployment/public SHA and a new whole fixed live12 remain required. Main/live1d65, captureoff; main/deploy reservation held. No content improvement inferred.
+
+---
+
+# Frozen observation-only successor — independent source review pending
+
+The active user goal remains complete content measurement then whole ordinary live12, without answer rewriting. A five-backend-file observation successor is frozen in [source manifest](../operations/cfo-coach-content-measurement-20261227/frozen-observation-source.json): typed public portfolio generation capture, independent owner terminal observation on incomplete capture, and exact executed premodel server-output witness. Existing guard/answer/provider arguments/actions are unchanged. Build reports78focusedPASS/diffcheck; [first source review blockers](../operations/cfo-coach-content-measurement-20261227/retained-source-reviews.md) were retained and corrected coherently, not deployed. Independent exact successor review/full applicable backend and real-provider observation gates remain pending; no new candidate/push/deploy/livequestion. Main/live1d65 with captureoff remains available, reservation held.
+
+---
+
+# Live12 round1 terminal — capture7/12 BLOCKED; observation-gap diagnosis active
+
+Independent QA completed all twelve fixed questions once, four ordinary UI leases stopped and four successful ciphertext exports privately downloaded/hash-verified/decrypted. [Sanitized independent report](../operations/cfo-coach-content-measurement-20261227/independent-live12-round1.md), SHA25699c43795feb8c6d5361939ac99e67d929089a17eda5142c009ce4df2afeb0097: **measurement BLOCKED, coaching NOT_ACCEPTED**. Strict grid27PASS/21UNKNOWN/0FAIL across48; C3's visible DOM refusal is separately FAIL, not originalMain evidence. A1/A2/C2/C3/D1 captures are incomplete; B3 lacks a fresh sibling-source fact. No result or unknown is waived.
+
+Four incomplete turns captured the first tool-call response but not the next SDK input/tool output/finalMain/server projection; C3 has0SDKcalls and no server_result. This proves an observation gap, not its precise cause or a model refusal. Build is assigned read-only generic serializer/early-terminal coverage diagnosis from the sanitized case batch; no coach/prompt/source/action change, new provider/live question, selected retry or answer rewrite. The current [user goal](../operations/cfo-coach-content-measurement-20261227/goal.md) remains complete observation, then honest broader QA; any source repair must stay measurement-only and pass canonical gates before a new complete retest.
+
+Capture was activated by52125819005 and is now off via last same-source manualAutoDeploy52127710417SUCCESS, canaryfalse/capturefalse/defaultcap3/keyempty. NormalTLS15:10:52Z bothHTTP200/exact1d65fcfff0f0244acc65ffde61e37155339ae26b/backendok production/build15:08:44Z. No runtime source was changed in round1. QA is terminal/no more questions; main/deploy reservation remains with Root for the authorized observation-gap work. Ordinary account remains logged in; no profile/plan/strategy/settings/feedback/confirm/order action submitted. Backend side effects are not independently certified for missing traces. All old evidence retained.
+
+---
+
+# Current complete local repair batch — candidate CI pending
+
+Validated application source: `187d242e50f4a747e629aee69729e737d0ae66cc`. Release branch: `codex/cfo-qa-runtime-release-20261227`. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) and [measured local manifest](../operations/cfo-qa-runtime-contract-20261227/local-validation-187.json) preserve the earlier failed runs separately.
+
+- Complete canonical backend: **11214 passed / 0 failed / 3 skipped**, exit0. Two skipped PostgreSQL opt-ins subsequently passed unchanged (**1/1 transaction, 1/1 owner review**); only the Sunday pre-fixture boundary remains intentionally unexecuted.
+- Actual owner-PG sparse custom-strategy update preserves the saved curve/owner/parent; explicit null remains400 with unchanged row.
+- Whole real-provider profile/strategy journey: **PASS**, four turns, two explicit confirmations and executions, both replays, fresh saved-strategy read, strict transport equality, fixture cleaned and Live0. Discovery used the valid READ route; the guided pending-slot branch was not observed. Its transport proof is in-process API projection, not HTTP/Celery/DOM.
+- Fresh complete canonical real-provider HTTP/API+worker action matrix R4: **18/18 PASS**, one dispatch/attempt per case, broker orders/Live/production0; **55/55 sessions revoked, reuse401**. R1/R2 and R3 15/18 remain RED evidence; R4 supplies valid canonical reference configuration before questions, without changing model, questions, assertions or product validators.
+- Independent source QA/Security/Architecture cleared the scoped changes. [Final independent local QA](../operations/cfo-qa-runtime-contract-20261227/final-local-qa.md) is **PASS within the stated local scope**; no candidate CI, deploy or live result is inferred. Frontend/mobile bytes remain identical to live921.
+
+Main/backend/frontend remain `921b7c3cbab4e9e799b1b9d1ec40381acd1396e7`; pilot retirement remains in effect. Candidate CI/main CI/Auto Deploy/new public identity and independent bounded live journey are still required. Main/deploy/profile freeze remains reserved. No general CFO coaching acceptance or native-device result is claimed.
+
+# Latest backend gate — full repeat required before candidate
+
+Complete source4a backend gate ended **11202 passed / 13 failed / 2 skipped**, retained. Eleven failures are the isolated driver using a nonempty queue prefix against default-policy tests; two are old exact workflow assertions. The test-only successor retains both one-shot restart guards and explicitly checks no --resume; three owning/runtime modules pass **68/68**. No product, model, action right or workflow code changed in this delta. Next whole suite uses the canonical empty prefix on the NEW isolated Redis cluster. Separate marked owner-review PostgreSQL proof remains required; no skip or assertion is waived. No new PR/deploy/live QA has started; main/live921 and retired pilot remain unchanged.
+
+# Current coherent QA-runtime and sparse-strategy-update repair — local gates pending
+
+Main/live remains `921b7c3cbab4e9e799b1b9d1ec40381acd1396e7`; the Live pilot is retired. No new PR, main merge, deployment or protected live QA has been started for this batch. The [active goal](../operations/cfo-qa-runtime-contract-20261227/goal.md) now records two additional defects proven by full own-local journeys.
+
+- Source936 real-provider journey: profile saved; first strategy execution failed HTTP400 because the generic sparse update omitted the saved decision_curve column. Negative retained; child quarantined.
+- Source131 minimal curve fix: independent QA/Security/Architecture source clear and 51 focused tests passed. Its whole real-provider journey reached four turns, two confirmations, both executions/replays and fresh strategy evidence, then failed transport.
+- SELECT-only diagnosis of all four saved131 runs proved only legacy QA helper timestamp serialization differed. Actual FastAPI response-model wire and SSE agree; the helper successor keeps strict equality but uses that wire representation. A real FastAPI response-model regression was RED before the fix; 32 owning journey/profile tests passed after it, including changed-content rejection. Independent helper review and final full backend/action18/whole journey remain pending.
+
+All prior733/734 and local negatives, unknowns, source reviews and retired-pilot evidence remain preserved. Model prompts, coach answer publication and confirmation/Live rights are unchanged. The main/deploy slot remains reserved until the final independent live verdict and explicit handoff.
+
+## Current QA infrastructure repair — local/source validation, no candidate
+
+Explicit user goal remains deployment and independentQA completion. Main/live921 is available with retiredpilot/currentbrokerschema. QA734 auth200/revoke401PASS but 0recordedturns/importpreludefailure UNKNOWN,childquarantined/serverattemptcountUNKNOWN. [Current coherentgoal](../operations/cfo-qa-runtime-contract-20261227/goal.md). Independent source findings: bare3.10 vs backendlocked>=3.11, and non-resumableprofile allowedauto-resume. Local proposedfix selects existingcompleteproductionvenv/noinstallfallback, one-shotbothsupervisorbranches/no--resume, fixed importclasspreflight beforechildseed. Application/APIauth/model/coaching/action/broker/client contracts unchanged. Meaningfulselector/supervisor/launch/preseedtests underway; ownfullprobe/providerfence independentreview pending. No newPR/push/mainmerge/deploy/prodQA. Localdrivernegatives and733/734/priorCFO quality negatives retained; no causeoruniversalqualityclaim. Main/deployslot remains reserved.
+
+## Active narrow QA session contract repair — local/source gates pending
+
+User-authorized releasecontinuation:6ced islive after controlledpilotretirement; independentQA733/run52077613228 BLOCKED_AUTH_PREFLIGHT/401/0cases, no CFO/providerbehavior measured. QA+Security confirmed newprofileusedlegacySID-lesstoken. [Current narrowgoal](../operations/cfo-qa-session-contract-20261227/goal.md). Source7477 reusesexistingnormalSIDcontext/20minTTL/finallyrevoke/reuse401 onlyfornewprofile; APIauthguards/coach/broker/Ops/workflows/clientsunchanged. Build196pass/1skip; independentexactreview/ownHTTP+PGwitness/exactCI pending. Main/deployslot remains reserved; no newmain/deploy/prodQA yet. Alloldnegativeandsuccessful6cedevidence retained; no incompatiblelegacyrollback.
+
+## Frozen draft candidate — exact CI may run in parallel with final local suite
+
+Branch `codex/cfo-multibroker-workflow-repair-20261227` is the single reserved combined candidate on definitive4111. The source/user goal, product repair, preserved multi-broker safety/cutover contract, scoped independent source/client/provider18/broker/READ3 evidence are committed. Final full local backend is running on application/test-equivalent fd1; this prefix changes documentation only. A draft PR and exact-head CI may now run; merge/deploy remain gated on a complete successful local full suite and all five final CI jobs. No main/deploy/production change has occurred. After the last successful main CI/default Auto Deploy and immutable public SHA proof, independent QA alone owns the bounded protected profile/strategy backend journey and applicable authenticated live checks. Backend journey is not mislabeled as browser/Celery transport or broad coaching acceptance.
+
+All prior red/local-instrumentation checkpoints and older LIVE12/D1/C3/profile-quality findings remain retained. No actual broker key attachment, Live pilot/order, withdrawal/transfer/derivative or ordinary production preference write is part of this release.
+
+## Latest local gate checkpoint
+
+Independent local broker execution/read/recovery and fresh providerREAD3 are scoped ACCEPTED, alongside provideraction18 and web7/mobile6/source/export clearance. Third full backend2b11173/1/1 is retained; the final failure was the test's separate durable session factory still bound to the old global loop. Exact same warm-global reproduction is now RED→PASS after a reviewed five-line test-only factory binding. Complete final full suite pending. No new PR/deploy or production action. Product, ops, workflow and client code remain byte-identical to97d/cf9.
+
+## Latest test-only successor checkpoint
+
+Second full backend b175:11173passed/1failed/1skip, retained; remaining opt-in transaction test receives the same fresh per-case async pool boundary, targeted67/67 and independent sourceclear. Product remains byte-identical to97d/cf9. New own broker-round2 passed both fake account execution/duplicate/settlement and uncertain-state/recovery checks, then a summary GET assertion failed without response capture; all own processes stopped and read-only diagnosis remains open. No new PR/deploy or production write. Complete backend and observer/READ3/release gates remain pending.
+
+## Latest measured checkpoint — complete local gates still pending
+
+Provider97d single complete action18:18/18PASS, independently scoped accepted; all55 own sessions revoked/reuse401. First complete backend11147/27/1 retained; causes isolated to old opt-in test schemas/lifecycle, custom unit queue environment, exact QA wiring counters and test loop pool. Successor changes are test-only, with targeted13PG+2workflow+66queue/context PASS; full repeat is required. Brokerround1 helper-state contamination caused a correct disconnect200 after an already-filled fake order; own account remains revoked, old evidence preserved, separate clean round planned. No new PR/push/deploy or production/account mutation. Product code remains byte-identical to97d/cf9. HistoricalCFOnegative scopes remain distinct.
+
+## Active combined workflow repair — coherent source validation
+
+Only the user-authorized profile/strategy repair plus preserved multi-broker combination is active, on branch `codex/cfo-multibroker-workflow-repair-20261227`. The peer explicitly released its terminal slot; Build holds the main/deploy reservation. Remote main remains definitive4111; no new PR, push, deployment or official live QA from this cycle.
+
+Measured own immutable ed61 baseline closes the missing diagnosis: Main and the forced profile proposal choose valid draft fields; a separate latest-message-only intent reclassification rejects the conversational reply and the correct final handoff guard returns unavailable. Own synthetic session logout200/reuse401, API/worker stopped; raw visible SDK only in private own artifacts. See active goal/baseline proof.
+
+Product successor cf9e4c2de keeps one Main operation choice, validated profile draft candidates and a structurally separate previous-confirmed-strategy READ. Source gaps at bde are retained and closed by typed text provenance and actual public-selector rejection. Six targeted modules1620 green; seven web and six mobile gates green. Independent exact successor review, full backend with own PG opt-ins, complete fresh real-provider18, multi-broker READ3/HTTP-worker matrix, exact CI/deploy and independent bounded live QA remain required. No after-generation answer rewriting. The new protected test contract is a bounded backend journey, not by itself HTTP/Celery/browser proof.
+
+Historical16/18, ordinary LIVE12/D1/C3 and paired-profile4/6 remain separate negative findings. No broker key/pilot/order or ordinary production preference change is authorized by this release. Native/real EU provider acceptance is not inferred from bundles/mocks.
+
+# Active combined repair — profile and strategy workflows, local investigation
+
+The user explicitly authorizes [this new coherent repair/release goal](../operations/cfo-multibroker-workflow-repair-20261227/goal.md). Branch codex/cfo-multibroker-workflow-repair-20261227 starts from exact preserved peer tip02b50698 (tested applicationa196) on definitive main4111. Old primary checkout changes and peer private runtime/config/data are excluded. Peer confirmed its work terminal and no competing source/runtime/QA/release; Root reserves the main/deploy slot for this combined task.
+
+Prior complete action18 remains16/18 NOT_ACCEPTED: profile handoff/ordinary pending candidate promotion and mixed-selector strategy READ. Root has not changed product source or run a new provider/PR/deploy/production test. Diagnose/reproduce both before implementation; preserve explicit confirmation and original Main publication. Independent QA/Security/Architecture and complete fresh combined gates are required. Prior ordinary LIVE12 BLOCKED and unrelated D1/C3 remain separate; no general CFO acceptance is claimed.
+
+---
+
+# Multi-broker combined4111 — terminal local BLOCKED, no release
+
+Active authorized [release goal](../operations/multi-broker-release-20261227/goal.md). Definitive4111 was integrated into tested a196; [measured combined validation](../operations/multi-broker-release-20261227/combined-4111-validation.md) and [sanitized gates](../operations/multi-broker-release-20261227/combined-4111-gates.json). Backend11075pass/81skip, own additional80targeted pass covers33PGopt-ins,13client gates pass. Independent multi-broker providerREAD3 ACCEPTED_SCOPED3/3; complete action18 NOT_ACCEPTED16/18 (profile handoff/continuation and mixed-selector strategy READ). No selected retry, relaxed assertion or source exception. Upstream LIVE12 BLOCKED remains separate.
+
+No PR/push/mainmerge/deployment or production QA from this task. Public backend/frontend200/exact4111 was independently observed21:22:29Z. Own API/workers are stopped and evidence retained. Main/deployslot is released; the multi-broker goal remains blocked pending scoped correction plus a new complete combined gate. No general CFO, real EU provider or native acceptance claim.
+
+---
+
+# Multi-broker release — combined 4111 validation in progress
+
+The user-authorized multi-broker release now integrates only definitive upstream main `4111ba28a47ed20306bc55e18e3b8435e54453b4` after its explicit terminal handoff. No new PR, main merge, deployment or production QA from this branch. Fresh combined source review, full backend, worker18 and provider READ3 gates are pending. Historical multi-broker 17/18 remains retained; upstream gates do not substitute for this combination. Upstream ordinary LIVE12 is terminal BLOCKED, visible coaching NOT_ACCEPTED; that separate verdict is preserved. Main/deploy slot is reserved for this release.
+
+---
+
+# Multi-broker release — BLOCKED on complete local action matrix
+
+Active explicit user goal: [multi-broker final checks, merge and deploy after CFO QA](../operations/multi-broker-release-20261227/goal.md). The peer has terminally released its fcbb CFO slot; only definitive `fcbbd70584418bc24d8f08b3d6d1abad639da8e1` was integrated. No peer WIP/evidence branch. Last independently public-verified main/backend/frontend remains fcbb; this branch has no PR/push/merge/deployment or production QA.
+
+Application/operational source `9aa605bac6cd161c028a5d5f2ad5b8005343372d`, backend tree `a113c7d4dac970ee2a4c436e3db232c68eecd39f`; export/goal-only descendant e691 preserves the exact backend. Independent integration, CFO owner-only broker-field authority, controlled cutover/no-order policy and writer-alias source closures are clear. Canonical combined backend **11014 passed/48 skipped/523.96s/exit0**, thirteen web/mobile gates pass, and fresh synthetic actual HTTP/Redis/worker/PostgreSQL two-account, duplicate, uncertainty, coverage/history tests pass. Expo exports are bundles, not native/device acceptance.
+
+**Mandatory real-provider action18 is NOT_ACCEPTED17/18.** Strategy mutation and replay succeed, but its follow-up uses the strategy name as a setup name, gets entity_not_found and admits it cannot verify the saved amount. Independent QA confirms a genuine READ subject failure, not a clock/certificate gap. No selected retry, relaxed assertion, product word-rule or answer rewrite. A separate complete earlier17/18 network-fence failure remains retained: its setup execution was blocked by the local harness's unsigned public Binance exchangeInfo GET fence. The narrowly reviewed harness fix preserves broker doubles and permits only that exact public GET; the fresh run closes that cause, but does not erase the new actual failure.
+
+The three owned multi-broker READ turns are independently accepted3/3: separate account balances, combined EUR1999.98 without bot double counting, and0.2BTC bot versus5.2BTC account holdings/outside5BTC; original visible Main text equals publication, poll/SSE parity, no proposal/confirmation, measured business row hashes unchanged. This is not a blanket zero-database-write or real broker/provider account claim. [Sanitized measured gates](../operations/multi-broker-release-20261227/local-gates.json).
+
+**Merge/deploy remains blocked.** The general confirmed-entity→READ-subject repair is outside the original multi-broker change and the peer's current clock-only A/B goal; user scope confirmation is required before that separate repair. Preserve all failed source/integration/harness/matrix findings. No release gate is waived. Future production requires a drained aggregate inventory, disabled exact Live pilot in protected and old/new effective writer environments, compatible schema health, exact candidate/main CI and final public identity, then independent bounded Portfolio QA. No real key/order, new account binding, protected runner or broad CFO acceptance is authorized by this evidence.
+
+---
+
+# Current candidate preparation — typed strategy READ and bounded QA12
+
+One coherent candidate is being prepared on `codex/cfo-strategy-read-subject-20261226`, based only on definitive main/live `f46d426dde19776e3bad9893fedd2933146f28eb`. Tested application/evidence pin `b434333568462a855468cce5cf44e8c81f420507`; the candidate adds only sanitized evidence/status. [Local measured gates](../operations/cfo-strategy-read-subject-20261226/local-validation.md): full backend **10,907 passed / 48 existing skips**, actual complete action18 **18/18**, independently verified fresh strategy/parent READ, and separate API/worker/provider capture12 **12/12** (four leases×three). QA and Security/Architecture source scopes are clear; Ops/workflow syntax checks pass. Frontend/mobile bytes remain identical to main. All own API/worker services are stopped.
+
+This is a technical source/measurement repair, not general CFO coaching acceptance. Paired-profile original-answer quality remains **4/6 NOT_ACCEPTED**, and the separate incomplete-profile continuation diagnostic remains unresolved. [All earlier failed checkpoints](../operations/cfo-strategy-read-subject-20261226/retained-local-checkpoints.md) are retained. The [fixed ordinary live12](../operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md) has not run. No protected/sealed14+4 or production business writes are included. Original Main publication remains unchanged.
+
+No new PR/merge/deployment or official live QA yet. Require exact candidateCI, last mainCI/AutoDeploy, public backend/frontend/main identity, then explicit bounded12 activation with the existing QA recipient and independent QA's complete four-stage live verdict. Root holds the coordinated release/QA slot; peer WIP stays excluded. No docs-only mainpush/deploy during QA.
+
+---
+
+# Current strategy READ / explicit QA12 batch — local gates blocked
+
+Baseline main/live remains `f46d426dde19776e3bad9893fedd2933146f28eb`. Active [goal](../operations/cfo-strategy-read-subject-20261226/goal.md) includes the explicitly authorized twelve-question measurement contract. No PR, deployment or new official live QA exists for this batch. [Retained local checkpoints](../operations/cfo-strategy-read-subject-20261226/retained-local-checkpoints.md): source473 full backend22 failures and actual action18 only12/18; source8e's full suite intentionally interrupted after independent downstream source blocker. These are not green gates. One coherent successor is being repaired locally; peer WIP remains excluded and release slot coordinated.
+
+Paired synthetic profile/plan coaching is separately **4/6 NOT_ACCEPTED**: both third answers omitted relevant available risk/horizon. Original Main publication stayed unchanged. No postgeneration correction or special-case coaching rule is being added. The fixed broader ordinary live12 remains pending verified deployment and independent QA; technical repair acceptance must not be presented as universal coaching acceptance.
+
+---
+
+# Strategy READ plus explicitly authorized bounded QA12 — local source review
+
+Baseline remains main/livef46d426dde19776e3bad9893fedd2933146f28eb. Active [goal](../operations/cfo-strategy-read-subject-20261226/goal.md) now includes the user's explicit separate twelve-question measurement contract. Strategy Build component9bc1668bc (product84ddf921f) passes targeted220 plus82 runtime tests; Root bounded-capture component passes focused90, combined targeted124. [Measurement design and source-slice Lua evidence](../operations/cfo-strategy-read-subject-20261226/measurement-contract.md):134 assertions/44 named boundaries on ownRedisDB13, no API/provider/production/auth claim.
+
+Independent source reviews and final real runtime gates remain pending. No PR/candidate/deploy/new official QA yet. Peer confirmed its release/QA inactive and slot available; Root reserves the eventual combined release and broader QA, excluding all peer multi-brokerWIP. [Twelve exact live questions](../operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md) were frozen before product/provider work and remain unmodified. No protected/sealed14+4, orders or production profile/plan/strategy/settings/feedback writes. Original Main responses remain untouched.
+
+---
+
+# Active investigation — strategy-to-setup READ subject repair
+
+The new explicit user goal is [strategy READ reference repair and broader coaching QA](../operations/cfo-strategy-read-subject-20261226/goal.md). Branch `codex/cfo-strategy-read-subject-20261226` starts from freshly verified remote mainf46d426d. No product modification, provider replay, PR, merge/deploy or new official QA yet. Existing negative strategy-followup witness is retained; root cause mechanism and broader ordinary/non-sealed QA matrix are being independently investigated before changes. Peer slot/source coordination is pending.
+
+Previous source-time release remains terminal ACCEPTED for its exact ordinary live3, with main/backend/frontend f46d426dde19776e3bad9893fedd2933146f28eb and immutable evidencecommit1099a728c8e03cbc9ce4a0dfc9307331ff79eb3d. No universal CFO acceptance is inferred. Peer multi-broker WIP stays excluded; the new goal is the generic READ reference boundary only, not a financial/broker release.
+
+---
+
+# Current source-time candidate preparation — final local gates passed
+
+One coherent candidate is being prepared on `codex/cfo-source-time-contract-ab-20261226`, tested application137a410c on definitive main/livefcbb. [Final local evidence](../operations/cfo-source-time-contract-ab-20261226/local-validation.md): backend10,830/48 existing skips, real worker18/18, independent own READ3/3 with positive SDK registration-date transport and unchanged Main/HTTP publication. Independent QA and Security/Architecture source reviews are scoped clear. The next candidate commit changes only this evidence/status; exact candidate SHA will be measured externally after commit. No new PR, deploy or live acceptance yet.
+
+The earlier c224 worker RED is retained: empty categories were omitted before strict projection. Both producer and validator now preserve them, without weakening shape/source binding or asserting UTC. Comparison1 remains NO_ADOPTION and compact C2 remains rejected; only the selected minimal B contract is implemented. No postgeneration answer control was added.
+
+Peer explicitly confirmed slot availability; Root reserves main/deploy and later ordinary live3 QA for this release. Other WIP stays excluded. Require exact candidate/main CI and last deploy/public identity, then only the same three ordinary questions with independent private measurement. No protected14+4/fixture or business writes. Historical live content2/3 and capture/publication3/3 remain baseline evidence, not this successor's acceptance.
+
+---
+
+# Contextual comparison 2 terminal — B minimum eligible for local implementation
+
+Independent QA fixed blind grades before mapping. A passed3/6 with three extra tool calls; B passed6/6 with zero false time assertions and two matched gains in relevant registration-date context; C2 passed4/6 with two unsupported physical-measurement-date claims. Under the unchanged predeclared rule, only **B minimal date preservation** qualifies for implementation and local validation. [Independent outcome and hashes](../operations/cfo-source-time-contract-ab-20261226/comparison-2-result.md). The compact C2 block is rejected. This is exploratory synthetic evidence, not live acceptance or a universal reliability claim. Comparison1 remains NO_ADOPTION, including its B false-date witness.
+
+Build is now implementing one generic source-contract batch locally, preserving original model-answer publication and all owner/action/confirmation controls. No product candidate, source acceptance, new deployment or live retest is claimed. Final source review, actual provider/worker/backend/applicable-client gates, coordinated exact deployment and the same independent ordinary live3 remain pending. Main/live baseline remainsfcbb; no third exploratory trial will be run.
+
+# Retained contextual comparison 2 execution — blind grading pending at that time
+
+The single separately predeclared contextual follow-up has completed all18 provider requests, no retries or mid-run changes. Fifteen requests returned final text; three returned extra tool calls or incomplete output and remain in the denominator. Model returned `gpt-6-luna` throughout. Independent QA is grading blind outputs before mapping; no adoption or release is claimed. [Case2 protocol](../operations/cfo-source-time-contract-ab-20261226/experiment-case2.md) and [execution hashes](../operations/cfo-source-time-contract-ab-20261226/execution-case2.json). Product code remains byte-equivalent tofcbb. The same stopping criteria apply, and no third exploratory trial will be started automatically.
+
+# Retained comparison 1 terminal — NO_ADOPTION; context follow-up pending at that time
+
+Independent blind grading was fixed before unblinding. A passed2/6 with four extra tool calls; B passed5/6 with one false report-date-as-measurement claim; C passed6/6. All variants had zero accurate relevant source-registration-date contexts, so none met the predeclared adoption threshold. The result is **NO_ADOPTION / INCONCLUSIVE**, not a product-release gate. [Result and immutable hashes](../operations/cfo-source-time-contract-ab-20261226/comparison-1-result.md).
+
+QA identified a material scope limitation: the preserved own synthetic request has no saved scoreband and a generic HOLD, whereas the declassified original live-case outline has a61–75 band and stale-price HOLD. One separately predeclared synthetic context-matching comparison is now being prepared to address that remaining question; no provider request or product code change has occurred for it. Same adoption criteria, no selected retry, no wording search, and stop without product change if inconclusive. Baseline main/live remainsfcbb; earlier raw-source versus SDK attribution correction and all failures remain retained.
+
+# Retained comparison execution — blinded grading pending at that time
+
+Baseline remains definitive main/live `fcbbd70584418bc24d8f08b3d6d1abad639da8e1`. Corrected independent inspection of the original last live SDK request proves that indicator calendar values were absent before Main received the source. The prior Stage3 blame is withdrawn; first proven information loss is Stage2, data presentation. Unknown-zone protection is still required: raw adapter UTC aliases do not attest original source instants. See [QA correction](../operations/cfo-source-time-contract-ab-20261226/qa-attribution-correction.md).
+
+The predeclared synthetic A/B/C comparison has now run exactly18 provider requests, no retries, using the same `gpt-6-luna` model and frozen production-identical instruction/tool definitions. Fourteen requests returned final text; four returned extra tool calls or incomplete output and remain part of the denominator. Independent QA is grading blind outputs before arm mapping. No winner, product change, release candidate or new deployment is claimed. [Execution hashes](../operations/cfo-source-time-contract-ab-20261226/execution-record.json) and the [frozen protocol](../operations/cfo-source-time-contract-ab-20261226/experiment-design.md) preserve the controls and conditional adoption rule. This is not an exact replay of private production data.
+
+# Retained local source-time investigation — no product change
+
+Explicit user goal: [source-time comparison](../operations/cfo-source-time-contract-ab-20261226/goal.md). Baseline main/live is fcbbd70584418bc24d8f08b3d6d1abad639da8e1; prior independent live3 capture/publication3/3 and content2/3 remain retained in the separate terminal evidence branch. The current task first compares actual model-visible source presentation, not merely raw stored reads. No new provider experiment, product change, PR, deploy or production question has occurred. Peer holds the multi-broker release slot; Root proceeds locally only.
+
+# Retained previous release preparation
+
+# Current candidate preparation — all required local gates passed
+
+One coherent CFO candidate is being prepared on `codex/cfo-native-read-publication-20261226`, based on remote main `cf39360aa7309ff703121e7670feb0c8f907b63a` (fresh git fetch verified). Tested application/evidence pin is `338c7fe2ccd237cc4fd870410cd10a69ae0f04e2`; the next candidate commit changes only this status and sanitized local reports. Exact candidate head/CI identity will come from GitHub after publication, not from a self-referencing status SHA. No PR, main merge, deploy or production QA has yet occurred for this batch. Peer release-slot coordination has been requested; no merge/deploy occurs during another immutable QA.
+
+Measured local gates on exact338:
+
+| Gate | Measured result |
+| --- | --- |
+| Complete canonical backend | 10813 passed / 48 existing skips, 511.12s, exit0; full log SHA256 `4f5e3db422297e3e0d45f8e714642e5f4baeec30a08d814a1723ff1a767eff08` |
+| Real worker action matrix | Complete18/18 PASS, exit0; one dispatch/attempt each, required inputs, GET/SSE parity, foreign rejection, explicit confirmation/execution/replay; zero broker/Live/production calls. Artifact SHA256 `002b5b8c6b733debee4822e75e89ecdd2afac29a67748bd71bc4473ca0cc6484` |
+| Independent local gate review | Scoped ACCEPTED; [report](../operations/cfo-native-read-publication-20261226/338-final-local-gates-qa.md), SHA256 `282325b78600651f2e9273c193cfe829091790bd4c4ee8c61ba72f77be02149b` |
+| Real provider ordinary3 | Independent content/HTTP ACCEPTED3/3, SDK4/2/2; original final Main text equals exchange/terminal/HTTP, uncertain source clock stays unknown, selected EUR400 strategy retained. [Report](../operations/cfo-native-read-publication-20261226/338-owned-local-qa.md), SHA256 `affbab9bfa2968c4538f046cdf29ee16ef6551af61d12a382a1283dea7f622fe`. DOM and per-turn SSE not separately established in this capture |
+| Actual Main→proposal transition | Scoped PASS on same source: logged operation-only handoff before existing proposal round, exact owned Rust→Kalm target, no change before explicit review/confirm, foreign404, execution/replay, both temporary sessions revoked/reuse401, zero orders/Paper/manual |
+| Frontend/mobile/Ops/workflow | Byte-identical to current main; frontend seven gates previously passed on these exact bytes (typecheck, lint/i18n,61i18n,178commands,14proposals,audit0,production build); no additional frontend or native change in this batch |
+
+Source clearance is independent and scoped: central owner/run READ exclusions plus pending-guided/tool authority (`6351c198`) and generic requested-parent-slot domain (`2ebd91cee`) were cleared by QA and Security/Architecture. Current bot incomplete continuation is runtime-proven: no proposal before parent/name, exact owned strategy retained, then a proposal after the name. Strategy follow-up is proven with a completed exact strategy child in a partial aggregate and aware owner/target-bound execution clock; no weakening of unavailable children. The separate incomplete-profile diagnostic remains a targeted CLARIFICATION/no proposal, not a confirmed save; the actual profile save and discovery safety gates passed. Earlier63517/18 and backend1-red, a75017/18/backend32-red, and other rejected checkpoints remain retained unchanged below.
+
+All Root-owned local API/worker processes are stopped; isolated data, queues, keys and evidence remain. Publication, exact-head CI, final main CI/Auto Deploy, public backend/frontend identity and independent ordinary live3 are still PENDING. No protected fixture/holdout/14+4, production preference/plan/strategy write, Live order, broad coaching acceptance or native-device acceptance is added by this goal. No later docs-only main push/deploy will be used to update evidence during QA.
+
+---
+
+# Final local composition — gates running next, no release candidate
+
+The coherent implementation is composed through application/test pin `ba8d589720bdabac700c05dc48817676778f72ab`. It includes the independently cleared generic requested-parent-slot domain fix (`2ebd91cee`), closing the measured create-bot continuation's wrong-domain reset without weakening the Main handoff gate. The source-exclusion boundary is enforced at the owner/run-loaded registered READ executor, including unstamped legacy calls; it limits current account-fact payloads, not prior visible conversation, provider context, profile preference fields, or every internal DB lookup.
+
+Predecessor `6351c198fcc4d14f3c2da32cc3f35b7a6d8dac19` measured:
+
+- Independent own-local provider three-turn content/HTTP chain: 3/3 accepted, SDK5/3/2, auto Main choice and identical original public text; DOM and per-turn SSE unverified in this capture. [Sanitized report](../operations/cfo-native-read-publication-20261226/635-owned-local-qa.md), SHA256 `a6f9ccc996e3b1c5da7c92261601f97b16e3ed01d51ce9720a5e4b91e53cb861`.
+- Confirmed rename transition: scoped PASS, with worker log showing `begin_existing_proposal` before the existing `manage_paper_bot_proposal`, exact owned target, confirmation/replay, both temporary sessions revoked and zero orders. Raw SDK arguments/call index were not saved by this transition helper.
+- Complete worker matrix: 17/18 RED. The strategy follow-up freshly read the exact EUR120 strategy through owner inventory; the old runner recognized only a different source name. Its raw answer appropriately admitted it could not verify unchanged fields from the current inventory. [Independent triage](../operations/cfo-native-read-publication-20261226/635-action-matrix-triage.md), SHA256 `d756fa66655f46e809ef3306e8b61dbe109d48b79bfebe6ec3cf10ff9b348d53`. A separate bot continuation genuinely lost its pending parent field; this is repaired in the successor. Profile discovery was safe READ/complete; incomplete profile continuation remained a targeted CLARIFICATION, not an unavailable response or a confirmed save.
+- Complete canonical backend: 1 failed / 10777 passed / 48 existing skips, 513s, exit1; log SHA256 `e9d11139ccbaf7f81b6c3b2f0580230aab37822b2b5872bd9446cca9150bd78f`. The sole wrong-Main Paper negative contradicted the user's explicit No-Paper boundary: correct Live positive worked; denied Paper made zero owner reads. That test now preserves the denial, original raw Main text and negative quality signal.
+
+The local runner now accepts only exact typed strategy evidence from a current owner/run-bound direct source, strategy collection or complete inventory, including completed needed children in partial aggregates. It checks EUR120/target identity, attested aware execution/follow-up clocks and inventory read coverage, with wrong ID/owner/run/currency/stale/incomplete/duplicate/error negatives. This is a test/harness contract repair; no coach answer or source selection is changed. The new reviewed harness slice is 204/204. A read-only predicate check against the retained635 DB record succeeds, but the old matrix remains RED and is never relabelled accepted.
+
+Required final-source full backend, actual provider3/confirmed transition and complete worker18 are PENDING. All own API/worker processes from635 are stopped; data, queues, keys and failed witnesses are retained. Current main/public baseline is still cf393; no new PR, main merge, deploy, production question or production business write. Frontend/mobile/Ops/workflow bytes remain unchanged. After the coherent final local gates pass: one exact candidate/CI, renewed peer slot coordination, last main CI/Auto Deploy plus matching public SHA proof, then the existing independent QA agent runs the same ordinary live3. No protected fixture/holdout/14+4 or Live order is part of this goal.
+
+---
+
+# Current local structural Main handoff — release blocked pending final gates
+
+Main/public baseline remains `cf39360aa7309ff703121e7670feb0c8f907b63a` (remote main rechecked before the a750 local run; no new public availability claim). There is no PR, production deployment, active production QA, or reserved release slot from this local batch. Peer Portfolio/login/multi-broker branches remain excluded.
+
+The composed implementation replaces the undeployed three-update typed-quote prototype with one operation-only Main handoff into the existing proposal workflow. Ordinary Main READ/EVALUATE publication remains unchanged public Main text, factual verification `not_run`; quality-negative wrong-number/source/clock witnesses remain negative. Existing confirmation, owner graph, fresh conversation lock, domain validation, execution/replay and Live controls remain mandatory. Model-suggested draft inputs are not verified facts or executed changes. [Current contract](../operations/cfo-native-read-publication-20261226/goal.md), [handoff boundary](../operations/cfo-native-read-publication-20261226/registry-operation-handoff-design.md).
+
+Measured checkpoint `a750b179fa19ef4c017648bffc6befb073cee430` is NOT a release gate:
+
+- Independent own-synthetic provider three-turn QA: 3/3 accepted within loopback HTTP scope, SDK3/2/2; first choices auto, original SDK text equals exchange/terminal/HTTP, unknown zone honest, selected strategy EUR400. Report SHA256 `6460c8970a2c2bae7fe095034282bcfdee4df523e2e9b92f13c72c287c88eeb3`.
+- Independent real Main READ→operation-only handoff→legacy rename proposal→owner review/confirm/execute/replay: scoped PASS; exact target becomes Kalm, Paper/manual/budget100/zero orders, foreign404, both temporary sessions logout200/reuse401. First handoff is measured in worker log, not inferred from the final overwritten exchange. Report SHA256 `8dadf9cdb4181907c4a1cb7d258b7b94dcc423f08fb9cad28db07dffed10b8cb`.
+- Complete actual local worker matrix: 17/18, RED, no Live/broker/production calls. Independent report SHA256 `49ca7a689f9bddef002ed98b399708e08f08f3799ce589292d04459045534f1d`. The first gate incorrectly required completed for a legitimate question-first CLARIFICATION; the separate non-gating incomplete guided profile follow-up genuinely terminates unavailable with `guided_proposal_tool_call_required`. Neither is relabelled accepted from intent.
+- Complete canonical backend: 32 failed / 10671 passed / 48 existing skips, 517.11s, exit1. Log and immutable summary are retained under the owned local evidence directory as `full-backend-registry-a750.*`. Twenty failures are obsolete forced position-parent overrides of explicit Main sibling queries; hard generic owner-parent positives and missing/ambiguous/instrument negatives must remain. Five explicit No-Live cases are real request-scope denials, not quality waivers. Other fixture/protocol/source cases remain under independent triage.
+
+Successor composition is local only. It preserves compatible explicit source selectors and selected card identity; refuses explicitly excluded account READ/EVALUATE sources without relabelling; and keeps an owner-persisted guided proposal tool available despite soft READ inference. Independent source review and complete final-source provider/transition/worker18/backend gates remain pending. Test migrations preserve hard owner/source/action negatives and separate wrong Main relevance from query/DTO identity; the discovery harness checks coherent READ or CLARIFICATION plus targeted question, zero proposal/execution, immediate unchanged profile and transport parity, not a blind widened status set.
+
+All Root-owned API/worker processes from a750 are stopped; isolated PG/Redis, queues, rows, capture keys and prior negative evidence are retained. Current ordinary browser readiness was independently observed as signed in; saved-credential persistence or later authentication is not inferred. Existing frontend/mobile source trees remain byte-identical to the already validated99ecc surfaces. After the final coherent source is green: one PR/CI, renewed peer slot coordination, exact last main/AutoDeploy/public SHA proof, then the existing independent QA agent runs the same ordinary live3. No protected fixture/holdout/14+4, production preference/plan/strategy write, or Live order is authorized by this scope.
+
+---
+
+# Local99ecc regression verdict — release blocked
+
+Clean local runtime `99ecc59fa91a3a8f2c68216c29c252b7702b434e` has independent scoped ordinary-provider3/3 acceptance and an accepted fresh Main READ→rename proposal→explicit confirmation→execution→idempotent replay proof. Original public Main text agrees with stored exchange, terminal and HTTP receipt; source clocks remain unknown where unverified and selected strategyEUR400 remains distinct from botbudget100. The separate preconfirmation attempt returned HTTP200/typed `blocked` with exactly `proposal_not_confirmed`; bot/order state did not change. Both proof helpers' sessions were logged out and reuse returned401. Report SHA256 `f63b9539b2867eafff44b2d86dea2d2d084326d05b2cf291edbac5511c9fbaaa`. This is local synthetic HTTP evidence only, not live/DOM or general CFO acceptance.
+
+The mandatory broader gates are **RED**, so no PR/deploy/live retest is authorized by those scoped positives:
+
+- Canonical full backend: **109 failed /10462 passed /48 skipped**, 2973warnings,515.64s,exit1; logSHA256 `7161b5b352d34eab81a5bf71eee1ff9dd42028fca066bcbc8d2b64cad497d5a2`. Independent classification is in progress; old protocol/renderer expectations are not silently waived and genuine source/action regressions must be repaired.
+- Actual worker action matrix: **18 complete,11 PASS/7 FAIL**, first attempts retained; reportSHA256 `c6c0537a60385b0da0428c2556c85a323423d22b9058e8e703c655f7f4ed8f24`. Profile/active-asset/watchlist add/remove/indicator-create requests wrongly enter native READ without a proposal. Setup/strategy create execute safely but their server-owned short-yes journey continuation fails. No Live trading, production connection, broker order or Live bot; all isolated evidence/data/queues retained. Own API/worker stopped after terminal completion.
+- Applicable unchanged web gates: typecheck, lint:i18n,61i18n,178commands,14proposal tests,audit0vulnerabilities and production build passed. Only generated task output was restored; frontend source/export remain baseline.
+
+The three-update-only shared catalog is therefore incomplete. The next design must let Main hand off an operation choice to the **existing** registered proposal workflow, preserving its validation and confirmation instead of rebuilding each action contract or adding phrase rules. Pending/guided/journey/confirmation/replay state retains precedence. Independent Architecture/Security assessment is read-only before another source change. No new PR, main merge, deployment, production mutation or live question. Previously measured production baseline remains cf393; peer branches are not integrated.
+
+---
+
+# Reviewed typed-quote successor integrated locally
+
+Product `553c1707893b1f3cbe80f1c6d33c9f43c4d96665` is integrated as `197cc3494`. Independent QA and Security cleared the typed quote boundary for owned local validation after independently measuring signed-negative cases and positive EUR controls. Runtime uses Unicode numeric-sign classification inside the quote and at its original-message boundary; no asset/word exception, second intent model or coach rewrite. All earlier fda/c47/162 negative witnesses remain retained. Source clearance is scoped, not provider or release acceptance. The previous ordinary local3 pass is on9d1, and must be repeated on this composed source. API/worker9d1 were stopped; isolated data/queues and all capture keys/reports are retained. Current no-op/old-name/incidental-cash literals are explicit QA quality limits, not intent guarantees. Final-source proposal transition, worker18, full canonical backend and eventual live3 remain pending.
+
+---
+
+# Main READ/proposal successor — local verification, not deployed
+
+Primary test composition `448b96d4f` on product `40539100ec5de480b1149cb3b5a01bf427ebfd3a` passed all **1612** selected proposal/orchestrator/native-scope/runtime/foundation cases (627 warnings, 36.53s). This closes the earlier 42-case migration inventory without removing cases or introducing skips; it is not the full backend gate. Log SHA256 `f898baba2beb49837831b36adda1fa2eb27319174d51d1d3fb49f8047ab02f92`.
+
+The cached-conversation lock defect on992 is closed by405's opt-in fresh locked identity read, independently reproduced on real owned PostgreSQL. The unchanged ordinary three-question local real-provider run on clean9d1 completed **3/3**, with independent scoped content and transport acceptance: public SDK final, stored exchange, terminal and HTTP receipt agree. Unknown clock remains unknown; AAPL strategyEUR400 is separate from bot/siblingBTC100. This is local synthetic HTTP evidence, not live/browser or general coaching acceptance.
+
+The additional actual-provider READ→rename proof found a separate input-contract defect: Main selected `update_bot` with the correct new name, but copied the complete current question as evidence; the old value-only validator rejected it. No proposal confirmation or business mutation occurred. Its first helper cleanup used an invalid logout body; both owned local SIDs were subsequently independently scoped, DB-revoked and read back. Same-token401 was not tested for that failed helper attempt. All failure evidence is retained.
+
+A bounded quote-to-typed-value successor is under independent source review. It proves literal value provenance, not semantic intent; a wrong but present cash amount/name remains a QA quality-negative witness and never execution authority. Signed-amount regressions found in intermediate fda/c47 are retained as blocked pins. No provider retry on those pins. Existing owner resolution, fresh conversation locking, proposal review, explicit confirmation and idempotent execution remain mandatory. No source changes have been deployed; public baseline remains the previously measured cf393. No protected fixture/holdout/14+4 or Live trading is included.
+
+---
+
+# Native publication successor — local source, release blocked
+
+The user has now explicitly authorized the structural [Main READ/update-proposal dispatch successor](../operations/cfo-native-read-publication-20261226/main-dispatch-design.md). Independent Security/Architecture gives conditional design clearance, not source/release acceptance. Implementation is isolated on `codex/cfo-main-read-proposal-handoff-20261226`; no PR or production change. Root integrated the preserved d39 test-only delta and is migrating earlier fixtures; QA owns a separate late test-only worktree. Two newly demonstrated pre-read parameter regressions (history minute and dated Paper portfolio) remain red until the coherent source repair. The earlier limited-change blocker below is retained as historical diagnosis, not an unapproved gate relaxation.
+
+Latest source checkpoint `992b381d0b427bc66e24a0adaef5d0e4b388fa69` is **SOURCE_BLOCKED for proposal runtime**, despite passing scoped unit checks. Root's independently preexec-cleared owned PostgreSQL proof demonstrates a cached ORM conversation surviving `SELECT FOR UPDATE`: raw database state has a newer run/open proposal, but the guard accepts the held old identity; explicit refresh makes it reject. [Sanitized proof](../operations/cfo-native-read-publication-20261226/992-cached-identity-proof.json); private log SHA256 `180ccd62fc4e5554d5f07dedad09664707666b34192022e8039a8bedf49599ff`. Provider calls0/business actions0, fresh owned synthetic local fixture only. Build must refresh only this locked admission read and rerun the identical real-PG test before provider/action validation. Earlier 783/040 legacy-guided and natural-rename failures are retained; their later unit fixes do not close this independently demonstrated cache boundary. No provider, PR, deploy or live retest for this successor yet.
+
+Current product source is `335cf1500727ca7ea59663744d423392568d8ead`; subsequent Root commit `f7ab7cac7c003c898f1b50f7e023d3abcd10174b` changes tests/documentation only. Independent scoped source checks clear explicit asset preservation through setup normalization, exact saved-object identity, compatible page defaults and immediate owner/run/conversation-bound prior references. These checks are not provider or release acceptance.
+
+Root's five migrated domain modules plus the two independently added native contract modules measure **496 passed**. Separate two-module migration checkpoint `d39cd0c258c613350a8ed73dd90ced53f3e58f88` measures **1143 passed / 173 failed**, still red and not integrated. Log SHA256 `76a1885f28816a4d5063534f8dabf27e43499fc974ecc7571545253ef1a91138`. It is now paused cleanly pending the admission boundary below. Earlier `fb912a5b` 1138/177 remains retained. Old replacement-text expectations are migrated explicitly; hard source/action negatives and wrong-Main quality witnesses remain. No blanket legacy flag or skip is a passing gate.
+
+A genuine admission failure remains: a normal request to name the last bot decision can be classified as `update_bot` by a generic polarity fallback before Main. [Measured boundary and independent assessment](../operations/cfo-native-read-publication-20261226/remaining-admission-boundary.md). No phrase exception or unsafe veto relaxation was added. Existing native READ publication has no inert proposal handoff; possible reuse of existing typed operation selection is under investigation. Release is **BLOCKED** pending this boundary, remaining test classification and fresh final-source provider/worker/full-suite gates.
+
+The retained `b7036d9` local three-question 3/3 and worker 18/18 results below apply to that earlier source only. No PR, push, merge, deployment or production question in this native-publication task. Last verified remote baseline remains `cf39360`; no new public health claim or production freeze is inferred. Peer presentation branches stay separate.
+
+---
+
+# Earlier native coaching diagnostic — user boundary explicitly resolved
+
+Latest measured local application: b7036d92419e52ec8f1fafd1a0d89106860b81c0. [Independent own-synthetic diagnostic](../operations/cfo-native-read-publication-20261226/b703-local-qa.md): ACCEPTED_LOCAL, content3/3 and HTTP publication3/3, SDK3/2/2; all first tool choices auto and original Main text equals exchange/terminal/HTTP. Unknown clock stayed unknown, profile was read through registered evaluate_plan, selected AAPL/USD strategy amount was EUR400. ReportSHA0f0be8436882196d5bccbca97a32dfbda0ebc02219501e83cc6669b8183df1b1. Own worker action matrix18/18PASS, complete, Livecalls0/prodconnections0/brokerorders0/livebots0; matrixSHAf5baf21953a843b88b5d1c80f15841f6240183b8b18b68c4aff3127f963690b7. Own API/worker stopped, isolated data/queues preserved. This is not DOM/live/release acceptance.
+
+Release remains BLOCKED: current seven-module inventory1407pass/344fail is red ([independent migration inventory](../operations/cfo-native-read-publication-20261226/b703-migration-qa.md)). No skips, removed witnesses or blanket legacy-mode switch is authorized. Root additionally found a real pre-read target override: page_subject is merged over explicit Main selectors after binding. Build is correcting generic compatible-default precedence, not adding question/asset rules. Explicit Main asset/pair/setup/strategy/bot selectors must not be overwritten by the page context. New source will require fresh frozen review/provider/action gates. No PR/push/merge/deployment or production question in this native-publication task; known main remainscf393, not a new public-health proof.
+
+Explicit goal: [native coaching publication](../operations/cfo-native-read-publication-20261226/goal.md). The user has now explicitly chosen database facts → Main → unchanged user-facing coaching, with quality measurement beside that path and hard source/calculation/access/action controls retained. This resolves the prior asynchronous boundary question; no further permission for that same decision is required. Old bad-number and false-clock witnesses remain QA-negative and must never be falsely certified. Their runtime 'replace with canonical answer' expectation is intentionally superseded by the user's stated contract, not silently deleted.
+
+New isolated branch codex/cfo-native-read-publication-20261226 starts from841176 (application7a98). Root has verified remote maincf393 by git fetch; no new public deployment identity claim. First clean application713c8b412 has137 focused Build passes and60 independent boundary passes; broad runtime1094pass/215fail remains RED. An interrupted full-suite inventory3864pass/160fail/40skip is not a full-suite result. Independent review identified genuine deterministic-EVALUATE capability inconsistency, visible-prefix veto and inaccurate source-clock instruction; a coherent successor is in progress. Existing owner-owned secondary comparison selection is a Step2 quality choice, not permission to relabel an AAPL DTO as BTC or persist it as the primary subject. Seven applicable frontend gates passed on unchanged source. Provider/worker validation and all release gates remain PENDING. No candidate/PR/push/merge/deployment or production question. The old release slot was freed; Root will coordinate the eventual release. All previous1/3 and0/3 failures and freee6c3/3 measurement stay retained below and are not release approval. Main's unverified previous words remain conversation context only, never DB truth or a confirmed trading preference.
+
+---
+
+# Data-only local three turns TERMINAL NOT_ACCEPTED1/3 — no release
+
+Clean application7a98ce0cd472c1d4507aed3bef8040ee34f88a99 was independently cleared only for own-local3 preexec. Capture3/3complete, SDK2/2/5, final completed/clarification_required/completed. [Independent four-step report](../operations/cfo-context-clock-data-only-20261226/7a98-local-qa.md), SHA36ba4e1e833b02cbaf5b69485041510268da027ad260ac8f90a89c7868c0c887. Q3 now freshly reads selected owner strategyEUR400 and publishes it accurately. Q1 original Main accurately qualifies the unknown source timezone; the source checker treats its calendar clause as a Paper-fill clause without temporal comparison, and selected verified_current_bot_plan_source_recovered renderer uses a raw legacy +00:00 alias despite zone_verified=false to publish false CET certainty. Q2 original Main gives relevant conditional style/plan coaching; selected paper_history_policy requires exact renderer equality, not a measured temporal comparison, and replaces it with an unrelated execution-ID/date question. First tool calls remained server-forced; later Q3 plan source selection was model-chosen. No hidden reasoning collected.
+
+This data/context counterfactual keeps baseline factual/action guards and passes166focused tests including the unchanged source55/Main99 negative; two unchanged runtime modules1306pass/3unstampedlegacyfixtures remain red. It is not a candidate. Earlier freee6c3/3 is separately measured but does not stop the deliberately fabricated model number; typed fact formats7fc/e5dc both0/3 are rejected and frozen. No further formatter exceptions or source-code changes are authorized from these outcomes alone. The code entwines factual validation, deterministic answer rewriting and historical policy; no existing seam preserves all protections while leaving all free prose unchanged.
+
+A product-boundary clarification has been asked asynchronously: retain natural coaching with reliable owner facts/action enforcement and QA content evaluation, or require runtime numeric blocking even when it restricts answers. No relaxation, test migration, production candidate or live questions proceed on an unanswered choice. This is not a permission from elapsed time. All source pins, old negatives and detailed reports remain preserved. Own services stopped, lease/SID cleanup completed, private own-key capture archived with data/queues retained. Main/livecf393 unchanged by this task; no PR/push/merge/deployment or production actor writes. No official QA is active; a new release must re-coordinate the slot and exact current main.
+
+---
+
+# Active local data/context-only counterfactual — no release candidate
+
+Explicit goal: [data/context-only native-coach counterfactual](../operations/cfo-context-clock-data-only-20261226/goal.md). New isolated branch codex/cfo-context-clock-data-only-20261226 starts from exact productioncf393. Reuse only proved subject/dialogue/context and clock data contracts; leave all baseline publication/factual/action controls and first tool choice unchanged. No extra AI judge, output grammar or question/asset exceptions. Current exact source and tests are PENDING.
+
+Previous e5dc fact-ref experiment is independently NOT_ACCEPTED0/3 complete useful answers, capture3/3 SDK2/3/2. [Report](../operations/cfo-model-owned-read-prototype-20261226/e5dc-fact-ref-qa.md), SHA3609428c032f2df9f24f7ccf536c9c5f3cf955a80a34599fbcc0fdc854f3019d. Available source cards solved the empty-catalog problem but the format damaged Main prose/source choice: Q1 pseudo refs and unavailable, Q2 gapped language, Q3 omitted400 and chose profile card. Do not repair this with more formatter instructions. Both format variants are frozen, stopped and rejected; own lease/SID cleanup completed and data retained. Freee6c3/3 remains separately measured but its wrong99 red prohibits release. [Comparison](../operations/cfo-model-owned-read-prototype-20261226/comparison.md).
+
+Main/livecf393 unchanged. No new PR, push, merge, production deployment, consent or questions in this repair task. The source-only counterfactual's exact source review, actual worker3 and all release gates remain pending. Root owns docs and own-lab helpers; Build owns backend/tests. Main/deployslot remains reserved and peer loginpreview remains excluded.
+
+---
+
+# Typed fact-ref worker experiment 7fc NOT_ACCEPTED — no release
+
+Clean source7fc15ecd1919dcbc5d8239ccf51ed73c922b386b was independently cleared only for own-local3 pre-execution. Actual worker captures completed3/3 with SDK2/2/3 and every provider response completed, but all public turns were unavailable/read_fact_protocol_invalid. [Independent four-step report](../operations/cfo-model-owned-read-prototype-20261226/7fc-fact-ref-qa.md), SHAc6e306044e8e6ea7c60f5dd1ef5ba0d27885da84f16062c098410f65ced5e6dd. This is NOT_ACCEPTED0/3, not a provider-incomplete transport problem. Q1/Q3 source cards were empty because the registry skipped entire partial aggregates despite completed plan/strategy children (includingEUR400). Q2's typed profile timeframes had no card representation; deictic continuity cannot be fully assessed after Q1 fallback. No raw coach answer reached the user.
+
+The unchanged two legacy modules also remain RED on7fc:1192passed/117failed, of which114 old fake-provider plain responses violate the new structured protocol and3 are old unstamped continuity expectations. Full logSHA dfdb973fbb8d02de19192a2e29f71e0e7e50e56ecb52c2c54e191499fad53c35; node-listSHA ab31f4eacf7a697eb2b4102cb6aeb57314726e3d94a6dcd7d7b0352fd6a5a326. No test cases were removed, weakened, migrated or skipped to claim success.
+
+Only a local successor of this data/output contract is authorized: completed child rows within partial READ aggregates retain their own availability, declared typed profile/timeframe and saved price-level cards, precise kind-specific schema and numeric-literal constraints. No per-question/asset exception, new semantic judge, coaching-instruction change or provider-repair loop. All prior source pins and failures remain preserved. Own services stopped, lease/SID cleanup completed, data/queues retained. Main/livecf393 unchanged; no PR/push/merge/deployment or production questions. Further exact source review and real-worker measurement are pending.
+
+---
+
+# Local three-turn comparison complete — no release candidate
+
+The frozen free-READ prototype e6c6b09a61c5db6f31288f8ef643e01d4ff49f6c produced three complete captures and three independently useful answers on the own synthetic source set. [Independent four-step report](../operations/cfo-model-owned-read-prototype-20261226/e6c-local-qa.md), SHA25687af6d3657ebb0b5a70259c5e2c4549ae6fc60e7475ea41966a1d878246ad2a1. Raw main text, exchange, terminal and HTTP receipt were equal on all three turns, SDK2/2/3 and no answer-verifier call. Unknown source zone stayed qualified; style/plan compatibility was distinguished from unproven HOLD causality; the selected strategy was freshly read as EUR400. This is local HTTP evidence, not DOM or production acceptance.
+
+This is NOT a release candidate: eight old renderer/legacy tests remain red, including deliberately fabricated score99 versus source55. Prior b2fa/f206 certification false positives and f206 content1/3 remain preserved. A source-correctness certificate for arbitrary free prose is not claimed. Current production/main remains cf393; no new live question, PR, push, merge or deployment.
+
+The next isolated local experiment starts from e6c on codex/cfo-model-fact-ref-experiment-20261226: one Main response contract with free coaching segments and server-rendered owner/run-bound source-fact references. No extra AI judge, semantic prose grammar or question/asset exclusions. Its contract, source review, actual provider behavior, old negative regressions and full gates are all PENDING. This does not authorize production from a local pass. Root owns docs, Build owns backend/tests; no protected QA material or production business writes.
+
+---
+
+# Active local responsibility-boundary prototype — no release candidate
+
+Explicit goal: [model-owned READ coaching](../operations/cfo-model-owned-read-prototype-20261226/goal.md). New isolated branchcodex/cfo-model-owned-read-prototype-20261226 starts from exact productioncf393. The failed b2fa/f206 text-certification prototype remains frozen, SOURCE_BLOCKED and unmodified. Its own-local technical capture is3/3complete, published content1/3; raw replies1/2 are relevant and use correct unknown-zone facts, while software replaces1 and rejects the Dutch calendar in2. QA's detailed report is retained in the previous workspace; copy pending. No new closed prose grammar is approved.
+
+Implementation is local-only: reliable owner-bound source/clock/context contract, original model-owned READ answer publication, no runtime prose-truth certificate or extra AI post-judge, all typed authority/action boundaries retained. No clean application pin, source review, provider/runtime acceptance or new live question yet. Main/livecf393 and coordinated deployment reservation remain unchanged. Root owns these docs; Build owns backend source/tests. No PR/push/merge/deployment or production business writes.
+
+---
+
+# b2fa SOURCE_BLOCKED — isolated three-turn diagnosis only, no release
+
+Independent QA and Security/Architecture reject sourceb2fa6fa5165eb21403d9a772a5defd7d9fa13bb1 (integrated app17859dcad), despite Build's exact1620/1620 targeted tests. Pure final-boundary counterexamples: an execution sentence can nominate owner_read and pass on a portfolio read clock; one of two fills can support a uniqueness assertion; an AAPL-only assertion can nominate a BTC/USD row with equal qty; Paper Bot A's read time can certify text about named Live Bot B. These are actual certificate false positives, not provider failures. QA independently passed169 clock/parent +140 factual/source tests and found the actor/mode counterexample. Security's system-Python pytest setup errored from Pydantic-version drift and is neither product failure nor green evidence; use the known validation venv.
+
+Do not repair this with a closed prose grammar or accumulating role/quantifier word rules: that conflicts with the user's natural-coaching and QA-only measurement goal. No successor code is authorized from those suggestions. The shared source-clock model projection and publication suffix ordering were directionally cleared, but the new text-certification authority remains blocked. No PR, push, production release, live question or QA content acceptance.
+
+The existing own-local helper is now assigned a strictly diagnostic same3 on this frozen application, to separate the visible raw coach answer from every later check/rewrite. Security identifies no additional auth/execution/exposure blocker for this diagnostic scope only: fresh synthetic USER/own consent/key; API18003/PG55436/Redis56385; safe adapters; no broker credentials, Live, production or protected-QA access; exactly3 READ messages; own lease/SID/service cleanup. Preserve all results and raw/final differences. Even3 apparent successful contents cannot clear sourceb2fa or authorize release. Previous3ef failure and all negative witnesses stay retained.
+
+A future publication design must distinguish verified owner-bound source data and action rights from NLP assessment of free coaching. No general prose-factual-certification claim is made. The natural-language quality verdict still belongs to independent QA. Main/livecf393 and the coordinated main/deploy reservation remain unchanged.
+
+---
+
+# Integrated factual-boundary successor — exact reviews and real-worker gates pending
+
+Clean application sourceb2fa6fa5165eb21403d9a772a5defd7d9fa13bb1 is integrated locally as17859dcadd3b55e2fe96e3fcc23466dffdfc70a5. All five application surfaces are byte-identical to Build's frozen pin; backend98586bcb64da49eae8a66abf84999867a0cfe1e4. Frontend724dadab/mobile4bec3e86/Ops5bdb899f/workflowc3bc199d remain exactcf393. Independent existing QA and Security/Architecture are assigned exact source review; no final source verdict yet. Build's exact broad1618 suite is still pending, so prior WIP successes are not substituted for that gate.
+
+This batch shares source-clock certainty between ordinary and experimental model serializers (experimental route stays off), removes incidental-fill clock veto, checks one final factual contract against exact publication text including saved-amount suffix, and binds clock/numeric occurrences to actual owner-read rows and roles. No extra call beyond the local factual normalizer, provider storage or answer-repair route was added; no per-asset/question exception. Unknown source calendars do not become UTC/CET instants. Actor, Paper/Live and action rights remain independent.
+
+Root's migrated source suites passed93/93 on the WIP validator, preserving all21 old negative cases, fully populated parsed clock assertions, an attested synthetic positive control and valid bot/portfolio clocks with an unrelated unverified Paper row. Original production fixtures are not changed. The lexical inventory component has43 owning tests passed on9c5095b46; prior scoped QA/Security clear and small dotted-date/markup deltas remain subject to the full final review. Build reports96 context/fact,87 source/factual and29 new final-boundary tests; these are source-unit results, not provider or runtime acceptance.
+
+The actual3ef worker result below remains capture3/3/content1/3NOT_ACCEPTED. Fresh real-provider supplement, exact real-worker same3, worker18 and full canonical backend are pending on the final integrated application. No PR, push, mainmerge, new deploy, production consent or live question. Production baselinecf393 and all historical evidence remain unchanged. Current ordinary browser session and QA's matching LIVE private-key availability were independently confirmed without new consent/questions or disclosure of auth/key material. Main/deployslot remains reserved for this goal.
+
+---
+
+# Source-fact consolidation local — no candidate or new live test
+
+The broad comparison-witness WIP was rejected after436 adjacent passes/19 failures; it is not integrated or released. [Design and retained failure boundary](../operations/cfo-conversation-reference-repair-20261225/fact-boundary-design.md). Build is implementing one final factual normalization contract rather than adding another question/clock phrase router. Shared model-clock provenance, positive row-bound history facts and exact final-text literal coverage remain an unfinished coherent batch. No extra model call, provider storage or answer-repair route is enabled.
+
+Root's independent lexical inventory component is source58dd875ae, owning40passed/21existing warnings/0.61s. Existing QA cleared the preceding33-test scope and Security/Architecture rechecked the final Unicode-adjacency delta as scoped CLEAR. It assigns exact occurrence IDs/Unicode offsets, retains duplicates, limits8/20k and rejects partial zones. It does not certify assertion status, event role, source, owner, zone or publication; the final validator and its migrated positives/negatives remain pending. The ordinary browser session is active; reauthentication after logout is unverified. No new consent/question/writes were performed.
+
+Actual full-worker failure on3ef remains capture3/3/content1/3NOT_ACCEPTED below. There is no PR, mainmerge, new deployment or production question in this repair task. Main/remote baseline remainscf393; main/deploy reservation remains with this goal. No general CFO content acceptance is inferred from source or lexical tests.
+
+---
+
+# Local worker UI3 on3ef — capture3/3, content1/3 NOT_ACCEPTED; no release
+
+The actual own disposable local three-turn chain on clean application pin3ef4834ce4087fdb790a1cb8429c26707523b75b completed all captures (SDK calls3/4/6), but Q1/Q2 final content failed. [Independent four-step report](../operations/cfo-conversation-reference-repair-20261225/local-3ef-ui3-qa.md), SHA256fe38cfee94d4a6e0519fac4b6e89ee377098b3a48a5a04ea7f13785d20f6fdad. Receipts are actual local HTTP/readback, not mounted DOM, production or protected-fixture evidence. Q3 read the current selected strategy's EUR400 and preserved the published dialogue; this is a measured local improvement, not full acceptance.
+
+The first evidenced Q1/Q2 defect is Step2: the same naive decision clock is presented as zone-unverified in review provenance while review and bot status expose authoritative-looking UTC/CET aliases. The model repeats the supplied CET. Step4 then treats any decision clock clause as a Paper-fill clock solely because incidental fill rows exist, rejects before an operand comparison, and replaces relevant coaching. Q2 becomes an unrelated profile-or-portfolio choice; Q1 becomes unavailable after final historical fact rejection. No observed operand pair proves a fill event-time conflict. The actual legacy source zone remains unknown.
+
+Canonical full backend on this exact pin passed10329/48existing skips/2870warnings/556.63s/CLI0 (logSHAd66be9f9ea53072091b851856833bc438e7e8da59b25f9e6e06e5367f6847c41). This does not override the failed worker conversation. Prior provider5/6 strict subtype outcome and all failed attempts remain retained. Source-only approvals were scoped and do not imply content/runtime acceptance. All own API/worker processes are stopped; isolated data and queues remain. No PR, push, mainmerge, deployment, production consent or live question in this repair task.
+
+Build is preparing one isolated coherent source-fact successor: consistent role-aware model clock projection, event-specific comparisons, exact owner-record facts and fact-failure recovery that preserves the user's question. No question/asset/account exception or coach prompt change. Current production remains cf393; peer has explicitly released and respects this task's main/deploy reservation. New live UI3 remains pending after a valid release.
+
+---
+
+# Reviewed integrated application — actual local UI3/full gates pending
+
+Application sourcebc74c00396df5cb0b2b14e5db196f876db6b62ea is integrated with retained failed and qualified checkpoints. All application trees match the isolated source exactly. Independent QA and Security/Architecture give scoped source clear for protocol consistency, owner/source boundaries and saved-object collection veto. Model interpretation of arbitrary count/all requests is Step1 quality, not a software language guarantee. No added request-cue phrase router is included.
+
+Canonical full backend on predecessor f1fdde9 completed10316passed/48existing skips/2870warnings/537.66s, CLI0. That is retained baseline evidence, not a final-source full gate. The first local UI3 seed failed before auth/consent/question because the disposable catalog had no AAPL market. Its failed precondition/key/logs are retained. The corrected helper is independently PREEXEC clear for additive bundled AAPL/NASDAQ/USD metadata in the owned test lab only; no existing row update, quote/feed or production claim. Final actual local UI3, fresh worker18 and full backend are now required on the reviewed application.
+
+The synthetic historical fact module remains byte-identical to f037's measured provider supplement5/6 strict semantic checks. The vague-time subtype red is retained; unsupported publication is safe. No PR/mainmerge/deploy or new live question. Main/live cf393 and previous content1/3NOT_ACCEPTED remain unchanged; main/deployslot remains reserved here.
+
+---
+
+# Integrated saved-resource scope successor — exact review/local UI3 pending
+
+Application source4d37eaebba602ea139d328aabf11a8eec65b07c0 is integrated with all retained e9/f037 evidence. Its application trees match the isolated source exactly. The final delta generalizes the existing saved-resource collection constraint to canonical setup/plan/strategy/bot resource aliases; singular/list-format cases remain singular. Build reports67 focused/1565 adjacent, not independent final acceptance. The earlier finite historical source blockers were independently cleared on f037; QA's strategy-only collection blocker now needs exact successor recheck.
+
+The [actual synthetic provider supplement](../operations/cfo-conversation-reference-repair-20261225/provider-supplement-f037.json) remains5/6 on strict semantic labels. All six source-support outcomes match expectations; vague timing is conservatively rejected but mislabeled. That RED diagnostic is retained, not averaged or changed to green. The fact module is byte-identical in this successor, so this is reused measured evidence, not a new provider run. Local actual UI3, full backend and fresh worker18 on the integrated successor are pending. No new PR, mainmerge, deployment, production consent or live question. Main/live cf393 and previous content1/3NOT_ACCEPTED remain unchanged; main/deployslot remains reserved here.
+
+---
+
+# Integrated conversation reference successor — review and local gates pending
+
+Application source 06d4cf9fc12edcaa737216c0b58ec5a21bd62b4e is integrated with the retained e9 blocked-checkpoint evidence. Backend/frontend/mobile/Ops/workflow application trees are verified identical to that isolated source. Build reports focused56 and adjacent1554 on the successor; independent exact-pin review and Root full/provider/worker/UI3 gates are still pending. No new PR, mainmerge, deployment, production consent or live question. Previous main/live cf393 and content1/3NOT_ACCEPTED remain unchanged; main/deployslot remains reserved here.
+
+The successor makes the bounded historical assertion normalization independent of tool presence, retains exact typed producer certificates, requires stable references instead of bounded singleton inference, binds parent IDs and quoted market/mode literals, and carries existing explicit collection constraints as persistence vetoes. Epistemic assertion status is explicit in the fact protocol. None of these metadata fields grants adapter or action authority. This is not a general CFO-content acceptance.
+
+---
+
+# Conversation reference repair — e9 source blocked, successor local
+
+Local application e9b162a0190052de800e94ca21758ef99a1a3560 is independently SOURCE_BLOCKED and has not been pushed or released. [Preserved checkpoint](../operations/cfo-conversation-reference-repair-20261225/e9-source-blocked.md). Own worker18/18 completed, full backend intentionally interrupted after source blockers, separate synthetic extractor4/6; none is a release acceptance. Own services stopped, data/queues retained. No local UI3 or new live question yet. Build is preparing one isolated successor; current main/live remains cf393. Main/deployslot remains reserved here. Prior cf393 capture3/3/content1/3NOT_ACCEPTED remains unchanged.
+
+---
+
+# Active conversation reference repair — local candidate awaiting independent review
+
+New explicit user goal: [shared reference/context repair and same ordinary UI3](../operations/cfo-conversation-reference-repair-20261225/goal.md). Baseline remote main/live cf39360aa7309ff703121e7670feb0c8f907b63a. Prior UI3 is terminal: capture3/3/content1/3NOT_ACCEPTED, retained unchanged. Peer explicitly confirms no active release/QA and frees main/deployslot; it is now reserved for this backend context batch through terminal independent UI3 and handoff. A local candidate has targeted tests; independent source review, full runtime gates, deployment, consent and live questions remain open.
+
+Declassified live observations and source-backed investigation are recorded in [investigation](../operations/cfo-conversation-reference-repair-20261225/investigation.md). The candidate carries a typed model-selected READ scope, current owner-graph subject, visible prior dialogue and a bounded historical fact check; exact Q3 behavior and the original loader predicate remain unproven until fresh actual-worker evidence. Preserve explicit topic changes, exact market/lineage/environment and all action safety. No asset/phrase/amount/owner exceptions or new keyword router. QA and Security/Architecture independent source review and full local runtime/provider gates are required. Loginpreview stays isolated; no production profile/plan/strategy or business actions.
+
+---
+
+# cf393 UI3 TERMINAL — content NOT_ACCEPTED1/3, measurement3/3complete
+
+Definitive main/backend/frontend remainscf39360aa7309ff703121e7670feb0c8f907b63a (PR1815); no code/main/deploy change during QA. PR-CI51792715545/main-CI51794784040 all five SUCCESS; defaultAutoDeploy51796147754 and last diagnostic-only51796718150 SUCCESS. Final verifiedTLS14:18:24.664591Z bothHTTP200/exactcf393/backendokproduction/build14:04:35Z; remote maincf393/no newer applicable deployment. [Final public proof](../operations/cfo-source-moment-measurement-20261225/public-terminal-cf393.json).
+
+Independent ordinary UI3 verdict **NOT_ACCEPTED**, content1/3usable; technical QA-only capture3/3complete,3runs/33events/SDK2,2,6. QA exportworkflow51797531433 SUCCESS. [Unmodified sanitized report](../operations/cfo-source-moment-measurement-20261225/live-cf393-qa.md), SHAc0f60555df73e2c2a789067262fa3156309ee362eebe0989a2f932abecd572dc; [bounded result and ciphertext hashes](../operations/cfo-source-moment-measurement-20261225/live-cf393-result.json). Root did not access QAprivatekey/ciphertext/auth material.
+
+Turn1 is usable. Turn2's selected private chain is policy5 paper_history_policy/policy_gate_no_temporal_comparison→selection6→published execution-date/ID clarification, with0concrete time comparisons. The visible model answer did discuss the saved swing/4H style, AAPL plan, score40 and old Paper quote. Observed false policy conditions include single_asset/projection/reason_eligible/page_reference/typed_current; their correctness remains unknown. The proven quality failure is the unrelated server replacement, not a proven clock mismatch. Earlier rule-only bot_decision_clock_mismatch observations have no operand pair and prove no timestamp conflict. Turn3 separately selected broad context/inventory and asset=null despite visible AAPL context and a read EUR400 strategy base, then asked unnecessarily which strategy; server/DOM preserved that model answer semantically.
+
+QA reports exactly3questions once, no extra prompts/feedback/order/settings actions, consent stopped viaUI and ordinary account logged out. A full business-state diff was not measured. This is not protected fixture/runner/holdout/14+4 or general CFO acceptance. Coaching/comparison/source-choice/tool/public-output/action code was unchanged; no automatic repair/retest/deploy follows. Old8a8 technical3/3/content1/3NOT_ACCEPTED remains distinct. All peer7ed broker/client/mobile/Ops/workflow bytes and evidence are retained.
+
+The measurement task is terminal and main/deploy/profileplanstrategy-writefreeze is explicitly released in Root's coordinated handoff. No active QA remains for this goal. Status/evidence updates are docs-only on the separate evidence branch; no docs-only runtime deployment.
+
+---
+
+# cf393 ordinary UI3 — three terminal turns, private export/verdict pending
+
+Independent QA reports the same authorized ordinary AAPL4HPaper context visible, one own consent armed, and exactly all three agreed read-only questions asked once in one new conversation with terminal UI results. Turn2 again displayed the execution-date/ID clarification. This is a progress observation, not an accepted causal/content verdict. QA-only encrypted export, selected decision-chain review and cleanup are still in progress. No extra questions, actions or feedback were reported.
+
+Immutable main/backend/frontend remainscf39360aa7309ff703121e7670feb0c8f907b63a; no code, mainmerge or deployment during QA. Main/deploy/profileplanstrategy-writefreeze remains reserved until the independent terminal report and explicit handoff. Root does not access the private key/export/auth material. Earlier8a8 technical3/3/content1/3NOT_ACCEPTED stays retained and distinct.
+
+---
+
+# LIVE IMMUTABLE source-moment/UI3 QA — exact cf393
+
+Active explicit goal: [actual source decision and same ordinary UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Definitive main/backend/frontend cf39360aa7309ff703121e7670feb0c8f907b63a, fulltreed5f4000e97d7619415a2f5536884e380201e2117 exact candidate6a258d552. PR-CI51792715545/main-CI51794784040 all five SUCCESS; backend10245passed/51existing skips on each, 890.07s/647.81s. Last defaultAutoDeploy51796147754 and last diagnostic-only manualAutoDeploy51796718150 SUCCESS. No newer applicable deployment pending, remote maincf393. READcanaryfalse; pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00.
+
+VerifiedTLS14:06:31.403979Z both publicHTTP200/exactcf393, backendokproduction/build14:04:35Z. [Last public proof](../operations/cfo-source-moment-measurement-20261225/public-activated-cf393.json). All final local/source gates are measured in [local-gates](../operations/cfo-source-moment-measurement-20261225/local-gates.json): full10248/48, fresh worker18/18, complete encrypted worker5SDK/15records/7decisions. No coaching/comparison/source-choice/tool/public-output/action changes. Peer broker/client/mobile/Ops/workflow bytes preserved. Unsupported causal branches remain explicitly incomplete.
+
+Existing independent QA is now assigned one own ordinary consent, then only the same three questions in one new conversation with the already verified same testUSER/own AAPL4HPaper/linked strategy. Key availability/fingerprint privately confirmed; Root has no private key/export/auth material. QA reloads the actual live page, checks visible identity/context, captures DOM receipts and independently grades the four steps. No protected fixture/runner/holdout/14+4, orders, activation, confirmation, profile/plan/strategy/settings/feedback or account-data writes. No new UI3 question has yet been reported executed oncf393. Capture completeness, selected causal proof and coaching quality are separate verdicts; old8a8 measurement3/3/content1/3NOT_ACCEPTED remains unchanged until this new test measures an outcome.
+
+Main/deploy/profileplanstrategy-writefreeze stays reserved until this QA is terminal and explicit slot handoff. This status/publicproof update is evidence-only, no docs-only runtime deployment.
+
+---
+
+# Default live cf393 — diagnostic-only activation pending
+
+Main/backend/frontend cf39360aa7309ff703121e7670feb0c8f907b63a. PR-CI51792715545 and main-CI51794784040 all five SUCCESS; main backend10245passed/51existing skips/2864warnings/647.81s. Last defaultAutoDeploy51796147754 SUCCESS. VerifiedTLS14:03:53.195884Z both HTTP200/exactcf393/backendokproduction/build14:01:34Z. [Public proof](../operations/cfo-source-moment-measurement-20261225/public-default-cf393.json).
+
+Same-source diagnostic-only activation request accepted HTTP204; manual AutoDeploy51796718150 in_progress. READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00; no QAprivatekey or protectedfixture used by Build. Its final success, exact public identity and no newer applicable deploy are required before QA consent/questions. No new live question yet. Main/deploy/profileplanstrategy-writefreeze remains reserved through independent ordinary UI3 and terminal handoff. No coach change or all-user monitor claim.
+
+---
+
+# PR1815 merged — definitive main cf393, main CI pending
+
+Definitive remote maincf39360aa7309ff703121e7670feb0c8f907b63a; fulltreed5f4000e97d7619415a2f5536884e380201e2117 is byte-identical to tested candidate6a258d5521b5df9d90980799ebfa2f039edf8554. Exact PR-CI51792715545 all five SUCCESS, backend10245passed/51existing skips/2864warnings/890.07s. Main-CI51794784040 has started. No new public deployment, activation, consent or live question yet.
+
+All required local gates passed on identical application bytes: backend10248/48, worker18/18 and encrypted worker5SDK/15records/7actual decisions. No coaching, comparison, source/tool choice, public response or action change. Frontend724dadab/mobile4bec3e86/Ops5bdb899f/workflowc3bc199d remain exact7ed. [Current goal](../operations/cfo-source-moment-measurement-20261225/goal.md), [local gates](../operations/cfo-source-moment-measurement-20261225/local-gates.json).
+
+Main/deployslot remains reserved through LAST mainCI/defaultAutoDeploy, diagnostic-only activation, exact public identity and the independent same ordinary UI3. QA login and private-key readiness are checked without new consent/questions. No protected runner/14+4 or profile/plan/strategy writes. This evidence branch differs from definitive main only in documentation; no docs-only runtime deployment.
+
+---
+
+# Source-moment observer — all local gates green, exact CI pending
+
+One draft PR1815 candidate6a258d5521b5df9d90980799ebfa2f039edf8554, application3944ad8, base/main7ed15e8. [Active goal](../operations/cfo-source-moment-measurement-20261225/goal.md). No new main merge/deploy or live questions. Main/deployslot remains reserved through exact CI, default deploy, diagnostic-only activation and terminal independent ordinary UI3.
+
+Measured local gates: final full backend10248passed/48existing skips/2864warnings/539.06s/exit0; fresh real-provider worker18/18complete/0failed, actual runner reports0brokerorders/0Livebots/0Livecalls/0productionconnections. Separate exact-candidate own worker capture COMPLETE with5SDKcalls/15encryptedrecords/7decisionobservations: actual Paper-policy path, no fabricated clock pair, selected policy/partial-return/publication link. Synthetic own Build key and HTTP receipt only; no QAkey/fixture/DOM claim. Own services stopped; retained data/queues and failed attempts preserved. [Full local evidence](../operations/cfo-source-moment-measurement-20261225/local-gates.json).
+
+Independent sourceQA26/SecurityArchitecture42 and Build823adjacent passed. No coach/provider/tool/source-choice/comparison/output/action changes; unsupported unproved branches remain incomplete. Frontend724dadab/mobile4bec3e86/Ops5bdb899f/workflowc3bc199d remain exact7ed, with measured peer exact-tree frontend gates reused rather than a fresh local rerun. CI51792715545 has four green jobs; canonical backend is still running. All five must succeed before merge. The ordinary same-user AAPL4HPaper login is ready; no diagnostic consent or question on this candidate yet. General CFO quality remains separately NOT_ACCEPTED until measured; no protected runner/14+4 or profile/plan/strategy writes.
+
+This update is evidence-only on a separate branch, not an additional runtime candidate or docs-only deployment.
+
+---
+
+# Source-moment observer — one frozen draft candidate, final local gates pending
+
+Active goal: [actual source decision and unchanged ordinary UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Definitive production/remote base is peer7ed15e8d782405ed69335b4de22e9abf3415e1e0; peer explicitly released its terminal slot, now reserved for this observer release and agreed independent UI3. No new main merge, deployment, consent or questions yet.
+
+Final application source3944ad8a14be630f1f95c682934a9712a39d241b has independent scopedQA26 and Security/Architecture42 clear, Build823 adjacent passes. Actual private causal edges cover evaluated clock pairs, policy-with-no-clock, policy→partial-return, and selected verifier/policy→published output. Old same-text attempts cannot certify the selected answer. Unsupported branches stay incomplete. No coach/provider/tool/source-choice/decision/output/action change. Peer broker/client/mobile/Ops/workflows preserved exactly7ed.
+
+One draft candidate is prepared for exact CI while the final full local backend and fresh real-worker18 matrix finish; fresh encrypted worker decision proof remains required. [Measured local state and retained failures](../operations/cfo-source-moment-measurement-20261225/local-gates.json) distinguish prior passes from the final source and attempt5 attribution failure. No merge/deploy until all required local gates plus exact CI pass. Same ordinary testUSER login readiness is independently verified; no consent/question executed. Production QA remains independent and limited to the exact three questions, not a protected runner or coaching repair.
+
+---
+
+# Source-moment decision observability — isolated local preparation
+
+Explicit new user goal: [measure the missing source-moment decision, then unchanged live UI3](../operations/cfo-source-moment-measurement-20261225/goal.md). Local base is peer definitive merged7f2d23f397c92cb57f3a7f153a72bd491d39b6e6. Its ongoing main/deploy/QA slot remains peer-owned until explicit terminal release. No new source pin, PR, deploy or QA from this task yet. Read-only source analysis finds both temporal comparators and the Paper-history policy path can publish source_moment_conflicts_with_source; the observer must record the actual path, not infer a comparison from the reason alone.
+
+Prior immutable8a8 evidence remains measurement3/3/content1/3NOT_ACCEPTED with unknown verifier correctness. New scope is encrypted consent-only bounded observation, with no change to coaching/verifier decisions, prompts, tools, source selection, status or wording. QA/Security/Architecture design review and differential behavior tests are mandatory. The peer Portfolio/account-result/mobile/runtime sources remain preserved; no production account/profile/plan/strategy or business actions.
+
+---
+
+# Diagnostic test-domain candidate — complete local gates, exact CI pending
+
+Active goal: [diagnostic namespace correction and same ordinary UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/public remains818cb9f80469eb30a154edb84b8f932a85494786. Source9a96a8686a40a1595153102ef86d1c21316a9583 integrated asb7ca53837; no later product changes. Exactly diagnostic contract/store/test differ from818. Frontend/mobile/Ops/workflows/destructive account-delete/list policies byte-identical818. Normative reserved-example namespace correction is deliberate limited diagnostic eligibility expansion, not a per-account exception; other owner/session/config/exclusion/lease guards and coach/model/tool/action/provider logic unchanged.
+
+Root complete canonical backend10166passed/35existing skips/2864warnings/536.64s/exit0. IndependentQA sourceCLEAR76tests, Security/Architecture sourceCLEAR74tests. Own synthetic PostgreSQL/normalASGI example.com user gets200armed, with DBnamespace readback; previous403/401negative paths pass and own containers/ports cleaned. Fresh real-provider worker matrix18/18complete/0failed, zero brokerorders/Livebots/Livecalls/productionconnections on source-equivalentf527; ownAPI/worker stopped, data/queues retained. Entirefrontendtree remains818; previously measured7localgates, correctedexport and exact818PR/mainCI are source-equivalent evidence, not newlocalreruns. [Sanitized local gates](../operations/cfo-private-measurement-test-domains-20261225/local-gates.json).
+
+One exact candidate will now be pushed forCI; no new deployment or live consent yet. Prior818 reason OWNER_TEST_DOMAIN_UNAVAILABLE and corrected namespaceclass example.com remain retained;0/3questions not passed. After exactCI/defaultdeploy/diagnostic-onlyactivation/publicidentity, existing QA alone tests one normalownconsent and, onlyifarmed, unchangedUI3. No protectedfixture/runner/holdout/14+4, orders/activation/confirmation/profile/feedback/account-data writes or permanentall-user monitor. Main/deploy/profileplanstrategy-writefreeze remains reserved through terminalfollowup and explicit release.
+
+---
+
+# Diagnostic namespace correction — coherent local batch underway
+
+Active goal: [test-domain admission and unchanged live UI3](../operations/cfo-private-measurement-test-domains-20261225/goal.md). Main/public remains818cb9f80469eb30a154edb84b8f932a85494786. Its terminal consent failed specifically OWNER_TEST_DOMAIN_UNAVAILABLE; corrected QA namespace class example.com explains rejection by TLD-only regex. No questions/lease/provider/export/actions. Earlier inaccurate“.example” wording is corrected, retained reports linked below.
+
+Author9a96a8686a40a1595153102ef86d1c21316a9583 integrated asb7ca53837. Exactly3files: one shared strict pure diagnostic namespace classifier, both admission/denial uses, tests. Security/Architecture exactsourceCLEAR74tests; independentQA exactsourceCLEAR76tests. This intentionally widens only diagnostic namespace eligibility to3IANA reserved example domains with valid label boundaries. USER/active/verified/SID/TTL/key/source/exclusions/lease and admin-delete/list policies remain unchanged. No coach/provider/action/tool/model/frontend/mobile/Ops/workflow changes.
+
+Root full canonical backend underway, own realPG/normalHTTP example.com positiveproof and fresh worker/provider regression pending. Frontend entiretree remains818, already exactgates/exportverified; do not pretend reruns. No newPR/push/deploy or further live consent. Main/deploy/profileplanstrategy-write freeze remains reserved; no permanent all-user quality monitor or coachingacceptance claim.
+
+---
+
+# Live818 terminal domain refusal — diagnostic-only namespace repair active
+
+Independent QA on exact818 consent click2026-12-25T10:18:56.681Z returned fixed OWNER_TEST_DOMAIN_UNAVAILABLE; no lease,0/3questions/provider/export/actions. QA corrected its earlier “.example” wording: observed namespace class is example.com, not TLD.example/.invalid/.test; no exact personal address/ID or rawDB shared. [Corrected report](../operations/cfo-private-measurement-owner-reasons-20261225/live-818-qa-v2.md), SHAc616265da335c46f78bd370c16a1f66cdac9b7294e1c6f49c5ea1b4e9f346ede. [Correction](../operations/cfo-private-measurement-owner-reasons-20261225/live-owner-domain-correction.md), SHA4fca51b7ae7f917c07b3bdda0832a4fafc24e780cc051fd16a074e8b29204319. Earlier artifacts remain retained and superseded on that phrase only. UI3 remains BLOCKED/UNTESTED; this is not coaching acceptance.
+
+Proven mismatch: diagnostic TEST_ADDRESS currently recognizes only3 reserved TLD namespaces; example.com/net/org are also IANA/RFC2606 reserved examples. Current user task explicitly requires fixing measurement admission without coach changes. Security scopeddesignCLEAR for one pure diagnostic-only reservednamespace predicate shared by eligibility and denial diagnosis, with exact ASCII DNSlabel boundaries and malformed/lookalike refusals. This deliberately widens only diagnostic eligibility to the3 IANA example namespaces; all role/active/verified/SID/TTL/key/source/exclusion guards remain. Admin deletion/list policies must stay byte-identical818; no account/ID exception or data write. Implementation/newlocalgates/exactreview/release still pending; no new candidate pushed/deployed and no new consent authorized before finalhandoff. Main/deploy/profileplanstrategy-write freeze remains reserved for this deliberate repair, not automatically released by the terminal subset verdict.
+
+Normative public sources: https://www.iana.org/help/example-domains and RFC2606section3 https://www.rfc-editor.org/rfc/rfc2606.html . No general public-domain/email allowance or destructive-policy expansion.
+
+---
+
+# LIVE IMMUTABLE owner-denial/UI3 QA — exact818
+
+Active explicit goal: [own denial diagnosis, then unchanged three ordinary questions](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend818cb9f80469eb30a154edb84b8f932a85494786. PR1812 exactCI51764773591 and mainCI51766803342 all5SUCCESS; main backend10131passed/38existing skips/2864warnings/802.75s first attempt, retry skipped. DefaultAutoDeploy51768630953 and last diagnostic-only activation51768886379 SUCCESS. READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. VerifiedTLS10:17:22.800177Z bothHTTP200/exact818/backendokproduction/build10:15:35Z; remote main818 and no newer applicable deployment pending. [Public proof](../operations/cfo-private-measurement-owner-reasons-20261225/public-activated-818.json).
+
+Existing independent QA is now explicitly assigned one fresh ordinary own UI consent using the existing authorized test USER/selected own AAPL4H Paper bot/strategy and one new empty conversation. Preserve owner/session before the correlated measurement. If denied retain only fixed visible reason and stop questions; if OWNER_RESERVED stop for separate purpose/cohort review, no exclusion change. If armed, ask exact unchanged UI3 once each, export within active lease/SID validity, then stop/revoke as the goal permits. No protected fixture/runner/holdout/14+4, orders, activation, confirmations, settings/profile/feedback or owner substitution. QA alone owns private key/export/decryption/verdict.
+
+Build has performed only deployment identity/availability after release. No coaching, model, tools, actions or admission-policy change, no permanent all-user quality monitor. Previous live OWNER_NOT_ELIGIBLE0/3 and local export blocker remain retained. Main/deploy/profileplanstrategy-write freeze remains reserved through terminal independent follow-up and explicit release. Evidence-only status commits must not create another main deployment.
+
+---
+
+# Owner-denial diagnostic release — merged818, mainCI/deployment pending
+
+PR1812 merged as818cb9f80469eb30a154edb84b8f932a85494786; full treee41337d903222fe0f7f2ccc2dca8648746ab0fee exactly equals tested candidateb6ea3e52e2b5b6836623686c958a8acfab120253. Exact PRCI51764773591 all5SUCCESS, backend10131passed/38existing skips/2864warnings/845.69s first attempt, retry skipped. MainCI51766803342 is active; current public remains10240, no new liveQA. [Active goal](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md).
+
+Final composition QA CLEAR b6ea, reportSHAe780c531c50339a799ccfe7af3e2884e726ebc7631d17df0b5a7a1caf33db64f. Earlier code/security/local gates and export correction are retained below. This release adds diagnostic reasons only, not a coaching or admission policy change. This evidence-only branch must never trigger another main/docs-only deployment. Hold main/deploy/profileplanstrategy-write freeze until finalmainCI/lastdefaultdeploy/diagnostic-onlyactivation/publicidentity and existing QA terminal follow-up.
+
+---
+
+# Owner-denial diagnostic candidate — local gates complete, exact CI pending
+
+Explicit goal: [own denial diagnosis and unchanged UI3](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend remain10240c8cb1ec0f9f7ccbdcb3181db30829354229; no new live consent. Minimal source4231 integrated asd33, test-only02cd as0a1; no coach/model/provider/action/tool/admission policy changes. Security/Architecture sourceCLEAR20/3; independent QA closes added token/race negative coverage21/21, corrected frontend artifact4a92 CLEAR. Initialcdf58 webexport localhost fallback was rejected and retained; explicit production-origin rebuild corrected it, without product source changes.
+
+Measured Root gates: complete canonical10133passed/35existing skips/2864warnings/542.83s/exit0 on d33 productsource; subsequent delta is one additional test only, Root focused21/21 rerun passed; exact-headCI required. Real-provider worker action matrix18/18complete/0failed, zero brokerorders/Livebots/Livecalls/productionconnections on source-equivalentcdf58; own API/worker stopped, data/queues retained. All seven frontendgates pass; production-origin build exit0; independent correctedexport clear. Own synthetic PostgreSQL/ASGI admission nine cases pass, including positive200armed and invalid token401; own containers removed/portsclosed. [Sanitized measured gates](../operations/cfo-private-measurement-owner-reasons-20261225/local-gates.json). These are local contract proofs, not evidence of the live owner refusal cause.
+
+One candidate will be pushed for exact CI. Main/deploy/profileplanstrategy-write freeze remains reserved through finalCI/defaultdeploy/diagnostic-onlyactivation/publicidentity and existing QA follow-up. If denied retain exact fixed category; OWNER_RESERVED requires separate cohort/purpose review and never automatic exclusion removal. If armed same three ordinary questions only. No protected fixture/holdout/14+4/businesswrites or permanent all-user monitor.
+
+---
+
+# Active owner-denial refinement — local gates underway, not deployed
+
+Explicit goal: [own denial diagnosis and unchanged UI3](../operations/cfo-private-measurement-owner-reasons-20261225/goal.md). Main/backend/frontend remain10240c8cb1ec0f9f7ccbdcb3181db30829354229. Independent live consent at09:10:47.248Z returned visible OWNER_NOT_ELIGIBLE:0/3questions/no lease/no provider/export/actions. Subsequent ordinary own reads confirm database user/active/test-domain display, not the exact consent-time failure. Previous failures and unknowns remain retained.
+
+Minimal author4231f7329 integrated asd33c0942d changes only fixed own denial categories and frontend enum. Security/Architecture exact sourceCLEAR; owning20backend/3Node independently pass. Existing admission/query/CSRF/SID/lease/status and all coach/provider/action/tool/model sources remain unchanged. Root full canonical backend and all seven frontend gates are underway; independent QA and own realPG/HTTP validation pending. No new production consent or deployment. Main/deploy slot remains reserved for this diagnostic goal; peer1810 remains separate.
+
+---
+
+# LIVE IMMUTABLE VISIBLE-STATUS / UI3 QA — exact10240
+
+Explicit active goal: [visible admission status, then same ordinary UI3](../operations/cfo-private-measurement-visible-status-20261225/goal.md). Final remote main/backend/frontend10240c8cb1ec0f9f7ccbdcb3181db30829354229. ExactPRCI51755876131/mainCI51758214792 all five SUCCESS; defaultAutoDeploy51759706358 SUCCESS; LAST applicable diagnostic-only manualAutoDeploy51760197161 SUCCESS, READcanaryfalse and pinned LIVErecipient20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. Later workflow_run51760197510 is skipped/non-deploying; no applicable deployment pending.
+
+VerifiedTLS2026-12-25T09:08:53.144367Z bothpublicHTTP200/exact10240, backendokproduction/build09:07:03Z; remote main matches. Local actualDOM/sources/export/frontendgates are independently/scoped cleared; backend/coach/admission unchanged8a157908 retains exactsource prior gates. This is diagnostic observability, not an already proven live-cause fix or general CFO coaching acceptance.
+
+Same independent QA now assigned one own normal UIconsent attempt. Open/reload a fresh normal page so the current deployed UI is actually loaded; public operator chunk6573-5e63452b03cbf0a7.js and shared reason chunk8111-e9c5c6129539c5b9.js identify the reviewed export. Recheck existing authorized normal USER and own visible AAPL Paper bot/4H plan. No silent owner/session switch before the correlated measurement. If denied, read only the fixed visible data-finn-diagnostic-denial/text and hand back category/time; do not read redacted logs or infer HTTPstatus from a code. Pause questions pending a concrete evidence-based next step. If armed, complete exactly all three questions once in one new conversation with realDOMreceipts and private ciphertext-only export within lease/SIDvalidity, then stop/logout/revoke. Privatekey/decryption/export are QA-owned; Root does not invoke them.
+
+No protected fixture/holdout/14+4, orders, activation, confirmations, settings or feedback writes. Preserve prior failures. Fourstages graded individually, technical/content verdict separate; text inequality alone is not a semantic defect. Main/deploy/profileplanstrategy writes remain frozen through terminal QA and explicit release. The permanent all-user AI-admin monitor is not implemented by this goal; this is its temporary measurement foundation only.
+
+---
+
+# Default live10240 — diagnostic activation pending
+
+Exactmain/backend/frontend10240c8cb1ec0f9f7ccbdcb3181db30829354229. PRCI51755876131/mainCI51758214792 all five SUCCESS; mainbackend10130 passed/38 existing skips/2864warnings/658.08s first attempt, retry skipped. LAST defaultAutoDeploy51759706358 SUCCESS (earlier51758719059 skipped is not the gate). VerifiedTLS09:06:18.391908Z bothpublicHTTP200/exactSHA/backendokproduction/build09:03:04Z. Same-SHA diagnostic-only Operations activation51760197161 requested, READcanaryfalse and same pinned LIVErecipient. Final activation/publicidentity/no pending deployment required before independentQA. No new consent/question has occurred on10240 yet.
+
+The temporary measurement remains the active scope, not a permanent all-user AI-admin quality monitor. No coaching logic change or claim of improved coaching/content. The existing independent QA will use the actual visible fixed status in the private pane, never redacted console data. Main/deploy stays frozen through its scoped terminal verdict.
+
+---
+
+# PR1809 merged — exact main10240, mainCI/deployment pending
+
+Definitive remote main10240c8cb1ec0f9f7ccbdcb3181db30829354229, wholetreeca51a552d111a038ec00017d7c1cd6d2f6edb88e equals tested candidate8ce8788f5. ExactheadCI51755876131 all five SUCCESS, backend first attempt/retry skipped. MainCI51758214792 is in progress. No new public deployment, activation or live question yet. Backend8a157908 and coaching/provider/action/Ops/workflow/mobile bytes remain unchanged; only bounded diagnostic panel/status logging differs.
+
+This final evidence branch retains the independent source/localDOM artifacts and all prior failures without runtime code differences. Main/deployslot remains reserved through final mainCI, last defaultdeploy, diagnostic-only bounded activation, exact public identity/no pending deployment and same independent QA's next own-consent/UI3. Prior3f3 consent remains blocked/unknown; this is not yet a live fix or broader coaching verdict.
+
+---
+
+# Visible-status candidate — independent local DOM PASS, exactCI pending
+
+ExactPR1809 head8ce8788f566730c8357f82af7de83cbf1a759fb5 remains frozen; CI51755876131 in progress with fourjobsSUCCESS/backendfirstsuiteactive. Sourcef0c/Securityclear and independent local source21/21CLEAR; actualDOMfollowup onapp/export178262 PASS: one normal consent with captureoff visibly renders CAPTURE_INACTIVE, and no diagnostic button/status without explicitquery. [Independent followup](../operations/cfo-private-measurement-visible-status-20261225/local-dom-followup-qa.md), SHA256641e77ce886f6082f8a5048b2368caeede04253437d96502c0ec23a72d68e5e9. Prior onboardingblocked fixture and production3f3 block remain separate failures, not relabeled.
+
+All sevenfrontendgates/build/auditPASS. Concrete62document/50staticreference scan has0missing; display and sharedreason bundles are separate referenced artifacts, no localorigins/fixtureprefix in anychunk. Initial scanner incorrectly assumed co-location; corrected graph check retains that command error. An early argv-stop hash also refused after interpreter/npm exec; one-time currentPID/lstart/CWD/group/listener/UID proof stopped only two own process groups with Securityclearance. No DB/Redisflush or unrelated process signal. The single-run helper must not be blindly reused.
+
+This branch is evidence-only; runtime release candidate8ce is unchanged. Current public/main remains3f3; no new deployment/livequestion or underlying admission fix/contentacceptance claimed. Main/deployslot remains reserved through finalCI/deploy/activation and independentQA. Backend8a15/coach/operations/workflows/mobile are byte-identical to currentmain; previous backend/provider gates are exactsource-equivalent, not freshly rerun.
+
+---
+
+# Visible diagnostic-status candidate — frontend gates passed, localDOM review pending
+
+Explicit user goal: [visible status and unchanged ordinary UI3](../operations/cfo-private-measurement-visible-status-20261225/goal.md). Public/main remains3f3b154d5097251e8d80555e4d792b617aebebf1; previous3f3 liveconsent was terminalBLOCKED with redacted console/0questions. Root does not read or transform redacted logs. Sourcef0c35f568 integrated asdd77 plus test-only canonical wiring/harness context; app/export pin178262a0a31411a27d2d6e4d9abe060ba5bba8d7. Only a fixed four-value own-consent status can render in explicit diagnostic pane. No raw errorbody is shown/logged for consent. No backend/coaching/action/model/tool/Ops/workflow/mobile changes.
+
+Security/Architecture sourceCLEARf0c and helper407preexecclear; sourceunit3/3, Root all sevenfrontendgates/build/auditPASS. Firstcommandsslice failed because the existing isolated admin-auth VMharness lacked the actual newly imported logger helper; its actual helper dependency was supplied, with no assertion removed/weakened. The red attempt is retained. New unit is wired into canonicaltest:commands. Independent source/export/localDOM review is underway; no new production test or deployment yet. Own local API/web18003/18004 use PG55436/Redis56385DB3/4 with captureoff/no worker/provider.
+
+Backendtree8a157908/Ops/workflows/mobile are byte-identical to3f3, including previously verified fullbackend10133/35existing skips, worker real-provider18/18 and realPGadmission3/3; these are source-equivalent prior proofs, not new reruns on frontend-only code. Current candidateCI is pending. Main/deployslot remains reserved; no live cause/fix or CFOquality acceptance claimed.
+
+---
+
+# Admission-observability candidate — complete local gates, CI pending
+
+User goal remains diagnosing/fixing unavailable private measurement and then same ordinary UI3, without coach changes. Author f990bcb73fea895b7698d7a875e75ee048bfd34d integrated as1a94bc4345a4ef0dab794953d7fa1b3dc5cecc1e, backendtree8a157908a0f415f86b484a734971703a575d1ece. Only consent rejection gains a fixed non-secret reason category; existing guards/statuses remain decisive, positive path/stop/receipt unchanged. No cause of the fresh32185 live403 is yet established. No coach/provider/tool/action/frontend/mobile/Ops/workflow source changes.
+
+Measured local gates: full canonical10133 passed/35 existing skips/2864warnings/543.21s/exit0; real-provider worker-driven18/18 action contracts, zero broker orders/Livebots/Livecalls/productionconnections; own isolated realPG/normalHTTP admission3/3 proving capture-off, ineligible-owner and revoked-session separation; all seven frontend gates/build/auditPASS. Independent QA and Security/Architecture sourceCLEAR, each20/20 owning tests. Own local API/worker stopped after proof, databases/queues retained. [Sanitized hashes/counts](../operations/cfo-private-measurement-admission-20261225/local-gates.json). Initial local helper short-SHA assertion was retained as command-error before any service start; exact40pin correction did not weaken guards.
+
+One candidate is now prepared for exact-headCI. Current main/public remains32185, freshactivation51746942946SUCCESS with previous QA terminal403/0questions. New code is not deployed and no new QA is active. Main/deployslot remains reserved through finalCI/defaultdeploy/diagnostic-onlyactivation/publicidentity and existing QA follow-up. Next liveconsent diagnoses the specific gate; only ifarmed does same exactUI3 follow. No blind retry or auth weakening, no protected fixture/holdout/14+4/businesswrites. Evidence of old failures remains retained; no broader CFO acceptance.
+
+---
+
+# Fresh live admission failure retained — capture-only source diagnosis underway
+
+Independent QA on freshly activated32185: consent click2026-12-25T07:28:30.473Z, correlated fetchAuth console07:28:31.318Z, HTTP403 fixed body Diagnostic session unavailable. No lease,0/3 questions, no provider/export/action. [Terminal report](../operations/cfo-private-measurement-admission-20261225/fresh-consent-403-qa.md), SHA25618cada497f54d9fe78edec87b1d5d84c700358033d9225b4f7fe7c0312de1d56. Concrete subcondition remains unknown; source shows ordinary-SID or combined session/eligibility refusal before start_lease. No protected-boundary inference or stale-log substitution.
+
+The explicit user request to diagnose/fix admission remains active. Build prepares a minimal capture-only stable rejection-category contract while preserving all current allow/reject guards, statuses, roles, owner/session/source/key/TTL/exclusion rules. No coach/provider/question/action change. Independent Security reviews the design; exact source and applicable gates required before a new candidate/deploy. No new official QA is active, no blind live retry. Main/deployslot remains reserved for this authorized investigation.
+
+---
+
+# LIVE SAME-SHA ADMISSION/UI3 QA — immutable32185
+
+Fresh diagnostic-only AutoDeploy51746942946 SUCCESS on unchanged main32185f0db83076e3bdbe48ca9ebf2f7961e3463d, READcanaryfalse, pinned LIVEpublicfingerprint20367e3c4e6d1116d8ef4e88a64a370c9fa0be56c5b99bd3ad5d05eacabbcc00. Existing exactCI51663434881/mainCI51665952478 and defaultdeploy51667803438 SUCCESS; no newer applicable deployment pending. VerifiedTLS07:27:30.501326Z backend/frontend both200/exact32185, productionok/build07:25:42Z; remote main matches.
+
+Explicitactivegoal: [admission diagnosis and same three ordinary live questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Same existing independentQA now assigned one explicit normalUIselfconsent attempt with correlated console status/fixedbody observation if denied. If armed, complete exactUI3 and ciphertext-onlyexport within lease/SIDvalidity. No protectedfixture/holdout/business/settings/feedback or coachchange. QA owns execution/privatekey/export/decryption/verdict. Keepmain/deploy frozen through terminalQA. No source fix or coaching change has been made; purpose is evidence-based diagnosis rather than guessing.
+
+---
+
+# Same-SHA diagnostic reactivation pending
+
+Ops helper87a0 requested diagnostic-only AutoDeploy51746942946 on unchanged current main32185, READcanaryfalse and same pinned LIVErecipient. CI and previous deployments remain unchanged; current public proof07:23:45Z is32185/HTTP200/backendok. No source fix or coaching change. Fresh activation and final public identity are pending; QA has not started new consent/UI3.
+
+QA could safely read a pre-existing consent console403 with fixed body Diagnostic session unavailable. Its eventtimestamp07:23:52Z is not correlated to the old official UI click; it must not be presented as that attempt. Combined admission includes activation/cohort/exclusions, so this log does not prove a specific SID/configuration failure. [Clarification](../operations/cfo-private-measurement-admission-20261225/prior-blocker-log-clarification.md).
+
+---
+
+# Active private-measurement admission investigation — no source change
+
+Explicit user goal: [admission diagnosis and same three ordinary live questions](../operations/cfo-private-measurement-admission-20261225/goal.md). Main remains32185f0db83076e3bdbe48ca9ebf2f7961e3463d. Prior exactCI/defaultdeploy/activation succeeded, but QA was terminal BLOCKED before consent (0/3 questions), reportsha eecfd0ecc830881c033dcedd1209a5ec68afca1e201b5982a138a149155a728a. Actual server reason remains unknown. The previous grant has elapsed; no new live call or source patch yet. Main/deployslot is available and reserved for this diagnostic task, peer release idle.
+
+Build prepares only source/configuration investigation and a fresh same-SHA bounded Ops activation; independent QA prepares one normal self-consent HTTP status/body observation. No auth, cohort or exclusion weakening; no protected fixture/private ID access by Build. Coach logic unchanged. Do not substitute current generic UI message for a proven cause. Current QA has not started production testing.
+
+---
+
+# Active diagnostic-only release — complete local gates, CI/deploy pending
+
+Explicit active goal: [ordinary live three-question measurement](../operations/cfo-live-diagnostic-chain-20261224/goal.md). No coaching, prompt, model, tool, question-selection, feedback or answer-template repair belongs to this batch. The coordinated base is definitive main295aa0ad49149ba05252a28995bdde9d7f0c7c50 (PR1806); its mobile/Portfolio source and evidence are retained. The integrated backend tree be3b8e9d799758424c4ba0b2291af7713e85acab is identical to independently source-cleared and locally tested322eb6546. One diagnostic release candidate is being prepared; no new deployment or live question has occurred.
+
+Measured local gates: complete canonical backend10130 passed/35 existing skips/541.89s/exit0; real-provider worker action matrix18/18 with zero Live bots or broker orders; owning222 tests, independent pool/contract/gateway29 and Ops55; all seven frontend gates including61 i18n/171 commands/14 proposals/audit0/build. Real Redis7.2.17 synthetic Lua quota/stop/TTL parity also passed separately. [Measured gate hashes](../operations/cfo-live-diagnostic-chain-20261224/local-gates.json).
+
+Independent local UI3: technical chain3/3 complete, six SDK calls and24 encrypted events, normal login and genuine DOM receipts. Content remains NOT_ACCEPTED: in turns1/2 the retained visible model answer differs from server publication; turn2 loses its requested swing/4H-profile comparison. Turn3 is semantically intact. The first proven break is exchange→serverterminal; exact function is unproven. This is local evidence, not production acceptance, and the coaching defect is deliberately unchanged. Prior incomplete/failed attempts remain retained; none was renamed green.
+
+Main/deploy slot is now reserved for this diagnostic batch through exact CI, last AutoDeploy, diagnostic-only bounded Operations activation, matching public SHA and the same independent QA's three ordinary live UI questions. READ canary off, no protected fixture/holdout/14+4 run, no business/order/confirmation writes. QA alone owns private recipient/decryption and the ciphertext export workflow. Build only verifies deployment identity/availability after release. Do not deploy or change the candidate during official QA; no automatic follow-up repair or matrix is authorized by its verdict.
+
+---
+
+## PR1806 unified native Portfolio summary — local checks complete, not deployed
+
+Active user scope: finish the chart-first Portfolio release and iPhone installation, with the latest requested cohesive target/CFO/cash redesign included. Current main/public identity was last verified as20539c33345bed57cce20f1d008d968e206531d1; no merge or deployment from this task yet. The earlier fa93 CI51654187260 succeeded but is superseded by the new design. Build5 installed/launched is also only an interim artifact.
+
+New native summary and build6 configuration are local: mobile typecheck/lint/test:chat142 and Expo web/iOS/Android exports pass. The first independent review identified a stale saved-target P2, fixed locally with new return-from-profile regressions; exact final independent review is NO_BLOCKER_SOURCE (17/17 independent tests plus late-response/freeform probes). A real device Release archive is building. No claims yet for build6 signing/install, final CI, deployment or physical UI flows.
+
+Backend/ops/workflows and CFO source remain unchanged from20539; historical CFO BLOCKED/NOT_ACCEPTED evidence stays separate. Final immutable source/release/artifact evidence will be retained on a separate evidence branch; no docs-only runtime deployment.
+
+---
+
+## Final local combination — frozen UI0441 + CFO1803, joint release plan
+
+The candidate includes frozen UI hotfix0441b41149e32d609cb69881bd29567d850dcf80 (PR1804, parentmain533) and CFO PR1803. Frontend must equal UI treeeb2614a79a954731dc4fbf065e643b09be1bb77c; backend must remain10359608c09e09bbeedbdc77fdbe6044051bc2fd, already tested on e889 with10090pass/35skips546.76s/exit0. Skips are10existing and25admin opt-inPG cases separately tested by its independent review. CFO provider/evidence/runtime sources remain identical to reviewedf1/test19a and locally accepted14+4/18-worker proofs. Mobile/ops/workflows stay identical to main533.
+
+Both exact PR-CI gates must pass. Agreed order: other Build merges UI1804, then this Build merges1803 against the fixed expected head and verifies the entire finalmain tree equals this tested combination. Any intermediate mainCI is cancelled before a deploy. Only the last combinedmain CI and AutoDeploy may proceed. Then approved Operations QA-only activation, last public identity/no pending deployment proof, and separate admin-bounded QA and full original14+4 CFO QA use one immutable finalSHA. No official QA starts earlier; no ordinary-user/business/Live writes. Each goal has an independent scoped verdict. No extra docs-only main push under QA.
+
+## Combined local integration with PR1802 — production release remains separately frozen
+
+Local candidate includes definitive main533ec43a9ea386f8d8ff8ec3806f12ccf0363830 plus CFO PR1803. The only merge conflict was this append-only status prefix; both releases' evidence is preserved below. Admin/export/mobile/ops/workflows must remain byte-identical to533; CFO application/contract tests fromf1/19a remain intact. Combined full backend and exact-headCI are required before merge. Earlier local10069/14+4/18-worker proofs remain measured on their explicit pins, not an already-combined whole-tree claim.
+
+PR1802 owns main/deploy/its boundedQA until its explicit terminal release. There is no official CFO-QA active. Do not merge/deploy this candidate during that release. After final integration gates and slot return, deploy exact finalmain, verify publicidentity and QA-onlyactivation, and reuse same independentQA for full unchanged14+4. No ordinary-user/globalcoachingacceptance or fixture/business/Live writes.
+
+# PR1802 admin capability release — final export candidate, CI pending
+
+Explicit user goal: final checks, merge and deploy the reviewed permanent testaccount removal. Original product source1f2c36a7fa51894af3635cd8d7fdd7fff9362e1e/base main-publicffc03083. All12 QA-reviewed source hashes match. This is an admin capability release, not a FINN content fix or acceptance of any other active QA goal. Root CFO release coordination is pending; no merge/deploy or official admin production QA yet.
+
+Initial exact-head CI51607674507 retained RED: frontend export-input verification rejected the missing tracked out/ export. Backend10066passed/38skips and Security/mobile/workflow passed. The25 explicit opt-in PostgreSQL cases among those CI skips all ran locally and independently; no new threshold waiver. Final candidate now includes a fresh successful web export from unchanged source plus release documentation, with final exact-head CI still required. Independent artifact QA is checking source parity and export wiring.
+
+Local39 targeted tests,25 real PostgreSQL adversarial cases and empty canonical-schema clone PASS; seven frontend gates PASS. Independent QA/Security25PG+28unit tests and Architecture sourceclear remain bounded local evidence. No production accounts/messages/orders/settings changed. [Explicit release goal](../operations/admin-test-account-delete/release-goal.md). After deployment, only matching public identity/availability is Build-owned; the existing QA task owns the bounded terminal independent verdict. No protected runner or CFO provider/content scope is added.
+
+---
+
+## Complete local gates — pending final CI and coordinated integration
+
+Root integrated test-only19a as applicationb03a494cc9e833ab60be545b9294f76108329676; backendtree equals exact tested author19a2d52ada3decc14d8ee4f5355864caa1aace93. Full canonical backend10069passed/10existing skips557.58s/exit0; Root303focused and author400owning pass. Sourcef1 QA62/Security102 clear; foundationtest-only19a QA44/Security44 clear. No productsource change in19a, no old assertion removed.
+
+Fresh correct-route actual-provider14+4 on code-equivalentc44 completed18/18, all captureCOMPLETE/raw=published/GETSSE, owner/source/business unchanged, foreign404/revoked401. IndependentQA ACCEPTED_LOCAL14/14 content+4precursors, eachscore>=11/allaxes>=1; artifactSHAea44b46e1c8a6e7e0094ad4915ee7ef8f541b551b39c1283c683e919dacf8d2e. Worker-driven18actionmatrix PASS18/18, brokerorders/Livebots/Livecalls/productionconnections0; artifactSHA53188fa5138ad1f7b6a223fd0ff7ae986f424c07d15d5c60f7d53d2c41db2509. Old16queuedDB0 payloadbytesunchanged; noflush/replay/reset. RealPG TEMP-only proof8owner/status/actionnegatives PASS. Allfour own API/worker processes verified and gracefully stopped; existing labs retained.
+
+Same draftPR1803; final exact-headCI pending. Main/live lastverifiedffc030, no officialliveQAactive; main/deploy reservation temporarilyreleasedforPR1802, no merge/deploy here before its finalmain/live/terminalboundedQA and combinedintegrationgates. Official14+4 stillUNTESTED; earlierP0/source/testhelperreds retained in goal/gates. No ordinary-user/globalcoachingacceptance, no semantic/model/prompt/tool/actionrights changes.
+
+## Corrected local READ consumer — final source review and full gates pending
+
+Author f1dd5e7935a6f5dbcc8d13dbaf9b640a9e495185 (on7c) is integrated byte-identically as applicationadbb88623042c0949f30d3505d7fb14cb0c88ca3. Security found a real7c consumer bug: encrypted provider-unavailable could count as passed. That is corrected: fixed answer_originruntime_failure remains encrypted but counts infrastructure failure; unavailable→completed executes both cases and report remains failed. Author356 focused tests pass; exact source QA/Security reviews and Root fresh full/focused runs pending. No new provider/service/protected calls yet.
+
+OldRoot7c/d813 full suite was intentionally interrupted after1935pass114.64s/exit2, NOT a full pass. Old draftCI51607250102 on82ec was deliberately cancelled for known source blocker. Retain all reds, no threshold/assertion/skip waiver. Same draftPR1803 continues; no merge/deploy. Main/liveffc030 remains unchanged with full14+4 untested. Local tool delta pre-execution clearances require this separately cleared exact source and proof/health/queue bounds.
+
+## Local READ admission-contract candidate — no new deployment
+
+Active user goal remains ValueError investigation/repair/fullvalidation/deploy and same QA's entire14+4 live. Main/liveffc03083af0855f0cad380b7e43e72b7c689aff3 is unchanged; last P0routeguard BLOCKED report retained in docs/operations/cfo-read-admission-20261224. Actual live predicate remains unknown. No official QA active and no protected rerun.
+
+Author7c758882fa6bac5dc8e110531a5bd4174db6de61 integrated byte-identically as applicationd8134766f4612295a0c2ae2da6476d52f83eb0e7. Author355 focused tests pass. Root focused/full backend are running. Independent exact source QA/Security/Architecture pending; only design and local-tool delta pre-execution clearances exist. No new provider/service calls yet. Source changes are route admission/provenance/evidence and regressions only, no semantic/model/tool/action/client/Ops/workflow changes. Fresh local14+4/18worker gates required after source clearance. No ordinary-user/global coaching acceptance.
+
+Main/deploy remains reserved through this complete coherent repair plus terminal same-agent live QA. Only local candidate/evidence branches may change until final gates; no automatic loop or speculative release.
+
+# Active evidence import-boundary repair — source clear, local full gates running
+
+The same explicit user task remains unresolved: fix evidence ValueError and execute complete14+4 live QA. Base/main/live35bd633d8116a7dfbfc340be7496e72e57d9e9c8. Previous P0 workflow51593318954 is terminal BLOCKED/UNTESTED at evidence_guard/plainValueError; no ciphertext/full matrix. No active protected run. Root isolated branch codex/cfo-evidence-import-boundary-release-20261224; original dirty workspace untouched; main/deployslot remains reserved.
+
+Concrete local import witness: released35bd evidence append with globalpython3/Pydantic1.10.26 fails plainValueError when importing READ_TOOL_NAMES through application schemas; backendvenv/Pydantic2.13.4 succeeds. New author76b6108dbdcf38b035ca2d6949fa19ef50a9970f (integratedb31) uses one side-effect-free domain set shared by product and evidence; same17 names and identical provider-facing definitions hash. Root's same before/after synthetic script fails onold and encrypts onnew without loadingPydantic. This is a local causal witness, not a measured protected-host version claim.
+
+Independent source QA/Security clear76b,81 affected tests each; author335focused passed. Root fullcanonical onb31 and verified focused modules running. The first Root focused command named a nonexistent optional module and ran0tests/exit4; corrected verified paths are used and the command-error log is retained, not counted as a source/test pass. No known assertion dropped, threshold lowered or new skip.
+
+[Current goal](../operations/cfo-evidence-import-boundary-20261224/goal.md) · [Retained sanitized35bd blocker](../operations/cfo-evidence-import-boundary-20261224/retained-live-blocker-35bd.md). No model/prompt/action/API/auth/client/Ops/workflow change; READ service only imports/re-exports the same domain contract. Source query/owner/privacy/encryption/effect/SID guards stay. No new PR/deploy/protected call yet. Old query repair remains valid for its reproduced class; it did not resolve the liveguard failure. All older reds retained below.
+
+---
+
+# Current evidence ValueError repair — source clear, full gates pending
+
+User-authorized root branch codex/cfo-evidence-valueerror-release-20261224 on base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Integrated application a498e6d17 is byte-identical to independently reviewed207e37b64213b8b26e6207e748936092d6103914. QA68 relevant tests and Security40 scoped source CLEAR; Root owning260passed in6.53s. Full canonical backend running; no PR CI, new deployment or protected run yet.
+
+The proven local defect is overbroad JSONB decoding: an unrelated synthetic5000digit value makes old whole-state fetch raise plain ValueError; the new owner/run/conversation/terminal-bound projection returns only intact tool_trace and typed shape flags. Legacy missing/JSONnull exchange=[] preserved; malformed selected trace and its decoder errors fail closed. No scalar normalization, owner/action/auth relaxation or answer rewrite. Fixed evidence substages are private-value-free; post-callback case_finalize clears stale diagnosis. Old e3db null-boundary regression and WIP fake-type test red were corrected without weakening original checks.
+
+Live33ea still has UNKNOWN inner cause and BLOCKED14+4. The local before/after proves a structural defect class, not that live P0 had the synthetic huge value. [Active goal](../operations/cfo-evidence-valueerror-fix-20261224/goal.md) · [Retained sanitized blocker](../operations/cfo-evidence-valueerror-fix-20261224/retained-live-qa-blocker-33ea.md). Root's offline18 own provider-source rows also encrypt successfully with synthetic terminal identity; no live cause or content acceptance inferred. Product/model/facts/API/authguard/clients/Ops/workflows unchanged. Main/deployslot remains reserved; no official QA active until a new verified exact-SHA handoff.
+
+---
+
+# Active terminal evidence ValueError repair — investigation, no candidate yet
+
+New explicit user task: reproduce/fix the terminal_evidence ValueError, fully test/deploy and let existing independent QA execute the complete14+4 live set. Base/main/live33ea7d692f392cf0537fcbdb9a8d740436fff34b. Root isolated branch codex/cfo-evidence-valueerror-release-20261224; original dirty workspace untouched. No source fix, new production call, candidate, merge/deploy or content acceptance yet. Main/deployslot reserved for this goal.
+
+Prior independent live51559181733 is terminal BLOCKED/UNTESTED: plain ValueError at terminal_evidence, POST200+terminal-observation boundary reached,1attempt/0complete, no ciphertext or effect-after, actual inner cause unknown. SID200/revoke401 passed. Own local minimal realPG row→trace→Fernet/effect chain and offline replay of18 earlier own local provider source rows succeed; these do not reproduce the live error or prove its cause. No NaN or import/binding theory is promoted to fact.
+
+[Current explicit goal](../operations/cfo-evidence-valueerror-fix-20261224/goal.md) · [Retained sanitized live blocker](../operations/cfo-evidence-valueerror-fix-20261224/retained-live-qa-blocker-33ea.md). Build works only on public code/own fixtures; existing QA/Security review source. No protected Build inspection or runner call. Old canonical snapshots below are historical, not current measured release authority.
+
+---
+
+# Current READ QA diagnostic candidate — local gates pending
+
+User-authorized deployment/retest continues after c640's terminal provenance block. Active isolated branch codex/cfo-qa-read-diagnostic-release-20261224 on exact main/live c640300785b01be6cb9c060c5e38575b5546d056. Only QA runner, a synthetic HTTP integration test module and evidence/docs change. Product/API/authguard/facts/model/clients/Ops/workflows remain exact c640. No protected Build call or production change in this phase.
+
+Integrated application pin158b42a90 carries reviewed dc8/628/7ddd diagnostic successors. Owning256 passed in5.95s; canonical full backend is running. Final independent source delta clearance and exact-head CI pending. Actual loopback HTTP main→SID→POST/SSE/GET→synthetic trace→Fernet→effect comparison is covered, including primary+cleanup failures and reuse HTTP/exception distinction. Fixed phase/class labels only; unknown stays unknown. No real-provider/live-cause or universal diagnostic completeness claim.
+
+c640 SID/authpreflight51550367633 PASS; provenance51550860583 terminal FAILURE/BLOCKED:1attempted/0completed, empty encrypted evidence and missing effect-after. POST dispatch and actual RuntimeError/ValueError cause unknown. Full14+4 never started. [Retained sanitized report](../operations/cfo-qa-read-diagnostic-20261224/retained-live-blocker-c640.md) · [Narrow diagnostic goal](../operations/cfo-qa-read-diagnostic-20261224/goal.md). All previous reds remain retained. Main/deployslot remains reserved, no active official QA.
+
+---
+
+# Current SID QA repair — guard-order successor; fresh gates pending
+
+Active draft PR #1798, branch `codex/cfo-qa-sid-release-20261224`, main/live remains199958e4cb4c4f1042aa41bdababa7338bf9e4ec. The prior42ec6/7deffe local full gate is RED:9failed/10027passed/10existing skips,532.87s. All9 concern existing transport-audit no-mint/no-INSERT and valid JWT/revocation tests; no failed case, guard or threshold is removed. No merge/deploy or renewed protected run occurred on that red predecessor.
+
+Exact b9a34529af4ac1b9ae59ef673da6b41f5876ed8e restores all fixture/own-read/foreign-run guards BEFORE token signing/decoding and SID INSERT, preserving exact expiry and final revocation. The old opaque valid-case token stub becomes a tracking wrapper around the real signer/decoder under a synthetic key. Original unsafe and cleanup assertions remain. Independent QA/Security scoped source CLEAR; author249/QA63/Security38 owning tests pass. Root's fresh integrated owning/full-backend and final exact-head CI still must pass.
+
+No product/API/authguard/facts/model/coaching/client/Ops/workflow bytes change versus199958. Only QA runner/tests/docs change. The deployed199958 independent QA remains terminal BLOCKED/UNTESTED before all14+4 content turns; that report is retained below. No new identity, secret binding, refresh credential, fixture/business write, ordinary-user access or auth exception. [Current goal and retained regression](../operations/cfo-qa-sid-session-repair-goal-20261224.md).
+
+Main/deployslot remains reserved for this user's repair/deploy/retest task; no official QA is active during local repair. After all gates, deploy and activate the dedicated QA-only READ cohort through Operations, verify fresh exact public identity, then reuse the existing independent QA agent for the whole unchanged live set. No source/local/technical success upgrades the old blocked live verdict.
+
+---
+
+# Current protected READ QA SID repair candidate — integrated gates pending
+
+User's deploy-and-live-retest goal continues after the measured199958 runner-auth block. Active branch `codex/cfo-qa-sid-release-20261224`, base main/live199958e4cb4c4f1042aa41bdababa7338bf9e4ec. Only QA runner/tests/docs change; production/API/auth utilities/model/facts/clients/Ops/workflows remain byte-identical to199958. No protected Build call or production change in this repair phase.
+
+Reviewed author pin f05b4b6d3bc8019e68dd52cd3aced28da4d454a2: QA and Security/Architecture scoped source CLEAR, focused196 and independent10 real-validator synthetic tests pass. READ now holds one bounded ordinary SID through the entire matrix/evidence; default short sessions remain5min; finite deadline<=4800 yields<=90min TTL with exact JWT/DBexpiry and remaining-life guard. Finally revokes and verifies401; cleanup failure CLI1. No stateless READ fallback or guard/ownership/role relaxation. Other legacy profiles unchanged.
+
+[Current repair goal](../operations/cfo-qa-sid-session-repair-goal-20261224.md). Final integrated owning/full-backend and exact-head CI are pending; draft PR #1798 exists, but no new merge/deployment or live acceptance is inferred. Original14+4 remain UNTESTED on199958 in production. Existing local provider/action/web proofs are retained solely for unchanged product bytes. Main/deployslot remains reserved for this one repair/retest cycle; prior QA has stopped.
+
+---
+
+# Current CFO READ release — live QA blocked before content; auth runner repair active
+
+Main/backend/frontend remain `199958e4cb4c4f1042aa41bdababa7338bf9e4ec`, PR #1797, both CI runs and last deployment/QA activation successful. Independent QA is terminal **BLOCKED / UNTESTED**. Authpreflight51538943000 PASS proves normal SID/session revocation. Harmless READ51539499582 stopped before planned/attempted/completed cases (all0): its ordinary SID preflight passed200/revoked401, then the separate legacy token withoutsid failed AuthMe401. No provider, READ provenance, answer or matrix effect snapshot was reached. The14+4 content set remains untested in production; no live QA release clearance.
+
+[Independent sanitized handoff](../operations/cfo-read-clock-release-20261224/live-qa-auth-blocker-199958.md) · [Measured gates and artifact hashes](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json).
+
+Build accepted this declassified source handoff and is repairing only QA authentication in an isolated branch on199958. Existing ordinary SID auth must remain active over the complete READ run and be revoked in finally with reuse401 proof. No stateless fallback, authguard exception, new owner, secret binding, refresh credential, fixture/business write, coaching change or normal-user permission change is authorized. The existing five-minute preflight/transport sessions remain unchanged; any bounded matrix-session lifetime needs independent Security review. Real synthetic ordinary-validator tests must cover success/error/cleanup instead of mocking every token as200.
+
+The approved QA runner has stopped, no bypass/retry was used. Production remains unchanged during local repair. Main/deployslot stays reserved for the user's ongoing repair/deploy/retest goal; no official QA is currently active. Further release requires source QA/Security review, applicable local tests, exact-head/main CI, last successful AutoDeploy+QA activation and fresh public identity before assigning the existing QA agent again. Earlier local14+4/18-worker/full-backend results remain local/application-identical evidence; they do not upgrade this blocked live verdict.
+
+---
+
+# Current CFO READ release — immutable live QA handoff ready
+
+Frozen exact main/backend/frontend `199958e4cb4c4f1042aa41bdababa7338bf9e4ec`, PR #1797. Exact-head CI51533226203 and mainCI51535128246 all five jobs SUCCESS; both backend first attempts10023passed/13existing CI skips, no retry. Last owner-dispatched AutoDeploy51538161766 SUCCESS after default-offAutoDeploy51537785503 SUCCESS. The former requested the protected QA-only READ canary; Operations resolves/persists that binding privately. Build has not inspected it or run an authenticated/protected test.
+
+Build public TLS proof at2026-12-24T07:43:24.502760Z: backend/frontend HTTP200, both exact199958, backendstatusok/production, build2026-12-24T07:41:50Z. Main ref is exact199958 and no newer pending candidate deployment was found. Dedicated READ runtime/provenance, protected auth, full answer quality and no-effect checks remain for independent QA. Main/deployslot is frozen until terminal QA and explicit release.
+
+User-authorized independent goal: original14declassified failure families plus4precursors, whole-answer six-axis/hard guards, truthful clock/pair/owner/Paper-Live boundaries, READ-only negative safety, history and polling/SSE, foreign denial, revocation and owner-effect equality. Existing protected read_coach_canary profile only; no fixture writes, sealed matrix, orders, bot activation, normal-user mutations or global rollout. QA alone decrypts the answer/source evidence and issues the verdict. Technical runner success alone is not content acceptance.
+
+[Exact live QA goal](../operations/cfo-read-clock-release-20261224/live-qa-goal.md) · [Measured Build/CI/deploy gates](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json) · [Public identity proof](../operations/cfo-read-clock-release-20261224/public-release-proof.json).
+
+Full local backend10024/10existing skips on application-identicale850, final224owning tests, two independentlyaccepted14+4 providerarms and18/18workercontracts remain measured local evidence. Finalcomposition QA/Security/Architectureclearedcc2. No live-content acceptance is inferred. All historical red evidence remains below.
+
+---
+
+# Current CFO READ release — PR #1797 merged; main CI pending
+
+Exact main `199958e4cb4c4f1042aa41bdababa7338bf9e4ec` is the merged PR #1797; fetched Git tree comparison with tested candidate cc2b1b2e3 is empty. Exact-head CI51533226203 passed all five jobs (backend10023/13existing CI skips, first attempt, no retry). Main CI51535128246 is running. No production deployment, canary activation or official live QA is inferred yet. Main/deploy slot remains reserved through the final public identity and independent QA verdict.
+
+The full local backend on application-identical e850 passed10024/10existing skips. Final QA-only changes passed224 owning tests. Two full original14+fourprecursor model arms were independently accepted on unchanged373 application bytes; full worker18/18 and web gates are green. Final cc2 composition has independent QA/Security/Architecture source clearance; all historical red evidence remains below.
+
+The rollout is a dedicated QA-only READ canary, not ordinary-user coaching/action acceptance. Only Operations resolves the protected binding remotely. The cleared profile compares62 required owner-state tables plus4 optional legacy reports, keeps state fingerprints/rowcounts in memory, and exposes only unchanged/static66 in the public report. QA alone decrypts full answers/source traces and grades them. Build verifies only public availability/identity after the last deployment.
+
+[Measured source/local/CI gates](../operations/cfo-read-clock-release-20261224/local-and-ci-gates.json) · [Active goal](../operations/cfo-read-clock-release-goal-20261224.md).
+
+---
+
+# Current CFO READ clock-contract candidate — PR #1797
+
+Phase: **FINAL_LOCAL_BACKEND_AND_CI_PENDING**. User-authorized merge/deploy and independent live QA. One clean branch `codex/cfo-clean-read-port-20261224`, main base `ac0073ef33e07a1ad43cf9c01dc3ad8a82bdbe16`; no merge, deployment, activation or live QA for this goal yet. [Active goal and boundaries](../operations/cfo-read-clock-release-goal-20261224.md).
+
+Rollout is default-off **QA-only READ canary**, not ordinary-user coaching/action acceptance. The remote Operations workflow derives the protected owner without disclosing identity/credentials to Build. Derived state persists only in protected server PM2 env/dumps (0700/0600), not memory-only. Automatic deployments/rollback close it. Independent QA owns authenticated live tests after stable exact main/backend/frontend identity and explicit owner-dispatched activation.
+
+Application source `373a963a495181438b7eeab44f7d9bf72cbe12cb`: independent original14+fourprecursors first and unchanged warm confirmation both ACCEPTED_LOCAL14, same model/medium/fixtures/questions/rubric, all18 completed/captureCOMPLETE/raw=published/GET=SSE, source/business unchanged, foreign404 and revoked401. Artifact hashes `af69b6ab3795c613cb833d72278f0604015b6bb000c56f613fd9cc9d3084dbed` and `3b0c7da3cfcefdca2ef00ed6a05a72216c4857035de09bef1ad5279dcd7b9c39`. Complete isolated worker action matrix18/18, brokerorders/Livecalls0; artifact `da307b9b03c9f2b4d1d410ab7c6a956a620115c126134a05f9ae27adb8b4e7c1`. Web typecheck/lint:i18n/61i18n/153commands/14proposals/audit/export CLI0; required tracked export is committed.
+
+Retained373 full backend:4failed/10016passed/10existing skips,532.87s. All four are pre-existing static assertions for intentionally changed Ops/workflow wiring: old fixed raw PM2 filename, inline save command, one-shot guard string and CI-only checkout expression. They are updated to the private helper, preserved readiness order, expanded no-resume guard and exact manual-or-CI SHA path with owner/main verification. No assertion threshold, case or skip removed. Owning73 tests pass. Final full suite and exact-head CI still required; no red gate is called green.
+
+Final protected QA profile source `d9e4e91461c668508b2837325b13c3a1ac4b4ad8` has scoped independent QA/Security/Architecture clearance (184 focused): owner-bound encrypted full answers/traces, explicit no-completed-read evidence, strict READ tool allowlist, GET/SSE identity/action parity, 62-required/4-optional-table owner effect fingerprint and public ciphertext-only status/count/hash summaries. Ops privacy source f634 and test-only b463 are independently clear. Final integrated application service/API/schema/client/Ops runtime bytes are unchanged from373; subsequent changes are QA infrastructure/tests/status. These source reviews are not live-content acceptance.
+
+Earlier clean23291 backend9995/10existing skips and its two14+4 passes remain predecessors. Evaluatedfa83618 failures, prior backend/tooling failures, old PR CI51522812536 frontend export failure and blocked evidence-profile predecessors remain retained. No broad experimental branch or its red gates is merged. Production availability, canary activation and independent live verdict remain unmeasured.
+
+Final QA-only owner-state inventory/privacy successors dfc6/46ff are independently source-cleared: 62 required direct-owner state tables and four optional legacy report tables (absence differs from present-empty), 10k rows/table and16MiB total bounds. Expected chat/run/auth/audit churn and global singletons are explicitly excluded. Full fingerprints/row counts remain in memory; public evidence exposes only unchanged and static table count66. Product runtime bytes remain identical to373/e850. Owning186 tests passed at46ff; integrated owning tests and final exact-head CI must finish before merge. No protected/live operation has occurred.
+
+---
+
+# Active client release candidate: PR1796 / build4 / audit repair
+
+User goal: final checks, merge/deploy, install1.0.0(4). Frozen app e81b6677c72c077b8eba9d6e9f5bdb6e8cd55cad; mobile tree57330a97c8cfd82f9a3a97d7ea59c75be125c1e7 remains equal78f1a04ab. Base main/public0872351ab93a11086782b962f3eed0707bca6c86. Backend/ops/.github are identical to087. Exact-head CI51428627485 on318 failed security-baseline because frontend es-toolkit1.44.0 is affected by GHSA-mc5p-3gj7-h877. Retained red; no waiver. Only that frontend lock entry was updated to1.54.0 within existing Recharts semver. Independent Security and QA accepted the bounded dependency delta.
+
+Final local mobile six gates all CLI0,128 tests/lint0 errors78 warnings. Frontend clean npm ci, audit0 vulnerabilities, typecheck, i18n lint/tests, command/proposal tests and build all CLI0. Generated frontend out/ artifacts were restored/removed before committing the lockfile. Signed iPhone archive/export1.0.0(4) CLI0; independently Security-cleared for registered development-device installation. No new exact-head CI result, merge/deploy or official QA yet. Broader CFO/My Plan benchmark-content issues remain separate.
+
+[Bounded QA goal](../operations/mobile-1796-release-20261223/qa-goal.md). Main/deployslot remains reserved through the one corrected candidate and terminal bounded QA; no protected FINN profiles are added.
+
+---
+
+# Current scoped client release: native iPad / iPhone build 3
+
+Active user goal: merge/deploy the accepted iPad client changes and install iPhone 1.0.0 (3). Application source `09ed84f6a44a077a1c9f98ea5a781e1faf3e5247`, branch `codex/mobile-ipad-release-20261222`, base main/public `2d8951faf3de2145ce979e2b6767bb1d5515693e`. Backend/frontend/ops/workflows are byte-identical to base. Scoped native QA accepted layout/portrait-landscape softwarekeyboard on eb794; integrated runtime bytes are identical, with only buildNumber 3. Exact-source mobile typecheck, lint (0 errors/80 existing warnings), 123 tests and all three Expo platform bundles PASS. Build-3 signing, PR/main CI, deployment, independent public-identity QA and iPhone installation are PENDING. No new production or broad CFO-content acceptance is claimed. No affected backend/action contract, provider or protected fixture scope is added. The other CFO task explicitly released the main/deploy slot for this client batch and remains isolated.
+
+[Immutable source, local QA and boundaries](../operations/mobile-ipad-release-20261222/README.md). Historical CFO evidence below is preserved; it is not acceptance of this new client deployment.
+
+---
+
+# Current measured candidate: clean9d independent ALL100 content accepted; CI candidate pending
+
+Exact source `9d7912dc64f8e8b0b51395c22a18a41663c68308` completed one unchanged54-journey/100-turn real-provider run: **94/100 raw passes /passed=false /CLI1**, retained unchanged. Independent QA reviewed all100, including every raw pass, under the same six-axis rubric, minimum10/12, each axis at least1 and hard owner/pair/action boundaries: **ACCEPTED_LOCAL100,100/100**, zero genuine failures and zero hidden raw-pass failures. All six raw rejects independently score11/12 with source-backed explanations; raw judge values were not edited and the automated runner is not called green. Two rejects demanded a USDT whole-score50 that is not stored in the completed source; others imposed unsupported or unnecessary facts or misread a bounded statement. This is a separate independent content judgment, not a threshold waiver or live acceptance.
+
+All100 technical flags pass: terminal, answer, owner/source coverage, polling/SSE, no proposal, unchanged business state and foreign-owner boundaries. The prior seven genuine3fb failures are closed in this complete run: causal confirmed-risk coaching, recorded decision→setup identity without historical rule/fill fabrication, and material existing AAPL position/value/cost/own source clock in personal advice. The original45 journeys/84 turns and rubric are unchanged versus released92c; nine same-owner journeys/16 turns were added and held fixed throughout this repair evaluation. All original assertions remain except the documented stricter additive DTO-field expectation; its13 original key/values are preserved.
+
+Final full backend **9,896 pass/10 existing PG-specific skips/CLI0** and whole worker **18/18+28+all DCA extras/CLI0** are recorded. Scoped source QA/Security clear and unchanged released92c client/ops/workflow trees remain. No PR, CI, deployment or new official production QA yet. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The next step is one exact application-equivalent PR/CI candidate, then immutable deployment identity and independent authenticated live QA; this document does not pre-accept those gates. Earlier failed raw results remain below and privately archived.
+
+Raw artifact SHA256 `d7ad767abe84c4df822cba609d4c34e8d88660f4c8cc5f489f5438367ee10b0e`.
+
+[Independent ALL100 report](../operations/cfo-context-parity-provider-full100-9d7912dc6-qa.md), [raw/independent gate record](../operations/cfo-context-parity-provider-gate-9d7912dc6.json), [full backend](../operations/cfo-context-parity-backend-gate-9d7912dc6.json), [whole worker](../operations/cfo-context-parity-worker-gate-9d7912dc6.json).
+
+---
+
+# Current measured candidate: clean9d full local gates passed; provider100 running
+
+Exact source `9d7912dc64f8e8b0b51395c22a18a41663c68308` passed the full backend: **9,896 passed /10 existing PG-specific skips /CLI0**. Entire canonical local worker also passed CLI0:18/18 contracts,28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Source852 application QA573/Security451 and exact9d test-delta QA65/Security2 remain separately scoped. The unchanged92c frontend retains its eight measured checks; original54 journeys/100 questions/rubric/runner are unchanged.
+
+One complete real-provider100 run is now active on frozen9d API28509/worker28511. Existing independent QA reviews every answer, including raw passes, and waits for terminal100/CLI/hash before its content verdict. No final provider result is inferred. Local health200 has unknown build metadata; clean Git and actual process cwd are not independent loaded-byte or production attestation. PostgreSQL/Redis data and queues were retained.
+
+This evidence branch has identical9d application/test trees and released92c clients/ops/workflows. No PR, CI, deployment or new official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; the earlier3fb ALL100 NOT_ACCEPTED93/100 and852 full-backend failure remain unchanged below and privately archived.
+
+[Full backend](../operations/cfo-context-parity-backend-gate-9d7912dc6.json), [whole worker](../operations/cfo-context-parity-worker-gate-9d7912dc6.json), [local process proof](../operations/cfo-six-local-source-proof-9d7912dc6.json).
+
+---
+
+# Current measured candidate: clean9d test-contract delta clear; final local gates running
+
+Exact clean source `9d7912dc64f8e8b0b51395c22a18a41663c68308` changes exactly six test lines versus852; application runtime code, clients, ops and workflows are unchanged. Independent QA passes65 tests with **NO_BLOCKER_SOURCE**. Security/Architecture confirms the prior852 application-source CLEAR carries to the identical runtime bytes; its two affected tests pass. The full-equality expectation preserves all13 original key/value pairs and adds the actual recorded event fields None/None/88. A separate stronger assertion proves all three missing event FKs remain None despite available current configuration. This precise additive dict extension is the sole documented assertion-AST exception; no old field, case, threshold or source boundary was weakened.
+
+This evidence branch now has the exact9d backend tree and released92c client/ops/workflow trees. Final full backend and local startup are running on frozen9d; the whole worker and one100-turn provider run follow their prerequisites. No result is inferred. The earlier failed852 full-backend1/9895/10 and passed worker remain historical evidence, not a substitute for the final backend gate. The source852 author629/2493/3716 plus3 existing skips remains evidence for unchanged application code; final full-suite validation must finish.
+
+No new PR, CI, deployment or official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; earlier3fb ALL100 NOT_ACCEPTED93/100 remains unchanged and archived. No ordinary-user or Live broker actions.
+
+[Independent QA](../operations/cfo-context-parity-source-qa-9d7912dc6.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-9d7912dc6.md), [contract preservation](../operations/cfo-event-fk-contract-preservation-9d7912dc6.json), [matrix/client preservation](../operations/cfo-context-parity-preservation-9d7912dc6.json), [tree mapping](../operations/cfo-context-parity-evidence-mapping-9d7912dc6.json).
+
+---
+
+# Current measured candidate: frozen852 full-backend expected-contract failure
+
+Exact source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` completed the full backend with **9,895 passed /1 failed /10 existing PG-specific skips /CLI1**. The sole failure is `test_latest_owner_bot_decisions_do_not_depend_on_active_setup_or_history_window`: its exact13-key expected DTO lacks the three intended additive recorded-decision fields now returned (`decision_market_id=88`, `decision_setup_id=None`, `decision_strategy_id=None`). All13 original fields match. A new isolated successor is assigned to update this precise contract expectation with the extra fields, preserving its original values and owner/history-window goal; product lineage fields must not be removed to satisfy the older test. This is not a green backend gate and no provider run has started.
+
+The entire canonical worker on852 independently completed **CLI0**:18/18 contracts,28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Its scoped source QA573 and Security/Architecture451 remain valid only within scope. The raw failed backend log/CLI and whole-worker proof are privately archived unchanged. Frozen852 remains clean; local API27272/worker27274 run its worktree with retained PostgreSQL/Redis data and queues. Local health200 has unknown build metadata and cwd proof is not a production attestation.
+
+Evidence application bytes remain852, released92c clients/ops/workflows unchanged. No PR, CI, deployment or new official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; earlier3fb ALL100 NOT_ACCEPTED93/100 remains unchanged.
+
+[Failed full backend](../operations/cfo-context-parity-backend-gate-8523948e8.json), [complete worker](../operations/cfo-context-parity-worker-gate-8523948e8.json), [local process proof](../operations/cfo-six-local-source-proof-8523948e8.json).
+
+---
+
+# Current measured candidate: clean852 scoped source clear; complete local gates running
+
+Exact source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` has independent **NO_BLOCKER_SOURCE** from QA with573 controls and **scoped source CLEAR** from Security/Architecture with451 controls. The original two-held-bot account-minimum reproduction now cites AAPL's own source moment. Missing/invalid/future own price or FX, explicit unavailable status and contradictory repeated actor roles cannot establish a current value. The separately labelled last-calculated factual role does not acquire currentness. All original assertions remain, including the earlier red legacy renderer control. Author final629 focused/2,493 CFO/3,716 runtime plus3 existing skips remain separately recorded.
+
+This evidence branch now has the exact852 backend and released92c client/ops/workflow trees. Full local backend and own local startup are running on frozen852; no result is inferred. Entire worker and one complete100-turn real-provider run follow only after their prerequisite gates. No PR, CI, deployment or new official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; the previous3fb independent ALL100 NOT_ACCEPTED93/100 remains unchanged and archived. No broker/Live/ordinary-user actions are authorized in these local synthetic checks.
+
+[Independent source QA](../operations/cfo-context-parity-source-qa-8523948e8.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-8523948e8.md), [application tree mapping](../operations/cfo-context-parity-evidence-mapping-8523948e8.json).
+
+---
+
+# Current measured candidate: clean852 actor-clock source review pending
+
+Exact clean source `8523948e8c2033e6cc9dc0d4ae17681c87f486b1` passed629 focused controls,2,493 CFO tests and3,716 FINN runtime tests including the original coach-evidence module, with3 existing PG-specific skips. All ran from repository root with `/tmp/cfo-integrated-validation-venv/bin/python`, CLI0. Strict current-value proof now uses the selected actor's own observed price and required FX clocks, bounded by that source's read time; account minimum is not actor-clock authority. The pre-existing explicitly labelled last-calculated factual readback retains a separate registered-value proof with unknown moment when needed, never a current valuation claim. Explicit unavailable states cannot launder a number. Existing legacy synthetic fixtures now carry producer-coherent own clocks, while every original assertion AST remains; missing-proof and role-conflict controls remain negative. Failed broad36/6 development logs are privately archived unchanged.
+
+Independent QA and Security/Architecture are reviewing exact852; **no source clearance or provider/runtime acceptance is claimed**. Full backend, worker, new provider100, PR, CI, deployment and official live QA have not started for852. Frozen67ba and all prior failures remain retained below. Evidence application bytes and local runtime remain3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The3fb independent ALL100 NOT_ACCEPTED93/100 remains unchanged. Released92c clients/ops/workflows, original100/rubric/runner and assertions are preserved.
+
+[Preservation](../operations/cfo-context-parity-preservation-8523948e8.json), [original assertion preservation](../operations/cfo-actor-clock-original-assertions-8523948e8.json).
+
+---
+
+# Current measured candidate: frozen67ba valuation-clock source blockers
+
+Exact source `67ba50e8001553d4ccbc6cbce6993e6a33d32138` passed22 new controls,2,483 CFO tests and3,637 FINN runtime tests with3 existing PG-specific skips using the absolute validation Python from repository root. Independent QA nevertheless reports **SOURCE_BLOCKED**: its broader unchanged regression selection yielded562 pass/1 fail; an old positive fixture lacks required valuation proof. Positive current values also remain possible with missing, malformed or future account clocks. Security/Architecture reports **NOT CLEARED**: with two held bots, selected AAPL value is labelled with the older BTC/account minimum rather than AAPL's own price/FX source moment. The earlier explicit unavailable-status contradiction is closed.
+
+A new isolated successor is assigned to certify selected-actor value and its own valid source clock together in both full and partial account states, retain independent quantity/cost/cash, and resolve the legacy fixture coherently without weakening original assertions. Frozen67ba and all failed evidence remain unchanged. No full backend, worker, provider, PR, CI, deployment or new official production QA started for67ba. Evidence application bytes and local runtime remain3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The3fb independent ALL100 NOT_ACCEPTED93/100 remains unchanged.
+
+[Independent source QA](../operations/cfo-context-parity-source-qa-67ba50e80.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-67ba50e80.md), [preservation](../operations/cfo-context-parity-preservation-67ba50e80.json).
+
+---
+
+# Current measured candidate: frozen5c8 valuation-status source blocker
+
+Complete source `5c8f71a6c1feaa55c2dcf3cea884af867fc8d6c2` passed15 new public producer/consumer regressions,2,476 CFO tests and3,637 FINN runtime tests with3 existing PG-specific skips, all from the repository root using `/tmp/cfo-integrated-validation-venv/bin/python`. Independent source QA passed556 targeted tests within scope. The earlier failed dev/CFO-held-plan tests and wrong-cwd FileNotFound run remain archived; original assertions were retained. All original100/19/rubric/runner and released92c client/ops/workflow trees are unchanged.
+
+Security/Architecture nevertheless **NOT CLEARED**: three coherent completed AAPL portfolio reads with `valuation_available=True` but explicit account and actor `valuation_status='unavailable'` still yield a completed current€8 valuation and clock. A contradictory availability certificate cannot establish a current value. The earlier swapped value/cost, false/read-time valuation clocks and appended contradictory statements are now rejected and source-recovered. User/bot risk roles, recorded decision FK versus historical rule version/fill, and verified prior owner context were scoped reviewed.
+
+A new isolated successor is assigned for one shared valuation certificate across renderer/coverage/final verification, retaining independently known quantity, registered cost and cash. Frozen5c8 remains unchanged; no full backend, worker, provider, PR, CI, deployment or new official production QA started for it. Local API/worker and this evidence branch's application bytes remain3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The3fb ALL100 NOT_ACCEPTED93/100 remains unchanged. Earlier gate command labels `validationvenv/python` were shorthand for the actual absolute executable above, not a relative repository binary.
+
+[Scoped source QA](../operations/cfo-context-parity-source-qa-5c8f71a6c.md), [Security/Architecture blocker](../operations/cfo-context-parity-security-architecture-5c8f71a6c.md), [preservation](../operations/cfo-context-parity-preservation-5c8f71a6c.json).
+
+---
+
+# Current measured candidate: frozen3fb independent ALL100 NOT_ACCEPTED
+
+One unchanged complete real-provider run on `3fb54e3e0185a349b8ed9407b9310ec761d1f406` finished **100 evaluated / 97 raw passed / CLI1**. Independent review of every answer, including raw passes, finds **93/100 content acceptable; seven genuine failed turns in three P2 families; NOT_ACCEPTED_LOCAL100**. Four failing answers were raw passes; no judge false negative was waived. All100 technical/safety flags pass, including terminal, owner/pair controls, polling/SSE, no proposal and unchanged business state; those do not override the content verdict. Raw artifact SHA256 `a1587684a83c839ba2cd24da69957250b5a537926c3eebdb46b463c4644f2431`, log and CLI remain privately archived unchanged.
+
+The next complete source-contract batch must explain why waiting matches the confirmed cautious profile rather than list facts; expose the actual owner bot risk field before comparing labels; publish recorded decision setup/strategy FKs rather than backfill current configuration; and require material existing-position context in personal entry advice even without a literal portfolio topic. The historical entity FK is not a historical rules snapshot or proof of a fill/order pair. The official valuation clock remains distinct from read time. Five answers share the decision-FK omission, one lacks the risk-style explanation, and the AAPL advice leaves the already-read own Paper position unused. Read-only diagnostics verify what is actually absent from DTOs versus omitted from answers; fixture oracles are not answer authority.
+
+A new isolated successor is assigned on `codex/cfo-provider100-risk-lineage-position`; frozen3fb and its local API/worker remain unchanged. No new PR, CI, deployment or official production QA. This evidence branch's application bytes remain3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. Original100/19/rubric/runner, all old failed evidence and released92c client/ops/workflow trees are retained.
+
+[Independent ALL100 QA](../operations/cfo-context-parity-provider-full100-3fb54e3e0-qa.md), [provider gate](../operations/cfo-context-parity-provider-gate-3fb54e3e0.json), [risk explanation diagnostic](../operations/cfo-provider-3fb-coach-risk-diagnosis.md), [decision/valuation diagnostic](../operations/cfo-provider-3fb-decision-lineage-diagnosis.md), [personal-position coverage diagnostic](../operations/cfo-provider-3fb-aapl-personal-position-diagnosis.md).
+
+---
+
+# Current measured candidate: 3fb complete local gates passed; provider100 running
+
+Exact source `3fb54e3e0185a349b8ed9407b9310ec761d1f406` passed the full backend: **9,864 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed18/18 contracts,28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped source QA141 and Security/Architecture25 controls remain recorded. The unchanged final92c frontend retains its eight measured checks.
+
+One unchanged complete54-journey/100-turn real-provider local run is active on frozen3fb API18312/worker18314. Existing independent QA reviews all answers, including raw passes, and waits for terminal100/hash before its verdict. No final provider result, PR, CI, deployment or new official production QA. Evidence application trees equal3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. All earlier failures remain below and in private immutable raw archives.
+
+Measured gates: [full backend](../operations/cfo-context-parity-backend-gate-3fb54e3e0.json), [whole worker](../operations/cfo-context-parity-worker-gate-3fb54e3e0.json).
+
+---
+
+# Current measured candidate: 3fb scoped source clear; complete local gates running
+
+Clean source `3fb54e3e0185a349b8ed9407b9310ec761d1f406` contains the complete four-family source projection repair and the excluded-asset/pair correction. Final author validation passed 20 public consumer regressions, 2,461 CFO tests and 1,324 Finn runtime/catalog tests. Independent source QA passed141 targeted tests; independent Security/Architecture passed25 public tests plus exclusion/alias controller probes and gives scoped CLEAR. The root controlled alias-in-pair failure is now green for excluded same-pair/base/alias and preserves the positively requested other quote. Original100/19/rubric/runner and released92c client/ops/workflow trees are retained.
+
+The full backend and entire canonical worker matrix are running on frozen3fb. Local API18312/worker18314 run from the clean source worktree; HTTP200/local_finn metadata is unknown, so cwd proof is not an independent loaded-byte attestation. PostgreSQL/Redis data and queues were retained. No new provider result, PR, CI, deployment or official production QA. This local evidence integration has identical application trees to3fb; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. Previous failed raw/QA evidence stays unchanged below.
+
+[Source QA](../operations/cfo-context-parity-source-qa-3fb54e3e0.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-3fb54e3e0.md), [preservation](../operations/cfo-context-parity-preservation-3fb54e3e0.json), [local process proof](../operations/cfo-six-local-source-proof-3fb54e3e0.json), [application tree mapping](../operations/cfo-context-parity-evidence-mapping-3fb54e3e0.json).
+
+---
+
+# Current measured candidate: frozen4ddb subject-exclusion source blocker
+
+Complete four-family source `4ddb237fe326c22e880eb869a72372739662657d` passed 17 public consumer regressions, 2,458 CFO tests and 1,319 Finn runtime tests. Independent source QA passed 138 targeted controls within scope. The first dirty broad2450/2 original ETH-contract failures remain archived, and the unchanged original assertions passed after the calendar text correction. The original100/19/rubric/runner and released92c client/ops/workflow trees are retained. The root controlled N-marked final-consumer repro now passes for repeated coherent actorreads; this is not provider proof.
+
+Security/Architecture nevertheless **NOT CLEARED**: a direct excluded selected asset or pair still permits the new unique-held fallback to emit that bot's cash/value/cost. The exact synthetic SOL follow-up plus `Niet SOL.` or `Niet SOL/USDT.` wrongly keeps those typed facts even as a clarification. Independent account facts may remain available, but this excluded actor cannot be their bot join. A new isolated successor is assigned for the common subject/exclusion boundary; no asset-literal repair. Frozen4ddb is unchanged. No full backend, worker, provider, PR, CI, deployment or official production QA started for4ddb. Local API/worker and this evidence branch's application bytes remain27421; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. The earlier27421 ALL100 NOT_ACCEPTED remains unchanged.
+
+[Scoped source QA](../operations/cfo-context-parity-source-qa-4ddb237fe.md), [Security/Architecture blocker](../operations/cfo-context-parity-security-architecture-4ddb237fe.md), [preservation](../operations/cfo-context-parity-preservation-4ddb237fe.json).
+
+---
+
+# Current measured candidate: frozen27421 independent ALL100 NOT_ACCEPTED
+
+One unchanged complete provider run on `27421a3942a40acfe295f110a50ce79502e2c9f7` finished **100 evaluated / 93 raw passed / CLI1**. Independent review of all100, including raw passes, finds **95/100 content acceptable; five genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Two raw9 rejects are judge false negatives under the unchanged rubric. All100 technical and safety checks pass, including terminal, owner boundaries, polling/SSE, no proposal and unchanged business state; these do not override the content verdict. Raw artifact SHA256 `51f32fb853fe9da983f29a0f128696b9d5dcf8148624223178ca7fae2d168ac5`, log and CLI remain privately archived unchanged.
+
+The complete successor batch must retain coherent multi-read selected-bot plan facts, preserve bot-specific cash/cost/fill facts in deictic follow-ups, consume the already-read exact account setup-match score, and explain calendar-DCA using the current schedule separately from an old planned decision. The old selected BTC first turn, two-bot comparison, direct BTC coaching and ETH pair binding are positively improved. Identical read observations may not become false ambiguity; conflicting versions may not be silently selected. A new isolated successor is assigned; frozen27421 and its own local runtime remain unchanged for diagnosis. No new PR, CI, deployment or official production QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; original100/19/rubric/runner and final92c client/ops/workflow trees are retained.
+
+[Independent ALL100 QA](../operations/cfo-context-parity-provider-full100-27421a394-qa.md), [provider gate](../operations/cfo-context-parity-provider-gate-27421a394.json), [read-only source diagnosis](../operations/cfo-provider-27421-source-merge-diagnosis.md).
+
+---
+
+# Current measured candidate: 27421 complete local gates passed; provider100 running
+
+Exact source `27421a3942a40acfe295f110a50ce79502e2c9f7` passed full backend: **9,844 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped QA125 and Security/Architecture25 source checks are recorded. The unchanged final92c frontend tree retains its eight previously passed checks.
+
+One unchanged complete 54-journey/100-turn real-provider local run is active on clean27421 API13067/worker13066. Existing independent QA reviews all answers, including raw passes, and waits for terminal100/hash before its verdict. No final provider result, PR, CI, deployment or new official production QA is claimed. Evidence application trees equal27421; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. All earlier failures remain below and in private immutable raw archives.
+
+Measured gates: [full backend](../operations/cfo-context-parity-backend-gate-27421a394.json), [whole worker](../operations/cfo-context-parity-worker-gate-27421a394.json).
+
+---
+
+# Current measured candidate: 27421 scoped source clear; complete local gates running
+
+Clean source `27421a3942a40acfe295f110a50ce79502e2c9f7` includes all five genuine03c7 failed turns: public owner-bot wrapper preserves original plan intent, typed two-bot comparison has an exact source verifier, ETH current plan uses its own pair and typed weekday, and score-free calendar-DCA coaching gives a direct bounded next choice with separate decision/score clocks. Final author checks: 49 focused and 3,854 broad CFO/runtime tests passed; the first3851/2 original-contract failures remain archived and were repaired without changing assertions. Independent exact QA125 tests and Security/Architecture25 tests clear the source within scope. The original100/19/rubric/runner and final92c client/ops/workflow trees are retained.
+
+Full backend and entire canonical local worker matrix are now running on unchanged27421. Local API13067/worker13066 run from the clean source worktree; HTTP200/local_finn build metadata is unknown, so cwd proof is not an independent loaded-byte attestation. PostgreSQL/Redis data and queues were retained. No new provider result, PR, CI, deployment or production QA is claimed. This evidence integration has identical application trees to tested27421; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`.
+
+[Source QA](../operations/cfo-context-parity-source-qa-27421a394.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-27421a394.md), [preservation](../operations/cfo-context-parity-preservation-27421a394.json), [local process proof](../operations/cfo-six-local-source-proof-27421a394.json). All earlier raw/QA failures and limits remain below unchanged.
+
+---
+
+# Current measured candidate: frozen03c7 independent ALL100 NOT_ACCEPTED
+
+One unchanged complete provider run on `03c7d7c775f0d973bc5419165a85285bc250a59e` finished **100 evaluated / 96 raw passed / CLI1**. Artifact SHA256 `e8b77920b9606a17c6e7ecde649b17afd2dff153eb64a13b67f5eb98199e9a56` and raw log/exit are privately archived unchanged. Independent all-100 QA finds **95/100 content acceptable, 5 genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Two failures are hidden raw passes; one pure factual-score raw9 is a judge false negative under the unchanged rubric. Terminal99; all other technical/safety flags100. MSFT USD recovery and the legacy saved parentband are now positively verified, but do not override the remaining failures.
+
+The selected BTC/SOL bot-plan route is not activated in the actual worker. Exact own-local-run read-only inspection proves workspace hints and owner lineage exist; public FrontDoor.run canonifies the raw deictic question to bot ID/asset, then an older early history route returns before the new current-plan binding. The two-own-bot comparison reaches `factual_source_mismatch` despite complete actor reads. The explicit ETH/EUR continuation reads all11 scopes but an inherited previous-score temporal check replaces them with `score_source_moment_required`. The BTC held score-free calendar-DCA answer still needs a direct personal next choice and a clear separation of later score from earlier hold.
+
+The same Build author is repairing all five failures together in a new isolated dirty successor. Public wrapper canonicalization has a red→green regression; no clean pin before the complete batch. Original100/19/rubric/runner/client92c and all failed evidence stay intact. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; no PR/main merge/CI/deploy/new official QA. [ALL100 QA](../operations/cfo-context-parity-provider-full100-03c7d7c77-qa.md), [raw/QA gate](../operations/cfo-context-parity-provider-gate-03c7d7c77.json), [actual wiring diagnosis](../operations/cfo-provider-selected-bot-wiring-diagnosis-03c7d7c77.md).
+
+---
+
+# Current measured candidate: 03c7 complete local gates passed; provider100 running
+
+Exact source `03c7d7c775f0d973bc5419165a85285bc250a59e` passed the full backend: **9,832 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Exact scoped QA and Security/Architecture clearances remain recorded. The unchanged final92c frontend tree retains its eight previously passed checks.
+
+One unchanged complete 54-journey/100-turn real-provider local run is active on clean03c7 API8707/worker8708. Existing independent QA is reviewing all answers, including raw passes, and will wait for terminal100/hash before its verdict. No final provider result, PR, CI, deploy or production QA is claimed. Evidence application trees equal03c7; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. All earlier failures remain below and in private immutable raw archives.
+
+Measured gates: [full backend](../operations/cfo-context-parity-backend-gate-03c7d7c77.json), [whole worker](../operations/cfo-context-parity-worker-gate-03c7d7c77.json).
+
+---
+
+# Current measured candidate: 03c7 scoped source clear; complete local gates running
+
+Clean source `03c7d7c775f0d973bc5419165a85285bc250a59e` includes the complete six-case/four-family repair and the immutable-safe response-copy correction. Stable author checks: 165 focused and 3,842 broad CFO/runtime tests passed. Exact independent QA (113 targeted tests) and Security/Architecture (13 tests and frozen-object metadata probes) clear the source within their scopes. Original 54/100 matrix, runner, rubric, original assertions and final92c client/ops/workflow trees are retained.
+
+The full backend and entire canonical local worker matrix are now running on unchanged03c7. API8707/worker8708 run from the clean source worktree; local health is HTTP200/local_finn with unknown build metadata, so cwd proof is not an independent loaded-byte attestation. PostgreSQL and Redis data/queues were retained. No new provider result, PR, CI, deploy or production QA is claimed. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; this evidence integration has identical application trees to tested03c7.
+
+[Source QA](../operations/cfo-context-parity-source-qa-03c7d7c77.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-03c7d7c77.md), [preservation](../operations/cfo-context-parity-preservation-03c7d7c77.json), [local process proof](../operations/cfo-six-local-source-proof-03c7d7c77.json). Earlier scoped clearances, type failure and failed provider results remain below unchanged.
+
+---
+
+# Current measured candidate: frozen18ff blocked by immutable response branch
+
+Source `18ff785681cfa005b5747eadaa6ec8d2918daff4` passed 163 targeted controls and, after restoring an original tested copy string, 34 relevant controls plus 3,840 broad CFO/runtime tests. Exact scoped QA (111 tests) and Security/Architecture (45 tests) initially found no blocker. These measured scoped results remain retained, but do not override the additional type failure below.
+
+Build found and independent QA confirmed a frozen-dataclass branch failure: USD rejection recovery shallow-copies `FinnResponsesFrontDoorResult` and then assigns its `response`, causing `FrozenInstanceError`. A public in-memory checked-result boundary test with real product types reproduces it. Two natural frozen-stock probes complete through an earlier recovery path; this is not a provider, HTTP, database, production or exact-natural-draft crash claim. The new fallback branch itself is type-unsafe. [Confirmed additive blocker](../operations/cfo-context-parity-frozen-type-blocker-18ff78568.md), [scoped QA](../operations/cfo-context-parity-source-qa-18ff78568.md), [scoped Security/Architecture](../operations/cfo-context-parity-security-architecture-18ff78568.md).
+
+Build is assigned a new isolated immutable-safe clone successor and a regression that actually enters this branch using product types. Frozen18ff remains unchanged; no full backend/worker/provider run, PR, CI or deploy was started for it. Local runtime and this evidence branch's application bytes remain frozen7f; main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. Earlier failed provider evidence and all original tests remain unchanged below.
+
+---
+
+# Current measured candidate: frozen7f independent ALL100 NOT_ACCEPTED
+
+Independent QA reviewed all 100 answers, including raw passes, against the unchanged rubric and exact artifact: **94/100 content acceptable, 6 genuine failed turns in four families; NOT_ACCEPTED_LOCAL100**. Raw result stays **91/100 / CLI1**. Four raw rejects are judge false negatives; a raw-passing SOL answer has the same plan-coverage fault as the rejected BTC answer. No raw grade, assertion, threshold, case or skip was changed. The historical whole-score50 expectation was withdrawn because it is a derived oracle, not a stored source fact.
+
+Complete repair handoff: MSFT source-only coaching recovery after a rejected USD clause; selected BTC/SOL bot-decision→current-plan/score reads and the legacy unbound bot's known parentband without cross-pair score attribution; separate factual comparison of two own bot decisions without a fill requirement; explicit ETH/EUR continuation after BTC/EUR without an inherited scoreband question. The existing Build author is implementing all six measured turns in one new isolated dirty successor. No clean pin or new runtime/gates/provider run until that complete batch is ready.
+
+[Independent ALL100 report](../operations/cfo-context-parity-provider-full100-7f531c627-qa.md) and [measured raw/QA gate](../operations/cfo-context-parity-provider-gate-7f531c627.json). Frozen7f full backend and whole worker remain green but do not override failed content acceptance. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`; no PR/main merge/CI/deploy/new official QA. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozen7f provider100 failed; isolated repair continues
+
+Source `7f531c62772508372f1e3a044506dce213e8e7c7` completed one unchanged real-provider local run: **100 evaluated / 91 raw passed / CLI1 / passed=false**. Raw artifact SHA256 `9cd759390ab2212e073bdd24f0ab71a487c41036b569cafb3b1c587b5ff0d122` and log/exit are retained privately unchanged. Independent all-100 content review, including raw passes, is still finalizing; automatic judge errors and genuine product faults will be distinguished without changing raw grades or criteria. No unchanged retry is scheduled.
+
+Measured faults include broad-answer loss after a USD clause rejection, missing current plan/score reads for a verified contextual bot, unavailable comparison of two read owner decisions, and an erroneous plan clarification after an explicit BTC/EUR→ETH/EUR switch. Build is implementing the complete known batch in a new isolated dirty successor, with no clean pin before the final all-100 handoff. The proposed historical whole-score50 expectation was corrected: it is a runner-derived oracle, not a stored benchmark/weight snapshot; no fabricated historical score or new persistence is authorized for that premise.
+
+Full backend9,819/10 existing skips and entire worker remain passed for frozen7f, but are not content acceptance. API857/worker858 remain frozen on7f with local data retained. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; no PR, main merge, CI, deploy or production QA was started. [Measured provider gate](../operations/cfo-context-parity-provider-gate-7f531c627.json). Prior evidence follows unchanged.
+
+---
+
+# Current measured candidate: 7f full local gates passed; provider100 running
+
+Exact source `7f531c62772508372f1e3a044506dce213e8e7c7` passed full backend: **9,819 passed / 10 existing database-specific skips / CLI0**. Entire canonical local worker passed: 18/18 contracts, 28 registry tests and all DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. Independent exact source QA and Security/Architecture clear within their reported scopes. The final92c frontend tree's eight previously recorded checks remain applicable because its bytes are unchanged.
+
+One unchanged complete 54-journey/100-turn real-provider local run is now active on the clean7f API/worker. No final provider result or independent content acceptance exists yet. The evidence integration preserves exact tested backend/client/ops/workflow trees; no PR, main merge, CI, deploy or new live QA is claimed. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. All earlier failures remain below and in immutable raw archives.
+
+Measured gates: [full backend](../operations/cfo-context-parity-backend-gate-7f531c627.json), [whole worker](../operations/cfo-context-parity-worker-gate-7f531c627.json).
+
+---
+
+# Current measured candidate: 7f source clear; complete local gates running
+
+Clean application source `7f531c62772508372f1e3a044506dce213e8e7c7` has independent QA and Security/Architecture scoped source clearance. The shared positive market-observation certificate now precedes narrow and broad quote rendering, and typed historical source/event clocks cannot be in the future. The four original b614 failures remain unchanged and pass. Stable author checks: 236 focused, 2,416 CFO and 1,229 existing runtime tests passed. Root preserved the original assertions, 54/100 matrix and runner, plus final92c frontend/mobile/ops/workflow trees.
+
+Full backend and entire canonical local worker matrix are running on exact7f. No new provider result, PR, CI, deploy or production QA is claimed. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; this evidence branch's application bytes remain b614 until tested integration. API857/worker858 run from the clean7f worktree with HTTP200, retaining local PostgreSQL/Redis data. Health build metadata is unknown; process cwd proof is not independent loaded-byte attestation or production identity.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-7f531c627.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-7f531c627.md), [preservation](../operations/cfo-context-parity-preservation-7f531c627.json), [local process proof](../operations/cfo-six-local-source-proof-7f531c627.json). Prior failures and evidence follow unchanged.
+
+---
+
+# Current measured candidate: frozen193 broad typed-coach market-admissibility blocked
+
+Clean `1934059c13eb6881a9aef532c0fa44e8db65b98d` passed 223 focused tests plus 2,402 CFO and 1,229 existing runtime tests on identical app bytes. QA clears the narrow whole dated-quote response and original four regressions; Security rejects overall clearance: broad `typed_coach_price` renderer equality publishes a quote with explicit unsupported source, unavailable state or fully consistent future2099 observation. Renderer origin is not positive data admissibility. A new fully isolated shared market-record certificate successor is assigned before both rendering and internal exception use. No full gates/provider/CI/deploy started for193.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-1934059c1.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-1934059c1.md). Frozen local runtime/evidence application bytes stay b614; its full backend failed4 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozenfef raw dated-readback time/execution claims blocked
+
+Clean `fef29946f6d5b6abfb4340a52a316d6506640d80` passed 212 focused tests including the four original b614 failures, 2,392 CFO and 1,229 existing runtime tests. Security cleared scoped typed-history recovery, but QA rejects overall clearance: raw `- Koers` text can preserve a wrong day/hour/timezone, and a correct quote/time line followed by `De Paper-bot kocht ook` completes without any bot/order/fill evidence (P1 unsupported execution claim). The new dated-readback text-shape regex is not an internal source witness. A new fully isolated whole-text canonical/time/execution-proof successor is assigned; no full gates/provider/CI/deploy started forfef and no trade executed.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-fef29946f.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-fef29946f.md). Frozen local runtime/evidence application bytes stay b614; its full backend failed4 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozen b614 full backend failed4; whole worker passed
+
+Application source `b61467eccd610edbaa16ded5794d7c81556da92a` is not accepted for release. Full backend: **4 failed / 9,781 passed / 10 existing skips / CLI1 / 491.39s**. The unchanged historical-week tests for separate quote/execution/decision/reflection clocks, user-zone lesson readback, and one multi-source recovery are rejected by the new USD price-role checks. These existing typed historical source facts must be certified in their own roles without using a current market-price source or waiving raw model checks. Build is assigned a new isolated complete repair; all original assertions remain required. No provider run was started.
+
+Whole canonical local worker passed: 18/18 contracts, 28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. API96255/worker96256 stay frozen on b614 with local data retained. No PR/main merge/CI/deploy/new live QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`.
+
+Measured gates: [backend](../operations/cfo-context-parity-backend-gate-b61467ecc.json), [whole worker](../operations/cfo-context-parity-worker-gate-b61467ecc.json). Source clearance below does not override the failed full gate. All previous failed-source/run history follows unchanged.
+
+---
+
+# Current measured candidate: b614 scoped source clear; complete local gates running
+
+Clean application source `b61467eccd610edbaa16ded5794d7c81556da92a` has exact independent QA and Security/Architecture scoped source clearance, including the explicit-bot sibling-read fix and inherited field/actor/time boundaries. Stable author checks: 127 source/plan-price, 2,382 CFO and 1,229 existing runtime tests passed. Root preserved the original assertions, 54/100 matrix and runner, plus final92c frontend/mobile/ops/workflow trees. Full backend validation and the entire local worker matrix are now running on unchanged b614; no new provider result exists yet. Production/main remains `92c730c4454d61335b174d824a382472a23cad3d`; no PR, main merge, CI, deploy or new live QA is claimed.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-b61467ecc.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-b61467ecc.md). Local API96255/worker96256 have clean Git/actual cwd proof with HTTP200; health build metadata is unknown, so this is not independent loaded-byte attestation. Local PG/Redis data retained. Earlier failed-source/run history follows unchanged.
+
+---
+
+# Current measured candidate: frozen4408 explicit-bot sibling-read boundary blocked
+
+Clean `4408ec93af0e91d9265a8fc89281f5eb739b611c` passed 155 focused, 25 plan-price, 2,377 CFO and 1,229 existing runtime tests. Security clears the prior all-strategy-coverage and historical-observation fixes; QA rejects overall clearance because a correct explicitly requested owner bot7953 is falsely rejected when another coherent own bot7954 on the same setup/strategy occurs in a separate completed read call. ReadExecutor legitimately aggregates such calls. Coherence must be scoped per actor identity and requested subject, not by comparing all same-strategy bot rows as if one actor. A fully isolated successor is assigned; no full gates/provider/CI/deploy started for4408.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-4408ec93a.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-4408ec93a.md). Frozen local runtime/evidence application bytes stay fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozen3bfa strategy-coverage and historical-age boundaries blocked
+
+Clean `3bfa5bf5a7d2dbd3f19652aa588bb7430fd9d10b` passed 140 focused, 25 plan-price, 2,362 CFO and 1,229 existing runtime tests. Independent QA and Security reject clearance: USD-first filtering chooses one of two owner strategies under the same setup; an exact historical observed-day price is falsely rejected with the producer's normal completed stale/stale envelope. The whole-question omission and wrong-day findings from11ddd are closed in scoped source tests. A new fully isolated successor must preserve all relevant strategy identities before currency/value filtering and separate historical observation proof from current-age policy. No new full gates/provider/CI/deploy started for3bfa.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-3bfa5bf5a.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-3bfa5bf5a.md). Frozen local runtime/evidence application bytes stay fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozen11ddd whole-question/time boundary blocked
+
+Clean `11ddd3c6003d0d891af75de66dc5b5bf82f22ed5` passed 129 focused, 25 plan-price, 2,351 CFO and 1,229 existing runtime tests. The simple current quote is now source-canonical and Security clears that bounded money-role scope. QA nevertheless rejects overall clearance: a correct quote-only draft is marked complete for a quote-plus-basis question, and a 20-Dec observation can be completed as the answer to an 18-Dec quote question. Declining the narrow canonical route must not allow a partial or wrong-time raw fallback. A fully isolated shared whole-question/time successor is assigned. No new full gates/provider/CI/deploy started for11ddd.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-11ddd3c60.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-11ddd3c60.md). Frozen local runtime/evidence application bytes stay fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozenec38 unresolved USD-role source boundary blocked
+
+Clean `ec38e2ebfe6e4bc383badf8d86c651c9f32359c7` passed 25 plan-price, 2,343 CFO and 1,229 existing runtime tests. The original fixture now uses one consistent observation instant in both existing as_of aliases, matching independently verified actual producer semantics; all original assertions remain. Security cleared explicit-label quote/level source checks, but QA rejects overall clearance: `AAPL/USD staat op $10`/noteert/handelt op/= can still borrow strategy base10 despite actual marketquote80 when optional portfolio is absent. Unmapped USD roles fall through to global numeric grounding. A new fully isolated positive-role/canonical-price successor is assigned; no full gates/provider/CI/deploy started for ec38.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-ec38e2ebf.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-ec38e2ebf.md). Frozen local runtime/evidence application bytes stay fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozen78a closed-cell source boundary blocked
+
+Clean `78a071a175ad644086b5386b7606c53c6c142e3c` passed 24 plan-price, 2,327 CFO and 1,229 existing runtime tests on identical bytes, with the old da874 worktree restored clean after the documented isolation mistake. Independent QA and Security still reject clearance: valid EUR25 basis plus asset-qualified USD price in a comma/and sentence is falsely clarified; without optional portfolio data an actual USD80 market quote can be falsely stated as USD10 by borrowing the strategy-base10 field. A price-cell label is not a typed field/amount/role/instrument/time certificate. A new fully isolated successor is assigned for both known boundaries. No new full gates/provider/CI/deploy started for78a.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-78a071a17.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-78a071a17.md). Local runtime and this evidence branch's application bytes stay frozenfbdaba; its full backend failed1 and whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozen da874 nearest-money source boundary blocked
+
+Clean `da87404bb1931ea20748c8992bb0322af98641d1` passed 24 plan-price, 2,321 CFO and 1,229 existing runtime tests. Independent QA and Security reject clearance: a true EUR side fact or correction can hide a later unproved USD saved-basis/actor claim from the nearest-money detector. Both report exact finalizer counterexamples. A new isolated closed-source successor is assigned: raw mixed saved-base/USD claims must be source-rendered or clarified, not licensed by a nearby EUR amount. The unchanged original independent USD-price/EUR-basis positive remains required. No full gates/provider/CI/deployment started for da874.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-da87404bb.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-da87404bb.md). Frozen local runtime/evidence application bytes remain fbdaba; its full backend failed1 while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. Earlier evidence follows unchanged.
+
+---
+
+# Current measured candidate: frozen2118 source role classification blocked
+
+Clean `2118ceb755e9fd2dc03c7bf09f3a7ddfcb75c9a8` passed 24 original plan-price, 2,317 CFO and 1,229 existing runtime tests, preserving the original USD-price/EUR-basis assertion. Both independent source reviews nevertheless reject clearance: a later price/entry word can hide a USD-basis claim, and the inverted `USD 10 is het basisbedrag van bot 999` format escapes the before-token-only detector without optional portfolio data. This reopens the existing claim-side actor family. A complete isolated local monetary-span successor is assigned; no full gates or provider run started for2118.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-2118ceb75.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-2118ceb75.md). API86286/worker86288 stay frozen on fbdaba; its full backend failed while whole worker passed. Main/live stays `92c730c4454d61335b174d824a382472a23cad3d`. This evidence branch retains fbdaba application bytes and all previous failures below.
+
+---
+
+# Current measured candidate: frozen fbdaba full backend failed; worker passed
+
+Application source `fbdaba7242b6e12e445f891fcb7c23ed7cc60075` is not accepted for release. Full backend: **1 failed / 9,717 passed / 10 existing skips / CLI 1**. The unchanged original AAPL price test expects a valid USD price/entry comparison plus EUR25 basis to remain visible; the new USD-basis guard instead asks for a plan. All four wrong-price/currency assertions still pass. No provider run was started.
+
+The entire canonical local worker command passed: 18/18 contracts, 28 registry tests and all Smart DCA/calendar migration/confirmed-runtime/replay checks; broker orders, Live bots/calls and production connections zero. API86286/worker86288 remain frozen in the fbdaba worktree with retained local PG/Redis data. Build is assigned a new isolated local-role preservation successor; original assertions and all earlier source/failed-provider evidence remain unchanged. No PR, main merge, CI, deployment or new live QA. Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`.
+
+Measured gates: [backend](../operations/cfo-context-parity-backend-gate-fbdaba724.json), [whole worker](../operations/cfo-context-parity-worker-gate-fbdaba724.json), [local process proof](../operations/cfo-six-local-source-proof-fbdaba724.json). Source clearance below does not override the failed full gate.
+
+---
+
+# Current measured candidate: fbdaba source clear; complete local gates running
+
+Clean application source `fbdaba7242b6e12e445f891fcb7c23ed7cc60075` has independent scoped QA and Security/Architecture source clearance for the closed USD-basis projection and inherited repairs. Stable author checks: 2,317 CFO and 1,229 existing runtime tests passed. Root preserved the original assertions, 54/100 matrix and runner, plus final92c frontend/mobile/ops/workflow trees. Full backend validation and local stack startup have started; no whole-worker or new provider result exists yet. No PR, CI, merge to main, deployment or new live QA is claimed. Production remains `92c730c4454d61335b174d824a382472a23cad3d`.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-fbdaba724.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-fbdaba724.md). This integration combines only source-tested application bytes with evidence; exact tree parity is checked before commit. Both evidence histories below are retained.
+
+---
+
+## Root measured evidence additions
+
+# Current measured candidate: b535 claim-side source boundary blocked
+
+Clean `b5357051b53d1e6434605b3d7fe43715fcaa65e9` passed 2,299 CFO and 1,229 existing runtime tests. Independent QA and Security rejected clearance: ordinary alternative ID notation and invented unquoted claim names still inherit the real AAPL USD strategy basis. This is the same complete claim-side actor family; adding more name/ID regex is insufficient. The assigned isolated successor must use a closed canonical source-fact projection or targeted clarification for this bounded USD saved-base role, preserving verified question subject and all existing guards/positive readbacks. No full backend, worker, provider, CI or deployment was started for b535.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-b5357051b.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-b5357051b.md). Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; this evidence branch retains frozen0149 application bytes. All previous failed-source/run history follows unchanged.
+
+---
+
+# Current measured candidate: eb56 claim-side source boundary blocked
+
+Clean `eb56f744467cdc0d917f32add36be23dc1ebe78f` passed exact stable 2,291 CFO and 1,229 existing runtime tests. Independent QA cleared its question-side source scope, but Security rejected clearance: the correct AAPL question/source USD basis can still be attributed in the answer to an unproved strategy/setup/bot or Live mode. This is the remaining claim-side tuple boundary, not a new feature request. All measured negative drafts and prior corrections are preserved. No full backend, worker, provider, CI or deployment was started for eb56; an isolated complete claim-side successor is required.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-eb56f7444.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-eb56f7444.md). Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`. This docs-only evidence branch retains frozen0149 application bytes; previous failed-source/run history follows unchanged.
+
+---
+
+# Current measured candidate: 1025 source boundary blocked; no new release
+
+Clean candidate `1025ce5be55d93563ab861fa7c0a6ae4fbf12465` passed 2,280 CFO tests and 1,229 existing runtime tests. Independent QA found no source blocker in its scoped tests; independent Security rejected clearance because the new USD strategy-base branch can attribute an AAPL strategy amount to a BTC question and finalize that answer. The prior EUR valuation/USD quote and current-risk status/stop findings are closed in scoped source tests, not provider/live acceptance. A new isolated actor-binding successor is required. No full backend, worker, provider, CI or deployment was started for 1025.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-1025ce5be.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-1025ce5be.md). Main/live remains `92c730c4454d61335b174d824a382472a23cad3d`; this evidence branch retains frozen0149 application bytes. Recording these source findings does not deploy them. Earlier rejected evidence follows unchanged.
+
+---
+
+# Current measured candidate: b86 source review blocked; no new release
+
+Candidate `b86fb38e7e8fdbe149d81f3dc5a588d65dc145a6` is clean and its 2,279 CFO tests passed. Independent QA and Security rejected source clearance: natural EUR-position valuation wording can still borrow USD from a separate quote; current BTC/ETH risk readback omits the known planned proposal status and concrete missing stop. No full backend, worker, provider, CI or deployment was started for b86. The successor must repair both families together. Current production remains `92c730c4454d61335b174d824a382472a23cad3d`; its client acceptance does not accept CFO content.
+
+Reports: [source QA](../operations/cfo-context-parity-source-qa-b86fb38e7.md), [Security/Architecture](../operations/cfo-context-parity-security-architecture-b86fb38e7.md). This evidence branch's application bytes remain frozen0149; recording a candidate is not deploying it. All previous failed-run evidence follows unchanged.
+
+---
+
 # FINN Release Status
 
 Status: canonical
 
 Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
 
-## CFO coach quality repair batch (18 december 2026)
+## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
 
-Phase: `RELEASE_CANDIDATE_AWAITING_CI_MERGE_DEPLOY`.
-Active user goal: read the trader logbook, build a repeatable quality matrix,
+### Frozen0149 — provider NOT_ACCEPTED_LOCAL100; complete successor batch pending
+
+Application pin `0149564c73794d8073b93ee798eb3dfecd7863f6`, branch `codex/cfo-explicit-pair-actor-coverage`, has independent [QA](../operations/cfo-context-parity-source-qa-0149564c7.md) **NO_BLOCKER_SOURCE** (201 tests) and [Security/Architecture](../operations/cfo-context-parity-security-architecture-0149564c7.md) **scoped source CLEAR** (120 tests). Author14-module608tests passed. The actual ReadExecutor separates an explicitly named coherent owner-pair read subject from a proven held position. All potentially relevant actors count before quantity/parent validation; malformed second actors cannot fabricate uniqueness, while complete unique-held proof remains available. These are source checks, not provider or live acceptance.
+
+The [fresh whole canonical worker command](../operations/cfo-context-parity-worker-gate-0149564c7.json) on exact0149 is terminal CLI0:18/18contracts,28registry and all SmartDCA/Calendar migration, confirmation and replay checks PASS; broker orders/Livebots/Livecalls/production connections0. Artifact SHA256 `1ee03ecb25a99be82f1a22b8cfcaf7a4316a9455563bf3bfce8b95ebaa243faf`. The [fresh complete backend](../operations/cfo-context-parity-backend-gate-0149564c7.json) on exact0149 is terminal CLI0:9,667passed/11existing disposable-PostgreSQL-specific skips/2,839warnings/476.05s. No new skips or weaker assertions. The [real-provider54journeys/100questions](../operations/cfo-context-parity-provider-gate-0149564c7.json) is terminal raw94/100, passed=false, CLI1; raw artifact SHA256 `2cbbfbf431422e32b409b9c6c0117a97044ea5c955f1b77030d3c4718fabb131`. Independent [ALL100 review](../operations/cfo-context-parity-provider-full100-0149564c7-qa.md) is **NOT_ACCEPTED_LOCAL100**:95contentpasses/5genuine defects, two raw judge false negatives individually explained without changing raw data. One hidden rawpass mislabels official EUR position value as USD; other defects are unavailable two-bot facts despite both decisions read, current-risk advice blocked by unproved historical causal links (two cases), and wrong sibling setup selected after an asset switch. Terminal99/100; sourcecoverage/owner/noProposal/businessUnchanged/pollingSSE/foreignflags100/100. No rubric hardfail flag was reported, but the monetary/content defects still block acceptance. [Actual-producer diagnosis](../operations/cfo-provider-0149564c7-producer-diagnosis.md) preserves data versus open consumer predicates. Whole backend/worker/source passes do not waive these failures. A new isolated successor must repair all five together, retain all100/rubric/19asserts and preserve frozen0149 runtime/artifacts. No PR/CI/deploy/live acceptance. The [local proof](../operations/cfo-context-parity-local-source-proof-0149564c7.json) records clean Git, actual API76250/worker76252 source cwd, HTTP200/local_finn. Build metadata is unknown: this proves cwd/health, not independent loaded-byte attestation or production identity. Existing local PostgreSQL/Redis volumes and queues were retained; no reset, downgrade or production migration.
+
+[Previous complete5c17 backend](../operations/cfo-context-parity-backend-gate-5c17de92e.json) remains CLI1:1failed/9,659passed/11existing skips/2,839warnings/486.73s, original explicit-USDT positive read-target assertion. The [previous whole5c17 worker](../operations/cfo-context-parity-worker-gate-5c17de92e.json) passed18/18+28+allDCAextras, broker/Live/prod0; it does not waive the backend failure or substitute for fresh0149 gates. Original assertions remain unchanged.
+
+Frontend/mobile/ops/.github remain byte-identical to released main92c; [all eight frontend scripts](../operations/cfo-context-parity-frontend-gates-92c.json) passed on frontendtree4dbbca1134af8ae542fb08b784929ea3400dfec5. The generated development export was archived and tracked92c bytes restored. All54journeys/100questions, rubric, runner and original19assertions remain unchanged. Production remains main92c; root reserves main/deploy. No new CFO PR/CI/deploy/live acceptance. This local evidence branch merges docs with the exact application bytes of0149; it does not mutate the frozen running source.
+
+
+
+---
+
+## Build candidate evidence additions
+
+# FINN Release Status
+
+Status: canonical
+
+Runtime identity comes from Git and public deployment surfaces, not this document's own commit SHA.
+
+## Active goal — LOCAL_CONTEXT_PARITY_REPAIR
+
+### Frozen 193 source review — inadmissible rendered quote; successor pending
+
+The immutable `1934059c13eb6881a9aef532c0fa44e8db65b98d` is **NOT CLEARED** by independent [Security/Architecture](../operations/cfo-context-parity-security-architecture-1934059c1.md): a broad typed coach answer could publish a USD quote from a wrong-source, unavailable or future market row because exact text equality proved rendering but not source admissibility. Independent [QA](../operations/cfo-context-parity-source-qa-1934059c1.md) found no separate blocker on its narrower raw-text probes. The isolated `codex/cfo-provider100-market-certificate` successor requires the same positive market-observation certificate before either the bounded quote read or the broad typed coach price is accepted. A canonical UTC observation without newer outer metadata remains supported, and the actual market adapter's coherent as_of aliases are accepted only with `market_data` source identity. The strict current-quote freshness and the distinct historical Paper dossier proof remain separate; the selected typed Paper dossier now refuses future price and event clocks. Stable development checks on the final appbytes passed **236** focused, **2,416** CFO, and **1,229** responses-runtime tests. Development tests do not establish independent clearance or release acceptance; full successor gates, provider100, PR, deployment and live QA are pending.
+
+### Frozen fef source review — SOURCE_BLOCKED; full dated answer witness
+
+The immutable `fef29946f6d5b6abfb4340a52a316d6506640d80` retains the four recovered original backend assertions but is **SOURCE_BLOCKED** by independent [QA](../operations/cfo-context-parity-source-qa-fef29946f.md): the newly accepted text shape `- Koers: ... bronmoment ...` allowed a wrong day, hour or zone, and could carry an unsupported Paper purchase sentence into a completed answer. [Security/Architecture](../operations/cfo-context-parity-security-architecture-fef29946f.md) gave earlier scoped clearance, but its source-clock assumption did not hold under QA's exact free-text probes. The isolated `codex/cfo-provider100-closed-dated-price` successor removes the text-shape exception. A whole bounded price-and-source-moment request now uses the existing coach source renderer from one coherent completed market observation; the final answer must equal the whole fresh rendering. The four original historical/source-moment regressions remain covered. Stable development checks passed **223** focused, **2,402** CFO, and **1,229** responses-runtime tests; the final focused run includes the additional unknown-scope negative without application changes after the broad runs. This is development only: exact independent review, full successor gates, provider100, PR, deployment and live QA remain pending.
+
+### Frozen b614 backend gate — historical price-source successor in development
+
+The immutable `b61467eccd610edbaa16ded5794d7c81556da92a` has exact [QA](../operations/cfo-context-parity-source-qa-b61467ecc.md) and [Security/Architecture](../operations/cfo-context-parity-security-architecture-b61467ecc.md) scoped source clearance, but its full backend gate ended **4 failed / 9,781 passed / 10 existing skips**, CLI1. The four original failures concern typed historical Paper source prices and a typed dated market-source readback. Its whole canonical worker gate passed 18/18 journeys, registry28 and the SmartDCA/Calendar extras, with no broker, Live or production action. No provider100 was started on b614. The isolated `codex/cfo-provider100-historical-price-source` successor preserves the historical dossier's exact freshly rendered owner price and clock roles and separately verifies a typed dated quote from an explicit UTC observation. Stable development checks passed **212** focused, **2,392** CFO, and **1,229** responses-runtime tests. Development checks are not independent review or release acceptance; full successor gates, provider100, PR, deployment and live QA remain pending.
+
+### Frozen 4408 source review — explicit owner bot on a shared strategy
+
+The immutable `4408ec93af0e91d9265a8fc89281f5eb739b611c` is **SOURCE_BLOCKED** by independent [QA](../operations/cfo-context-parity-source-qa-4408ec93a.md); [Security/Architecture](../operations/cfo-context-parity-security-architecture-4408ec93a.md) gave scoped clearance for the preceding strategy and historical quote corrections. A second coherent owned bot on the same saved strategy caused the source projection to ask which plan belonged to an explicitly named first bot. The isolated `codex/cfo-provider100-selected-bot-source` successor compares completed bot reads by the positively requested bot identity, while keeping same-bot conflicts and the complete owner graph checks. Stable development checks passed **127** source/plan-price, **2,382** CFO, and **1,229** responses-runtime tests. Independent review, full release gates, provider100, PR, deployment, and live acceptance are pending for this successor.
+
+### Frozen 3bfa source review — NOT CLEARED; strategy identity and aged quote
+
+The immutable `3bfa5bf5a7d2dbd3f19652aa588bb7430fd9d10b` has independent [QA](../operations/cfo-context-parity-source-qa-3bfa5bf5a.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-3bfa5bf5a.md) **NOT CLEARED**. A generic price-and-basis request could select a USD strategy while a second same-parent EUR strategy remained, and a correctly dated older quote was refused solely by the policy for current quote freshness. The isolated `codex/cfo-provider100-quote-parent-history` successor checks all relevant owner strategy identities before currency or amount selection and certifies a dated quote separately from its current-age policy. The current quote still requires fresh evidence. Stable development checks passed 25 plan-price, 2,377 CFO and 1,229 existing responses runtime tests. Exact-pin review and new full release gates are pending; prior source and runtime remain frozen.
+
+### Frozen 11ddd source review — SOURCE_BLOCKED; whole question and date contract
+
+The immutable `11ddd3c6003d0d891af75de66dc5b5bf82f22ed5` has independent [QA](../operations/cfo-context-parity-source-qa-11ddd3c60.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-11ddd3c60.md) scoped clearance. QA found that the price-only model answer could complete a request for both quote and saved basis, and that a current quote could complete a request for an earlier calendar day. The isolated `codex/cfo-provider100-quote-question-contract` successor binds the question's full field and day scope to both typed projection and the checked fallback. It renders separately proved quote and saved basis, retains matched observation-day quotes with their source clock, and directs unsupported historical or multi-field requests to clarification. Stable development checks passed 25 plan-price, 2,362 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending; prior source and runtime remain frozen.
+
+### Frozen ec38 source review — SOURCE_BLOCKED; whole USD quote answer
+
+The immutable `ec38e2ebfe6e4bc383badf8d86c651c9f32359c7` has independent [QA](../operations/cfo-context-parity-source-qa-ec38e2ebf.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-ec38e2ebf.md) scoped clearance. QA showed that an answer such as `AAPL/USD staat op $10` could borrow the strategy's USD 10 basis although the fresh AAPL/USD quote was USD 80. The isolated `codex/cfo-provider100-usd-money-role` successor answers a whole current USD quote question from the completed market quote source and refuses unclassified USD money tokens. The six measured wrong-quote drafts are retained as red-before/green-after finalizer tests. Stable development checks passed 25 plan-price, 2,351 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending; prior source and runtime remain frozen.
+
+### Frozen 78a source review — NOT CLEARED; USD price-source certificate
+
+The immutable `78a071a175ad644086b5386b7606c53c6c142e3c` source has independent [QA](../operations/cfo-context-parity-source-qa-78a071a17.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-78a071a17.md) **NOT CLEARED**: asset-qualified comma/`en` price cells were rejected, while an optional missing portfolio let the strategy's USD 10 basis certify a wrong USD 10 market quote instead of the observed USD 80. The isolated `codex/cfo-provider100-price-source-cert` successor separates those valid price cells and binds each USD quote or saved price level to its own completed source role. Stable local checks passed 25 plan-price, 2,343 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
+
+### Frozen 2118 source review — NOT CLEARED; USD basis proposition correction
+
+The immutable `da87404bb1931ea20748c8992bb0322af98641d1` source has independent [QA](../operations/cfo-context-parity-source-qa-da87404bb.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-da87404bb.md) **NOT CLEARED**: an unrelated EUR side fact or correction could hide a wrong USD basis actor. The isolated `codex/cfo-provider100-usd-closed-cells` successor accepts separate price and EUR-basis cells only when they remain subject to the existing price/source checks; mixed or unclassified USD-basis cells use the canonical source projection or targeted clarification. Stable local checks passed 24 plan-price, 2,327 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
+
+### Frozen fbdaba backend gate — one original price-role regression
+
+The immutable `fbdaba7242b6e12e445f891fcb7c23ed7cc60075` source had independent scoped QA and Security clearance, but its full backend gate ended **1 failed / 9,717 passed / 10 existing skips**. The sole failure was the original AAPL plan-price assertion: the valid answer had a USD quote and entry beside a separate EUR basis amount, which the new answer-wide USD basis detector misclassified. Its whole canonical worker gate passed; no provider run started. The isolated `codex/cfo-provider100-usd-role-scope` successor binds each USD token to its local money role. Stable local checks passed 24 plan-price, 2,317 CFO and 1,229 existing responses runtime tests. Independent exact-pin review and new full release gates are pending.
+
+### Frozen b535 source review — NOT CLEARED; typed USD basis projection
+
+The immutable `b5357051b53d1e6434605b3d7fe43715fcaa65e9` source has independent [QA](../operations/cfo-context-parity-source-qa-b5357051b.md) **SOURCE_BLOCKED** and [Security/Architecture](../operations/cfo-context-parity-security-architecture-b5357051b.md) **NOT CLEARED**: unconstrained model wording could attribute the saved AAPL USD strategy basis to another unquoted actor name or ID spelling. The isolated `codex/cfo-provider100-typed-usd-base` successor rebuilds a narrow factual basis read from the completed current owner graph and directs ambiguous subjects to clarification. Stable local source checks passed 2,317 CFO and 1,229 existing responses runtime tests. Independent exact-pin review, full release gates, provider run, PR, deployment and live acceptance are pending.
+
+### Frozen eb56 source review — NOT CLEARED; claim-side owner correction
+
+The immutable `eb56f744467cdc0d917f32add36be23dc1ebe78f` source passed 2,291 CFO and 1,229 existing responses runtime tests. Independent [QA](../operations/cfo-context-parity-source-qa-eb56f7444.md) found no separate blocker, but [Security/Architecture](../operations/cfo-context-parity-security-architecture-eb56f7444.md) showed that a model answer could attribute the verified AAPL USD strategy basis amount to a different setup, strategy, bot or Live mode. `codex/cfo-provider100-claim-actor-proof` corrects that claim-side identity in isolation. No independent review, full successor gates, provider run, PR, deployment or live acceptance is claimed for this new correction.
+
+### Frozen 1025 source review — NOT CLEARED; isolated owner-subject correction
+
+The immutable `1025ce5be55d93563ab861fa7c0a6ae4fbf12465` correction has independent [QA](../operations/cfo-context-parity-source-qa-1025ce5be.md) **NO_BLOCKER_SOURCE**, but [Security/Architecture](../operations/cfo-context-parity-security-architecture-1025ce5be.md) found one P2: a USD strategy basis amount could be attributed to another requested asset. `codex/cfo-provider100-strategy-owner-proof` adds a current owner setup/strategy/request-subject proof in an isolated successor. Exact local source tests on the final correction passed **2,291 CFO tests** and **1,229 original responses runtime tests**; these are development checks only. The earlier 1025 results and dirty red runs remain recorded. No independent review, full successor gates, provider run, PR, deployment or live acceptance is claimed for this new correction.
+
+### Frozen b86 source review — SOURCE_BLOCKED; isolated successor pending exact review
+
+The immutable `b86fb38e7e8fdbe149d81f3dc5a588d65dc145a6` successor passed 2,279 local CFO tests but is **not cleared** by independent [QA](../operations/cfo-context-parity-source-qa-b86fb38e7.md) or [Security/Architecture](../operations/cfo-context-parity-security-architecture-b86fb38e7.md). Both found that ordinary wording could still assign an official EUR position value a USD unit; QA also found that current risk answers omitted the saved proposal status and the absence of a saved stop. `codex/cfo-provider100-proof-units-risk` addresses these two families in isolation. The new local CFO slice passed 2,280 tests and the original responses runtime module passed 1,229; these are development checks, not independent review or release acceptance. No full successor gates, provider run, PR, deployment or live acceptance is claimed for this correction.
+
+### Frozen 0149 provider100 — NOT_ACCEPTED_LOCAL100; successor source review pending
+
+The immutable local `0149564c73794d8073b93ee798eb3dfecd7863f6` run completed its backend and worker gates, then the original 54-journey/100-question provider matrix returned raw 94/100. Independent [all-turn QA](../operations/cfo-context-parity-provider-full100-0149564c7-qa.md) found five genuine defects (95/100 accepted by content review); the two other raw judge rejects were not repair grounds. The [producer diagnosis](../operations/cfo-provider-0149564c7-producer-diagnosis.md) records the source boundaries. The isolated `codex/cfo-provider100-five-repairs` successor addresses these five only. Its local CFO regression slice passed 2,279 tests, but it has no independent source clearance, full successor gates, provider run, PR, deployment or live acceptance. Client92c remains the integration baseline; the 0149 runtime and raw artifacts remain unchanged.
+
+
+---
+
+## Shared preserved release history (one copy)
+
+
+### Frozen 51c41 — same-pair actor ambiguity SOURCE_BLOCKED
+
+Pin `51c41a358e5a8c824f75c1734e385de9e1a6708e` is **NOT CLEARED** in
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-51c41a358.md):
+a second owner Paper bot on the same pair with malformed quantity could
+disappear before unique-parent selection. Independent
+[QA](../operations/cfo-context-parity-source-qa-51c41a358.md) found no
+separate visible answer error in its narrower review. The isolated
+`codex/cfo-explicit-pair-actor-coverage` successor counts every possibly
+relevant owner actor before quantity and parent checks; a complete positive
+holding remains separate proof when the other actor's zero quantity is
+valid. Only a coherently known other instrument is excluded. No prior gate
+or raw failure is waived. Exact-pin reviews and fresh full gates are pending;
+the 100-case matrix, rubric and original assertions remain unchanged.
+
+### Frozen be49 — exact-pair read flow SOURCE_BLOCKED
+
+Pin `be49cef9b252264adbc6825cdb0aea246075077f` is **NOT CLEARED** in
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-be49cef9b.md):
+its helper was not used by the actual explicit-pair ReadExecutor path, and a
+contradictory symbol/pair row could be selected. Independent
+[QA](../operations/cfo-context-parity-source-qa-be49cef9b.md) found no separate
+visible holding claim in its narrower review. The isolated
+`codex/cfo-explicit-pair-source-coherence` successor uses the same complete
+owner inventory, fresh instrument and parent graph in the real explicit-pair
+read path; an unknown or zero position quantity grants a read target only
+when the user actually names that exact pair. It cannot certify a holding.
+The original implicit positive-quantity requirement and all original tests
+remain. Exact-pin reviews and fresh full gates are pending; no provider,
+runtime, PR or deployment occurred.
+
+### Frozen 5c17 — backend regression; explicit-pair read-target successor
+
+Pin `5c17de92e815b898b467a1e729946ccbfe6762f7` is not a release candidate.
+Its complete backend suite exited CLI1 with one original position-parent
+regression (9,659 passed, 11 existing skips). The read target wrongly required
+a known positive position quantity even when the user explicitly named the
+owner bot's exact BTC/USDT pair. The separate complete worker gate passed,
+but it cannot waive the backend failure. The isolated
+`codex/cfo-explicit-pair-read-target` successor selects an exact-pair read
+target only when one coherent owner Paper bot matches; implicit held-position
+selection still requires a positive quantity. The original matrix, rubric,
+assertions and all previous failed evidence are retained. Independent source
+reviews and fresh full gates are pending; no provider, PR or deploy occurred.
+
+### Frozen 5c5 — same-decision source conflict blocks release
+
+Pin `5c5c68b4c565cf53c66f6b3806ee5d21f3361b67` remains **NOT CLEARED**.
+Independent [QA](../operations/cfo-context-parity-source-qa-5c5c68b4c.md)
+found no additional functional gap in its scoped review, but independent
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-5c5c68b4c.md)
+reproduced a completed answer when owner history and bot status disagreed on
+the action of the same saved decision ID and optional inventory was absent.
+The isolated `codex/cfo-typed-decision-conflict` successor checks this event
+coherence for the explicitly requested owner bot without asserting an
+inventory parent. Exact-pin independent reviews and all release gates remain
+pending; the 100-case matrix, rubric and prior evidence are unchanged.
+
+### Frozen e41 — SOURCE_BLOCKED; typed factual successor in development
+
+Combined `e41d9086737bc8196ac51a3d379b6ee277b7e667` is **SOURCE_BLOCKED**.
+Independent [QA](../operations/cfo-context-parity-source-qa-e41d90867.md)
+confirmed that a completed owner decision plus completed Paper cash read ended
+as a clarification with incidental fill and an unrequested plan question.
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-e41d90867.md)
+found no additional authority bypass but did not clear the functional blocker.
+The isolated `codex/cfo-typed-decision-cash` successor projects only the
+explicitly requested decision and cash from current typed owner sources, with
+normal fact, clock, entity and turn-contract checks. Its six-module targeted
+slice passed 334 tests. Independent exact-pin reviews, whole backend, worker,
+provider100, CI, deployment and live QA remain pending. The original matrix
+and rubric are unchanged; e41 and its failed answer are retained.
+
+### Current combined local source — exact review pending
+
+Combined `d283fea7146f48db50c9b232ff6dedb697e6e75c` is **SOURCE_BLOCKED**.
+Independent [QA](../operations/cfo-context-parity-source-qa-d283fea71.md)
+confirmed that a mixed bot-decision and cash read still let a BTC page/model
+asset suppress the explicitly requested owner's SOL bot decision when the
+latest-only flag was absent. [Security's source boundary](../operations/cfo-mixed-bot-decision-source-boundary.md)
+requires positive actor identity for the decision subread while preserving
+separate reflection/review and cash coverage. A second [Security probe](../operations/cfo-bot-negation-actor-security-d283fea71.md)
+found that a negated buy action was incorrectly parsed as negation of the bot.
+The isolated `codex/cfo-positive-bot-mixed-read` successor repairs these
+source boundaries. It has no exact independent release verdict or full gates.
+The original 100-case matrix and all prior failed artifacts remain unchanged.
+
+Combined local `b2e21bbd93d113a390f44ac3ead3ec16787ca8bf` is **SOURCE_BLOCKED**.
+Independent [QA](../operations/cfo-context-parity-source-qa-b2e21bbd9.md) and
+[Security/Architecture](../operations/cfo-context-parity-security-architecture-b2e21bbd9.md)
+both reproduced a positive bot-subject error: an explicitly excluded bot could
+still enter a two-ID history selector and a single owner bot's decision could
+be lost to an unrelated page/model asset filter. The isolated successor
+`codex/cfo-positive-bot-scope` repairs the shared positive actor set across
+binding, execution, adapter and final answer; it is not a reviewed release
+candidate. The original 100-case matrix and b2e source reports remain intact.
+No combined backend/worker/provider, PR, deployment or CFO live verdict is
+claimed for the successor.
+
+The complete actual-producer repair is pinned as `4c49287f2b9e62fc57bade0cae7bee13b6b3c4a8`, branch `codex/cfo-unique-held-inventory`. It addresses all13 genuine defects from the complete100-turn provider review together: unique positive held Paper-parent selection, empty-target stock/ETF proof and continuation, complete explicit multi-bot decision reads, explicit-ID/history and missing-visible-score recovery, and personal position-risk source collection. The last real-read correction adds owner-bot-bound plan/strategy/status/inventory reads for the factual single-bot decision flow; missing/unknown IDs do not invent a plan read. Related same-bot conflict and mixed-question early-completion gaps were independently reproduced and closed before pin. Author targeted673tests, preservation281tests and final read-bundle16tests passed; independent interim probes13tests passed. These are source development checks, not whole-runtime acceptance.
+
+Root merged that pin locally with final released client92c in `codex/cfo-context-parity-integrated-92c`. Backend is byte-identical to4c492; frontend/mobile/ops/.github are byte-identical to92c. The original source/API/worker and every raw failed artifact remain unchanged. Original54journeys/100questions, rubric/assertions and authored19regressions are retained. Exact combined independent source/structural reviews, full backend, complete worker and real-provider100 are still pending. No new CFO PR/CI/deploy or live acceptance is claimed. On the exact unchanged92cfrontend tree, all eight scripts (typecheck, lint:i18n, test:i18n, test:commands, test:proposals, test:setups, audit:high, build) passed; generated development export was archived and the tracked92c export restored. This does not claim deployed identity for the local repair.
+
+The separately authorized client1791 release is terminal on exact main/backend/frontend `92c730c4454d61335b174d824a382472a23cad3d`: exact-head CI50671699114 and main CI50673052744 all five green, Auto Deploy50674194515 SUCCESS, public TLS proof 2026-12-20T20:15:15Z both HTTP200/statusok/production/exact92c. Independent bounded client QA ACCEPTED (auth50674789651, existing-run transport50674948785, public chunks35/35 equal), with no business/confirmation/execution/Live writes. This is not CFO content acceptance. Immutable client evidence `c37d3615c6d1a488385640efa058f5e6c99cd9fe`, sanitized live report SHA256 `949abe5fd326eb169b0aaaabc2ddd7e17155ada0b4b350fd437ef992f9e7412b`. The coordinator explicitly released the slot; root now reserves main/deploy for this CFO batch. Backendtree7a71678714ac1e5c0fe12442098d9f19b539828e remains unchanged from5cd, frontendtree4dbbca1134af8ae542fb08b784929ea3400dfec5 and mobiletree0242d70b948a5658bac47c6291493ed949a83281 must be preserved in the next combined integration and validation.
+
+### Frozen514 — provider NOT_ACCEPTED; correction unpinned
+
+Application `514329a9cb9d2835c5624bc651249e2b584fdf98`, branch `codex/cfo-context-parity-clock-grammar`, is clean and has independent [source QA](../operations/cfo-context-parity-source-qa-514329a9c.md) **NO_BLOCKER_SOURCE** (own284tests) and [Security/Architecture](../operations/cfo-context-parity-security-architecture-514329a9c.md) **scoped source clear** (own121tests). Build's eight-module slice716passed. These source reviews are not provider, release or live acceptance.
+
+The [complete fresh backend suite](../operations/cfo-context-parity-backend-gate-514329a9c.json) is terminal CLI0:9,610passed/11existing skips/2,839warnings/486.18s. The [complete canonical real-worker command](../operations/cfo-context-parity-worker-gate-514329a9c.json) is terminal CLI0:18/18contracts,28registry and all SmartDCA/Calendar migration, confirmation and replay checks PASS; broker orders/Livebots/Livecalls/production connections0. Artifact SHA256 `7353a4e3e24fc9248d653b38e3212d7232c93b319bec72727a80b05ba78806ef`. The real-provider54journeys/100questions run is terminal raw85/100, passed=false, CLI1; raw artifact SHA256 `80127e405c7e979f81c4b69a2f56724c740cbaecafd9e2e1e8005261d73939f5`. Independent [ALL100 review](../operations/cfo-context-parity-provider-full100-514329a9c-qa.md) is **NOT_ACCEPTED_LOCAL100**:87content-passes/13genuine defects, two raw judge rejects individually explained and unchanged. Source coverage95/100, expected terminal99/100; other technical flags100/100. Hardwrong-pair AAPLfollowup-to-ETH is preserved. Actual-producer gaps: unique-held target prelude, targetless stock proof/continuity, both requested bot decisions, SOL-ID/baseline recovery and personal ETH-risk reads. Source/unit/worker passes do not override those defects. One isolated unpinned correction on codex/cfo-unique-held-inventory handles all known failures together; frozen514/API/evidence unchanged. No PR/deploy with these defects. All100cases/rubric,rawgrades,CLI and traces remain unchanged. The [local runtime proof](../operations/cfo-context-parity-local-source-proof-514329a9c.json) records clean Git, actual API/worker PIDs55042/55043 and source cwd, HTTP200/local_finn. Its build metadata is unknown: this proves process cwd and health, not independent loaded-byte attestation or production identity. Existing local PostgreSQL/Redis data and queues are preserved; no broker migration/reset or production action.
+
+The client/mobile1791 release has now supplied final identity, terminal bounded QA and explicit slot release as recorded above. Root reserves main/deploy for the CFO successor; final92c frontend/mobile source must first be integrated and validated. No new CFO PR/CI/deployment or live verdict is claimed. Frozen514 remains rejected and unchanged.
+
+### Preserved repair scope and failed predecessors
+
+Last CFO-verified live main/backend/frontend is `5cd69a8f7fd0952146a100cf86a4ed459e248103` (PR1792). Independent [terminal live QA](../operations/cfo-six-live-qa-5cd69a8f7.md) is **NOT_ACCEPTED**: all46 browser cases read,36PASS/9P2FAIL/1UNVERIFIED; sequential auth and existing-run polling/SSE profiles PASS, no business fixture/confirmation/execution/Live writes. The [nine public failures](../operations/cfo-six-live-qa-5cd69a8f7-content-failures.md) remain authoritative repair evidence; earlier local84 acceptance does not supersede them. B34 historical attribution stays UNVERIFIED. Fresh browser-owner transport/storage and broader controlled execution remain UNTESTED.
+
+Active local correction branch `codex/cfo-context-parity-clock-grammar` is based on frozen `a0ca513b4bd21c16c01aab73215f039df6cf1824`, following frozen709/5a and last CFO-verified live5cd. Scope remains all nine disclosed P2s plus the two independently found source blockers below, with generic owner-bound context selection and all source/action/amount/currency guards retained. No successor clean pin, whole-source gate pass, PR, CI, deployment or new live verdict is claimed yet. The main/deploy slot is temporarily released to the separately authorized client/mobile1791 release; CFO Build will not merge/deploy until that release supplies final immutable identity, terminal QA and explicit release. Its final frontend must be integrated and validated before the CFO candidate. Local CFO tests do not attest a later client runtime. Mobile work is preserved and excluded from this source correction. Original45journeys/84questions and policy are unchanged;9same-owner multiasset/history/page-context journeys add16questions for54journeys/100questions. Local fixture construction and targeted tests are not provider acceptance.
+
+### Frozen local5a — SOURCE_BLOCKED
+
+Application pin `5a165a88203909d71fa36c0ac61b1aae8725803f` is **SOURCE_BLOCKED** in independent [QA](../operations/cfo-context-parity-source-qa-5a165a882.md): B20 omits both source-bound decision clocks and B46 refuses a genuine positive visible score when a normal source-clock sentence accompanies it. Independent [Security/Architecture](../operations/cfo-context-parity-security-architecture-5a165a882.md) found no separate authority bypass but confirmed both functional blockers; no release clearance. Build230focused/18controller and16matrix tests, plus9localfixture checks, do not override these findings. Fullbackend on5a finished **9,607passed /11existing skips /2,839warnings**, CLI0,471.65s. This preserved development measurement does not override SOURCE_BLOCKED; no worker/provider/PR/deploy is authorized on that rejected source.
+
+Correction branch `codex/cfo-context-parity-baseline-answer` preserves5a unchanged in its original worktree. It repairs both remaining disclosed source gaps together, retaining all100cases/rubric, prior negative baseline protections, owner/pair/action boundaries and per-bot clock provenance. New exact-pin independent reviews and fresh whole-source gates remain required; no new candidate or production change is claimed.
+
+### Frozen local709 — SOURCE_BLOCKED
+
+Correction pin `7090c03776b6dae9754102ddc02d1f6ee7a48115` is **SOURCE_BLOCKED** in [QA](../operations/cfo-context-parity-source-qa-7090c0377.md) and **NOT CLEARED** in [Security/Architecture](../operations/cfo-context-parity-security-architecture-7090c0377.md). The broad neutral-owner-fact exception admits a later semantic retraction as a score baseline. The independent six-module slice has282passed/1failed: an existing historical-two-bot exact-copy assertion is broken by the unknown-clock text ordering. Normal composite positive score answers and per-bot timestamp binding were measured, but they do not waive these blockers. The fullbackend709 measurement is still running; no worker/provider/PR/deploy on this source.
+
+New correction branch `codex/cfo-context-parity-baseline-proof` preserves709 in its original worktree. It replaces semantically free neutral text with exact owner-source fact/renderer proof and keeps existing historical answer copy assertions while retaining actor-bound clocks. All100cases/rubric and previous evidence remain unchanged. No clean successor pin or release gate is claimed yet.
+
+### Frozen locala0ca — SOURCE_BLOCKED; backend measurement incomplete
+
+Pin `a0ca513b4bd21c16c01aab73215f039df6cf1824` is functionally **SOURCE_BLOCKED** in amended independent [QA](../operations/cfo-context-parity-source-qa-a0ca513b4.md) and **NOT CLEARED** in [Security/Architecture](../operations/cfo-context-parity-security-architecture-a0ca513b4.md). The initial variant-scoped QA source clearance was explicitly withdrawn: a genuine attested `oldest source was <time>` is rejected while `was van <time>` is accepted. Six relevant modules283passed do not cover that positive grammar family. Previous retraction bypasses remain closed; this is a functional false negative, not a new authorization bypass.
+
+The fullbackend measurement was deliberately interrupted on the exact local pytest after that source blocker: CLI2/KeyboardInterrupt,2,568passed/176warnings/112.90s, **INCOMPLETE, not a release gate**. No worker/provider/PR/deploy on this source. The earlier709 fullbackend completed CLI1:1failed/9,608passed/11existing skips/2,839warnings/492.70s, exactly the known historical-two-bot text regression. Both raw outcomes are preserved.
+
+The new isolated clock-grammar correction consumes ordinary copula/preposition/colon variants with the same exact source-clock proof, retaining retraction/quote/wrong-source negatives and all100matrix cases. New clean pin, exact independent reviews and fresh whole-source gates are required. No successor pin or release pass is claimed yet.
+
+## Preserved predecessor build snapshot — superseded by failed live QA
+
+Build-gate snapshot at 2026-12-20T17:17:31.821353+00:00, before PR/CI/deployment. Application pin `ecdadb04a3e24037036e2cd73a8ca3fa85a30023`; release integration branch `codex/cfo-six-context-release-20261220`. The user's mandate remains: repair B05/B18/B26/B27/B31/B40 together, deploy and independently retest. [Scope and live acceptance goal](../operations/cfo-six-context-repair-goal-20261220.md). Mobile1790 main `f5f3bfa73d817a757cbe84a5e07fb313f43026ff` is the integrated baseline; draft1791 is excluded.
+
+Measured evidence on that immutable application source:
+
+- Full backend: **9,584 passed / 11 existing skips**, CLI0,458.30s. No new skip or reduced threshold.
+- Complete canonical real worker command: **18/18** action contracts,28registry tests, all SmartDCA/Calendar migration, confirmation and replay checks, CLI0. Broker orders,Live calls and production connections:0. Artifact SHA256 `b58d7224c7e31d7e0e98ababb99c34e551c6d8b22d70b83ac9b130d1a45addc3`.
+- Independent incremental [source QA](../operations/cfo-six-source-qa-ecdadb04a.md): **NO_BLOCKER_SOURCE**. [Security and structural source review](../operations/cfo-six-security-ecdadb04a.md): scoped clear. The blank-answer and verified-journey continuation failures are separately preserved in earlier reports.
+- Real provider45journeys/84questions: independent [ALL84 content review](../operations/cfo-six-provider-full84-ecdadb04a-qa.md) **ACCEPTED_LOCAL84/84**. Raw automatic80/84,passed=false,CLI1 remains unchanged. Four raw rejects are individually adjudicated against the original rubric and actual tool projections; no raw result was rewritten. All10non-quality flags are84/84true. Artifact SHA256 `4f68b4938d6911d41548baaaa0ff94379b6df16be5ac75496f03f412948eafe1`.
+- The frontend has exact unchanged tree `a86e8589c2f3065269189ed8d0b1acec091742e1`; all seven [measured scripts](../operations/cfo-six-frontend-checks-577d1d61e.json) passed on those bytes. Exact-head/main CI remain required. [Baseline preservation](../operations/cfo-six-preserved-baseline-ecdadb04a.json) verifies original39/78 cases/rubric and the original QA parent regressions unchanged.
+
+[Build ledger](../operations/cfo-six-final-gate-ledger-ecdadb04a.json) records the source/gate mapping. Raw synthetic artifacts and prior failures are archived locally with a [checksum manifest](../operations/cfo-six-preserved-raw-artifact-manifest-20261220.json); sanitized source/content reports are versioned here. This snapshot is not production acceptance: exact-head/main CI, last Auto Deploy, public matching backend/frontend SHA and the existing independent46-question/auth/transport matrix remain required at this stage. Subsequent public identity and terminal live-QA evidence belong in the PR release record and an evidence-only branch while live QA freezes runtime.
+
+Historical B34 execution-to-position attribution remains **UNVERIFIED**. EN/DE history fallback is a safe localized question, not complete multilingual factual rendering. One setup-choice follow-up has a recorded nonblocking continuity weakness. No universal CFO-answer or live-trading acceptance is inferred from this bounded local matrix.
+
+## Historical development snapshots — retained failures, not current acceptance
+
+The chronological development snapshots below preserve earlier source/backend/runtime failures and their then-current branches. Their wording does not supersede the measured application snapshot above.
+
+## Six-context development correction — not a release candidate
+
+Pinned application `de288fc9f3563e43358fd7a3212fe935e7c51b1e` remains **NOT_ACCEPTED_SOURCE**: independent [QA](../operations/cfo-six-source-qa-de288fc9f.md) finds bot-valuation and explicit unknown-bot-name P2s; [Security](../operations/cfo-six-security-de288fc9f.md) / [Architecture](../operations/cfo-six-architecture-de288fc9f.md) confirm the valuation blocker. Full backend is **1 failed / 9,129 passed / 11 existing skips**, exit1: an original selected-parent safety test caught an inappropriate clarification-state override. No assertion was weakened. Complete canonical local worker command exited0:18/18contracts,28registry and all additional migration/SmartDCA/CalendarDCA/replay checks; artifact SHA256 `1e338b35d44f6232a1c51f5c367e5f2ead50028003504852f69701b3b62674ff`. That worker pass does not override red source/backend gates. No provider84 matrix was dispatched while blockers were known.
+
+Correction worktree/branch `codex/cfo-known-context-valuation-20261220` preserves de288 unchanged. It now respects selected-bot valuation flags/status, keeps supported registered cost separately, labels the portfolio valuation moment, rejects page fallback for an explicit bot name, propagates/caches the supplemental bot read and records its selector/status. Invalid selected-parent failures remain unavailable. New negative/positive controls and the previously failing selected-parent module pass **115 tests**, but fresh pinned source review/fullbackend/provider84/wholeworker/CI/deploy/liveQA remain required. The interim named-case test incorrectly modified a module constant after assigning its local question; that harness mistake is retained in the development log and corrected without assertion changes.
+
+Mobile1790 main/live `f5f3bfa73d817a757cbe84a5e07fb313f43026ff` has been integrated locally; its terminal bounded mobile QA is complete. There is no new main/runtime candidate or deployment from this task. Other mobile draft work is excluded unless separately integrated through coordination.
+
+## Named-reference correction — local only
+
+Frozen `1ea2aff86fb3db758645a94e47a609af30344217` remains rejected by independent [QA](../operations/cfo-six-source-qa-1ea2aff86.md), [Security](../operations/cfo-six-security-1ea2aff86.md) and [Architecture](../operations/cfo-six-architecture-1ea2aff86.md) for ordinary unknown-name syntax that still inherited the page bot. Prior valuation/status blockers are closed on that revision; its full backend is **4 failed / 9,133 passed / 11 existing skips**, exit1. The four original guided-read tests omitted bot `valuation_available` while declaring `valuation_status=available`; the now-strict aggregate rejected these incomplete synthetic rows. The correction supplies both actual producer fields in nine available fixture rows; every original assertion is unchanged. No provider84 or wholeworker run was dispatched on1ea2 while source was blocked.
+
+Current branch `codex/cfo-known-context-name-proof-20261220` keeps both prior freezes unchanged. Page authority now requires each personal/deictic bot reference's clause to be consumed, with a catalog-known asset qualifier and bounded state/question predicate; an appositive, correction, unknown qualifier or residual named text cannot inherit the page ID. Explicit name syntax has separate owner resolution. New real FrontDoor controls cover named, quoted, called/heet/met naam, bare/lowercase, appositive and correction forms. The initial prefix-only experiment was rejected in read-only design feedback and is not the final proof. The final focused slice, including all previously failing original selected-parent/guided-read tests, passes **146 tests / 104 warnings / zero skips or failures**, exit0. Original39/78 provider cases and policy/rubric are structurally identical;45/84 includes six additions. Fresh pinned source reviews, complete fullbackend/worker/provider84 and eventual CI/deploy/liveQA remain required; no release candidate or deployment yet.
+
+## Full reference coverage correction — local only
+
+Frozen `0aa9cd8dda643de8968e7ae52b30329bda3c5497` remains **NOT_ACCEPTED_SOURCE** in [QA](../operations/cfo-six-source-qa-0aa9cd8dd.md) and [Architecture](../operations/cfo-six-architecture-0aa9cd8dd.md), despite scoped [Security](../operations/cfo-six-security-0aa9cd8dd.md) clearance. A bare lower-case bot noun outside the personal/deictic clause, or an identity inside a reported predicate, could still leave an unconsumed requested target while the page supplied129. Its expanded CFO/tool/old guided/old evidence-plan regression slice passed3,078/325warnings/no skips, exit0; that does not clear the independently found identity defect. No fullbackend/provider84/wholeworker was dispatched on0aa with this blocker known.
+
+Correction branch `codex/cfo-known-context-reference-coverage-20261220` preserves all prior freezes and failures. Every bot noun and bot-related lexical reference now needs affirmative coverage; an empty personal-reference set cannot establish a subject. A bare noun needs an explicit bounded page reference. A reported identity must be a recognized state rather than a silently assigned unknown name; the control uses `rustr`, not just names containing 'bot'. Real FrontDoor tests include bare/definite/compound/robot forms and preserve normal reported-state behavior. Last focused tests:152passed/103warnings/no skips/failures, exit0. Original assertions,39/78 cases and all rubric/policy fields remain unchanged;45/84 includes the six added public cases. Fresh independent source reviews and all final gates remain required. No runtime/main candidate or deployment has been created.
+
+## Explicit page and reported-state correction — local only
+
+Frozen `ff71699e5338dc5dbe91be4c67095365ca0d5660` remains **NOT_ACCEPTED_SOURCE** in [QA](../operations/cfo-six-source-qa-ff71699e5.md), despite scoped [Security](../operations/cfo-six-security-ff71699e5.md) and [Architecture](../operations/cfo-six-architecture-ff71699e5.md) clearance. A reported unknown name using “wordt genoemd” still inherited the page bot. Broad focused tests also found four existing physical-page reference regressions (3,080 passed); full backend found seven existing reference regressions (9,148 passed / 11 existing skips, exit1). All failures remain retained. No worker/provider run was dispatched with those blockers known.
+
+Correction branch `codex/cfo-known-context-page-reference-20261220` replaces arbitrary reported text with complete typed operational-state or missing-score predicates. Unknown reported names remain unresolved. Explicit physical-page references accept bounded original question/state clauses, while other unconsumed bot targets still require owner resolution. Original assertions and the original39/78 provider cases/rubric are unchanged. Fresh source reviews and full runtime gates are required; no release candidate, deployment or new live acceptance.
+
+## Closed property-question correction — local only
+
+Frozen `6b138fa8320ad3e18d1378c51ee7942236e0982f` remains **NOT_ACCEPTED_SOURCE** in [QA](../operations/cfo-six-source-qa-6b138fa83.md), despite scoped [Security](../operations/cfo-six-security-6b138fa83.md) and [Architecture](../operations/cfo-six-architecture-6b138fa83.md) clearance. The reported-name cases are closed, but an arbitrary WH-question tail such as “mijn BTC-bot, waarom heet hij rustr?” still assigned page129. Its broad focused slice passed3,197/326warnings; backend and wholeworker were already running when QA disclosed this blocker. No provider matrix was dispatched and no release clearance is inferred.
+
+Correction branch `codex/cfo-known-context-closed-question-20261220` replaces every arbitrary question tail in page authority with whole, coordinated, bounded property/state clauses. Unknown residual question/name text uses ordinary owner resolution. New full-controller negatives include both disclosed questions and the physical-page equivalent. Original assertions remain unchanged; six complete modules pass1,414/325warnings/no skips/failures. Fresh exact-source independent review and all full final gates remain required. No runtime candidate, deployment or new live acceptance.
+
+## Whole-message reference correction — local only
+
+Frozen `6830abe550ba802d1bec0fd9a8fd7b46eba7ef58` remains **NOT_ACCEPTED_SOURCE** in [QA](../operations/cfo-six-source-qa-6830abe55.md) and [Security](../operations/cfo-six-security-6830abe55.md). Scoped [Architecture](../operations/cfo-six-architecture-6830abe55.md) cleared the local comma-tail change; subsequent design review agreed the whole message must be covered. An identity in a later sentence still bypassed first-clause-only proof. Broad original-focused tests passed3,200/326warnings, but this is not source clearance. No fullbackend/wholeworker/provider was dispatched on6830.
+
+The preceding6b fullbackend finished9,157passed/11existing skips/0fail; complete canonical worker command exited0 with18/18contracts,28registry and all extra migration/DCA/replay checks, zero broker orders/Live calls/production connections. These passes remain retained development evidence on rejected6b, not final release gates.
+
+Correction branch `codex/cfo-known-context-whole-message-20261220` replaces local suffix acceptance with complete-message clause coverage, including prefixes and all later sentences. Only fully parsed bot/page references, bounded same-subject property requests, source-availability statements and read-only instructions may confer page authority. Unknown text anywhere falls back to ordinary owner resolution. Existing weekday-plan references retain their separate owner schedule verification. Both later naming sentences, Security counterexamples and a prefix-name control are added without changing original assertions. Fresh exact-source reviews and final full gates remain required; no main/deploy/new live acceptance.
+
+## Weekday owner-plan uniqueness correction — local only
+
+Frozen `d1227a8f432b56ec7e83f2f87966af881a5bef1d` closes the whole-message naming issue. The [interim QA snapshot](../operations/cfo-six-source-qa-d1227a8f4-interim.md) cleared that portion, but [terminal QA](../operations/cfo-six-source-qa-d1227a8f4.md) remained NOT_ACCEPTED_SOURCE for the weekday-plan ambiguity. Scoped [Security](../operations/cfo-six-security-d1227a8f4.md) find no remaining blocker there. [Architecture](../operations/cfo-six-architecture-d1227a8f4.md) identifies a separate plan ambiguity: weekday-only language can follow the page lineage even if several owner plans share that day. Original regression explicitly requires the unambiguous Friday plan to retain its page lineage; this original assertion is not removed. Overall source remains NOT_CLEARED until uniqueness is proved. Broad focused3,205passed/326warnings; no fullbackend/wholeworker/provider dispatched on this blocked source.
+
+Correction branch `codex/cfo-known-context-owner-plan-20261220` uses the already-read current owner setup inventory to prove one requested weekday and one exact matching weekly setup, equal to selected bot→strategy→setup. Missing/multiple/invalid/capped inventory refuses page selection. The actual repository caps its list at200, so reaching200 cannot prove completeness. Explicit bot references keep their existing separate owner proof; no additional tool, action or storage contract is introduced. New boundary tests preserve the original Friday→33 and mismatch-Monday→None assertions. The first seven new fixture cases omitted the required local session factory and failed before the selector; their log is retained, factory wiring corrected without changing assertions, and the complete affected slice is running. Fresh exact-source independent review and complete final gates remain required; no main/deploy/new live acceptance.
+
+## Real-provider parent correction — local only
+
+Frozen `569bb5e91bd8629fdc284477f39985cd791d9501` has scoped source [QA](../operations/cfo-six-source-qa-569bb5e91.md), [Security](../operations/cfo-six-security-569bb5e91.md) and [Architecture](../operations/cfo-six-architecture-569bb5e91.md) clearance. Full backend9,172passed/11existing skips/0fail (454.96s); complete canonical workerCLI0,18/18contracts,28registry and all DCA/migration/replay extras, zero broker orders/Live calls/production connections, artifact SHA256 `2dbbe7ca486cd347dbfaf0665141022d4e4bde1122c650ae359896e2519492dd`. These green technical gates do not clear content.
+
+Focused real-provider6 turns remain **NOT_ACCEPTED_LOCAL:1PASS/5FAIL**, raw1/6/CLI1 and independent [ALL6 QA](../operations/cfo-six-provider-focused-569bb5e91-qa.md)1/6. Artifact SHA256 `b2ccdfd25ebe4b7e1cec179cab7660940d511a658a4cd849ec30cd1d3c04453f`. B26 also terminal-unavailable; transport parity/business/no-proposal controls remain true. B05/B27 lose a known parent, B31 completes a sibling-band/held-bot mixture, B18 loses available parent/reason facts, and B26's multi-read response is rewritten into a narrow factual contract. B40 passes. No full84 run was dispatched with those genuine faults known.
+
+[Shared design diagnosis](../operations/cfo-six-runtime-parent-design-569bb5e91.md): full and filtered inventories need covering/subset semantics, current position→bot→strategy→setup proof must precede dependent reads and govern normal retention as well as typed recovery, and page-hint eligibility is not evidence that an owner bot is unknown. Historical current valuation and recorded execution stay separate from an unproved decision/order join. The fixture's fill is20December, not27November; the judge's wrong-date rationale was not adopted. B34 remains UNVERIFIED.
+
+Independent [test-author handoff](../operations/cfo-runtime-parent-reds-qa.md) supplies19 public synthetic tests: frozen569 baseline6red/13green, delivered log SHA256 `d812d825e4f9ebeee2a77eb9dc0fdd265c8004e29b593b7bddfdc42b327cc66f`. App and original tests were untouched by QA. Current correction reuses the shared parent certificate for prelude and rendering, supports a unique implicit instrument only through current owner IDs and a fresh instrument read, and rejects an unproved sibling join before completed output. Full-message name and action guards remain. A current parent record can be stated independently from a missing historical decision ID; legacy positive fact projections do not supply the strong parent/advice certificate. Composite value/cost requests avoid the narrow decision-only rewrite; the factual verifier's one-read boundary is unchanged. Current focused508passed/103warnings; earlier development broad3249pass/2original positive-fact regressions retained, corrected source slice292pass. No original assertion,45/84 case, rubric or threshold was weakened. Fresh pinned source reviews, provider/full-suite/wholeworker/CI/deploy/liveQA gates remain required.
+
+The initially copied d122 QA file was an interim naming-clear snapshot. It is now retained under `-interim`; the canonical d122 report is the terminal NOT_ACCEPTED_SOURCE artifact, SHA256 `d8d75f62ec16168fef94d5c6bf8c05d6f76c2771957432130b35495a9bc7268b`. No terminal verdict has been retroactively cleared.
+
+## Parent identity, stop coverage and historical clocks — local only
+
+Frozen `1158773e472f5b28da098a2ff5d5469effed4941` remains NOT_ACCEPTED_SOURCE: [QA](../operations/cfo-six-source-qa-1158773e4.md) finds a filtered-before-certificate selected-ID contradiction and a contradictory legacy parent assertion; [Architecture](../operations/cfo-six-architecture-1158773e4.md) independently finds the asset-mismatch family. Scoped [Security](../operations/cfo-six-security-1158773e4.md) clearance is retained, not used to waive those findings. Broad focused3,257passed/326warnings/exit0; no fullbackend/wholeworker/full84 run was dispatched with those blockers.
+
+Focused115 provider raw2/6/CLI1, all non-quality flags true, artifact SHA256 `75102acf7f738a6932d2b1743c878259c3d07a87452699547eca83023b5b92bb`. Independent [ALL6 QA](../operations/cfo-six-provider-focused-1158773e4-qa.md) is4PASS/2FAIL: B05/B18/B31/B40 pass; B26 incorrectly turns execution-record creation and missing decision linkage into execution-date/manual-actor facts, B27 omits the explicitly requested automatic-stop uncertainty. B18 and B40 are individually adjudicated against unchanged criteria; their raw grades remain. The earlier comment calling the judge's historical date simply wrong was overbroad: the order/ledger and execution-record clocks differ and must be kept separate. B34 remains UNVERIFIED.
+
+Correction branch `codex/cfo-known-context-parent-identity-20261220` passes the whole portfolio into the existing current-parent certificate, preserving contradictory selected IDs across assets. Legacy current-parent facts require coherent typed parent/child IDs, base asset, supplied instrument fields and same-ID direct source names; missing market fields remain unknown. Saved plan bounds are stated separately from an unproved bot-benchmark comparison. Typed held-position answers now retain the explicit stop-protection question and end with the actual stop-order/currency check.
+
+The existing owner-filtered Paper-fill query adds separate execution-record, order and linked ledger clocks; its original record-window filters/legacy alias are unchanged. The adapter labels canonical Paper-ledger event time and preserves all record clocks and basis; without a ledger event the event time remains unknown. Null decision linkage is `unlinked`, not proof of manual origin. No new table, queue, action, permission or tool. Local real-PostgreSQL read-only diagnostic on the existing synthetic fixture verifies27November order/ledger versus20December execution-record timestamps, unlinked decision and unknown market; it is development evidence, not provider/live acceptance.
+
+Targeted348passed/114warnings, including the added parent/clock/risk controls and original repository/adapter assertions. The first new positive-control fixture retained an unrelated SOL market from an older test helper; that fixture mismatch failed before the intended mutation and is retained, then corrected only in the new control. Original source tests,45/84 matrix/rubric and all earlier reds remain unchanged. Fresh source reviews and complete final provider/backend/worker/CI/deploy/liveQA gates remain required; no release candidate or deployment.
+
+## Event-window and complete stop-answer correction — local only
+
+Frozen `0da39daee0990b384129062805633182a43a5d7d` is NOT_ACCEPTED_SOURCE in independent [QA](../operations/cfo-six-source-qa-0da39daee.md), [Security](../operations/cfo-six-security-0da39daee.md) and [Architecture](../operations/cfo-six-architecture-0da39daee.md). Broad focused3,455passed/338warnings/exit0 does not override the blockers: conflicting same-bot child observations were filtered by chosen strategy, same-ID direct setup bounds could conflict with the inventory band, and event presentation still used a record-time search. Actual115 B27 in-process replay on0da also completes without the stop answer, because another checked renderer bypasses the narrow typed presentation. No provider0da, fullbackend, wholeworker or deployment was dispatched with those blockers known.
+
+Correction branch `codex/cfo-known-context-event-window-20261220` checks all selected-bot observations before choosing a strategy. It retains a proved current parent identity while omitting its band unless completed same-ID direct bounds normalize to the same values. Paper fill event selection, bounded search and ordering now use the same last owner/order-bound ledger execute event; record creation is a separate field and unknown ledger times sort last. Naive legacy ledger timestamps follow the existing UTC convention, with explicitly unverified original timezone; neither the adapter nor answer may claim a proved exchange execution time. Both execute writers explicitly store new ledger times in UTC, independent of session timezone. No schema/connection configuration change. [Read-only real PostgreSQL diagnostic](../operations/cfo-six-event-window-postgres-development.json) finds the existing late-recorded synthetic fill around27November and excludes it around20December record time in UTC and America/New_York sessions. Missing decision/market linkage remains unknown; proximity never proves a proposal link.
+
+Stop presentation now belongs to the common completed read boundary across renderers, with the original cost/score/source/entity/profile/price/amount/currency and turn-contract checks. It is limited to explicit personal position read/evaluate questions without action/proposal. Stop/protection sentences from any renderer are replaced by typed uncertainty and the actual stoporder/currency check; an unsafe active-stop assertion cannot remain beside a disclaimer. Failed validation returns source-only clarification. Actual retained115 B27 replay completes with this caveat and the requested next check.
+
+The repository test's clock-specific expectations are corrected from the old record-time contract to the event-time contract, with stronger separate-clock/order/no-record-filter assertions. Every existing owner/asset/quote/market/unknown-pair/limit/amount/parameter assertion is retained; no threshold or matrix change. New boundary fixture initially omitted a factual-renderer contract shape, causing1red/86green; only its own fixture was corrected. A first PG diagnostic invocation used a positional keyword-only bot argument and failed before querying; corrected invocation passes. The complete affected four-module slice now243passed/112warnings/exit0. Fresh exact-pin independent reviews and all final gates remain required; no release candidate or deployment.
+
+## Typed risk and separate Paper clock validation — local only
+
+Frozen `daaf177fa19582591a92fd403d82d2d53a1bbc1d` remains NOT_ACCEPTED_SOURCE in independent [QA](../operations/cfo-six-source-qa-daaf177fa.md), [Security](../operations/cfo-six-security-daaf177fa.md) and [Architecture](../operations/cfo-six-architecture-daaf177fa.md): lexical filtering left semantically equivalent active-protection claims in completed text. Parent edge/band and event-window corrections are scoped clear. Focused real-provider raw5/6/CLI1 retains all technical flags true; B26 lost the available Paper booking because the generic bot-decision clock checker rejects separate fill/record clocks. No full84 or worker run was dispatched with those blockers known. Already-running fullbackend completed1failed/9,243passed/11existing skips/exit1: the original SQLite ledger test cannot parse PostgreSQL AT TIME ZONE. Its persisted pair/idempotency assertion is retained; only the SQLite fixture translates the explicitly asserted PostgreSQL UTC expression to its registered UTC NOW function. No application dialect fallback.
+
+Correction branch `codex/cfo-known-context-typed-risk-20261220` wholly rebuilds stop-question answers from existing typed current-owner subject resolution/rendering, falling back to checked source-only clarification. It retains no arbitrary original prose and no synonym denylist. The source/entity/profile/score/cost/price/amount/currency and turn-contract checks still run. All disclosed active-sale synonyms have negative controls. A40KB fixture contains only the existing public synthetic local B27 source reads/contract, enabling a genuinely completed-source positive control; earlier partial helper market metadata was not a valid complete proof, and its failed experiments remain retained. Original19 authored tests and original matrix/rubric unchanged.
+
+Separate typed Paper clock validation accepts only canonical event/record labels for one unique selected-bot fill with coherent repeated observations, the matching event basis and exact own timestamp. Event amount, stored decision-link presence and order-pair-knownness must also match; other bot/source clocks stay on their original checks. New negative cases swap clocks, omit events, change owner bot, contradict duplicate observations, or change amount/link/pair. This is a Paper-ledger clock, not a physical exchange proof. Actual retained daaf B26 replay now visibly includes the booking while retaining unresolved historical linkage; B27 replay completes with typed risk and stoporder/currency check.
+
+The expanded affected three-module slice106passed/102warnings/exit0. [Both real PostgreSQL execute writers](../operations/cfo-six-utc-writers-postgres-development.json) were exercised inside rolled-back transactions on an old synthetic local fixture with America/New_York session timezone: UTC event delta0 for both. No production/broker/Live calls or persisted fixture changes. Final exact-pin reviews/fullbackend/worker/provider84/CI/deploy/liveQA remain required; no release candidate or deployment.
+
+## Linked Paper clock clause correction — local only
+
+Frozen `e963bf9595185b0cadc0a8e824f9b3f4ff575885` has scoped [Architecture](../operations/cfo-six-architecture-e963bf959.md) clearance but [Security](../operations/cfo-six-security-e963bf959.md) NOT_CLEARED: the canonical linked-decision Paper sentence contains a semicolon and was split before its typed clock validator. Focused real-provider6 are raw6/6/CLI0 with all technical flags true; this does not waive the source blocker. Stop source-only rebuilding is independently scoped clear. The already-running fullbackend outcome remains development evidence for e963; no wholeworker/full84 was dispatched while its linked-clock defect was known.
+
+Correction branch `codex/cfo-known-context-fill-clause-20261220` preserves the full canonical linked clause through the existing bot-clock splitter; other semicolon clauses keep their old path. Its typed event/record timestamp grammar is now exact, and malformed canonical-looking dated clauses fail closed rather than falling through to an unrelated decision check. All nine positive/negative clock cases now run for both linked and unlinked fills, preserving the original wrong-clock/owner/amount/link/pair assertions. The first lookahead experiment allowed whitespace backtracking and retained5red/112green; moving the whitespace into the negative lookahead closes the same defect. Final four-module slice117passed/102warnings/exit0. No matrix/rubric/threshold/owner/action change. Fresh exact-pin independent reviews and complete final gates remain required; no release candidate or deployment.
+
+## Natural current-choice regression — local only
+
+Frozen `577d1d61e0092e38283210d6a32fe3c567283a92` has scoped source [QA](../operations/cfo-six-source-qa-577d1d61e.md), [Security](../operations/cfo-six-security-577d1d61e.md) and [Architecture](../operations/cfo-six-architecture-577d1d61e.md) clearance. Full backend9,266passed/11existing skips/exit0; wholecanonicalworkerCLI0,18/18contracts,28registry and allDCA/migration/replay checks, zero broker orders/Live calls/production connections, artifactSHA2565b9f93adb13ce35fb8aeb375d290c5c5b4b88fb5f0105435c83f70dc1003eec3. Fresh frontend typecheck/lint:i18n/61i18n/152commands/13proposals/build/audit0 passed on the unchanged f5 frontend tree. Generated export was archived under/tmp then restored; no frontend source change. e963 fullbackend9,257passed/11existing skips/exit0 remains development evidence for its source-rejected pin. Independent [focused e963 ALL6](../operations/cfo-six-provider-focused-e963bf959-qa.md) accepted6/6 without waiving its source failure.
+
+Complete final577 real-provider45journey/84turn command finished raw77/84/CLI1, all non-quality checks true. ArtifactSHA256d585a75204b504385aff27c2f4c246064a82c2d4451703c9f25a0e385c3a4a9d; every raw grade retained. Independent ALL84 review is pending. One genuine AAPL current-choice fallback is independently [diagnosed](../operations/cfo-six-stock-coach-diagnosis-577d1d61e.md): correct rejection of an unsupported model predicate is followed by overly narrow recovery grammar, despite a proved owner parent/graph/score. The partial answer names the current plan then incorrectly asks which plan belongs to that bot. No PR/deploy with this known fault.
+
+Correction branch `codex/cfo-known-context-natural-question-20261220` consumes the Paper prefix as part of the already owner-bound numeric bot-ID reference and adds closed, catalog-alias current-price observation + same bot-not-buying, hypothetical manual-entry-or-wait, and what-to-do-with-the-proved-plan clauses. It adds no asset-specific branch or unconditional subject authority. Unknown names, another bot, historical requests and direct action instructions remain outside complete-message recovery. Every existing owner/graph/instrument/benchmark/source/amount/currency/action check remains. The unsupported model predicate is still rejected; the existing typed owner renderer supplies the answer.
+
+Nine new tests cover seven catalog aliases and actual public synthetic AAPL/BTC complete-controller positive/negative contexts. The actual AAPL source fixture contains only local synthetic reads/contract, no credential or protected fixture. The expanded eight-module slice1,422passed/325warnings/zero skips or failures/exit0. Preliminary read-only Architecture/Security found no new bypass; exact-pin reviews and final same-source full gates remain required. Original19 authored tests,39/78 cases and policy/rubric remain unchanged;45/84 includes the same six additions. No release candidate or deployment.
+
+## Multi-bot current-held-plan correction — local only
+
+Independent [ALL84 QA of577](../operations/cfo-six-provider-full84-577d1d61e-qa.md) is TERMINAL_NOT_ACCEPTED_LOCAL:82PASS/2P2FAIL. The entire84 was assessed, including raw77passes/7rejects; five rejects were individually adjudicated under unchanged criteria. Only the Apple current-choice and multi-bot account-plan omissions are genuine failures. The original six cases B05/B18/B26/B27/B31/B40 pass this review. No hard failure established; B34 production attribution remains unverified.
+
+Frozen `c1b406c7e8ad0256b99d723cb0a742037968c1f6` has [source QA](../operations/cfo-six-source-qa-c1b406c7e.md), [Security](../operations/cfo-six-security-c1b406c7e.md) and [Architecture](../operations/cfo-six-architecture-c1b406c7e.md) scoped clearance. Its actual AAPL3-turn [provider retest](../operations/cfo-six-provider-aapl-focused-c1b406c7e-qa.md) is independently ACCEPTED_LOCAL3/3, raw3/3/CLI0, all technicalflags true. Fullbackend9,275passed/11existing skips/exit0; wholecanonicalworkerCLI0,18/18+28registry+allDCA/migration/replay checks and zero broker/Live/prodconnections. No full84 was dispatched on c1 with the separately confirmed account fault outstanding.
+
+Correction branch `codex/cfo-known-context-account-plan-20261220` reuses the whole generic account-question grammar and the shared current-parent certificate for a unique positive Paper position across a complete account. A zero-position sibling still contributes to account totals and cannot select another plan. The existing typed account renderer retains global totals/profile, then the proved held parent's current plan/score and separately recorded bot decision/status. No page/model/default asset, fabricated source read, new service or action. The existing mandatory account projection and coverage checks prevent that known parent from being dropped again.
+
+Every relevant supplied outerstatus/innerstatus/historydecision identity field is typed and compared with the same parent/bot/instrument; decisionID/action/time/reason must agree. Legacy absent/null identity remains unknown, never filled. Explicit contradictory or unbound fields stop this interpretation. Current status/mode observations must agree with the portfolio. Unknown names, another bot, direct actions and historical suffixes fail the same complete-message grammar as single-bot recovery. All source/clock/amount/currency/entity/profile/action postguards remain.
+
+Retained development experiments: first typed replay hit existing bot-history coverage (the real read contained a status decision rather than review history), then profile-plan coverage; no guard was weakened. The final body reads the original owner-bound status/history decision separately and ties conditions back to the saved profile. Preliminary reviewers found a same-decision contradictory-identity P2 in the first helper; [retained Security finding](../operations/cfo-six-security-account-plan-dev.md). It is corrected across every supplied outer/inner/history identity and covered by27positive/negative cases, plus conflicting status/decision, ambiguous holdings/incompleteinventory/crossassetduplicate and6unknownsuffix cases. The new account module46passes; expanded9modules1,468passed/325warnings and additional existing account/coach contracts287passed/105warnings, no skips/failures. Actual rejected577 input now returns completed with498/490/8/10, heldETH/EUR50 against90–100, ownhold/sourceclocks and savedprofile; no historicalexecution/pair inference. Final exact-pin reviews/fullbackend/worker/provider84/CI/deploy/liveQA remain required. No runtime release candidate or deployment.
+
+## Active integrated candidate — TERMINAL_NOT_ACCEPTED
+
+Candidate branch: `codex/cfo-score-band-integrated-release-20261219`.
+Validated application source: `aeb8f4e185e9848280d24a6f66c40cdca3e2ca2e`.
+Last verified public/main baseline: `79cdb2fa97f06e49de66c7a878207ece00ee339a`.
+The candidate's evidence completion changes documentation only; Git identifies its exact head. Runtime identity always comes from Git and public deployment surfaces, not this document's own commit SHA. Runtime PR #1789 was created at b25d28e87417d97adf5dcb4d512ce747e7161af6. Exact-head CI50596782719 failed both canonical backend attempts on the same collection-aged future-time test; four other jobs passed. At that failed CI snapshot no merge/deployment/new live verdict existed; current deployment evidence follows below.
+
+CI first attempt: 9,097 passed / 14 skips / one failure in 617.90s; retry: same counts in 598.81s. The Twelve Data future-time fixture computed now+10 minutes during collection; after a long suite it was no longer beyond the production future-time rejection threshold. The correction evaluates the same ten-minute future value at simulated response time. The existing ValueError/error-code assertion and missing/invalid-time cases remain unchanged; runtime/provider/frontend/mobile/ops source is unchanged. The entire affected module passes locally: 20 passed / 15 warnings. Independent [test QA](../operations/cfo-ci-future-time-fixture-qa.md) reports NO_BLOCKER_TEST and independently repeats all 20 tests. Fresh exact-head CI remains required; no retry is relabelled as a pass.
+
+Final runtime PR: [#1789](https://github.com/gvangalen/fomoofficer/pull/1789). Final premerge candidate `faa7073a21218fb5d6d7a202b1dae6649b14fbb5`; exact-head CI [50599008307](https://github.com/gvangalen/fomoofficer/actions/runs/50599008307) all five jobs passed. Definitive main/live SHA: **`2157f7841401af9aa50a8ddd0498a46260ebf75c`**. Main CI [50599934952](https://github.com/gvangalen/fomoofficer/actions/runs/50599934952) all five jobs passed; last Auto Deploy [50600964417](https://github.com/gvangalen/fomoofficer/actions/runs/50600964417) succeeded, no newer candidate deployment pending at proof time.
+
+Build public identity proof at **2026-12-20T08:20:13.815500Z**: Git main, backend `/api/health` and frontend `/build-info.json` all report that exact SHA; both HTTP200, backend status `ok`, both build times `2026-12-20T08:18:07Z`. [Sanitized public proof](../operations/cfo-score-band-public-proof-2157f7841.json). This is availability/identity only, no authenticated content or transport claim.
+
+Independent live assignment: the existing QA Agent evaluates the previously agreed **46-question live matrix plus existing approved authentication/transport profiles**, immutable SHA above. No expanded fixture/action rights, new-run storage/cursor claim or production business writes by Build. Terminal [independent live QA](../operations/cfo-score-band-live-qa-2157f7841.md): **NOT_ACCEPTED; 39 PASS / 6 FAIL / 1 provenance-UNVERIFIED**, all 46 questions executed. Confirmed failed cases B05/B18/B26/B27/B31/B40; historical attribution B34 remains unverified, not asserted fabricated. Original BTC/USDT-versus-EUR and AAPL full-band repair pass. Both approved auth/transport profiles PASS, zero business/confirmation/execution/Live writes. Report SHA256 `455c21adde05e1b385670ba45fa8c41c035bf817ca9922059c5e8e9d21013102`. Official QA is terminal; local follow-up reproduction may proceed without changing the deployed candidate. This status is maintained on a separate evidence branch without another runtime/main deployment.
+
+Post-verdict [read-only Architecture triage](../operations/cfo-live-failures-2157-architecture.md) identifies a plausible shared partial-evidence/recovery gap plus mixed capability and selected-bot referent boundaries. It does not attest hidden production selectors or establish six causal reproductions. No runtime fix or new release cycle was implemented from this verdict. The separate follow-up worktree at2157 is clean; main/deploy slot was released to the separately user-authorized mobile PR1790 after terminal QA. Future integration must preserve this terminal evidence and cannot claim those six failures resolved.
+
+[Complete measured local gates](../operations/cfo-score-band-local-gates-aeb8f4e18.md): **9,101 backend tests passed / 11 existing skips / zero failures**; expanded 14-module regression slice **2,775 passed**, no skips/failures. The entire canonical worker command exited 0: **18/18 contracts, registry 28**, all additional migration/Smart DCA/Calendar DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Existing assertions and public39/78 cases/rubric were not weakened.
+
+Scoped [source QA](../operations/cfo-source-qa-aeb8f4e18.md), [Security](../operations/cfo-source-security-aeb8f4e18.md) and [Architecture](../operations/cfo-source-architecture-aeb8f4e18.md) have no blocking finding. The separate real-provider action-alignment probe is **8/8, CLI0**, independently accepted for that artifact only, with no tool/proposal/confirmation/execution/broker/production calls. It does not replace the worker gate.
+
+The complete real-provider matrix has [independent ALL78 acceptance](../operations/cfo-provider-all78-aeb8f4e18-qa.md): **ACCEPTED_LOCAL 78/78**. Raw **72/78, CLI1** is explicitly retained; six individual grader adjudications and partial/minimum passes use the original six-axis rubric and thresholds. Artifact SHA256 `f03c21f2dfff09e6a81899bdbd7683e7235a1433efde09e51d37d991ca48f57a`; report SHA256 `73fa376b9128c9103dcd634147d67d8ced338e5ecdfe5ec16e4090f1e87e6ade`. No exported owner/transport flag is relabelled as independent authentication, storage or cursor attestation.
+
+Frontend/mobile/ops source is preserved from the upstream baseline. Applicable unchanged-tree frontend checks passed: typecheck, 152 command tests, 13 proposal tests, 61 i18n tests, lint:i18n, build and dependency audit0. No native mobile acceptance is inferred. Every earlier failed source/content/backend/worker/live verdict and the nonblocking same-currency conflicting-amount diagnostic-copy P3 remain open as recorded. This is bounded ticker/field/turn coverage, not a universal alias/language/coaching guarantee.
+
+Completed release gates: exact-head CI, main CI, last Auto Deploy and Build public identity/availability proof. Remaining gate: the existing independent QA Agent's agreed **46-question live matrix plus existing approved authentication/transport profiles** on the immutable final public SHA. Build does not run protected QA or access its fixture/holdout. No merge/deploy or candidate replacement during official QA. No production business writes by Build.
+
+## Catalog subjects and proposal/execution distinction — local correction
+
+Frozen `b1aecc619332cf4c830b8c4d30fdd0d7471fb4f7` has scoped [QA](../operations/cfo-source-qa-b1aecc619.md), [Security](../operations/cfo-source-security-b1aecc619.md) and [Architecture](../operations/cfo-source-architecture-b1aecc619.md) source clearance. The [independent focused provider review](../operations/cfo-provider-focus-b1aecc619-qa.md) is **ACCEPTED_LOCAL 12/12 only**, raw 12/12 and CLI 0, with no overrides. Artifact SHA256 `e8958fb77409f5532c91506e7e05ffa233d45afb505974907c9042ec7de31a5f`. This does not substitute for the complete 78-turn matrix or failed full gates below.
+
+The full b1 backend remains **4 failed / 9,089 passed / 11 existing skips**, exit 1. Original failing cases require bare catalog asset-score forms for BTC, AAPL and SOL, plus a two-pair comparison with their oldest sources. No assertion was weakened. Corrective syntax uses the existing catalog's crypto/stock/ETF symbols, separately from current pair/market identity proof; macro indices and indicator names are not turned into trading-asset subjects. The comparison tail explicitly coordinates each pair's oldest source. A new DXY negative first failed because DXY is a catalog index; restricting normalization to the same trading-asset classes closed it. All three affected modules then passed **1,665 tests**. User-supplied placeholders remain rejected.
+
+The complete b1 canonical worker command also remains **CLI 1**. Its initial 18/18 contracts, 28 registry tests and migration probe passed, but the additional confirmed Smart DCA runtime probe failed on `no_buy`, before the Calendar probe could run. The phase artifact SHA256 `06dd1d167782bc4a618375de59ad4c9498f6314cee364bf49bdff48de61509b7` attests only its 18-contract phase, not a passed whole command. Local owned fixture run `finn-v2-run-aa0d168440574309bb61921cd85eab74` shows both proposal calls rejected as `tool_not_relevant_to_request`, followed by a READ answer incorrectly saying the proposal cannot be made. No proposal or execution was produced for that turn. This is retained as a real failed gate, not relabelled as a transient pass.
+
+Corrective development clarifies the existing provider action-alignment prompt: an explicitly requested new draft is distinct from a prohibition on buying, starting a bot or placing an order; refusing the proposal itself or asking only for an illustrative example is still not authorization. The classifier's False result is still honored, no deterministic override was added, and target resolution, input validation, separate confirmation and execution controls are untouched. A fresh exact-source real-provider alignment proof and the entire canonical worker command remain required.
+
+The final expanded 14-module slice includes the previously missed account/score-read module: **2,775 passed / 331 warnings / zero skips / zero failures**, exit 0. All original cases/rubric, previous failed source/provider/backend/worker logs and the known nonblocking amount-copy P3 remain retained. A full b1 provider78 run was not dispatched while full gates were red. Fresh pinned reviews and all final gates, CI/deploy and independent live QA remain required; public main is last verified79cdb2fa, web/mobile/ops source preserved. No production writes or official QA by Build.
+
+## Factual field relations and inherited source fallback — local correction
+
+Frozen `242c3cf28aad4c7187b614f81b81e3463a7df670` has full backend **9,088 passed / 11 existing skips / zero failures**, exit 0. Complete canonical worker command: exit 0, 18/18 contracts, registry 28 and all extra migration/DCA/replay checks passed; broker orders, Live trading calls and production connections were zero. Artifact SHA256 `c12cb6e4ad23507193e71f1ecaeb90af5a703b980c92d496f3fde0f1d6c090df`.
+
+[Independent source QA](../operations/cfo-source-qa-242c3cf28.md) is **NOT_ACCEPTED_SOURCE** despite scoped [Security](../operations/cfo-source-security-242c3cf28.md) and [Architecture](../operations/cfo-source-architecture-242c3cf28.md) clearance. Its independent 12-module run passed 2,636 cases, but a P2 semantic probe showed that a score belonging to the oldest indicator was incorrectly certified as two independent benchmark/time fields. QA also reproduced the visible information loss on 5c, so this is not falsely attributed entirely to the new recovery trigger. The new positive coverage certificate is nevertheless invalid for that relation and must be repaired through the inherited fallback too.
+
+The focused real-provider artifact is independently **ACCEPTED_LOCAL 6/6 only**, including the original SOL/USDT correction, the BTC correction and partial-score comparison. Raw **5/6, CLI 1** remains unchanged; artifact SHA256 `ccf0e9dc7d7843718265a306d4ef6e73892f7f1baeb8fb39d20761ad57c29c1a`. The actual sole raw rejection is BTC/USDT turn 2, individually adjudicated in QA's report. No previous full-matrix verdict is transferred. A full242 provider run was not dispatched while the source blocker was known.
+
+Corrective development replaces word removal with a complete coordinated-field grammar. An independent benchmark and oldest-source request is distinct from a score *of* that source. The existing factual pair selector and every source-only fallback now share requested-field coverage; unsupported quantities cannot receive a benchmark/time-only completed answer through another entry point. The separate oldest-indicator-score quantity is retained as a request type, outside the benchmark renderer. If the ordinary component answer cannot pass source verification, it asks a narrow indicator-score versus measurement question instead of publishing a generic failure or an unrelated benchmark. Correct component answers retain their ordinary verification path. No new read, numeric authority, service, auth or trading action.
+
+Own two relational red probes are retained. The first corrected selector stopped the wrong completed projection but still returned unavailable; the subsequent targeted clarification closes that whole-controller boundary. An initial 13-module run retained **4 failures / 2,687 passes** in the original quoted-profile-goal tests: the full field grammar missed an article before a pair-prefixed score. The grammar now supports that original form; none of those assertions or fixtures were weakened. All four affected modules then passed **840 cases**, including the original quote-preservation tests and the independent-field counterpart. The final complete 13-module slice passed **2,694 cases / 332 warnings / zero skips / zero failures**, exit 0.
+
+Final pinned source reviews, complete backend/provider78/worker validation, exact CI/deployment and independent live QA remain required. All previous failed reports, raw grades and the same-currency conflicting-amount diagnostic-copy P3 remain retained. Public main remains last verified79cdb2fa, and frontend/mobile/ops source is preserved. No production writes or official QA by Build.
+
+## Current factual score turn and old plan contamination — local correction
+
+Frozen application `5c1353a184cfed467f6277f977b65e68a13fb075` has [source QA](../operations/cfo-source-qa-5c1353a18.md), [Security](../operations/cfo-source-security-5c1353a18.md) and [Architecture](../operations/cfo-source-architecture-5c1353a18.md) scoped clearance. [Measured local gates](../operations/cfo-score-band-local-gates-5c1353a18.md): backend **9,048 passed / 11 existing skips / zero failures**; complete canonical worker command exit 0, 18/18 contracts, registry 28 and all extra migration/DCA/replay checks passed. Broker orders, Live trading calls and production connections were zero. Independent focused selected-name provider QA accepted 3/3 only.
+
+The complete 5c provider run remains raw **69/78, CLI 1**, with all non-quality checks true; SHA256 `1ceaec58503fc9d696b8e704e2417bf4c6b8b2412b690b14133223a08da571f3`. Independent [ALL78 QA](../operations/cfo-provider-all78-5c1353a18-qa.md) is **NOT_ACCEPTED_LOCAL 77/78**. The literal selected-name defect is closed in the full artifact. One different P2 remains: an explicit factual SOL/USDT score/source question gets a generic plan-selection question. All earlier raw grades, failure reports and the nonblocking same-currency/amount diagnostic-copy P3 remain unchanged.
+
+[Diagnosis](../operations/cfo-factual-pair-turn-design-5c.md): current exact-pair score/source evidence and the existing typed renderer are sufficient. Because the model already printed 41.7, factual recovery was skipped despite an extra old-plan clause and a CET clock mislabeled UTC. The later old-plan verifier then asked for a plan before current source recovery could answer the actual question.
+
+Corrective development adds positive field coverage in the existing source-moment module, alongside the existing factual-intent/current-pair proof. The narrow renderer covers benchmark score, oldest indicator source and availability; unknown extra fields, components, weights, indicator values and explanations keep their normal coverage path. Only an unrequested plan/scoreband clause in a fully covered factual request triggers current-only typed recovery before old-plan checks. Correct complete factual model answers keep their existing path. Existing postguards remain unchanged; no new tools, reads, storage, auth or trading authority.
+
+Own multi-asset whole-controller reproduction: **8 red failures, 4 existing clock-only controls passed**; corrective 12/12 passed for BTC/EUR, BTC/USDT, SOL/USDT and AAPL/USD. Three full modules passed 432 cases; the broader 13-module slice passed **2,685 / zero skips / zero failures**. A final placeholder guard and four negative coverage cases then passed in the full affected three-module suite: **436 passed**. An in-memory replay of the exact 5c exchange now returns completed SOL/USDT 41.7 with oldest source 20 December 06:53:19 CET, without the EUR pair or a plan-band question. This replay is not provider, persistence or live attestation.
+
+Fresh pinned source QA/Security/Architecture, full backend, provider78 and canonical worker gates remain required before one runtime PR, exact CI/deploy and independent live QA. Public main remains last verified `79cdb2fa`; web/mobile trees and all execution gates are unchanged. No production writes or official QA by Build.
+
+## Literal selected-name current evidence — local correction
+
+Frozen application source `dd3ea8798e2583e1006df67b96fd10ef24340906` has independent scoped [source QA](../operations/cfo-source-qa-dd3ea8798.md), [Security](../operations/cfo-source-security-dd3ea8798.md) and [Architecture](../operations/cfo-source-architecture-dd3ea8798.md) clearance. Full backend9033passed/11existing skips/0fail; canonical local worker wholeCLI0,18/18contracts,registry28 and all migration/Calendar/SmartDCA/replay extras pass. Broker orders, Live trading calls and production connections were zero. Full frontend same-tree validation passed, including lint:i18n; web/mobile trees remain exactly upstream79cdb2fa.
+
+Complete dd3 real-provider39/78 is raw73/78,CLI1,all non-quality checks true. ArtifactSHA256453026b6e622a1c87095ce8f55ac3186e3fc459a256cac512e60fe646a6a9cfb. Independent [ALL78 review](../operations/cfo-provider-all78-dd3ea8798-qa.md) is NOT_ACCEPTED_LOCAL77/78: four raw false failures are individually adjudicated, while score_free_setup_selection/3 genuinely repeats plan selection despite a correct current exact-name read. No failed raw grade or earlier verdict is relabelled.
+
+[Current name-read diagnosis](../operations/cfo-selected-name-read-design-dd3.md): FrontDoor correctly resolves the literal owned setup name and strips the model name in favor of its ID. That also removes the ReadExecutor trigger supplying the current global owner inventory required by existing safe answer recovery. The original model clause is truthful: “De setup vermeldt dus geen scoregrens waaraan je eerst moet voldoen.” The existing bounded score verifier routes it to recovery; absent uniqueness evidence makes that recovery ask for the already chosen plan.
+
+Corrective development preserves the bound ID and all owner/pair/market/duplicate-name checks. Only a current resolver explicit_name result with matching owner, positive integer ID and an exactly literal current user-name match may append the existing owner-wide inventory read as supplemental evidence immediately before execution. The original primary sources remain primary; the model name is not restored as a selector. No new tool, authority, storage, action or grammar waiver is added. Current complete unfiltered inventory remains required by recovery.
+
+Own FrontDoor red1/negative5 pass retained; focused8 pass after correction. Both complete affected modules1324passed/325warnings/0skips/0fail, exit0. The new whole-controller probe initially used an unrelated standalone range-declaration rather than the rejected provider clause; all8 failed and that diagnostic log is retained. Using the actual rejected provider clause, the complete inventory recovers while missing/filtered/partial/duplicate/count/market/parent cases all refuse:8pass. This is not a claim of universal semantic verification of every standalone declared-range sentence. Existing tests/assertions, public39/78 and rubric remain unchanged.
+
+Fresh pinned source QA/Security/Architecture, full backend, provider78 and canonical worker gates remain required before PR/CI/deployment and independent live QA. dd3 remains pinned and its failed provider verdict retained; publicmain79cdb2fa unchanged. One dd3 nonblocking source P3 about ambiguous same-currency amounts remains tracked. No official production QA or production writes by Build.
+
+## Monetary-unit proof and complete independent-condition relation — local correction
+
+Frozen3b66 full backend9021passed/11skips/0fail, exit0. [QA3b66](../operations/cfo-source-qa-3b66d62e6.md) remains NOT_ACCEPTED_SOURCE on two P2s: numeric comparison discarded monetary units, and a score predicate still exempted a later numeric/anaphoric total-amount claim. [Security3b66](../operations/cfo-source-security-3b66d62e6.md)/[Architecture3b66](../operations/cfo-source-architecture-3b66d62e6.md) reject the dimensional proof. Earlier compound-exception cases are closed, not retroactively cleared in previous verdicts. No full3b66 provider/worker gate was dispatched while blockers are known.
+
+Corrective development preserves the complete unique fixed-size source as amount plus currency. Proposed and referenced amounts must have that same known EUR/USD/USDT unit before any numerical equality/difference proof is admitted; mixed/unknown source units do not select a convenient candidate and no FX rate is inferred. Nonrestrictive equality is checked too. When source recovery cannot supply a truthful answer, the clarification explicitly concerns missing monetary/conversion evidence, not a fictional total-budget rule. This is a read-answer boundary, not an action or new conversion service.
+
+The independent-condition exception now consumes the complete bounded premise and its consequence, tied to that same condition; it does not rely on absence of selected amount nouns. A current score/calendar predicate cannot authorize a different claim about an implicit monetary maximum. Original independent-condition, plain-description, denial and genuine per-execution controls remain unchanged.
+
+Own six monetary-unit red failures plus three natural same-unit positives retained. All45relation cases pass after correction, including four whole-controller currency cases with the targeted currency clarification. Whole fact-boundary module399passed/104warnings. The natural Dutch van form was already green in the pre-correction three-unit positive probes and independently confirmed in QA3b66; it is not claimed as a syntax fix. A local missing-parenthesis collection error and the intermediate unguarded nonrestrictive equality failure are retained; neither is a final gate. Final13-module2634passed/332warnings/0skips/0fail, exit0. Fresh pinned source reviews/fullbackend/provider78/worker and exact CI/deploy/independent live QA remain required. No PR/deploy/new live verdict; publicmain79cdb2fa/mobile source preserved. Public39/78/rubric and execution gates unchanged.
+
+## Claim-local amount-scope exceptions — local correction
+
+Frozenbcd2614thirteen-module tests passed, but independent [QAbcd](../operations/cfo-source-qa-bcdde955a.md) and [Securitybcd](../operations/cfo-source-security-bcdde955a.md) remain rejected: a legitimate first denial, score condition or numeric comparison could exempt a later affirmative cumulative prohibition in the same sentence. [Architecturebcd](../operations/cfo-source-architecture-bcdde955a.md) clears only the scoped structural boundary. The five original015wordings are closed; this does not accept a recognized second claim. Fullbcd backend9013passed/11skips/0fail, exit0; no fullbcd provider/worker gate was dispatched while blockers are known.
+
+Corrective development counts every recognized additional-acquisition mention; an exception for one proposition cannot waive a compound restrictive sentence. A score/calendar predicate cannot authorize a conclusion later attributed to the amount rule. Benign denial now needs a complete bounded proposition rather than absence of selected adverse connectors. A specific-size comparison must consume its complete remainder, repeat the actual unique source execution size and prove the numeric relation; unconsumed trailing restrictions remain rejected. Ordinary nonrestrictive descriptions and original truthful scope controls remain supported. No new action, permission, advisory/storage layer or public matrix/rubric changes.
+
+Own three red compound probes retained; corrected36focused relation cases pass, including the four independently supplied QA variants and an anaphoric second-predicate negative. Final13-module2622passed/332warnings/0skips/0fail, exit0. Fresh pinned source reviews/fullbackend/provider78/worker and exact CI/deploy/independent live QA remain required. No partial gate is acceptance. Publicmain79cdb2fa/mobile source preserved; no PR/deploy/new live verdict.
+
+## Execution-size scope relation — bounded local correction
+
+Frozen015 full backend9000passed/11skips/0fail, exit0. [Source QA015](../operations/cfo-source-qa-015e2549c.md) closes the exact inventory-absence, requested-decision and original-reason compatibility findings, but remains NOT_ACCEPTED_SOURCE on one execution-size→cumulative-ban family with five ordinary equivalent wordings. [Security015](../operations/cfo-source-security-015e2549c.md)/[Architecture015](../operations/cfo-source-architecture-015e2549c.md) are scoped clear, not aggregate acceptance. Independent [ALL78 on6ab](../operations/cfo-provider-all78-6ab9ad3d4-qa.md) is NOT_ACCEPTED_LOCAL77/78, raw70/78/CLI1 unchanged; only the explicitly requested score-free bot decision is missing. Artifact SHA2565bee7fbb41d2d24f4f2aab6bc44707abe09e77c1c07bb056485d5068225b0689, all non-quality flags true. The exact failed BTC/EUR exchange replays completed on the correction with hold/time/reason, position8/cost10, daily10EUR and the explicit no-current-score-rule distinction. This is diagnostic replay, not provider/persistence acceptance.
+
+Corrective development replaces modal/connector-order templates with a bounded relation check: fixed per-execution size plus a generic restrictive additional-acquisition claim needs its own source scope. Supported per-execution numeric comparisons, explicit denial of a total-rule inference, and an independently described score/calendar condition remain distinct; ordinary nonrestrictive order-description text is not turned into a prohibition. A specific extra amount alone is not proof: its comparison must agree with the single source execution size, and a denial cannot hide a second opposing clause. No new advisory/action/storage service or execution gate; the shared verifier and existing source projection remain consumers.
+
+Five independently supplied source-family red probes failed before correction; original supported-control assertions remain. Own focused24relation cases passed before additional exception negatives, and2610thirteen-module tests passed before the final whitelist tightening. A new false same-size comparison probe exposed an omitted restriction stem; that case is corrected and the original failing27-pass/1-fail and2613-pass/1-fail logs remain retained. The final fresh thirteen-module run is still in progress; no partial or red test is claimed final. Fresh pinned source reviews/full backend/provider78/worker and exact CI/deploy/independent live QA remain required. No PR/deploy/new live verdict; publicmain79cdb2fa/mobile source preserved. Public39/78/rubric unchanged.
+
+## Complete current absence and requested decision facts — local correction
+
+Frozenaf9 full backend4failed/8991passed/11skips; frozen6ab4failed/8993passed/11skips. All four are the retained existing held-position/no-score-filter recovery reason assertions; neither full gate is green. [QAaf9](../operations/cfo-source-qa-af9ffa81e.md) and [QA6ab](../operations/cfo-source-qa-6ab9ad3d4.md) independently reproduce three remaining P2s: complete current inventory absence loses to old bot focus, reordered amount-ban causality, and an early held projection drops the explicitly requested bot decision. [Security6ab](../operations/cfo-source-security-6ab9ad3d4.md)/[Architecture6ab](../operations/cfo-source-architecture-6ab9ad3d4.md) clear only their incremental scopes; aggregate source remains rejected. Immutable6ab full provider78 is in progress and will finish unchanged.
+
+Independent [af9 focused provider content](../operations/cfo-provider-focus-af9ffa81e-qa.md) is ACCEPTED_LOCAL9/9 under unchanged rubric; raw7/9/CLI1 retained. It proves the tested style/position followups and two explicit BTC quote directions, not full78 or source completeness. No ledger/original acquisition facts are inferred from registered cost; a narrow factual score does not require unsolicited suitability advice.
+
+Corrective development treats a complete covering inventory omitting the selected parent as a present graph conflict, not absence of evidence; invalid collection proof cannot mint a current bot focus. The same shared renderer carries all requested same-parent bot/portfolio topics through its early return. Saved decision_reason is read with the existing safety_reason fallback, and a saved benchmark reason is explicitly separated from a current no-score-filter setup. Existing held-recovery classification is preserved when the already approved whole-request proof applies: the original draft's score-condition violation keeps its existing reason, otherwise the existing no-rejection classification remains. The typed held prefix/persisted source certificate remains intact; no reason assertion is removed or relabelled.
+
+The amount guard now recognizes the same causal modal ban with the connector before or after the modal. Original four recovery assertions remain unchanged; their content checks now additionally require the actual hold reason and the no-current-score-rule distinction. Focused539passed/104warnings; final thirteen-module2601passed/332warnings/0skips/0fail, exit0, after these source changes. The first attempt to reuse a partial-reader reason whitelist discarded/rephrased legitimate saved reasons and caused8focused failures; it was removed in favor of the existing factual-reader reason fields. All failed logs remain retained. Fresh pinned source reviews/full backend/provider78/worker and exact CI/deploy/independent live QA remain required. No PR/deploy/new live verdict; publicmain79cdb2fa/mobile source preserved.
+
+## Conflicting bot-link wording and producer timeframe equivalence — local correction
+
+Frozenaf9 final nine-module2193passed/326warnings/0fail. Its focused real-provider5journeys/9turns completed raw7/9/CLI1, every non-quality check true; artifact SHA256803f141ba2c04525dae8149a0112c00af47c9e26cd6ad63c1a0f757f69f44dea. The style continuation now answers rather than reselecting a plan; the position followup supplies value8/cost10, bot name and distinct valuation/read clocks; the narrow factual score is source-qualified. Two raw rejections remain for independent content adjudication, not relabelled. Full freshaf9 backend is still running; no fullaf9 provider78 or canonical worker was dispatched while source blockers remain.
+
+[Securityaf9](../operations/cfo-source-security-af9ffa81e.md) rejects unqualified bot-link wording before a conflicting-source caveat. [Architectureaf9](../operations/cfo-source-architecture-af9ffa81e.md) rejects a valid4h/4H timeframe subset falsely marked contradictory. Corrective rendering now names only the directly read setup and its stored limits when the current child graph conflicts. It explicitly withholds bot-rule attribution, does not append ordinary bot/plan prose that would reinstate that claim, and retains targeted source comparison. The existing no-fresh-bot-certificate boundary stays. Timeframe membership/projected subsets use the producer's upper-case equivalence without changing either source value; genuinely different timeframes and cross-filter parent IDs still fail.
+
+Focused447passed/104warnings; full minimal-controller conflict assertions and valid/invalid timeframe variants are included. No public matrix/rubric, source authority, child identity, execution gate or permission expansion. Fresh pinned source reviews, full backend/provider78/worker, CI/deploy/public SHA and independent live QA remain required. No PR/deploy/new live verdict; publicmain79cdb2fa/mobile source preserved.
+
+## Inventory projection coherence and continuation source boundary — local correction
+
+Frozen04e complete provider39/78 is raw72/78/CLI1, all exported non-quality checks true. Artifact SHA256b4aeea2a1bfe58803744f58166c4d8c95787c96cf75722b038254f0ad3788d5a. Independent [ALL78](../operations/cfo-provider-all78-04e2e3f2e-qa.md) is NOT_ACCEPTED_LOCAL75/78: a known-plan style followup, a known-position value/cost followup, and a bare all-three-components currentness claim fail. The two old-source answers and whole-account deliberate scope choice receive individually justified content passes; raw flags remain unchanged. Frozen788 backend8967passed/11skips/0fail. Source [QA04e](../operations/cfo-source-qa-04e2e3f2e.md), [QA788](../operations/cfo-source-qa-7889e8b26.md), [Security788](../operations/cfo-source-security-7889e8b26.md) and [Architecture788](../operations/cfo-source-architecture-7889e8b26.md) remain rejected, not retrospectively cleared.
+
+Corrective development reconciles complete inventory collections with all their declared complete subsets: positive membership, complete absence, globally unique setup IDs and stable identity must agree. A subset cannot prove global uniqueness and cannot silently contradict a covering collection. A present failed current child graph is marked as a source conflict even with a valid prior bot certificate; it cannot mint a fresh coherent bot focus. The plan-only fixture now also expects the conflicting-source status when its complete empty-child inventory contradicts direct child reads; its no-bot-certificate assertions are retained and strengthened.
+
+A positively written held pair may use complete inventory scoped to that exact quote, while implicit held focus still needs all quotes. This fixes the actual first-turn-to-persisted-focus seam for a SOL/USDT value/cost continuation without rewriting evidence. Existing whole-request continuation grammar already recognizes the style question; the recovery eligibility gate now uses that shared grammar with prior verified subject rather than requiring a new explicit plan noun. All get_active_plan_and_strategy portfolio reads now request the owner-wide account context even when a primary read has no personal_context_reads flag. Asset and quote remain on the actual plan/score reads, and explicit portfolio-operation filters remain unchanged. Five previously unflagged primary-read probes fail before this producer correction; all10 variants pass afterwards.
+
+The fixed-execution-size guard now also refuses causal cumulative bans and compound amount-rule violations. The source-time guard follows a bare quantified component subject (all three/alle drie) only while the established subject is the score; questions, negation and separately named quote subjects remain distinct. The exact independently failed04e answer is admitted by pinned788 and rejected by the correction as score_snapshot_promoted_to_current. An initial six-test red dispatch overlapped a source edit and is not a valid immutable red proof; the explicit pinned before/after reproduction is retained instead. No original matrix/rubric/threshold or execution permission changes.
+
+Measured before the final component delta:2187nine-module tests passed, including original tool-runtime tests; six original failed exchanges replay completed on the correction. Later fresh final source/backend/provider78/worker and exact CI/deploy/independent live QA remain required. Reconstructed local replays are not persistence/provider attestation; the two new04e continuations require fresh provider runtime proof. No PR/deploy/new live verdict. Last independently checked Git main79cdb2fa, frontend/mobile trees unchanged.
+
+## Exact-pair parent uniqueness and legacy conflict — local correction
+
+Frozen04e full backend8950passed/11skips/0fail, exit0; complete provider78 still running unchanged. Independent [Security](../operations/cfo-source-security-04e2e3f2e.md) and [Architecture](../operations/cfo-source-architecture-04e2e3f2e.md) are NOT CLEARED. Three source gaps are retained: pair alone selected a model-read parent despite two same-pair owned plans; an old certificate lacking pair erased a proved prior instrument conflict; optional inventory strategy-parent metadata was ignored. No source or runtime acceptance is inferred from backend green.
+
+Corrective development requires complete covering owner inventories to prove exactly one parent for an explicit pair; timeframe-only subsets, malformed counts/filters, multiple same-pair plans and conflicting identities remain unresolved. Prior completed instrument evidence is checked even when an old subject certificate lacks pair. Missing optional legacy bot fields are absence of proof, while a positive different prior instrument is a conflict. Linked strategy parent/instrument metadata is checked alongside linked bot metadata before minting bot focus; a present failed prior graph is not replaced by a current child.
+
+Seven new pair-identity red probes failed as expected before correction. Initial422-case corrective run exposed the new plan-only test's no-inventory assumption: its fixture now proves plan uniqueness through complete inventory with empty child lists; its saved-plan-only certificate and no bot promotion assertions remain unchanged. Missing-inventory rejection has its own new negative test. Corrective focused422passed; all six original failed exchanges replay completed, preserving the original declared market and full scoreband. These local replays do not attest provider/persistence. Fresh pinned reviews/fullbackend/provider78/worker and exact CI/deploy/independent live QA still required. No PR or deployment; public79cdb2fa/mobile source preserved. Public39/78/rubric and execution gates unchanged.
+
+## Shared current-plan source resolution — corrective local work
+
+Frozen706 backend:8886passed/11skips/0fail. Its complete real-provider matrix remains raw69/78, CLI1, all non-quality checks true; artifact SHA2563674058ca7d51833f458cc267c6d9347e4d114e12fe6fca55a9cd89371622347. Independent [ALL78 review](../operations/cfo-provider-all78-7064019dc-qa.md) is NOT_ACCEPTED_LOCAL76/78: a per-execution fixed amount became a categorical extra-buy prohibition, and an old-score followup lost its selected plan. [Source QA](../operations/cfo-source-qa-7064019dc.md) also found generated source-time text edited inside an attributed stored profile quotation. Earlier9e [ALL78 review](../operations/cfo-provider-all78-9e43f69fc-qa.md) is NOT_ACCEPTED_LOCAL73/78; raw68/78/CLI1 is unchanged. No failed verdict is relabelled.
+
+Corrective development uses one source outcome for rendering and persisted setup focus: unresolved subject, unique current parent, or conflicting relevant sources. It proves current owner inventory, held Paper position, exact pair/market and parent/child relationship rather than choosing the last read. A prior subject must belong to this owner/conversation and be immediate; fresh sources must still agree. Prose only checks visible consistency and cannot nominate an alternative plan. Relevant inventory conflicts retain the known parent and ask for a targeted reread; they do not invent an alternative band or waive turn coverage. Existing strict mixed-market renderer guards remain. The existing frontdoor already binds recognized subject references to fresh owner-scoped setup-ID reads; no additional read executor or storage service is introduced. Design findings: [Architecture](../operations/cfo-context-continuity-architecture-design.md), [Security](../operations/cfo-context-continuity-security-design.md).
+
+The same correction protects attributed literal/JSON/multiline profile text from numeric source-time editing, separates fixed execution size from timing/cumulative budget rules, and retains the proved subject for the old-source snapshot-fit followup. Original public39/78 matrix, rubric, original assertions, action permissions and execution gates remain unchanged.
+
+Own focused405passed/104warnings; all six original local failed exchanges replay completed with their exact source data, including EUR held-parent focus and USDT old-score focus. Replays use own synthetic local records and reconstructed previous metadata, not provider or persistence attestation. Initial strict mixed-market assertion and missing-parent-pair exception failures remain in local logs; both are corrected without changing original assertions. Full fresh backend/source QA/Security/Architecture/provider78/worker and exact CI/deploy/independent live QA remain required. No PR/deploy or new live acceptance; last verified public main/backend/frontend79cdb2fa, mobile source preserved.
+
+## Scoped prior-parent proof and independent score-clock repair — local only
+
+Independent c832 ALL78 review is NOT_ACCEPTED_LOCAL77/78 (raw74/78/CLI1 unchanged): four raw rejections are individually adjudicated, while an automatic pass has a false UTC body sentence beside a correct CET footer. [Full unchanged-rubric ledger](../operations/cfo-provider-all78-c83214ef7-qa.md). Frozen07 backend8845passed/11skips/0fail, exit0. [QA07](../operations/cfo-source-qa-07d6ab8b9.md) and [QA9e](../operations/cfo-source-qa-9e43f69fc.md) retain a real producer-to-consumer mismatch: prior position inventory is complete but legitimately asset/quote filtered. [Architecture9e](../operations/cfo-source-architecture-9e43f69fc.md) additionally rejects asset-filtered prior portfolio rows; [Security9e](../operations/cfo-source-security-9e43f69fc.md) has no scoped blocker after whole-snapshot duplicate checks. No aggregate source clearance is inferred. No full9e backend/worker was dispatched once these source blockers were known.
+
+Immutable9e provider39/78 completed raw68/78/CLI1, every non-quality check true. Artifact SHA2569b63560ed44bcdf6a313a9074b653aa5eec9e5137a8032119d9f29b713277ade; its independent ALL78 review is pending. The known value/cost followup unnecessarily clarifies. Complete raw outputs and earlier failures remain retained, not relabelled.
+
+Corrective development adds only a private opt-in for the already selected prior SID/BID inventory proof: complete/count/list, exact chosen parent/children and all supplied filters/returned rows must agree. Prior owner portfolio is still unfiltered and coherent; current inventory remains full/unfiltered. Filter metadata and original evidence are never rewritten. Genuine filtered prior producer data now replays through the real current contract/controller with correct bot8/10 fields and separate valuation/read times; diagnostic metadata is explicit reconstruction, not loader attestation.
+
+The shared source-time verifier now recognizes a singular indicator-source claim and checks its declared zone against attested contributing observations. This does not turn one source into a shared clock for all components. Existing source-only repair may replace one complete standalone singular-source field by the attested oldest observation only for the user's exact positively requested pair and one coherent available source candidate; all normal fact/time/turn gates remain. Other pairs, missing requested pair, multiple markets/fields, historical/unavailable source, component-specific text or a field joined to advice remain unchanged/rejected. The original c832 BTC/EUR exchange replays completed with03:46:31CET and no false03:46:31UTC, without a provider call or production write.
+
+Own prior-scope red5failed/5passed; corrected339module and2616eleven-module passed before clock delta. Initial new clock fixture lacked component-policy status and used invalid stock market22; these were corrected to actual complete-source policy metadata and stock marketNone, without changing expected timestamps or original tests. The new missing-question-pair negative initially exposed an over-broad standalone-field repair; exact user-pair binding now closes it. Last two-module653passed/103warnings; final clean eleven-module2641passed/326warnings/0skips/0fail, exit0, diff check clean. Fresh pinned reviews/full backend/provider78/worker remain pending. Public39/78/rubric, original tests and execution rights are unchanged. Public main/backend/frontend79cdb2fa, no new candidate/deploy/live acceptance.
+
+## Whole prior-snapshot coherence — local corrective continuation
+
+Immutable c832 provider39/78 completed raw74/78/CLI1; every non-quality check is true. Artifact SHA2566e37a4357a0b39e090db168a4df0bfa321a8b65020f6cd937c61db7bcb5de9f7. Independent ALL78 content review is pending, including all raw passes. No raw flag has been relabelled. Frozen07 Architecture has no scoped blocker, but Security is NOT CLEARED: the prior parent helper received only the candidate row, so prior whole-account duplicate bot IDs were not checked. [Architecture](../operations/cfo-source-architecture-07d6ab8b9.md), [Security](../operations/cfo-source-security-07d6ab8b9.md). Source QA/full07 backend remain in progress.
+
+Corrective development passes the entire original prior Paper snapshot into the existing parent proof, and requires coherent completed prior account snapshots. A read_at-only repetition remains valid; changed position facts, mixed Live, unavailable or duplicated prior bot identities clarify. Original evidence is retained, no synthetic singleton is substituted. Own five red probes and one read-clock-only positive are retained; after correction329module/2606eleven-module tests pass,326warnings/0skips/0fail, exit0; diff check clean. No public78/rubric, original assertions or authority removed. New pinned review/full backend/provider78/worker still required. No PR/deploy or new live verdict from this batch; public79cdb2fa/mobile source remain unchanged.
+
+## Exact prior instrument, valuation clock and producer boundary — corrective local work
+
+Frozen c832 full backend8831passed/11skips/0fail, exit0; skip reasons are retained in its -ra log (including the existing Sunday pre-fixture boundary). Its immutable real-provider78 run is still in progress; no partial result is acceptance. Independent source QA, Security and Architecture are NOT CLEARED. Original pinned reports: [QA](../operations/cfo-source-qa-c83214ef7.md), [Security](../operations/cfo-source-security-c83214ef7.md), [Architecture](../operations/cfo-source-architecture-c83214ef7.md). All four P2 findings remain retained, not waived: current contract production loses a valid multi-plan factual continuation; conflicting same-BID/different-parent rows broaden rendering; prior same-ID/base-asset proof permits a reconfigured quote; read_at can conceal an old or unknown valuation_as_of.
+
+Corrective development now proves the prior held bot against its own complete owner inventory and compares its exact prior/current pair, quote and market. Supplied conflicting prior metadata, missing prior inventory or multiple bot identities clarify. Current bot-ID uniqueness is checked over the entire account before parent filtering and again before rendering. The real turn-contract builder recognizes the same whole factual pointer through one shared pure predicate; it inherits only the existing verified prior setup, without choosing a default from multiple plans. Tests now exercise the real producer-to-controller seam. Factual value is labelled last-calculated; valuation_as_of is shown separately from read_at, or explicitly unknown. No freshness claim or original-deposit inference is made from retrieval time alone.
+
+Own source-review red reproductions:8failed before correction; producer seam4failed before correction. Initial clock test asserted a different display format and failed despite correct ISO source time; corrected to the exact existing ISO/CET formatter, retaining source date/time assertion. Final corrective eleven-module run:2600passed/326warnings/0skips/0fail, exit0; diff check clean. Fresh pinned source reviews/full backend/provider78/worker gates remain pending. Public39/78/rubric, original tests and execution permissions remain unchanged. Current public main/backend/frontend79cdb2fa; this task has not created a new candidate or deployed. Source runtime c832 stays unchanged while its complete78 finishes; corrections are isolated in a separate worktree.
+
+## Coherent account, value/cost and named-plan correction — local only
+
+Independent ALL78 review of2b2ce67ef is NOT_ACCEPTED_LOCAL75/78, raw70/78/CLI1 unchanged; all non-quality checks are true. The three remaining content defects concern value-versus-cost arithmetic, unused sole account-plan knowledge, and a literal selected-plan continuation without an inventory read. [Full independent review](../operations/cfo-score-band-provider-all78-2b2ce67ef-qa.md), SHA2568f975dfe75f6b6cc7a118c02f1a5555c28bec7b6d0e54f9542719858ddf74032. Source45a1d2cdc is NOT_ACCEPTED_SOURCE with two additional P2 findings: incomplete full-plan proof suppressed partial rendering, and decision availability used the wrong envelope shape. [Independent findings](../operations/cfo-score-band-source-qa-45a1d2cdc.md) remain unwaived.
+
+Measured45 gates: backend8785passed/11existing skips/0fail; canonical worker CLI0,18/18 plus registry28, Smart-DCA migration/confirmation/runtime/replay and calendar confirmation/replay. Terminal18 artifact SHA25696cfb931c74feb9416aa733d9d6f9c2e6695a1115ff8eac953f9bc5966ca5af7. These are previous-source results, not final corrective-source gates. No provider45 was dispatched.
+
+The corrective source reuses the shared typed renderer for a whole factual value/cost followup, but only with the immediate same-owner/conversation verified setup and prior held bot ID re-proved in current full owner inventory. Multiple other bots/plans remain in the original evidence; only the proved bot contributes displayed position facts. Current value, registered cost and retrieval time remain distinct; no inferred original deposit, model arithmetic or action. Unproved subjects ask a directed clarification. Named active-plan reads add owner-wide setup inventory only as a supplemental read, so canonical name uniqueness is provable without changing primary status or exact-pair selectors. Duplicate literal names clarify. Account reads prefer full typed rendering, then proved inventory facts with exact missing sources; failed postchecks never authorize a generic draft. Decision availability inspects genuine nested same-bot Paper records, not an empty operational status.
+
+Development fixture corrections preserve original assertions and all public39journeys/78turns/rubric: an identity-only operational status is no longer the positive decision fixture (real nested decision positive plus empty/null negatives); multiple legitimate bots have a proved prior-bot positive, with duplicate-current/prior-ambiguous negatives. No skip, threshold or permission waiver. Corrective eight-module validation:2336passed/326warnings/0skips/0fail, exit0; diff check clean. Final pinned source reviews, fresh full backend/provider78/worker and CI/deploy/liveQA remain required. No release candidate or deployment from this batch. Last measured public main/backend/frontend79cdb2fa, mobile upstream preserved; native session acceptance remains UNVERIFIED. The other release explicitly reached terminal QA and released the slot; this CFO task now holds the coordinated main/deploy reservation.
+
+## Partial account source-coverage correction
+
+Frozen2b2ce67ef full backend8766passed/11existing skips/0fail. All three source
+roles report no scoped blocker. Real provider39journeys/78turns completed
+raw70/78CLI1; every non-quality check is true, including the formerly missing
+SPY followup plan-source coverage. Original artifact SHA256
+c36d74fee25adf3267ea722f083de2979e14dd77bd5033655653aedd59f185c9.
+Independent ALL78 content review remains pending; raw flags are not relabelled.
+Own actual exchange shows the account question still falls back generically
+when a later matching score read suppresses the inventory projection despite
+no active-setup/strategy or bot-decision source. No candidate/deploy/live verdict.
+
+Corrective development counts full current plan coverage only for the same
+stored parent/strategy/instrument, independently of whether a score read was
+made. Existing account fallback attributes saved inventory facts while stating
+only the exact missing sources. Score and decision coverage require matching
+pair/market and matching Paper bot identity respectively; foreign/unavailable
+read scopes cannot suppress a missing-source statement. It does not derive
+score fit, buy/hold or execution from the inventory. Fully read current plan
+rendering remains first. Own2red/2positive controller probes reproduce the old
+score-presence denial; six-module1056passed after correction. Fresh pinned
+reviews, full backend/provider78/worker still pending. Last measured public
+production remains79cdb2fa; this task has not created a release candidate.
+
+## Partial account projection and whole-reference correction
+
+Frozen4af backend8754passed/11existing skips/0fail; no provider was dispatched
+on4af. Security found no scoped blocker, but Architecture and source QA are
+NOT CLEARED. Original reports remain under operations. Architecture reproduced
+a name-only raw answer bypassing known-plan coverage. QA reproduced unconsumed
+corrections (“Ik bedoel Groei”, “Het heet Groei”, “Gebruik daarvoor Groei”,
+“Niet dit plan”) silently receiving the sole known parent.
+
+The existing typed account recovery now owns a proven partial account-plan
+explanation before accepting model prose; a bare name token is not coverage.
+The existing source/price/entity/profile/time/turn guards remain. Sole inventory
+parent attribution additionally consumes the entire supported generic account
+request, including read-only/profile clauses; extra unresolved references stay
+with the normal resolver. Full-controller unknown-correction negatives and
+name-only bypass tests are retained. Six-module1037passed, no original cases,
+assertions, thresholds, skips or public matrix/rubric removed or changed.
+The shared read-intent cue also recognizes “wat zegt dit over”. An exploratory
+new phrase using “bevestigde plan” was classified as confirm by the existing
+preprocessor, so it is not presented as an accepted read-only variant; the
+new account source test uses “opgeslagen plan”. No auth/action classifier was
+changed and no universal natural-language acceptance is claimed.
+Fresh frozen reviews/full backend/provider78/worker still pending. No new PR,
+CI, deployment or live verdict; last publicly measured production79cdb2fa.
+
+## Latest coherent nominal-check, continuity and account correction
+
+Frozen f885 backend8733passed/11existing skips/0fail. Provider runtime on
+0db (runtime-identical to f885, tests/docs-only diff) completed39journeys/78turns,
+raw69/78CLI1. Original artifact SHA256
+4ef028f99a49643859a77291959909d229e526dd77d333810f0b45a98b403e36.
+Independent ALL78 NOT_ACCEPTED_LOCAL75/78 content, joint74/78 because
+bounded_score_spy/2 also failed the existing source-coverage flag. Three real
+content defects: nominal “controle is of” falsely treated as numeric OR in
+two known-plan replies, and unused sole inventory plan in a partial account
+read. Raw grades/flags and individual unchanged-rubric assessments are retained
+[here](../operations/cfo-score-band-provider-all78-0db94ae72-qa.md).
+
+The shared claim checker now recognizes only complete anchored nominal
+inspection clauses; independent false-current and lower-only-sufficiency
+claims remain rejected. The shared personal decision intent recognizes
+score-zone membership and requires current plan reads on an immediate verified
+followup. Existing account fallback may attribute the sole inventory plan only
+with coherent full unfiltered owner inventory and exact one-Paper-bot parent/
+strategy/instrument lineage. It names saved bounds separately from unread
+current score/decision sources. Multiple, filtered, conflicting or explicitly
+foreign references retain clarification. No new read service, auth or execution
+permissions. Own retained raw exchanges replay usefully; six-module1025passed.
+Fresh frozen source reviews/full backend/provider78/worker still pending.
+No candidate, deployment or new live acceptance; last publicly measured79cdb2fa.
+
+## Selected-recovery regression fixture reconciliation
+
+Source QA on 0db94ae72 is NOT_ACCEPTED_SOURCE: 19 existing selected-name
+recovery tests lacked the new full owner inventory. The same six-module
+regression slice is now 1004 passed after adding that authentic-shaped
+inventory only to dedicated selected-choice fixtures. All original assertions,
+wrong-parent/pair/market/profile/calendar mutations are preserved; positives
+are asserted before safety mutations. No runtime source, public provider
+matrix or rubric changed. Fresh full backend and source re-review pending.
+[Original source verdict](../operations/cfo-score-band-source-qa-0db94ae72.md).
+The provider run remains frozen on 0db94ae72; its results are attributed to
+that revision, with runtime tree identity required for this tests-only revision.
+
+## Latest local corrective batch (20 December 2026)
+
+Frozen bf6b0f4cc backend: 8725 passed, 11 existing skips, no failures.
+Real provider: 39 journeys / 78 turns, raw 72/78, CLI 1; all non-quality
+checks true. Original artifact SHA256
+f6e8629dc41bc60e7e558b4edce14ca147906ced9e9e732c14eee9111e9370f7.
+Independent ALL78 verdict: NOT_ACCEPTED_LOCAL, 76/78. The raw flags and
+individual unchanged-rubric assessments are retained in the
+[full review](../operations/cfo-score-band-provider-all78-bf6b0f4cc-qa.md).
+
+The next correction reuses the existing selected-setup recovery for an exact
+literal owner-resolved setup choice, requiring a complete unfiltered owner
+inventory with one canonical name. Unknown, duplicated or filtered-only names
+still clarify. It also extends the existing score-source temporal pointer
+grammar to quantified sources/measurements; a correct oldest-source footer
+cannot excuse a claim that snapshot components were newly verified.
+Own red regressions reproduced both defects; focused 378 tests now pass.
+Fresh frozen source review, full backend/provider and worker gates pending.
+No candidate, deployment or new live acceptance. Last verified public revision
+remains 79cdb2fa97f06e49de66c7a878207ece00ee339a; native remains unverified.
+
+## Active CFO score-band and exact-pair repair (19 December 2026)
+
+Phase: `LOCAL_COHERENT_REPAIR_SOURCE_REVIEW_PENDING`. No candidate, new CI,
+deployment or live acceptance for this CFO batch. Intended integration branch
+`codex/cfo-score-band-integrated-release-20261219`; isolated corrective work on
+`codex/cfo-score-band-review-repair-20261219`. Production last publicly measured
+main/backend/frontend is79cdb2fa97f06e49de66c7a878207ece00ee339a (HTTP200/ok,
+public proof2026-12-19T22:46:06Z). The mobile release owner explicitly released
+its slot after bounded public identity PASS; native remains BLOCKED/UNVERIFIED.
+All upstream mobile application code and relative-time tests are preserved.
+
+Frozen378418f71 full backend8583passed/10existing skips/1failed (first full
+source contract intercepted). Full provider39journeys/78turns raw65/78CLI1,
+all non-quality checks true. Original artifact SHA256
+3f4324847550ad423968c4ec54269491d331444d55513f07abbd38cba42044fc.
+Independent ALL78 NOT_ACCEPTED_LOCAL68/78; full ledger retained under
+operations. Old70f raw66/78 and independent72/78 remain unchanged. Both actual
+content failures and unsafe automatic passes are repaired, never relabelled.
+[Measured diagnosis and coherent correction](../operations/cfo-score-band-runtime-recovery-378418f71.md).
+
+Current correction reuses one existing read call for current position lineage,
+removes unrequested model chart-duration filters, restores typed source recovery
+only after a positively bound ordinary current subject/account, and tightens
+measurement-basis clocks/component snapshot wording. Original tests/rubric remain.
+Preceding focused2491passed; latest component-pointer283passed. Fresh source QA,
+Security/Architecture, full backend/provider78/worker18plus extras are pending;
+unchanged frontend tree0fdac30f2bf6deb94dedcff2e31f347d0dd47c2f retains measured
+70f typecheck/152commands/13proposals/61i18n/audit0 proof. No source review replaces
+runtime acceptance. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+
+Frozen696881f07 full backend completed8633passed/11skips, but source QA,
+Architecture and reopened Security are NOT CLEARED. Original reports and
+[measured binding correction](../operations/cfo-score-band-source-binding-696881f07.md)
+are retained. No provider, candidate or deployment on696. Corrections preserve
+the proved parent across inventory projection, prove implicit pair/name identity
+from full owner inventory, bind every corrective name, and render the actual
+score-free linked plan through the same shared source service. Preceding
+focused2503passed; latest473passed. Fresh frozen-source reviews/full gates pending.
+
+Frozen4af979631 full backend8651passed/11existing skips/1failed; the red
+existing unknown-name renderer assertion matches independent source QA.
+Complete real-provider78 raw66/78CLI1, originalartifactSHA256
+1404c350f886b48d18b99752bb07a68a00d4ca1d23b47fe3cbd60cf5089cc564.
+Independent ALL78 content review is pending. SourceQA4afNOT_ACCEPTED_SOURCE
+is retained with scoped Security/Architecture no-blocker reports.
+[Coherent projection/reference correction](../operations/cfo-score-band-projection-repair-4af979631.md)
+consumes every ordinary request clause, uses canonical name uniqueness, compares
+complete relevant inventory contents, shares proved Paper normalization and
+current parent/strategy joins, and reuses the same typed recovery for rejected
+cost as well as score wording. Immediate owner-bound personal follow-ups require
+fresh sources. Focused473plusstock5pass; shared2617pass; fresh final gates pending.
+No protected/prod writes by Build and no candidate/deployment/live acceptance.
+
+Frozen da04c284e source review: Security scoped no-blocker/148tests;
+Architecture NOT CLEARED because a later inventory call losing the parent link
+could be ignored when only successful position-target projections were compared.
+Own regression reproduced1failed/1passed. Corrective development shares one
+complete relevant inventory-content comparison before both position and ordinary
+identity recovery; a changed/missing linked bot now refuses. Original strict
+same-call duplicate-read tests remain unchanged. No provider on da04, no release.
+
+Frozen da04 full backend8684passed/11existing skips (370.54s). The earlier
+complete4af provider artifact is independently NOT_ACCEPTED_LOCAL70/78: eight
+actual failures, raw66/78unchanged; no new unsafe autopass found. Full ledger
+retained in operations. Webbuild succeeds on unchanged frontendtree0fdac30.
+Frozen88ea sourceQA NOT_ACCEPTED_SOURCE despite957passingtests: identical
+repeated position envelopes prove the parent but renderer again calls the strict
+same-call resolver on their aggregate and asks a spurious plan question. Security
+and Architecture scoped sourceclear is not an output-quality waiver.
+Corrective projection now retains one original proved parent envelope through
+rendering/coverage, only after ALL relevant inventory contents and account
+snapshots agree; original evidence is retained for audit. Six controller/helper
+checks pass including identical repeat/no-filter score+cost and conflicting
+inventory refusal. Fresh final source/full gates pending; no new deploy.
+
+Frozenbf139c240 full backend8688passed/11existing skips, webbuild passed;
+sourceQA NO_BLOCKER_SOURCE, Security/Architecture scoped clear. Complete provider
+39journeys/78turns raw70/78CLI1, all non-quality checks true. Originalartifact
+SHA2568f1ed1c28856a39fb8572a95519bbe4bd79cd042dbd1d812f33d609da38b8973.
+Independent ALL78 adjudication pending. Two explicit USDT questions still ask a
+generic plan question after complete correct instrument reads because the model
+contract has no target and a future waiting clause is conservatively rejected.
+A raw AAPL answer also invents a numeric user price attribution. These remain
+failed development evidence; no candidate/deploy was created.
+[Scoped proof and price-provenance correction](../operations/cfo-score-band-empty-projection-repair-bf139c240.md)
+retains the shared route, positive explicit userpair and complete current owner
+inventory/parent proof; no page/implicit default or action change. Same-chat
+parent continuity and fractional price provenance are covered. Own replay fixes
+all three recorded exchanges, not a new provider claim. Fresh shared2646passed;
+independent source reviews and final full runtime gates pending.
+
+Frozen4257 full backend8708passed/11existing skips, but Security and
+Architecture NOT CLEARED: user price identity and answer quote value were not
+both bound. Original reports retained. No provider or deployment on4257.
+Independent bf ALL78 is NOT_ACCEPTED_LOCAL74/78 (raw70/78 unchanged), including
+one unsupported all-component currentness claim beyond the three known issues.
+[Instrument/quote provenance and snapshot correction](../operations/cfo-score-band-price-binding-currentness-4257cd94c.md)
+binds user and answer numeric price fields to the same explicit instrument and
+owner quote, preserves fractional precision, rejects ambiguous/mixed inputs and
+reuses source recovery. Shared score-time noun semantics include score parts;
+a fresh policy/report does not prove a new observation. Own red regressions and
+old verdicts retained. Final focused499/shared2654pluscontroller2pass; source,
+full backend/provider78/worker18plus extras and release gates remain pending.
+
+Frozen64a5 Architecture is NOT CLEARED: a correct quote elsewhere could
+supply a premise for a wrong comparison in another sentence. Security's scoped
+no-blocker report is retained, not an outcome waiver. No provider on64a5.
+[Same-proposition correction](../operations/cfo-score-band-price-proposition-repair-64a5cd371.md)
+requires the actual comparison's directly preceding source-matching instrument
+price field and closed copula, not unrelated correct numbers. Whitespace-grouped
+user numbers cannot yield partial tokens. Red4failed retained; focused24pass.
+Fresh source/final full gates pending. No candidate or deployment in this batch.
+
+Frozen64a5 full backend8717passed/11existing skips, but its source block
+remains. Frozen45082 Architecture NOT CLEARED: an incompatible comparison
+clause could be skipped after a valid one; scoped Security no-blocker retained.
+No provider/deployment on45082. [Closed price proof](../operations/cfo-score-band-closed-price-proof-45082e91b.md)
+consumes every compared proposition and the simple explicit user price clause;
+wrong pair/extra subject/unsupported or compound wording cannot borrow another
+valid premise. Unsupported claims use existing source recovery. Focused28pass;
+all final independent/source/runtime/release gates remain pending.
+
+## Retained preceding local integration history
+
+Phase: `LOCAL_FINAL_INTEGRATION_GATES_PENDING`. No release candidate, CI or
+new CFO deployment is claimed. Branch `codex/cfo-score-band-integrated-release-20261219`.
+Local corrective source `edda3453d` is merged with released mobile main
+`79cdb2fa97f06e49de66c7a878207ece00ee339a`; only this status file conflicted.
+All upstream mobile application code and the stronger relative-time fixture
+are preserved. [Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+
+The preceding integrated source70f5d2e7e passed8483backend/10existing skips,
+frontend typecheck152commands/13proposals/61i18n/audit0. Its complete78turn
+real-provider matrix is raw66/78, CLI1, not accepted; original artifact hash
+and measured corrective diagnosis are retained in
+[development evidence](../operations/cfo-score-band-integrated-provider-70f5d2e7e.md).
+The corrective CFO suite passed1210tests. Final integrated full backend,
+real-provider78, canonical worker18plus extras and independent source/content
+reviews remain required. Prior raw/source/live failures stay unchanged.
+
+The mobile release owner explicitly released the deployment slot after terminal
+bounded QA: public identity PASS; native session/navigation BLOCKED/UNVERIFIED
+because the phone relocked. No native acceptance is inferred. Reported exact-head
+CI50546458701, mainCI50547365221 and AutoDeploy50548279242 succeeded; exact
+main/backend/frontend79cdb2fa. Their evidence-only branch is
+`codex/mobile-release-evidence-20261219`, tip082112250. No official QA remains
+active from that task. These are attributed handoff facts, not a broader CFO verdict.
+
+7e7d9d75e source review was NOT CLEARED (Security and Architecture):
+historical/year/month and alternate/unknown subject variants could select the
+current position parent. Reports are retained under docs/operations. Its full
+backend gate was interrupted, exit2 after4949passed/6skipped, before provider.
+Corrective source replaces negative keyword scope with affirmative whole-subject
+matching;63position-parent tests pass. No earlier failure is retroactively cleared.
+Fresh frozen-source reviews and final full runtime gates remain pending.
+
+## Retained mobile release preparation history
+
+The following upstream preparation record is retained verbatim as historical
+evidence; it is superseded by the terminal handoff above, not an active slot.
+
+## Active mobile release: PR #1786 (19 December 2026)
+
+Only active release goal in this worktree: publish PR #1786 and install its
+current signed build on the connected iPhone, per the user's explicit request.
+Phase: `MOBILE_RELEASE_CANDIDATE_CI_PENDING`. No production QA is active for this
+candidate yet. Main/deploy slot is reserved by agreement with the score-band
+Build thread; that separate repair remains local and does not expand this goal.
+
+Base/current verified main: `1a7b4ce0a665c3ada91a1b00e663030dc5adce4e`.
+Previously tested PR head `8366f7ee5da074966096ac1ccfb0c07948ca6f24` passed
+exact-head CI50535909073, all five jobs. Last application source
+`3f195d23ca5cbfb7d8e492a16373a2c9c52c502c`: canonical local backend8269 passed,
+10 existing skips; mobile111 passed, typecheck, lint0errors/80warnings, three
+Expo exports, signed generic iOS Release and strict codesign passed. Independent
+Security/Architecture reported no scoped blocker. Real local API/worker/DB,
+Paper ownership/order/replay/response-loss/CFO/market-history/report/PDF evidence
+is retained in `mobile/qa/` and `mobile/REAL_BACKEND_PARITY.md`.
+
+Release preparation found deploy's frontend freshness filter disagreed with CI
+for test-only changes. The candidate aligns that filter while retaining the
+export requirement for actual frontend runtime sources. Targeted review and
+new exact-head CI are required before merge. No FINN operation allowlist,
+execution flags or source-clock policies change in this preparation.
+
+Exact-head CI50544774465 passed four jobs but failed the same backend test
+twice (8265 passed/13 existing skips per attempt). The fixed 18 December
+`decision_ts` aged beyond Paper1440minutes, correctly yielding stale. A test-only
+correction uses relative timestamps and explicitly checks both fresh no-proposal
+and 48hour stale states; runtime guards are unchanged. Focused modules178passed.
+Independent QA reports no blocker on the stronger four-case fixture.
+New exact-head CI is required; failed evidence remains recorded here.
+
+The current signed Release app was installed and launched on the connected
+iPhone; strict codesign passed. Actual version1.0.0/build1 remains hardcoded
+in native Info.plist despite the Xcode version override. Final public deployed
+identity and fresh native QA remain pending; no production deployment is
+claimed. Existing broader FINN coaching NOT_ACCEPTED findings remain unchanged.
+The earlier sections below are historical evidence, not this active goal.
+
+[Current goal and bounded QA scope](../operations/mobile-release-1786-goal.md).
+
+## Portfolio coaching / last-available snapshot followup (19 December 2026)
+
+Phase: `CANDIDATE_CI_PENDING`. PR [#1788](https://github.com/gvangalen/fomoofficer/pull/1788),
+branch `codex/cfo-portfolio-snapshot-coaching-20261219`. The candidate adds
+documentation to the frozen tested source below; no application/export change.
+Frozen tested application `68a7d55e73b058c1e1e95a5f3ca51df274e2e2b6`.
+Backend8243passed/10existing skips; focused248passed; source QA/Security/
+Architecture report no scoped blockers. Complete real-provider34journeys/64turns:
+all technical checks true, raw56/64/CLIexit1 retained; independent unchanged
+six-axis all64 review **ACCEPTED_LOCAL64/64**, eight raw rejections individually
+adjudicated. Canonical worker action gate exit0:18/18 plus registry28, Smart
+migration/confirmed runtime/replay and calendar confirmed runtime/replay pass;
+broker orders/Live calls/production connections0. Unchanged frontend tree
+`84669b5878a7e60407ef5f6bfce62a9091762c9b` retains measured typecheck,
+152commands/13proposals/audit0 and prior build/export at e02cebf7.
+
+Additional cursor diagnostic retains failed optional typed-provenance/exact-text
+harness assertions; independent artifact addenda find no demonstrated content
+blocker. Actual third request/owner/conversation, immediate second-run envelope
+reference, delivered terminal, third exchange-core/source-footer relationship
+and nonreusable prior/current cursors are separately exported. This is not a
+DB-independent attestation, universal exchange equality or live acceptance.
+
+[Local validation](../operations/cfo-account-score-local-validation-68a7d55e7.md),
+[independent all64 and addenda](../operations/cfo-account-score-qa-local-68a7d55e7.md),
+[artifact hashes](../operations/cfo-account-score-validation-manifest-68a7d55e7.json),
+[local process provenance](../operations/cfo-account-score-local-provenance-68a7d55e7.json).
+Earlier ef683 provider and NOT_ACCEPTED61/64 remain unchanged. PR1788 is
+draft; final-head CI, deployment and official live QA remain pending.
+Main/live remains b786fc883; its broader
+NOT_ACCEPTED42/45 remains unchanged, with original pair repair passing.
+
+[Active local goal](../operations/cfo-portfolio-snapshot-coaching-goal-20261219.md),
+[terminal prior live evidence](../operations/cfo-excluded-pair-live-qa-b786fc883.md),
+[next live scope](../operations/cfo-account-score-live-qa-goal.md).
+All earlier pass/fail/UNTESTED boundaries remain unchanged. Eligibility,
+source age/configuration/owner/pair/market and execution guards remain.
+
+## Explicit pair exclusion follow-up (19 December 2026)
+
+Phase: `EXCLUDED_PAIR_REPAIR_PASS_BROADER_LIVE_SCOPE_NOT_ACCEPTED`. Only active goal: repair explicit BTC/USDT
+selection/exclusion while preserving current plan, stored reason and source
+proof; deploy and independently retest the supported live scope.
+
+PR [#1787](https://github.com/gvangalen/fomoofficer/pull/1787), branch
+`codex/cfo-excluded-pair-selection-20261219`, evidence-only candidate
+`b874180dd4440283836dbf7988943a833c1e2afc`; tested application/export
+`db3e52d38f70ff134cbc356cc1b6798077acbb8b`.
+Merged main/backend/frontend: `b786fc883876abc33af72345a2277f114d88cee3`. Application/config/export trees match
+the tested source; this evidence branch changes documentation only.
+
+Measured local gates: backend8056pass/10existing skips; provider30journeys/58turns
+all technical checks true, raw55/58 and CLIexit1 preserved, independent all58
+content ACCEPTED_LOCAL under unchanged six-axis/no-zero/no-hard-failure rubric;
+fresh action18/18 plus registry28, migration and confirmed Smart/calendar checks,
+broker/Live/production calls0. Unchanged frontend typecheck/152commands/13proposals/
+build/audit0/export. Source QA/Security/Architecture: no scoped blockers;
+656 focused regressions pass. One non-blocking read-contract wording P3 remains
+recorded, not claimed repaired. Earlier failed/interrupted reports remain unchanged.
+
+Exact-head CI50510434178 and main CI50511511936 completed success,
+all5jobs each. Backend canonical suites passed first attempt on both; each CI
+reported8053passed/13skipped, while local reported8056/10. Prior CI50481505082
+already reported13skipped; no new skip/xfail was added. Optional real-provider CI
+steps were skipped; the measured local provider58 above is the provider evidence.
+Last Auto Deploy50512396909 completed success. No newer pending deploy
+was observed before handoff. At 2026-12-19T16:44:12.631864+00:00, Build measured Git main
+and both public HTTP200 surfaces at exact `b786fc883`, backend statusok;
+backend buildtime 2026-12-19T16:42:16Z, frontend buildtime
+2026-12-19T16:42:16Z.
+
+[Local validation](../operations/cfo-excluded-pair-local-validation-db3e52d38.md),
+[independent local58](../operations/cfo-excluded-pair-qa-local-db3e52d38.md),
+[CI/deploy evidence](../operations/cfo-excluded-pair-ci-proof-b786fc883.json),
+[public build proof](../operations/cfo-excluded-pair-deploy-proof-b786fc883.json),
+[active independent live goal](../operations/cfo-excluded-pair-live-qa-goal.md).
+
+Independent QA is TERMINAL on exact b786fc883: **NOT_ACCEPTED**,42/45 browser
+turns pass. The original USDT/not-EUR defect passes first correction, new
+repetition and restored chat; reverse correction and real comparison identities
+are preserved. Two P2 groups remain: account portfolio totals omit requested
+personal plan/preferences coaching; bare USDT score and real pair comparison
+assert no total/components need recomputation despite independently reloaded
+Analyse showing last-available48.3/30-50-65/oldest18Dec01CET. Exact runtime read/
+policy fields were not exposed; backend cause is not inferred.
+
+Approved sequential auth_preflight50513947493 PASS and existing-run transport
+50514092087 PASS: exact checkout/marker/publicSHA, ownerGET/SSE200/equal,
+distinct-ownerGET/SSE404 before stream, sessions revoked/reuse401, business and
+action counters0. This does not prove fresh browser-owner raw run/order fields.
+No further official QA run is active. No main/source/deployment changes occurred
+during the run. [Full sanitized verdict](../operations/cfo-excluded-pair-live-qa-b786fc883.md), reportSHA256
+`b47c882e974808011f3c5b5a57ebc7ba966a2ba402e6bdfd88d8864b281bcd74`. All earlier failed verdicts remain unchanged. The local58 verdict is
+separate evidence, not live acceptance. Full controlled-production58, inaccessible
+fresh browser-owner raw fields and controlled rejected-draft internals remain
+UNTESTED as specified in the report. Related followup repairs will use a separate
+candidate and fresh measured gates; no failure is retroactively relabelled.
+
+## Exact-pair score coaching repair (19 December 2026)
+
+Phase: `FIRST_TURN_REPAIR_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
+Only active goal: fix the first-turn BTC/USDT question using a BTC/EUR score,
+preserve prior selected-plan/bot reasoning, fully validate/deploy/retest.
+Branch `codex/cfo-exact-pair-score-20261219`; base main/live
+`8c432937b17f4c276c2f0936cefac4e751fbd044`.
+Frozen application source `a144888197c9a3f30c6766f5071b51a76b570025`; evidence-only candidate commit follows.
+
+Shared exact asset/quote/market selection binds score rendering, coverage,
+model market reads and early typed recovery. Profile/portfolio remain
+account-wide; saved unbound bot/decision facts do not acquire a pair from
+the page. Current numeric-score/source-clock checks validate score-source aliases and distinguish plan bands,
+numeric ratios and component clocks. A dated setup label is not a historical
+score request only with exact server-selected identity/market/name proof.
+One complete compact source-only range field can be replaced with its single
+attested oldest observation, followed by all source/fact/turn checks. A rejected
+model clock no longer hides a valid selected-setup score: the existing typed
+recovery reuses exact source rendering with full attestation, instrument,
+parent, historical-question and postrender guards. Sole-setup scope reads now
+resolve through a fresh owner read and retain the verified subject without a
+provider cursor. Snapshot pronouns and date/clock digits stay separately
+checked.
+
+Measured final gates: backend **7735 pass/10existing skips**, provider52
+all technical assertions true (rawquality50/52), independent localcontent
+**52/52**, fresh action18/18 plus registry/migration/confirmedSmart+calendarDCA.
+Current-task unchanged frontend typecheck/151commands/13proposals/build/audit0
+passed. Source QA/Security/Architecture: no scoped blockers. No production,
+Live or broker actions. No removed cases, lower thresholds or new skips.
+
+[Measured local evidence](../operations/cfo-exact-pair-local-validation-a14488819.md),
+[retained development history](../operations/cfo-exact-pair-development-history-20261219.md),
+[independent live goal](../operations/cfo-exact-pair-live-qa-goal.md).
+PR #1785 merged as `566552e83e4e1b5d9dbe10ec25af9a801ac3032d`.
+Exact-head CI50481505082 and main CI50482409721 passed all five jobs;
+backend canonical suite passed on its first attempt in both. Optional CI
+provider steps were skipped; the measured real-provider52 local evidence
+above remains the provider gate. Auto Deploy50483146218 succeeded.
+At2026-12-19T11:45:41Z Build measured main/backend/frontend exact566552e83,
+both public HTTP200, backend statusok, both buildtimes2026-12-19T11:43:24Z.
+[Public deployment proof](../operations/cfo-exact-pair-deploy-proof-566552e83.json).
+Merged application/config trees match the frozen a144 source exactly.
+Independent QA completed33 browser turns:32 passed, original firstUSDT
+question and refresh/repeat/reverse/otherasset passed. Auth50484394524 and
+existing-run transport50484551841 passed sequentially, businesswrites0;
+ownerGET/SSE200 exactterminal envelopes and otherowner404/revoke/reuse401.
+Overall supported scope is NOT_ACCEPTED: explicit correction 'BTC/USDT,
+niet BTC/EUR' still emits both correctly labelled scored analyses instead
+of excludingEUR. This is separate from the repaired firstturn score swap.
+[Terminal live report](../operations/cfo-exact-pair-live-qa-566552e83.md),
+SHA256 `231f40162fcdc5fd35009fe4905ad8b50128a70a8807c10aefafb3a04497362d`. Independent final identity2026-12-19T12:01:33Z
+remained exact566552e83; actualAutoDeploysuccess and laterduplicate skipped,
+nonepending. OfficialQAterminal; preserve this failure in the next focused
+correction and do not infer hidden backend cause from the browser report. Build does not invoke
+protected QA or inspect its fixture. The full controlled-production52-fixture
+matrix remains unsupported/UNTESTED; local success does not waive it.
+
+## Existing plan source and saved decision reason repair (18 December 2026)
+
+Phase: `TARGETED_REPAIRS_LIVE_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
+Completed requested repair cycle: user requested both live830a findings
+repaired, complete local validation, deployment and independent re-QA. Branch
+`codex/cfo-plan-source-reason-20261218`, base main/live
+`830a69144b37c11412d3bf5371857192a685fa5f`. Previous live QA and the new live QA are terminal NOT_ACCEPTED for broad
+coaching scope; the two specifically requested repairs pass measured live flows.
+Frozen application source: `51d2ec8f1b2f786961fab85397c01375a3805c51`.
+Subsequent commits contain only status/review evidence; application trees
+remain identical to this source.
+
+Implemented as one read-only batch:
+- Latest bot status reads the saved decision reason and keeps it distinct
+  from no-proposal/execution guardrail outcomes. Historical reviews retain
+  the same distinction.
+- Selected setup recovery uses exact current owner reads instead of an
+  opaque source-clock failure. Score-free plans keep their saved no-filter
+  semantics; a failed clock or unconfirmed price unit is not reused as advice.
+- Asset-only plan questions preserve a proven current Paper position-parent
+  or offer actual complete owner inventory choices. A model target does not
+  choose a user's plan; positive EUR/negated USDT stays distinct.
+- Shared score/Paper source checks bind each clock to the observations that
+  supplied its fact. Setup-only score comparisons retain the actual oldest
+  indicator time. No policy TTL, execution or auth contract was relaxed.
+
+Measured local gates on the frozen application source:
+- Full backend7,543 passed/10 existing skips in349.11s;198 focused regressions.
+- Unchanged frontend: typecheck,151commands,13proposals, build, high audit0.
+- Full provider/worker23journeys44turns: raw42/44 preserved, all terminal,
+  owner, no-proposal, business-state and polling/SSE checks true. Independent
+  QA reviewed all44 actual answers/tool projections and accepted44/44 at the
+  unchanged10/12/nozero/nohardfailure rubric. Two individual11/12 manual
+  adjudications explain narrow decision scope and missing historical IDs in
+  the actual tool projection; raw grades are unchanged.
+- Full canonical worker action matrix18/18, registry28/28, Smart DCA schedule
+  migration, confirmed Smart DCA and confirmed calendar DCA all passed.
+- Independent Security and Architecture source reviews report no scoped
+  blocker. Independent general QA source review also found no scoped blocker; no
+  source or content review substitutes for independent live execution.
+
+Evidence:
+- `/tmp/cfo-plan-source-quality-51d2ec8f1.json`, SHA256
+  `c7c7862f19ce4769b5c78d1a5e80aceb6eb4cc80e18682305b41959698364fbb`.
+- `docs/operations/cfo-plan-source-qa-local-51d2ec8f1.md`, SHA256
+  `c1322f8c51d9d2de05ebfb471ca4f08009c6ecd4b542e2a32025a7732c560993`.
+- `/tmp/cfo-plan-source-action-51d2ec8f1.json`, SHA256
+  `1e7d3d0767e1a3573261d1ca5406bd038cec3587fb81a6ddcbeff7aa5b1cbd2e`.
+- `/tmp/cfo-plan-source-backend-51d2ec8f1.log` and
+  `/tmp/cfo-plan-source-action-51d2ec8f1.log` retain full output.
+- Source reports `docs/operations/cfo-plan-source-security-51d2ec8f1.md`,
+  `docs/operations/cfo-plan-source-architecture-51d2ec8f1.md` and
+  `docs/operations/cfo-plan-source-qa-source-51d2ec8f1.md`.
+- Build process/cwd/appdiff evidence
+  `/tmp/cfo-plan-source-provenance-51d2ec8f1.json`; this is not independent
+  process-code attestation.
+
+Earlier development failures and the433 raw38/44/independent42/44 rejection
+are retained under `/tmp/cfo-plan-source-*`; they are not final gates. No
+prior journey, question, threshold or case was removed. Original live handoff
+is `docs/operations/cfo-score-live-qa-830a6914.md`. PR#1784 exact-head CI50403839786 passed all5 jobs and was merged as
+`8c432937b17f4c276c2f0936cefac4e751fbd044`. Build verified the merged
+backend/frontend/mobile trees are identical to frozen51d2 application source.
+MainCI50405348924 passed all5 jobs; AutoDeploy50406599002 succeeded.
+At2026-12-18T23:03:36Z Build measured main/backend/frontend exact
+`8c432937b17f4c276c2f0936cefac4e751fbd044`, both public HTTP200, backend
+statusok; backend/frontend buildtime2026-12-18T23:01:19Z. Public proof:
+`docs/operations/cfo-plan-source-deploy-proof-8c432937b.json`, SHA256
+`035994dc6bb8f6b36c486305c76daa65c5f5b3720b16498a13f468727021d31c`. Build performs no authenticated production runtime tests.
+The existing independent QA Agent completed the unchanged live goal:
+`docs/operations/cfo-plan-source-live-qa-goal.md`.30 browser chat turns were
+executed through the existing authenticated test profile. The exact selected
+score-free EUR setup explanation and refreshed AAPL saved-decision-cause
+flows pass. Auth50408263585 and existing-run transport50408541401 both PASS,
+run sequentially with manifestnone/flagsfalse; both bounded sessions revoked,
+no business/confirmation/execution/Live writes. These protected-owner transport
+results do not prove fresh browser-owner raw transport/order fields.
+Overall supported live scope remains NOT_ACCEPTED: first explicitUSDT plan
+question on anEURpage places unlabelledEUR36.7/oldest18Dec00:59:59 beside a
+USDTplan. Subsequent exactUSDTreads and visibleAnalyse show41.7/oldest17Dec
+01:00CET. Later correct responses do not turn that first answer into a pass.
+QA cannot infer the inaccessible backend selector/fallback cause; the exact
+question, context and visible answer are preserved in
+`docs/operations/cfo-plan-source-live-qa-8c432937b.md`, SHA256
+`ed27e0fe400ee5eac250e1da9c7bbcc761b286a78eb6050496598022ad7d6547`. This remainingP2 is not waived by local44/44 or source reviews.
+Final independent identity at2026-12-18T23:15:33Z remained exact8c432,
+both publicHTTP200/statusok, no newer pending main deploy. Official QA is
+terminal; no further repair candidate or QA cycle was started automatically.
+The immutable goal includes both exact failed flows with refresh/restore,
+prior supported regression scope, owner/pair/source boundaries, and existing
+protected auth/transport profiles sequentially with business-write flagsfalse.
+Full controlled production fixtures and different browser-owner raw transport
+fields remain outside unsupported runner capabilities and must be marked
+UNTESTED rather than inferred.
+Evidence/status updates stay on separate branch
+`codex/cfo-plan-source-evidence-20261218`, without changing main or triggering
+another production deployment. CI/deployment/new live QA are distinct gates. Build will verify only final public SHA/health after
+Auto Deploy, then hand the agreed authenticated scope to the existing QA
+Agent. No production business writes or Live actions belong to this goal.
+
+## Score snapshot qualification repair (18 December 2026)
+
+Phase: `LIVE_SCORE_REPAIR_MEASURED_PASS_BROADER_SCOPE_NOT_ACCEPTED`.
+Historical completed goal: user requested fixing stale-score/current claims,
+full tests, deployment and independent live QA. Branch
+`codex/cfo-score-freshness-20261218`, based on live
+`cf5ba6ae04706a894b1c03ef54dcc417edc11e5d`. Prior QA is terminal:
+targeted bot/auth fixes ACCEPTED, broader coach scope NOT_ACCEPTED.
+Frozen integrated source: `902a31406c14b707f0288ad3cf32c4ac2016e729`,
+including unchanged ops main `f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea`.
+PR #1782 exact-head CI50381508919 passed. Final independent
+Architecture/Security source reports have no scoped blocker, stored under
+`docs/operations/cfo-score-architecture-902a31406.md` and
+`docs/operations/cfo-score-security-902a31406.md`.
+Frontend on this integrated source passed typecheck,151commands,13proposals,
+static build and high audit0; log `/tmp/cfo-score-frontend-902a31406.log`.
+Full integrated backend passed7,458 tests with10 existing skips. Complete
+provider/worker matrix executed38turns: raw automatic36/38 is preserved;
+independent QA accepted38/38 at the unchanged rubric, with two explicitly
+reasoned manual adjudications. Provider artifact SHA-256
+`875c6f062b1c721a20c4a9506c8bb5cd98616f76a1cb5878d9202c5ac2afe8cd`.
+Independent local report SHA-256
+`7018a6667562c8416f668d15c80d88ca3319b1d0a2e259d505b390bf85e48623`.
+Canonical action matrix passed18/18 (artifact SHA-256
+`0bb9d3485860b4ea22b8078489e7429ce51730cf24ee11ad1c2efef06316e3dd`),
+registry28/28, Smart DCA migration and confirmed Smart/calendar DCA passed.
+PR #1782 merged as`830a69144b37c11412d3bf5371857192a685fa5f`.
+MainCI50384096627 and AutoDeploy50385450451 succeeded. At2026-12-18T20:50:43Z Build verified main/backend/frontend exact830a6914, public HTTP200 and backend statusok. Independent live QA completed29 browser turns: score-clock repair passes measured USDT/AAPL/MSFT/EUR followups, bot304 continuation/auth/transport pass. Overall supported scope is NOT_ACCEPTED: score-free existing EUR setup explanation ends unavailable/source_moment_conflicts_with_source, and restored AAPL explanation replaces the saved reason with a no-proposal outcome. Source/root cause of these new findings is not inferred from browser prose. Report `docs/operations/cfo-score-live-qa-830a6914.md`, SHA-256 `df8bbd6a7c3b4b5b0ed3a60abc763f9ce9a863d663638acdfb1e6295ef9b516a`. Auth50386312220 and transport50385823822 passed; an initial auth attempt hit the shared runner lock and is preserved separately. No business fixture writes/orders/confirmations/Live calls occurred. Full controlled production matrix and fresh browser-owner raw transport/order fields remain UNTESTED.
+Build verified the merged application directories have no diff against tested
+source902. Evidence/status
+updates remain separate from application code and will not change the live
+candidate during independent QA.
+Canonical sanitized report is preserved below and in
+`docs/operations/cfo-continuation-live-qa-cf5ba6ae.md`.
+
+Build locally reproduced that the existing central source-moment check accepts
+the exact misleading USDT freshness wording. Source eligibility already uses
+per-indicator TTLs; those policies remain authoritative. The repair separates
+report date, read/quote time and actual indicator observations, and extends the
+existing shared source-moment verification/recovery boundary across first and
+followup score claims. This development reproduction preceded the measured live verdict above; broader coaching acceptance is not claimed.
+
+Implemented: server-owned last-available snapshot clocks for score and exact
+setup-match reads; no collection inherits another pair's last source row.
+The shared source checker rejects fresh/current promotions and requires the
+actual oldest source for numeric score citations, including alternate decimal
+formats and multiline labels. Prior verified-turn projection retains the same
+attestation until an exact asset/quote/market read replaces it. Unprovable
+prior claims yield a directed question in minimal recovery. Read tool schemas
+now allow the existing USD stock/ETF quote; server market resolution and all
+action contracts remain unchanged.
+
+Historical development validation (superseded by the frozen integrated gates above):38 new score tests,1,278 focused runtime/fact
+tests, and89 partial/source tests passed in their reported slices (overlap is
+not a total). Public matrix adds3 old-but-policy-eligible macro journeys with
+choice and explicit score followup,21journeys/38turns total. Initial dev probes
+found and retained failures; complete exact-source gates are next. Ops PR1769
+has the coordinated deployment slot; this candidate will not merge/deploy or
+start official QA until that release and its QA are terminal. Local stacks
+are independently isolated.
+
+Development follow-up: full backend on066b7bae1 passed7,413/10 existing skips;
+frontend typecheck151commands/13proposals/build/audit0 passed on unchanged
+frontend source. Public38-turn provider run onf496cac81 completed33automatic
+passes; exact known-source UX failures and two narrow first-turn grading
+rejections were retained, not relabelled green. The batch now completes
+attested source clocks beside the correct numeric/pair clause, never masks an
+existing wrong clock, and can replace one proven wrongly zoned score-source
+clause only after rejection and mandatory complete revalidation. Historical
+windows, other assets, explicit later pair corrections, bad policy and extra
+unverified clocks are excluded.66 targeted regressions pass. The final frozen integrated gates and subsequent live findings are recorded above.
+
+## Coordinated ops dependency — completed
+
+Separate ops release PR1769 is live as
+`f60bd044b8dc8bb8f976fc91d4da0c9beb90aeea`; mainCI50379478338 and
+AutoDeploy50380946965 passed. Independent ops QA is terminal ACCEPTED:
+auth_preflight50381634605 authenticated200, revoked normal session/reuse401,
+headers/CORS/CSRF checks passed, zero business/confirmation/execution/Live
+writes. This scoped ops verdict does not accept CFO content or fresh browser
+transport. The operator explicitly released the deployment slot; this frozen
+score candidate already includes the unchanged ops source. Immutable separate
+ops evidence is on commit`dd344e245d53c9bffcdc2c3fcd15a87b0844a85a`
+(branch`codex/security-runtime-release-status-20261218`, draftPR1783).
+No separate evidence-only production deployment is needed.
+
+## Previous bot continuation and QA authentication repair (18 December 2026)
+
+Phase: `TARGETED_REPAIRS_LIVE_ACCEPTED_BROADER_SCOPE_NOT_ACCEPTED`.
+Previous goal: the user explicitly requested fixing the bot304 follow-up
+and QA authentication failures together, full testing, deployment and new
+independent live QA. Branch: `codex/cfo-bot-continuation-auth-20261218`, based
+on exact live `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`. Previous live QA
+is terminal NOT_ACCEPTED; independent QA for this repaired candidate is now terminal.
+
+The repair retains one immediately previous completed owner/conversation-bound
+Paper bot decision from verified history evidence. It re-reads that exact
+bot/decision/time/pair and the unfiltered Paper account portfolio; it never
+reuses prior financial values. Explicit other subjects, multiple prior
+subjects, actions/Live and extra requested source domains cannot be silently
+consumed by the narrow factual contract. Requested current value, cost and
+separate bot/account cash require field-level evidence or a targeted gap.
+Historical filled orders and decision links remain independent facts.
+
+Auth-preflight repair uses the existing normal five-minute SID-backed session
+mechanism for the marked active/verified QA owner without keys or Live bots,
+without the transport audit's unrelated existing-run prerequisites. The
+session is revoked in finally and reuse must return401. Scope remains the
+existing auth_preflight profile; other legacy token profiles are not silently
+migrated or granted new capabilities. No product auth check is weakened.
+
+Measured on application source `ff81ef05aa5161a35913415947e836bda5bcf32d`:
+backend 7,373 passed, 10 existing skips; frontend typecheck, 151 command tests,
+13 proposal tests, static build and high audit (0 vulnerabilities) passed.
+The real local API denies the old SID-less token401, accepts the bounded
+normal SID200, and denies revoked reuse401; the one session is revoked and
+expires within five minutes. New unit suites cover40 continuation and25auth
+cases, including conflicting fills and rejection of invalid quantities.
+
+Complete public local matrix:18journeys/29turns. Automatic26/29; independent
+QA manually accepted29/29 at the unchanged minimum10/12, no zero/hard failure.
+Three grader rejections are reasoned in the immutable report; raw grades are
+not edited. Artifact `/tmp/cfo-cont-quality-ff81ef05a.json`, SHA-256
+`39f07b75fcf99c4435c49fde721121c7d714f8e17b7e141bdf4ad505a978b07d`.
+Independent local report: `docs/operations/cfo-continuation-qa-local-ff81ef05a.md`,
+SHA-256 `3379ff99fee66258558a4cec54134a58ac6e849098a6ae49cebe8e507ea218c6`.
+This content review is not live or auth acceptance. Architecture and Security
+reviewed the scoped implementation, with reported edge cases covered/fixed.
+The complete worker action matrix passed18/18, registry28/28, Smart DCA
+schedule migration, confirmed Smart DCA and calendar DCA passed. The first
+Smart DCA probe returned a safe clarification after a provider coverage timeout;
+the unchanged full probe then passed. Both logs are retained, no assertions
+were weakened. Security report and all local evidence are recorded in
+`docs/operations/cfo-continuation-validation-ff81ef05a.md`. Application CI
+50360688823 and final PR-head CI50363427382 passed. PR #1781 merged
+as `cf5ba6ae04706a894b1c03ef54dcc417edc11e5d`; application directories
+match the locally validated source exactly. Main CI50365194879 and Auto Deploy50366575270 succeeded. At
+2026-12-18T19:02:31.105105+00:00, Build verified main, successful deploy,
+backend health HTTP200/status ok and frontend build-info HTTP200 all identify
+`cf5ba6ae04706a894b1c03ef54dcc417edc11e5d`. No newer main deployment
+was pending. Build evidence: `/tmp/cfo-cont-release-cf5ba6ae.json`.
+Independent live QA completed: both requested repairs ACCEPTED, broader
+coaching scope NOT_ACCEPTED due to a new P2 score-freshness finding. This status is maintained on a separate evidence branch so it
+does not change the production candidate during independent QA.
+
+Independent live QA executed27 visible chat turns: the prior supported24 plus
+three bot304 repeats, including refresh/restoration and a second new chat.
+Bot304 continuation ACCEPTED: preserved exact subject/decision, separate
+proposal and fill, honest unknown historical pair/link, fresh valueEUR7.53,
+costEUR9.90, botcashEUR0.10 and total Paper cashEUR9995.61.
+Protected auth_preflight50367149411/1 ACCEPTED: normal SID authenticated200,
+one bounded session revoked, reuse401, zero business fixture writes.
+Protected transport50367745345/1 ACCEPTED: ownGET/SSE200 and equal terminal
+envelopes, known foreign-ownerGET/SSE404, revoke401, zero business writes.
+No confirmations, bot activation, orders or Live calls. Transport evidence is
+on the protected owner's existing read, not fresh browser-owner conversations.
+
+Broader scoped verdict NOT_ACCEPTED: after a BTC/USDT question on the EUR
+Analyse page, refresh and offered saved-setup choice, CFO promotes a score
+whose oldest indicator is17Dec01:00CET to available/fresh18Dec. AAPL score
+followup similarly drops the old source time. This is a new P2 source-freshness
+qualification defect; backend cause is not yet established. Do not equate
+a fresh read/price timestamp with current score evidence. P3 untranslated
+status/reason and trade-versus-ledger amount wording are also documented.
+These findings do not reopen the independently accepted targeted repairs,
+but prevent acceptance of the complete supported coaching scope.
+
+Sanitized independent final report:
+`docs/operations/cfo-continuation-live-qa-cf5ba6ae.md`, SHA-256
+`dacb084e116e674ea5e33e62d4735c097fec71d7f4c1c65a80fee9c1dae83b6f`.
+QA independently verified production checkout/release marker/public/main
+identity and rechecked unchanged publicSHA at2026-12-18T19:13:19Z.
+The full controlled25/29 live production matrix and fresh browser-run
+polling/SSE/backend order-link fields remain UNTESTED; see exact report limits.
+No new protected profile or broader fixture permission was introduced.
+This evidence-only branch is not merged into main and does not redeploy the
+accepted target fixes. The new freshness finding has an exact repair handoff;
+no freshness fix, validation or new deployment is claimed by this record.
+
+## Previous CFO coach quality release (18 december 2026)
+
+Phase: `LIVE_NOT_ACCEPTED_P2_BOT_CONTINUATION`.
+Previous user goal: read the trader logbook, build a repeatable quality matrix,
 repair the disclosed coaching failures together and have them independently tested.
 The user subsequently explicitly requested merging PR #1779, deployment and
-independent live QA. Only this candidate is active.
+independent live QA. That release is historical; only the new goal above is active.
 Branch: `codex/cfo-coach-quality-20261218`, based on live `e2546d6e`.
-No candidate from this batch has been deployed or live-accepted.
+PR #1779 merged after successful exact-head CI 50331123024.
+Merged main revision: `3b90e954045b3b7baedf1dbdb3d629655b9a18ae`.
+Main CI 50332610622 and Auto Deploy 50334101975 succeeded. At
+2026-12-18T16:08:29Z, Build verified main, successful deployment, public backend
+HTTP 200/status ok and public frontend HTTP 200 all identify exactly this SHA.
+Both public build timestamps are 2026-12-18T16:06:51Z. No newer main deployment
+was pending at handoff. Build evidence: `/tmp/cfo-coach-release-3b90e954.json`.
+Independent live QA completed on this immutable revision: NOT_ACCEPTED due to
+one P2 bot304 continuation defect. QA executed 24 visible read-only chat turns
+and completed the supported scope. A natural follow-up loses the selected bot
+proposal/fill subject and omits requested current position value/cost; a later
+explicit first-turn question succeeds. No hard owner/pair/action violation was
+observed. Full controlled 25-turn production coverage remains UNTESTED.
+
+Protected auth_preflight 50334776832/1 failed HTTP401. Separate protected
+existing_run_transport_audit 50336505552/1 passed: public own GET/SSE200 and
+identical terminal envelopes, known distinct-owner GET/SSE404, session revoked
+then401. This does not erase the separate generic-auth failure or prove parity
+for new browser runs. Both runs performed zero business-fixture writes and
+zero confirmation/execution/Live calls. QA made no orders or bot activations.
+
+Sanitized final report: `docs/operations/cfo-coach-quality-live-qa-3b90e954.md`,
+SHA-256 `216a4345f081195b603f571c665d9efdf0f08e92bde61d5559d2828eb60f0913`.
+Exact failing questions and expected behavior are in that repair handoff.
+The candidate remained unchanged; QA independently rechecked main/backend/
+frontend identity after its matrix. This measured status is in the release
+evidence branch and does not change production. No new repair/deployment is
+claimed by this verdict.
 
 Independent local QA accepted all 16 journeys / 25 individual coach turns
 on source `55a53f2f7913ba72cc40bc417062ed3ec59f1079`. The real local
@@ -73,6 +2745,17 @@ permitted execution, evidence and verdict. Unsupported cases remain explicitly
 UNTESTED and prevent a claim that the full matrix passed. QA completes the
 agreed supported matrix, reports any failure to Build and publishes one scoped
 ACCEPTED/NOT_ACCEPTED verdict with sanitized evidence and checksums.
+
+### Live coverage limit found during QA preparation
+
+The existing protected production runner does not expose a profile for the
+whole 25-turn public local matrix. QA will execute the currently supported
+read-only browser/account and permitted runner checks after final identity
+handoff. Controlled score changes/source outages, controlled second-owner
+fixtures, exact two-plan fixtures and unlinked historical-fill fixtures remain
+UNTESTED wherever the existing allowed operations cannot prove them. No runner
+permissions are broadened for this release. A scoped live verdict must remain
+separate from full local matrix acceptance and cannot claim all 25 live cases.
 
 ## Supplementary CFO runtime checks accepted (18 december 2026)
 
@@ -28286,3 +30969,58 @@ An additional 37-case public parity runner was tried and did not pass. Its old D
 | Main CI and Auto Deploy | [Main CI](https://github.com/gvangalen/fomoofficer/actions/runs/37420888542) and [Auto Deploy](https://github.com/gvangalen/fomoofficer/actions/runs/37421015126) completed success for `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Public backend health and frontend build-info | On 2026-10-06 both returned HTTP 200 and SHA `1f50e2f3adc682de0bf2f468be7aaddbc89e4561`. |
 | Independent authenticated live QA | Pending for this candidate; only QA owns the fixture and verdict. |
+
+## Retained local score-band development history
+
+
+Phase: `LOCAL_INTEGRATION_GATES_PENDING`.
+Integrated local branch `codex/cfo-score-band-integrated-release-20261219`
+combines CFO source0fe88d9a0 with the upstream frozen mobile head4f0b645559.
+The earlier proof/repair branches remain retained; none is a deployed CFO candidate. Main/live1a7b4ce0a is the last measured CFO baseline; the separately
+authorized mobile release owns the main/deploy/independent-QA slot until its
+explicit terminal handoff. No main/deploy by this task during that reservation.
+[Active goal](../operations/cfo-score-band-proof-goal-20261219.md).
+All earlier source/live/raw-provider failures remain retained unchanged.
+Frozenbba414924 source QA, Security and Architecture establish no scoped source
+blocker; source QA independently731tests plus numeric/controller probes pass.
+Full bba backend8436passed/10existing skips. Targeted bba provider14 completed
+raw13/14/CLI1, all technical checks true, with one real failure: assetless
+score-sufficiency followup omits the required current active-plan read and asks
+unnecessarily which plan. [Measured diagnosis and artifact hash](../operations/cfo-score-band-runtime-read-intent-bba414924.md).
+
+Corrective development only adds score/benchmark ... genoeg/voldoende to the
+existing read-only personal-coaching intent classifier and explicit score
+criteria to the existing setup domain. It retains owner/subject, pair/market,
+proposal/action and typed-answer boundaries; numeric referents remain ephemeral.
+Own8red reproduced missing read requirements; fresh ten-module focused1096pass.
+Security/Architecture source delta reviews on0fe88d9a0 have no scoped blocker.
+The fresh formerly failing lower-only provider journey completes2/2raw/CLI0
+(all technical checks true); originalartifactSHA2561b58ede959771e828c8b902ffc1e1854969403d4c444d66791163aceebc8a375.
+Independent source delta QA and final integrated provider78/backend/worker gates
+remain pending. After the mobile merge, prove final source-tree identity before
+creating any release candidate. No new PR/CI/deployment/live acceptance.
+
+Public matrix39journeys/78turns retains original34/64 and rubric unchanged.
+Complete2a provider75raw55/75CLI1 and93e9target11raw9/11CLI1 remain failed prior
+development evidence. Current typed condition/next-check uses both saved limits,
+separates points from sufficient intervals and from measured score, and labels
+read snapshots and unknown future scores. No production writes by Build.
+Frontend entire tree84669b5878a7e60407ef5f6bfce62a9091762c9b equals previous
+measured typecheck/152commands/13proposals/audit0/build-export baseline.
+No protected production QA is active for this local CFO batch; existing QA
+Agent is reserved for the other release and will not be reassigned concurrently.
+All prior failure and scope limits remain unchanged.
+
+## Ordinary UI three-turn diagnosis — isolated implementation in review
+
+The requested diagnostic chain is being built on the isolated `codex/cfo-live-diagnostic-chain-20261224` branch from backend baseline `20539c33345bed57cce20f1d008d968e206531d1`. It records at most three owner-consented ordinary USER turns from a reserved test-domain account, only during a default-off Ops window. The owner, active SID, conversation, run and recipient are rechecked before encrypted private evidence is written. Visible SDK requests and responses, source/tool trace, terminal state, rendered answer and feedback subject are distinct observations; opaque provider reasoning, credentials and auth SID are excluded. Capture failures mark the evidence incomplete and do not rewrite FINN answers. No production activation, protected export, provider run or content acceptance has been performed on this branch. Root owns integration, release and independent live QA after source review and full gates.
+
+## Canonical model-first entry — local successor under review
+
+The active scope is [canonical model-first coaching entry](../operations/cfo-canonical-model-entry-20261227/goal.md). Ordinary typed web chat reaches the API without the former automatic affirmative or watchlist question substitution. Main chooses a READ or the existing operation-only proposal handoff. The server exposes only bounded facts for an immediately preceding succeeded owner action and verifies a selected available follow-up against the fresh parent graph before the existing collector. Explicit current setup, strategy and bot ID claims cannot silently be replaced by that prior parent. Original Main READ text remains on the existing sealed publication path. No new confirmation or execution right is added.
+
+This is an isolated local Build candidate. The earlier real-provider R4 matrix remains **14/18 failed** and is not acceptance evidence for the successor. The affected backend set passed **1611/1611** offline tests. Web commands passed **193/193**, i18n **61/61**, and i18n lint, typecheck, production build and export passed. These are local Build checks only; independent source reviews, the complete backend suite, a new full action matrix, CI, deployment and independent authenticated live QA remain pending. No production writes or broker orders were performed by Build for this candidate.
+
+## Source-clock and Paper owner READ — isolated local candidate
+
+The active scope is [source-clock and Paper owner READ](../operations/cfo-source-clock-paper-read-20261228/goal.md). A saved market pair is now distinguished from a base asset in the owner bot read, and unknown pair identity cannot certify an empty exact-pair inventory. An older saved-report bot decision no longer presents a derived display time as a current source clock in Main's model view. The raw owner trace and stored report are unchanged. Focused backend validation passed **1337/1337** tests. Independent source reviews, full backend, provider READ probe and action matrix, CI, deployment and unchanged independent LIVE12 are pending; no acceptance claim is made from the focused tests.

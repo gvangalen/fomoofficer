@@ -18,6 +18,7 @@ export function explicitQuestionPairs(messages = [], knownSymbols = []) {
   const questionWithoutUrls = String(latestQuestion.text).replace(/https?:\/\/\S+/gi, "");
   const pairs = questionWithoutUrls.matchAll(/\b([A-Za-z][A-Za-z0-9._:-]{0,19})\s*\/\s*(EUR|USDT|USDC|USD|GBP)\b/gi);
   return [...new Set([...pairs]
+    .filter((match) => !/\b(?:niet|not|geen|kein\w*|zonder|without|ohne)\s+$/i.test(questionWithoutUrls.slice(0, match.index)))
     .filter((match) => allowedSymbols.has(match[1].toUpperCase()) || match[1] === match[1].toUpperCase())
     .map((match) => `${match[1].toUpperCase()}/${match[2].toUpperCase()}`))];
 }
@@ -108,6 +109,13 @@ export function resolveFinnBotPageContext({ search = "", activeBot = null, selec
       selectedAsset,
     }),
   };
+}
+
+export function resolveFinnAssetPageSetup({ setup = null, symbol = null, quote_currency = null } = {}) {
+  if (!setup || !normalizeScopedAssetSymbol(symbol)
+      || normalizeScopedAssetSymbol(setup.symbol) !== normalizeScopedAssetSymbol(symbol)) return null;
+  const quote = String(quote_currency || "").trim().toUpperCase();
+  return quote && String(setup.quote_currency || "").trim().toUpperCase() !== quote ? null : setup;
 }
 
 export function resolveFinnSubmissionContext({

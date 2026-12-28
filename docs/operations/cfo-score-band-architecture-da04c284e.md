@@ -1,0 +1,21 @@
+# Read-only Architecture review — da04c284e7b99c908f8ab38fab44467d29ddd90c
+
+Scope: clean 4af979631..da04c284e delta in `/Users/gvangalen/.codex/worktrees/cfo-score-freshness/fomoofficer`, plus the earlier reviewed source boundaries. No product edits, provider calls, protected QA access or production changes. This is source review, not runtime acceptance.
+
+## Blocker: a conflicting repeat inventory can be ignored in current-position recovery
+
+`ordinary_coach_recovery_subject` in `finn_v2_coach_evidence_plan.py` (around lines 1658–1675) builds `position_targets` from only calls where `position_plan_inventory_target(...)` returns a target. It then verifies those successful targets agree and checks only repeated **portfolio** snapshots with `_account_snapshot_facts`. It does not check all completed, relevant saved-inventory snapshots. A later owner inventory that no longer links the position's bot to the same parent returns `None`; the list comprehension silently drops it. The earlier parent is still promoted to typed advice.
+
+I reproduced this entirely in memory using `current_rows()`/`contract()` from the existing public test module. Call 1 has a complete SOL/EUR inventory where Paper bot 7 links to setup 9/strategy 11. Call 2 has the same completed portfolio, setup, score and strategy, but the complete owner inventory's setup 9 now has `linked_bots=[]`. With `tool_trace=(call1,call2)` and both calls' evidence in `current_evidence`, `ordinary_coach_recovery_subject` still returns setup 9. Printed result: `first True`, `conflict True`. No test fixture or product file was changed.
+
+Minimal correction: for a current-position parent recovered from repeated source calls, compare every completed relevant pair-filtered inventory snapshot to the proved parent chain. Each complete inventory that covers the requested pair must contain the same one setup row, linked strategy and linked Paper bot IDs, pair and market; conflicting/missing linkage fails closed. Repeated equivalent reads remain accepted. Do not require unrelated score-only calls to re-read the full inventory. Add a negative two-call regression with the removed parent link, another with changed strategy/bot ID, and a positive identical repeat. The same test should reach `_minimal_read_answer` to ensure no typed answer is delivered on conflict.
+
+## Other delta boundaries reviewed
+
+- The ordinary typed-recovery gate now consumes a complete bounded question form. Unknown name corrections and extra clauses are rejected instead of being screened by a residual denylist. The name comparison uses the entity resolver's case/whitespace normalization for recognition and inventory uniqueness. Coordinated plan/bot recovery passes the selected setup ID into the existing renderer/coverage checks.
+- Equivalent global and asset-filtered complete inventory reads are compared on their relevant owner rows. Unfiltered quote inventory remains required for a pairless generic plan reference.
+- Paper-only account projections with `environment=None` are normalized through the existing valuation/coverage/all-bots-Paper/EUR/no-broker proof. A literal `paper` read is no longer required when the same account has those facts. The position prelude and selected-source matcher use the shared proof.
+- A legacy stock/ETF linked bot without a stored pair/quote is retained only when it joins exactly one selected setup through an exact strategy ID and canonical instrument. Fresh owner-bound selected-setup/score/profile reads are required for an immediate style/plan follow-up; prior text does not act as a current score.
+- The bounded score inspection grammar now recognizes a future bot check and a reassessment condition without treating either as a completed score measurement. It does not change score age, availability or saved eligibility arithmetic.
+
+Own focused check: `/tmp/cfo-integrated-validation-venv/bin/python -m pytest -q --disable-warnings backend/fomoofficer-backend/backend/tests/test_cfo_position_plan_parent.py backend/fomoofficer-backend/backend/tests/test_cfo_ordinary_source_recovery.py` → **148 passed**. The blocker above is a missing negative case in those tests; passing them does not clear it. Full backend/provider/CI/live QA gates are separate.

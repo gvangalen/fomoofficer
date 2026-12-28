@@ -1,0 +1,27 @@
+[
+  {
+    "gate": "typecheck",
+    "exit": 0,
+    "seconds": 3.32
+  },
+  {
+    "gate": "lint",
+    "exit": 0,
+    "seconds": 1.38
+  },
+  {
+    "gate": "test:chat",
+    "exit": 0,
+    "seconds": 0.88
+  },
+  {
+    "gate": "smoke:ios",
+    "exit": 0,
+    "seconds": 7.08
+  },
+  {
+    "gate": "smoke:android",
+    "exit": 0,
+    "seconds": 6.62
+  }
+]

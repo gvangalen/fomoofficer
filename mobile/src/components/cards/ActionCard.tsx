@@ -77,8 +77,8 @@ const styles = StyleSheet.create({
   },
   impactLabel: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   impactText: {
@@ -90,8 +90,8 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: theme.typography.label,
-    fontWeight: '900',
-    letterSpacing: 1.7,
+    fontWeight: '700',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
   pressed: {
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   primaryText: {
     color: theme.colors.white,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
@@ -133,12 +133,12 @@ const styles = StyleSheet.create({
   secondaryText: {
     color: theme.colors.textSoft,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   title: {
     color: theme.colors.text,
     fontSize: theme.typography.title,
-    fontWeight: '900',
+    fontWeight: '700',
     lineHeight: 27,
     marginTop: theme.spacing.sm,
   },

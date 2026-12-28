@@ -58,6 +58,10 @@ if api_key:
     try:
         client = OpenAI(api_key=api_key)
         async_client = AsyncOpenAI(api_key=api_key)
+        if os.getenv("FINN_LIVE_DIAGNOSTIC_ENABLED") == "1":
+            from backend.services.finn_live_diagnostic_sdk import instrument_client
+            client = instrument_client(client, asynchronous=False)
+            async_client = instrument_client(async_client, asynchronous=True)
         logger.info(f"🤖 OpenAI Client geïnitialiseerd (Model: {model})")
     except Exception as e:
         logger.error(f"❌ Fout bij initialiseren OpenAI Client: {e}")
@@ -74,6 +78,10 @@ def reset_openai_client_after_fork() -> bool:
     try:
         client = OpenAI(api_key=api_key)
         async_client = AsyncOpenAI(api_key=api_key)
+        if os.getenv("FINN_LIVE_DIAGNOSTIC_ENABLED") == "1":
+            from backend.services.finn_live_diagnostic_sdk import instrument_client
+            client = instrument_client(client, asynchronous=False)
+            async_client = instrument_client(async_client, asynchronous=True)
     except Exception:
         logger.warning("OpenAI client reset after worker fork failed", exc_info=True)
         client = None

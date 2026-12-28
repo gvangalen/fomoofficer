@@ -1,0 +1,16 @@
+{
+  "source_sha": "9d7912dc64f8e8b0b51395c22a18a41663c68308",
+  "base": "8523948e8c2033e6cc9dc0d4ae17681c87f486b1",
+  "changed_files": [
+    "backend/fomoofficer-backend/backend/tests/test_cfo_provider100_risk_lineage_position.py",
+    "backend/fomoofficer-backend/backend/tests/test_finn_review_history_source.py"
+  ],
+  "application_non_test_diff": false,
+  "original13_expected_key_values_preserved": true,
+  "strict_expected_new_fields": {
+    "decision_setup_id": null,
+    "decision_strategy_id": null,
+    "decision_market_id": 88
+  },
+  "matrix_runner_thresholds_unchanged": true
+}

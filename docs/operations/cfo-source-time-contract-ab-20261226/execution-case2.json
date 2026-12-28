@@ -1,0 +1,23 @@
+{
+  "phase": "case2_complete_blind_grading_pending",
+  "baseline_commit": "fcbbd70584418bc24d8f08b3d6d1abad639da8e1",
+  "design_sha256": "6b7a7c0a58baefe9c440a8472f26ce1348e649c498da03ac4a42da0ccd9384fb",
+  "artifact_sha256": {
+    "run_synthetic_clock_comparison.py": "29f39f51119c67f1ad92ddd5e087aec73582e3ce34c710ee88f3f231e78c8880",
+    "synthetic-producer-fixture.json": "5bcd6fbb5d2c1b735353c467169abc6c5d7575a36cbfaeac34fcf13bee7ecb07",
+    "preflight-manifest.json": "309e01b6ccf9598efaa211a558c6cbf276428c1efa22f0266485ba3c70c47ca3",
+    "grading-fact-sheet.json": "57b7c43c8288d774278abaaaa0cb07a34f024700ab7b44a8bfa5c348b1cbb787",
+    "blind_outputs.json": "fdbf0d5442699a82911099e0c4b91f3d41c13780a455c83f82db99bb4312f41e",
+    "arm_map.json": "53ebdb7016d8e30b29c04e28269f37b944c356aa2a129af0ef6ab831ea467275"
+  },
+  "requests": 18,
+  "provider_process_exit": 0,
+  "completed_text_answers": 15,
+  "extra_tool_or_incomplete": 3,
+  "returned_models": [
+    "gpt-6-luna"
+  ],
+  "first_comparison_result_retained": "NO_ADOPTION / INCONCLUSIVE",
+  "product_changes_before_comparison": false,
+  "claim": "one exploratory synthetic contextual follow-up, not exact private replay or causal comparison with case1"
+}

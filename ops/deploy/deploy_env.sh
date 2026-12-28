@@ -1,12 +1,47 @@
 #!/bin/bash
+set +x
 set -euo pipefail
 
 ENVIRONMENT="${1:-}"
 BRANCH="${2:-}"
 COMMIT_MSG="${3:-Deploy ${ENVIRONMENT}}"
+READ_COACH_QA_CANARY_REQUEST="${READ_COACH_QA_CANARY_REQUEST:-0}"
+LIVE_DIAGNOSTIC_REQUEST="${LIVE_DIAGNOSTIC_REQUEST:-0}"
+LIVE_DIAGNOSTIC_QA_PUBLIC_KEY="${LIVE_DIAGNOSTIC_QA_PUBLIC_KEY:-}"
+LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS="${LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS-3}"
 
 if [ -z "$ENVIRONMENT" ] || [ -z "$BRANCH" ]; then
   echo "Usage: $0 <environment> <branch> [commit message]" >&2
+  exit 1
+fi
+if [[ "$READ_COACH_QA_CANARY_REQUEST" != 0 && "$READ_COACH_QA_CANARY_REQUEST" != 1 ]]; then
+  echo "READ_COACH_QA_CANARY_REQUEST must be 0 or 1." >&2
+  exit 1
+fi
+if [[ "$READ_COACH_QA_CANARY_REQUEST" == 1 && "$ENVIRONMENT" != production ]]; then
+  echo "READ coach QA canary is production-only." >&2
+  exit 1
+fi
+if [[ "$LIVE_DIAGNOSTIC_REQUEST" != 0 && "$LIVE_DIAGNOSTIC_REQUEST" != 1 ]]; then
+  echo "Invalid live diagnostic deployment request." >&2
+  exit 1
+fi
+if [[ "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 3 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 12 ]]; then
+  echo "Invalid diagnostic owner-window cap." >&2
+  exit 1
+fi
+if [[ "$LIVE_DIAGNOSTIC_REQUEST" == 0 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 3 ]]; then
+  echo "An extended diagnostic cap requires explicit activation." >&2
+  exit 1
+fi
+if [[ "$LIVE_DIAGNOSTIC_REQUEST" == 1 ]]; then
+  if [[ "$ENVIRONMENT" != production || "$READ_COACH_QA_CANARY_REQUEST" != 0 \
+        || ! "$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
+    echo "Invalid ordinary-route diagnostic activation." >&2
+    exit 1
+  fi
+elif [[ -n "$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY" ]]; then
+  echo "A diagnostic recipient requires explicit activation." >&2
   exit 1
 fi
 
@@ -155,9 +190,8 @@ DEPLOY_STATUS_FILE="${CANONICAL_DEPLOY_STATE_DIR}/${ENVIRONMENT}_last_deploy_sta
 DEPLOY_STATUS_WRITER_B64="$(base64 < ops/deploy/write_deploy_status.py | tr -d '\n')"
 
 if [ "$DEPLOY_COMPONENT_SET" = "backend_only" ]; then
-  CORE_PM2_APPS="${BACKEND_ONLY_PM2_APPS:-backend}"
-  AUX_PM2_APPS=""
-  EXPECTED_PM2_APPS="${BACKEND_ONLY_EXPECTED_PM2_APPS:-backend}"
+  echo "Broker identity deployment requires full writer quiescence; backend_only is disabled." >&2
+  exit 1
 fi
 
 echo "📦 1. Committing & pushing to GitHub for ${ENVIRONMENT}..."
@@ -210,11 +244,16 @@ record_remote_deploy_status() {
 }
 
 if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COMMAND_TIMEOUT_SECONDS}s" ssh "${SSH_ARGS[@]}" "ubuntu@$SERVER_IP" "
+  set +x
   set -Eeuo pipefail
   IFS= read -r DEPLOY_GIT_TOKEN || true
   export PATH=$NODE_BIN:\$PATH
   export REMOTE_DIR=$REMOTE_DIR
   export APP_ENV=$ENVIRONMENT
+  export READ_COACH_QA_CANARY_REQUEST=$READ_COACH_QA_CANARY_REQUEST
+  export LIVE_DIAGNOSTIC_REQUEST=$LIVE_DIAGNOSTIC_REQUEST
+  export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
+  export LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS='$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS'
   export REMOTE_DIR=$REMOTE_DIR
   export TRADAMIND_WORKER_TOPOLOGY=$TRADAMIND_WORKER_TOPOLOGY
   export API_WORKERS=$API_WORKERS
@@ -307,6 +346,9 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   record_deploy_exit() {
     local exit_code=\$?
     trap - EXIT ERR
+    if declare -F cleanup_private_pm2_probes >/dev/null; then
+      cleanup_private_pm2_probes || true
+    fi
     if declare -F cleanup_previous_frontend_static >/dev/null; then
       cleanup_previous_frontend_static || true
     fi
@@ -325,13 +367,16 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   ENV_FILE="\$HOME/.secrets/trading.env"
   if [ -f "\$ENV_FILE" ]; then
     set -o allexport
-    source "\$ENV_FILE"
+    set +x
+    source "\$ENV_FILE" >/dev/null 2>&1
+    set +x
     set +o allexport
   fi
   # Environment, topology, capacity, and release identity are deployment-owned.
   # A long-lived secrets file may still contain values from another environment;
   # restore the validated deploy selections after sourcing it.
   export APP_ENV=$ENVIRONMENT
+  export READ_COACH_QA_CANARY_REQUEST=$READ_COACH_QA_CANARY_REQUEST
   export REMOTE_DIR=$REMOTE_DIR
   export TRADAMIND_WORKER_TOPOLOGY=$TRADAMIND_WORKER_TOPOLOGY
   export API_WORKERS=$API_WORKERS
@@ -352,6 +397,13 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   fi
   # Fail before checking out Python-3.11-only code over a running legacy host.
   \"\${BACKEND_BASE_PYTHON_BIN:-python3.11}\" -c 'import sys; assert sys.version_info >= (3, 11), \"Provision backend Python >=3.11 before deployment\"'
+  # Fail before downtime when the protected environment contains a Live grant.
+  # This rollout publishes account reads/UI/binding only; it never retires or
+  # widens an existing owner/bot trading approval automatically.
+  if [ -n \"\${FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT:-}\" ]; then
+    echo \"Broker account rollout requires the exact Live pilot to be disabled.\" >&2
+    exit 1
+  fi
   advance_deploy_step 'git_sync'
   mkdir -p $DEPLOY_STATE_DIR
   printf '%s\n' '$ROLLBACK_COMMIT' > ${DEPLOY_STATE_DIR}/PREVIOUS_GOOD_COMMIT
@@ -365,9 +417,75 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
     # First layout cutover: keep chunks requested by tabs opened on the old export.
     cp -R frontend/trading-tool-frontend/out/_next/static/. \"\$PREVIOUS_FRONTEND_STATIC/\"
   fi
+  # Stop old Python writers before checkout as well as schema mutation. Lazy
+  # imports must never mix new modules with the legacy schema.
+  advance_deploy_step 'broker_identity_writer_quiesce'
+  source ./ops/deploy/private_pm2_state.sh
+  init_private_pm2_probes
+  # A missing secret must not silently retire a grant from old PM2 processes.
+  # Inspect their private effective environment before stopping any writer.
+  private_pm2_inventory
+  BROKER_WRITER_APPS=\"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\" python3 - <<'PYBROKER_PILOT'
+import json
+import os
+try:
+    raw = open(os.environ['PM2_INVENTORY_FILE'], encoding='utf-8').read()
+    lines = raw.splitlines()
+    payload = next(('\n'.join(lines[i:]) for i, line in enumerate(lines)
+                    if line.lstrip() == '[' or line.lstrip().startswith('[{')), None)
+    processes = json.loads(payload) if payload else None
+    if not isinstance(processes, list):
+        raise ValueError()
+    writers = set(os.environ['BROKER_WRITER_APPS'].split(',')) - {''}
+    for process in processes:
+        name = process.get('name')
+        if name not in writers:
+            continue
+        metadata = process.get('pm2_env')
+        environment = metadata.get('env') if isinstance(metadata, dict) else None
+        key = 'FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT'
+        if (not isinstance(environment, dict) or environment.get(key) != ''
+                or (key in metadata and metadata[key] != '')):
+            raise ValueError()
+except Exception:
+    raise SystemExit('broker_cutover_existing_pilot_not_proven_disabled') from None
+PYBROKER_PILOT
+  IFS=',' read -ra broker_writer_apps <<< \"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\"
+  for app in \"\${broker_writer_apps[@]}\"; do
+    [ -n \"\$app\" ] || continue
+    pm2 stop \"\$app\" >/dev/null 2>&1 || true
+  done
+  private_pm2_inventory
+  BROKER_WRITER_APPS=\"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\" python3 - <<'PYBROKER'
+import json
+import os
+raw = open(os.environ['PM2_INVENTORY_FILE'], encoding='utf-8').read()
+lines = raw.splitlines()
+payload = next(('\n'.join(lines[i:]) for i, line in enumerate(lines)
+                if line.lstrip() == '[' or line.lstrip().startswith('[{')), None)
+if not payload:
+    raise SystemExit('broker_identity_pm2_inventory_unavailable')
+processes = json.loads(payload)
+writers = set(os.environ['BROKER_WRITER_APPS'].split(',')) - {''}
+if any(p.get('name') in writers and
+       ((p.get('pm2_env') or {}).get('status') not in ('stopped', 'errored') or p.get('pid', 0))
+       for p in processes):
+    raise SystemExit('broker_identity_old_writers_still_running')
+PYBROKER
+  cleanup_private_pm2_probes
   git cat-file -e '$TARGET_COMMIT_FULL^{commit}'
   git reset --hard '$TARGET_COMMIT_FULL'
   test \"\$(git rev-parse HEAD)\" = '$TARGET_COMMIT_FULL'
+  # Carry only a 0/1 request over SSH. Resolve the protected owner in this
+  # remote shell after the trusted revision is checked out.
+  source ./ops/deploy/private_pm2_state.sh
+  init_private_pm2_probes
+  # Resolve protected exclusions before the canary binder consumes its owner.
+  export LIVE_DIAGNOSTIC_REQUEST=$LIVE_DIAGNOSTIC_REQUEST
+  export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
+  export LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS='$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS'
+  source ./ops/deploy/bind_live_diagnostic.sh
+  source ./ops/deploy/bind_read_coach_qa_canary.sh \"\$READ_COACH_QA_CANARY_REQUEST\"
   write_release_metadata() {
     local metadata_path="ops/deploy/.release_metadata.env"
     local temporary_path="\${metadata_path}.tmp.\$\$"
@@ -498,6 +616,17 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   run_migration backend/scripts/migrations/2026_12_12_finn_coach_feed_read_state.py
   run_migration backend/scripts/migrations/2026_12_10_live_manual_assessment_kind.py
   run_migration backend/scripts/migrations/2026_12_11_live_portfolio_value_snapshots.py
+  run_migration backend/scripts/migrations/2026_12_25_broker_account_performance.py
+  # Writers are already quiesced; this authoritative aggregate inventory
+  # refuses unknown/nonterminal orders before the irreversible identity cutover.
+  timeout --foreground \"\${MIGRATION_COMMAND_TIMEOUT_SECONDS}s\" \
+    python3 -m backend.scripts.broker_account_cutover_preflight
+  run_migration backend/scripts/migrations/2026_12_26_broker_account_identity.py
+  broker_schema_state=\"\$(python3 -m backend.scripts.broker_account_migration_state | tail -n 1)\"
+  if [ \"\$broker_schema_state\" != current ]; then
+    echo \"Broker identity schema is not complete; old writers remain stopped.\" >&2
+    exit 1
+  fi
   echo \"🗃️ Building FINN review exit index concurrently (timeout \${MIGRATION_COMMAND_TIMEOUT_SECONDS}s)...\"
   timeout --foreground \"\${MIGRATION_COMMAND_TIMEOUT_SECONDS}s\" python3 -m backend.scripts.create_finn_trade_review_exit_index
   advance_deploy_step 'schema_health'
@@ -547,12 +676,12 @@ EOF
       [ -n \"\$app\" ] || continue
       pm2 stop \"\$app\" >/dev/null 2>&1 || true
     done
-    pm2 jlist >/tmp/tradamind_paper_exit_pm2.json
+    private_pm2_inventory
     PAPER_EXIT_WRITER_APPS=\"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\" python3 - <<'PY'
 import json
 import os
 
-raw = open('/tmp/tradamind_paper_exit_pm2.json', encoding='utf-8').read()
+raw = open(os.environ['PM2_INVENTORY_FILE'], encoding='utf-8').read()
 lines = raw.splitlines()
 payload = next(('\n'.join(lines[i:]) for i, line in enumerate(lines)
                 if line.lstrip() == '[' or line.lstrip().startswith('[{')), None)
@@ -589,12 +718,12 @@ PY
       [ -n \"\$app\" ] || continue
       pm2 stop \"\$app\" >/dev/null 2>&1 || true
     done
-    pm2 jlist >/tmp/tradamind_market_identity_pm2.json
+    private_pm2_inventory
     MARKET_WRITER_APPS=\"\$BACKEND_APP,\$AUX_PM2_APPS,\$RETIRED_PM2_APPS\" python3 - <<'PY'
 import json
 import os
 
-raw = open('/tmp/tradamind_market_identity_pm2.json', encoding='utf-8').read()
+raw = open(os.environ['PM2_INVENTORY_FILE'], encoding='utf-8').read()
 lines = raw.splitlines()
 payload = next(('\n'.join(lines[i:]) for i, line in enumerate(lines)
                 if line.lstrip() == '[' or line.lstrip().startswith('[{')), None)
@@ -621,14 +750,14 @@ PY
   PM2_DEPLOY_MODE=phased
   check_pm2_apps_online() {
     for attempt in \$(seq 1 20); do
-      pm2 jlist >/tmp/tradamind_pm2_jlist.json
+      private_pm2_inventory
       if EXPECTED_PM2_APPS=\"$EXPECTED_PM2_APPS\" python3 - <<'PY'
 import json
 import os
 import sys
 
 expected = os.environ.get('EXPECTED_PM2_APPS', '').split()
-with open('/tmp/tradamind_pm2_jlist.json', 'r', encoding='utf-8') as handle:
+with open(os.environ['PM2_INVENTORY_FILE'], 'r', encoding='utf-8') as handle:
     raw = handle.read()
 
 json_payload = None
@@ -726,6 +855,7 @@ PY
 
   pm2_start_app() {
     local app=\"\$1\"
+    node ops/deploy/reconcile_pm2_runtime.js $PM2_CONFIG \"\$app\"
     pm2 start $PM2_CONFIG --only \"\$app\" --update-env
   }
 
@@ -835,7 +965,14 @@ PY
     rebuild_pm2_processes
   else
     for_each_pm2_app \"$RETIRED_PM2_APPS\" pm2_delete_app
-    if pm2 startOrReload $PM2_CONFIG --update-env && check_pm2_apps_online; then
+    PM2_RELOAD_ONLY=()
+    PM2_RECONCILE_SCOPE=''
+    if [ \"$DEPLOY_COMPONENT_SET\" = \"backend_only\" ]; then
+      PM2_RELOAD_ONLY=(--only \"$BACKEND_APP\")
+      PM2_RECONCILE_SCOPE=\"$BACKEND_APP\"
+    fi
+    node ops/deploy/reconcile_pm2_runtime.js $PM2_CONFIG \"\$PM2_RECONCILE_SCOPE\"
+    if pm2 startOrReload $PM2_CONFIG \"\${PM2_RELOAD_ONLY[@]}\" --update-env && check_pm2_apps_online; then
       echo \"✅ PM2 reload completed with all expected apps online.\"
     else
       rebuild_pm2_processes
@@ -858,7 +995,7 @@ PY
     exit 1
   fi
 
-  pm2 save --force
+  save_private_pm2_state
 
   health_ready=false
   for i in \$(seq 1 240); do
@@ -928,6 +1065,7 @@ PY
     curl --max-time 10 -fsSI http://127.0.0.1:$FRONTEND_PORT/report | head -n 1
   fi
   cleanup_previous_frontend_static
+  cleanup_private_pm2_probes
   trap - EXIT ERR
 "; then
   :

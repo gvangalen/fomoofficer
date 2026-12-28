@@ -1,0 +1,45 @@
+{
+  "application_source": "6ae320cdcb2953970b6fe9ae4812481cbb550bd5",
+  "base_main": "10240c8cb1ec0f9f7ccbdcb3181db30829354229",
+  "backend_full": {
+    "exit_code": 0,
+    "passed": 10201,
+    "skipped": 35,
+    "skip_scope": "existing opt-in/environment cases; all 12 new PostgreSQL integration tests enabled and passed",
+    "seconds": 553.67,
+    "log_sha256": "babb41068612a786edd76aeb1e4af812dce2875bdd2f2a33626ba1848683d844"
+  },
+  "independent_backend_feature": {
+    "pure_passed": 56,
+    "postgres_passed": 12,
+    "total_passed": 68
+  },
+  "web_gates": {
+    "typecheck": 0,
+    "lint_i18n": 0,
+    "test_i18n": 0,
+    "test_commands": 0,
+    "test_commands_passed": 178,
+    "test_proposals": 0,
+    "audit_high": 0,
+    "vulnerabilities": 0,
+    "production_build_export": 0,
+    "real_component_transport_tests_passed": 4
+  },
+  "mobile_gates": {
+    "typecheck": 0,
+    "lint": 0,
+    "existing_warnings": 78,
+    "test_chat": 0,
+    "tests_passed": 144,
+    "smoke_web": 0,
+    "smoke_ios": 0,
+    "smoke_android": 0,
+    "mobile_tree": "7e88496f600cd3ae595305a4caed7c02ad0f2873",
+    "proof": "final mobile gates executed on identical mobile tree at332; no mobile delta through6ae"
+  },
+  "real_broker_or_production_calls": false,
+  "native_build_or_install": false,
+  "deployment_performed": false,
+  "protected_qa_or_business_writes": false
+}

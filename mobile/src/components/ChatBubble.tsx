@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
   label: {
     color: theme.colors.textMuted,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     marginBottom: theme.spacing.xs,
   },
   userBubble: {

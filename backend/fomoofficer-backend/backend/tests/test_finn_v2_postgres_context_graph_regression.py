@@ -21,25 +21,32 @@ pytestmark = pytest.mark.skipif(
 
 
 def test_canonical_context_graph_reads_migrated_indicator_configuration_without_undefined_column():
-    asyncio.run(_run_with_fresh_asyncpg_pool(_build_personal_context_graph()))
+    asyncio.run(_run_with_fresh_asyncpg_pool(_build_personal_context_graph))
 
 
 def test_degraded_lineage_survives_a_fresh_postgresql_session_for_safe_reformulation():
-    asyncio.run(_run_with_fresh_asyncpg_pool(_reload_degraded_lineage()))
+    asyncio.run(_run_with_fresh_asyncpg_pool(_reload_degraded_lineage))
 
 
-async def _run_with_fresh_asyncpg_pool(coroutine) -> None:
+async def _run_with_fresh_asyncpg_pool(case) -> None:
     """Do not leave asyncpg transports attached to this test's closed loop."""
-    from backend.infrastructure.database import engine
+    from backend.infrastructure.database import engine as application_engine
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+    # The canonical unit suite also uses asyncio.run. Its global pool may
+    # already contain transports owned by a closed loop; these explicit PG
+    # checks own a separate pool and dispose it on their own running loop.
+    assert application_engine.url.host in {"127.0.0.1", "localhost", "::1"}
+    assert application_engine.url.database in {"finn_local", "finn_parity"}
+    engine = create_async_engine(application_engine.url)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
     try:
-        await coroutine
+        await case(sessions)
     finally:
         await engine.dispose()
 
 
-async def _build_personal_context_graph() -> None:
-    from backend.infrastructure.database import async_session_factory
+async def _build_personal_context_graph(async_session_factory) -> None:
     from backend.infrastructure.repositories.assistant_context_repository import AssistantContextRepository
     from backend.infrastructure.repositories.technical_data_repository import TechnicalDataRepository
 
@@ -96,8 +103,7 @@ async def _build_personal_context_graph() -> None:
             await cleanup_session.commit()
 
 
-async def _reload_degraded_lineage() -> None:
-    from backend.infrastructure.database import async_session_factory
+async def _reload_degraded_lineage(async_session_factory) -> None:
     from backend.infrastructure.repositories.finn_v2_conversation_repository import FinnV2ConversationRepository
     from backend.services.finn_v2_request_analysis_service import FinnV2RequestAnalysisService
 

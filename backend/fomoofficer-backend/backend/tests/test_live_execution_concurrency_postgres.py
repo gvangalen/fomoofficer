@@ -65,6 +65,8 @@ def local_database():
                     estimated_qty NUMERIC, quantity NUMERIC, estimated_price_eur NUMERIC,
                     executed_qty NUMERIC, executed_price_eur NUMERIC, market_id BIGINT,
                     quote_amount_eur NUMERIC, exchange_client_order_id UUID,
+                    broker_connection_id BIGINT, broker_credential_version INT,
+                    broker_credential_id BIGINT, broker_region TEXT,
                     updated_at TIMESTAMPTZ DEFAULT NOW(), created_at TIMESTAMPTZ DEFAULT NOW()
                 );
                 CREATE TABLE bot_ledger (

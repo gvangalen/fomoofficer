@@ -1,8 +1,10 @@
 import asyncio
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 from backend.services.finn_v2_execution_service import FinnV2ExecutionService
+from backend.services.finn_v2_run_service import _confirmed_action_next_step_context
 from backend.services.setup_service import SetupService
 
 
@@ -15,6 +17,95 @@ class Rows:
 
     def first(self):
         return self.row
+
+
+def _preceding_action(*, operation="create_strategy", owner=7, status="succeeded"):
+    now = datetime(2026, 12, 26, 12, tzinfo=timezone.utc)
+    action = {
+        "run_id": "previous", "owner_user_id": owner, "result_status": status,
+        "operation_id": operation,
+        "entity_type": "strategy" if operation == "create_strategy" else "setup",
+        "entity_id": 91 if operation == "create_strategy" else 42,
+        "parent_entity_id": 42 if operation == "create_strategy" else None,
+        "proposal_id": "proposal", "execution_id": "execution",
+        "created_at": (now - timedelta(minutes=1)).isoformat(),
+    }
+    return now, SimpleNamespace(run_id="previous", user_id=7,
+                                conversation_id="conversation", state_json={"action_result": action})
+
+
+def test_immediate_confirmed_action_projects_only_fresh_owner_next_step(monkeypatch):
+    now, preceding = _preceding_action()
+    seen = []
+
+    async def fresh(self, owner, operation, result):
+        seen.append((owner, operation, result))
+        return {"step": "paper", "setup_id": 42, "strategy_id": 91,
+                "pair": "BTC/USDT", "setup_name": "Private name", "budget": 400}
+
+    monkeypatch.setattr(FinnV2ExecutionService, "_journey_next_step", fresh)
+    facts = asyncio.run(_confirmed_action_next_step_context(
+        object(), context={"strict_immediate_action_lineage": True,
+                           "immediate_previous_action_result": preceding.state_json["action_result"]},
+        preceding_contract=preceding, user_id=7, conversation_id="conversation",
+        current_created_at=now,
+    ))
+    assert facts == {"succeeded_operation": "create_strategy",
+                     "saved_subject_kind": "strategy", "available_next_step": "paper",
+                     "saved_pair": "BTC/USDT"}
+    assert seen == [(7, "create_strategy", {"setup_id": 42, "strategy_id": 91})]
+
+
+def test_confirmed_setup_exposes_only_its_fresh_strategy_next_step(monkeypatch):
+    now, preceding = _preceding_action(operation="create_setup")
+    fresh = AsyncMock(return_value={"step": "strategy", "setup_id": 42,
+                                  "pair": "BTC/USDT"})
+    monkeypatch.setattr(FinnV2ExecutionService, "_journey_next_step", fresh)
+    base = {"context": {"strict_immediate_action_lineage": True,
+                        "immediate_previous_action_result": preceding.state_json["action_result"]},
+            "preceding_contract": preceding, "user_id": 7,
+            "conversation_id": "conversation", "current_created_at": now}
+    assert asyncio.run(_confirmed_action_next_step_context(object(), **base)) == {
+        "succeeded_operation": "create_setup", "saved_subject_kind": "setup",
+        "available_next_step": "strategy", "saved_pair": "BTC/USDT",
+    }
+    fresh.return_value = {"step": "paper", "setup_id": 42,
+                          "strategy_id": 91, "pair": "BTC/USDT"}
+    # A setup with an already linked strategy can show a different review
+    # preset; its Paper step cannot silently become a bot proposal reference.
+    assert asyncio.run(_confirmed_action_next_step_context(object(), **base)) is None
+
+
+def test_next_step_context_fails_closed_for_stale_foreign_failed_or_changed_graph(monkeypatch):
+    now, preceding = _preceding_action()
+    read = AsyncMock(return_value={"step": "paper", "setup_id": 42,
+                                  "strategy_id": 91, "pair": "BTC/USDT"})
+    monkeypatch.setattr(FinnV2ExecutionService, "_journey_next_step", read)
+    base = {"context": {"strict_immediate_action_lineage": True,
+                        "immediate_previous_action_result": preceding.state_json["action_result"]},
+            "preceding_contract": preceding, "user_id": 7,
+            "conversation_id": "conversation", "current_created_at": now}
+    for changed in ({"user_id": 8}, {"conversation_id": "other"},
+                    {"context": {}}, {"preceding_contract": None}):
+        assert asyncio.run(_confirmed_action_next_step_context(
+            object(), **(base | changed))) is None
+    stale_navigation = {"strict_immediate_action_lineage": True,
+                        "immediate_previous_action_result": {
+                            **preceding.state_json["action_result"], "run_id": "older"}}
+    assert asyncio.run(_confirmed_action_next_step_context(
+        object(), **(base | {"context": stale_navigation}))) is None
+    preceding.state_json["action_result"]["result_status"] = "failed"
+    assert asyncio.run(_confirmed_action_next_step_context(object(), **base)) is None
+    preceding.state_json["action_result"]["result_status"] = "succeeded"
+    preceding.state_json["action_result"]["run_id"] = "older"
+    assert asyncio.run(_confirmed_action_next_step_context(object(), **base)) is None
+    preceding.state_json["action_result"]["run_id"] = "previous"
+    preceding.state_json["action_result"]["entity_id"] = True
+    assert asyncio.run(_confirmed_action_next_step_context(object(), **base)) is None
+    preceding.state_json["action_result"]["entity_id"] = 91
+    read.return_value = {"step": "paper", "setup_id": 42, "strategy_id": 92,
+                         "pair": "BTC/USDT"}
+    assert asyncio.run(_confirmed_action_next_step_context(object(), **base)) is None
 
 
 def test_verified_setup_followup_uses_owner_and_saved_links():

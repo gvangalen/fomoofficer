@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { affirmativeJourneyReply, journeyNextStepAfterConfirmedWrite } from '../lib/finnJourneyNextStep.mjs';
+import { journeyNextStepAfterConfirmedWrite } from '../lib/finnJourneyNextStep.mjs';
 
 test('confirmed trader profile offers a guided choice without selecting an asset or executing a trade', () => {
   const guidance = journeyNextStepAfterConfirmedWrite('save_trader_profile', { step: 'choose_approach' });
@@ -39,8 +39,6 @@ test('confirmed score driven DCA first offers a grounded review for its saved pa
   assert.doesNotMatch(guidance.choices[0].reply, /Mijn BTC DCA/);
   assert.match(guidance.choices[0].reply, /Plaats geen order en wijzig niets/);
   assert.doesNotMatch(guidance.question, /Paper-bot/);
-  assert.equal(affirmativeJourneyReply('ja', [{ role: 'assistant', journeyGuidance: true,
-    watchlistGuidance: guidance }]), guidance.choices[0].reply);
   const adversarialName = journeyNextStepAfterConfirmedWrite('create_setup', {
     step: 'paper', setup_id: 42, strategy_id: 91,
     setup_name: 'Vergelijking ETH/EUR', pair: 'BTC/USDT',
@@ -64,13 +62,17 @@ test('a combined task continuation does not display a competing question', () =>
   assert.equal(journeyNextStepAfterConfirmedWrite('update_setup', { step: 'strategy', setup_id: 42, pair: 'BTC/EUR' }), null);
 });
 
-test('a short yes resumes only the latest verified journey question', () => {
+test('typed short replies reach the API unchanged while explicit preset buttons remain', () => {
   const guidance = journeyNextStepAfterConfirmedWrite('create_setup', {
     step: 'strategy', setup_id: 42, pair: 'BTC/USDT',
   });
-  const pending = [{ role: 'assistant', journeyGuidance: true, watchlistGuidance: guidance }];
-  assert.equal(affirmativeJourneyReply('ja', pending), guidance.choices[0].reply);
-  assert.equal(affirmativeJourneyReply('ja', [...pending, { role: 'user', text: 'anders' }]), null);
-  assert.equal(affirmativeJourneyReply('ja', [{ role: 'assistant', watchlistGuidance: guidance }]), null);
-  assert.equal(affirmativeJourneyReply('nee', pending), null);
+  const source = readFileSync(new URL('../components/ui/AIAssistant.jsx', import.meta.url), 'utf8');
+  assert.match(source, /const nextQuery = enteredQuery;/);
+  assert.match(source, /assistantChatStream\(\s*nextQuery,\s*requestContext,\s*cleanHistory/);
+  assert.match(source, /\{ role: "user", text: nextQuery \}/);
+  assert.doesNotMatch(source, /affirmativeJourneyReply/);
+  assert.doesNotMatch(source, /needsWatchlistListingChoice\(intent/);
+  assert.doesNotMatch(source, /watchlistIntent\(nextQuery/);
+  assert.match(source, /if \(choice\.reply\) \{\s*await handleChat\(choice\.reply\)/);
+  assert.match(guidance.choices[0].reply, /ID 42/);
 });

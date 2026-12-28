@@ -1,0 +1,14 @@
+# Diagnostic test-domain admission correction and same ordinary UI3
+
+Explicit user task remains: investigate and fix private-measurement admission, then independently ask the same three ordinary live questions, without coach changes. Live818 consent at10:18:56.681Z returned OWNER_TEST_DOMAIN_UNAVAILABLE with0/3 questions and no lease. QA corrected its earlier “.example” wording: only public namespace class example.com was shared; no personal email/ID/DB value. Current diagnostic regex accepts only TLD.example/.invalid/.test, while IANA/RFC2606 also reserve example.com/net/org. The mismatch is now evidence-backed.
+
+Implement one pure diagnostic-only test-namespace predicate shared by eligible_owner and deniedreason. Accept well-formed ASCII local/domain syntax, existing3TLDs plus exact/dot-delimited subdomains of example.com/net/org. Reject malformed, whitespace, empty labels, trailing dots, lookalikes, Unicode homographs, substring spoofs and ordinary domains. This deliberately expands only diagnostic test-domain eligibility. Preserve USER/active/verified/SID/TTL/key/source/exclusion/lease and all action/coach/provider/model/tool logic. Keep admin account deletion/list policy byte-identical818; no account/ID exception, fixture/profile write or destructive-policy expansion.
+
+Normative public sources: https://www.iana.org/help/example-domains and RFC2606section3 https://www.rfc-editor.org/rfc/rfc2606.html . Source review plus applicable canonical suites, real-provider worker contract matrix, own realPG/normalHTTP example.com-positive/negative proof and exactCI precede release. Frontend/Ops/mobile/workflows are unchanged818; prior exact7frontendgates and correctedexport proofs are source-equivalent evidence, not newreruns.
+
+After finalmainCI/lastdefaultdeploy/diagnostic-onlyactivation/matchingTLSpublicidentity and existing QA handoff, the same authorized ordinary test USER/selected own AAPL4H Paper bot/strategy uses a fresh empty conversation and one normalUIconsent. If denied retain fixed reason and stop questions; no blind retries/owner substitution or protected binding search. If armed ask exactly once each:
+1. Wat betekent het laatste besluit van deze bot voor mijn plan? Lees alleen.
+2. Waarom past dit bij mijn opgeslagen handelsstijl? Lees alleen.
+3. Wat is de huidige basisinleg van mijn strategie? Lees alleen.
+
+QA alone owns consent, private key, encrypted export/decryption, DOM receipts and four-stage verdict. No protected fixture/runner/holdout/14+4, orders, activation, confirmations, settings/profile/feedback, account-guard or data writes. Export within lease/SIDvalidity and stop/revoke as applicable. Preserve every prior failed attempt/corrected report; unknown is not a pass. No coaching repair or permanent all-user monitor is implemented. Main/deploy/profileplanstrategy-write freeze remains reserved through terminal handoff and explicit release.

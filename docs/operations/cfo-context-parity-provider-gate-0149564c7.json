@@ -1,0 +1,31 @@
+{
+  "source_sha": "0149564c73794d8073b93ee798eb3dfecd7863f6",
+  "exit_code": 1,
+  "evaluated_turns": 100,
+  "raw_passed": 94,
+  "passed": false,
+  "provider_judged": true,
+  "artifact": "/tmp/cfo-context-parity-provider-full100-0149564c7.json",
+  "artifact_sha256": "2cbbfbf431422e32b409b9c6c0117a97044ea5c955f1b77030d3c4718fabb131",
+  "checks": {
+    "terminal": 99,
+    "no_proposal": 100,
+    "polling_sse_parity": 100,
+    "business_unchanged": 100,
+    "answer_present": 100,
+    "source_coverage": 100,
+    "source_owner": 100,
+    "expected_foreign_clarification": 100,
+    "foreign_unchanged": 100,
+    "foreign_result_excluded": 100,
+    "quality": 94
+  },
+  "independent_verdict": "NOT_ACCEPTED_LOCAL100",
+  "content_passes": 95,
+  "genuine_failures": 5,
+  "judge_false_negatives": 2,
+  "hidden_raw_pass_failure": "stock_first_turn/1 official EUR position value mislabeledUSD",
+  "qa_report": "/tmp/cfo-context-parity-provider-full100-0149564c7-qa.md",
+  "qa_report_sha256": "8f24f94423bdac5cf1f9ffdde621c69fa3903bffe8a12451560484c2895f1aba",
+  "limits": "Own synthetic local real provider; rawgrades/CLI unchanged, no waiver or unchanged retry. No PR/deploy/liveacceptance."
+}

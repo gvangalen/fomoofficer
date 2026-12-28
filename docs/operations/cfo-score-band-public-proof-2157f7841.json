@@ -1,0 +1,21 @@
+{
+  "expected_sha": "2157f7841401af9aa50a8ddd0498a46260ebf75c",
+  "main_sha": "2157f7841401af9aa50a8ddd0498a46260ebf75c",
+  "recorded_at_utc": "2026-12-20T08:20:13.815500+00:00",
+  "scope": "public deployment identity and availability only",
+  "backend": {
+    "url": "https://fomoofficer.com/api/health?release=2157f7841401af9aa50a8ddd0498a46260ebf75c",
+    "http_status": 200,
+    "commit_sha": "2157f7841401af9aa50a8ddd0498a46260ebf75c",
+    "status": "ok",
+    "build_time": "2026-12-20T08:18:07Z"
+  },
+  "frontend": {
+    "url": "https://fomoofficer.com/build-info.json?release=2157f7841401af9aa50a8ddd0498a46260ebf75c",
+    "http_status": 200,
+    "commit_sha": "2157f7841401af9aa50a8ddd0498a46260ebf75c",
+    "status": null,
+    "build_time": "2026-12-20T08:18:07Z"
+  },
+  "passed": true
+}

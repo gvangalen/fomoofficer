@@ -7,14 +7,29 @@
       "distribution": "internal",
       "ios": {
         "simulator": true
-      }
+      },
+      "node": "22.23.5"
     },
     "production": {
       "distribution": "store",
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_BASE_URL": "https://fomoofficer.com"
-      }
+      },
+      "node": "22.23.5"
+    },
+    "preview-device": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": false
+      },
+      "env": {
+        "EXPO_PUBLIC_API_BASE_URL": "https://fomoofficer.com"
+      },
+      "node": "22.23.5"
     }
   },
   "submit": {

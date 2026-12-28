@@ -1,0 +1,28 @@
+{
+  "source_sha": "8523948e8c2033e6cc9dc0d4ae17681c87f486b1",
+  "git_status": "",
+  "processes": [
+    {
+      "pid": 27272,
+      "cwd": "/Users/gvangalen/.codex/worktrees/cfo-provider100-actor-valuation-clock/fomoofficer/backend/fomoofficer-backend"
+    },
+    {
+      "pid": 27274,
+      "cwd": "/Users/gvangalen/.codex/worktrees/cfo-provider100-actor-valuation-clock/fomoofficer/backend/fomoofficer-backend"
+    }
+  ],
+  "health": {
+    "http_status": 200,
+    "body": {
+      "status": "ok",
+      "message": "API is running",
+      "app_env": "local_finn",
+      "build": {
+        "service": "backend",
+        "commit_sha": "unknown",
+        "build_time": "unknown"
+      }
+    }
+  },
+  "limits": "Local health metadata unknown; clean Git and actual process cwd, not independent loaded-byte attestation or production proof."
+}

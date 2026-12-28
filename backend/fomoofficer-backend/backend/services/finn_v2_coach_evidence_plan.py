@@ -12,7 +12,9 @@ from decimal import Decimal, InvalidOperation
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from backend.services.asset_catalog_service import mentioned_catalog_symbols, positive_trading_pair_mentions
+from backend.services.asset_catalog_service import (
+    catalog_position_intent_text, mentioned_catalog_symbols, positive_trading_pair_mentions,
+)
 from backend.services.finn_v2_bot_decision_advice_contract import asks_bot_decision_advice
 from backend.services.finn_v2_paper_position_answer import asks_about_bot_decision
 from backend.services.finn_v2_coach_source_fallback import asks_about_bot_plan_lineage, asks_about_bot_status
@@ -38,7 +40,7 @@ PERSONAL_DECISION_READS = (
 _TOPICS = (
     ("profile", r"\b(?:profiel|traderstijl|traderprofiel|handelsstijl|risicoprofiel)\b",
      ("read_profile",)),
-    ("setup", r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy|weging|voorwaarden|scoreband)\b",
+    ("setup", r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy|weging|voorwaarden|scoreband|koopzone|scorezone|scorevoorwaarde\w*|instapvoorwaarde\w*)\b",
      ("read_active_setup", "read_linked_strategy")),
     ("score", r"\b(?:score\w*|benchmark\w*|indicator\w*)\b",
      ("read_asset_scores",)),
@@ -64,19 +66,24 @@ _ANSWER_CUES = {
 
 
 _PERSONAL_PLAN_ADVICE = re.compile(
+    r"\b(?:valt|komt|blijft)\s+(?:(?:de|die|deze|mijn)\s+)?(?:benchmark(?:score)?|score)\b"
+    r"[^;.!?\n]{0,80}\b(?:binnen|in)\b[^;.!?\n]{0,45}\b(?:koopzone|scorezone|scoreband)\b|"
+    r"\b(?:score\w*|benchmark\w*)\b(?:(?<=\d)\.(?=\d)|[^;.!?\n]){0,80}\b(?:genoeg|voldoende)\b|"
     r"\b(?:past|voldoet|voldoen)\b|"
     r"\b(?:wat|welke)\s+(?:is\s+)?(?:(?:nu|dan)\s+)?(?:de\s+)?"
     r"(?:(?:eerste|volgende)\s+)?(?:controle|stap|check)\b|"
     r"\b(?:wat\s+past\s+bij|wat\s+(?:vind|denk|raad)\s+(?:je|jij)|"
     r"wat\s+betekent|wat\s+doe\s+ik|zou\s+jij|"
     r"(?:moet|kan|zou)\s+ik|wat\s+(?:moet|kan|zou)\s+ik|welke\s+(?:volgende\s+)?stap|"
-    r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+voor|"
+    r"wat\s+zegt\s+(?:dat|dit|mijn\s+\w+)\s+(?:voor|over)|"
     r"hoe\s+(?:kan|zou)\s+ik|hoe\s+kijk\s+je|"
     r"past\s+(?:dit|mijn)|verstandig|raadzaam|"
     r"beoordeel\w*|verbeter\w*|adviseer\w*|advies|"
     r"what\s+should\s+i|what\s+do\s+you\s+think|"
     r"was\s+h[aä]ltst\s+du|recommend\w*|improv\w*)\b", re.I,
 )
+
+SCORE_INSPECTION_VERBS = r"controleer|toets|bekijk|kijk|nagaan|check|review"
 
 
 def personal_coach_decision_request(message: str, *, read_only: bool) -> bool:
@@ -90,6 +97,17 @@ def personal_coach_decision_request(message: str, *, read_only: bool) -> bool:
         and re.search(r"\b(?:mijn|mij|ik|me|my|our|ons|onze|mein\w*)\b", message, re.I)
         and _PERSONAL_PLAN_ADVICE.search(message)
     )
+
+
+def account_portfolio_coaching_request(message: str, *, read_only: bool = True) -> bool:
+    """Account interpretation is personal context, not a page-asset plan choice."""
+    if (not read_only or mentioned_catalog_symbols(message)
+            or not re.search(r"\b(?:portefeuille|portfolio)\b", message, re.I)
+            or not personal_coach_decision_request(message, read_only=read_only)):
+        return False
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    facts = FinnV2RequestPreprocessorService().preprocess(message=message)
+    return facts.action_polarity in {"read", "evaluate"} and not facts.financial_execution_intent
 
 _NARROW_PLAN_CHECK_QUESTION = re.compile(
     r"wat kan ik (?:nu )?(?:concreet )?(?:"
@@ -179,6 +197,7 @@ def personal_trading_decision_request(message: str, *, named_asset_count: int, r
     """
     if not read_only or named_asset_count != 1:
         return False
+    message = catalog_position_intent_text(message)
     # Historical proposal/fill reviews and Live account access already have
     # narrower identity, date and brokerage-consent contracts. Enrich current
     # coaching without bypassing those established boundaries.
@@ -205,7 +224,7 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
         read_only and named_asset_count == 1
         and (personal_coach_decision_request(message, read_only=read_only)
              or asks_bot_decision_advice(message, allow_other_domains=True))
-        and (re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy)\b", message, re.I)
+        and (re.search(r"\b(?:setup|plan|tradeplan|handelsplan|strategie|strategy|koopzone|scorezone|scorevoorwaarde\w*|instapvoorwaarde\w*|scoreband)\b", message, re.I)
              or personal_trading_decision_request(message, named_asset_count=named_asset_count, read_only=read_only))
         and (_PERSONAL_PLAN_ADVICE.search(message)
              or asks_bot_decision_advice(message, allow_other_domains=True))
@@ -215,6 +234,7 @@ def personal_plan_advice_request(message: str, *, named_asset_count: int, read_o
 
 def coach_evidence_plan(message: str, *, named_asset_count: int, read_only: bool) -> CoachEvidencePlan | None:
     """Require a source bundle only for one explicitly named personal asset."""
+    message = catalog_position_intent_text(message)
     named_bots = {int(value) for value in re.findall(
         r"\bbot\s*#?\s*(\d+)\b", message, re.I,
     )}
@@ -333,6 +353,490 @@ def coach_answer_gap(plan: CoachEvidencePlan, answer: str) -> str | None:
     return None
 
 
+
+def saved_score_condition_claim_gap(
+    answer: str, *, lower: Decimal | None, upper: Decimal | None,
+    current_score: Decimal | None = None, no_filter: bool = False,
+) -> str | None:
+    """Check score constraints and their logical direction, not one fit word.
+
+    Source bounds are inclusive. Necessary conditions must include the saved
+    interval; sufficient conditions must stay inside it. Unproved Boolean or
+    predicate structure is recovered rather than treated as valid advice.
+    This remains a bounded language check, not universal semantic proof.
+    """
+    # Dates/clocks are checked by the separate source-moment verifier. They
+    # cannot also become score thresholds, e.g. "bronnen vanaf 19 december".
+    from backend.services.finn_v2_source_moment_claims import _DATED_MOMENT, _DATE_ONLY, _ZONED_CLOCK
+    plain = answer.replace("*", "")
+    for source_moment in (_DATED_MOMENT, _DATE_ONLY, _ZONED_CLOCK):
+        plain = source_moment.sub(lambda match: ' ' * len(match[0]), plain)
+    plain = re.sub(r"(?<=\d),(?=\d)", ".", plain)
+    number = r"(?<![\w.])(?:100|\d{1,2})(?:\.\d+)?(?![\w.]|\s*%|:\d)"
+    fit = re.compile(
+        r"\b(?:binnen|inside|within)\b[^;.!?\n]{0,65}\b(?:zone|band|range|koopzone|scorezone)\b|"
+        r"\b(?:voldoet|voldoen|satisf(?:y|ies)|meets?|eligible|qualifies|genug|ausreichend|erfüllt|"
+        r"genoeg|voldoende|sufficient|enough|geschikt|goed|vervuld|fulfilled|satisfied)\b|"
+        r"\b(?:past|fits?|passt)\b[^;.!?\n]{0,55}\b(?:plan|setup|zone|range|band)\b|"
+        r"\b(?:kan|mag|kunt|can|may|darf|kann)\b[^;.!?\n]{0,70}\b(?:kopen|bijkopen|instappen|buy|kaufen)\b", re.I)
+    outside = re.compile(r"\b(?:buiten|outside)\b[^;.!?\n]{0,65}\b(?:zone|band|range|scorevoorwaarde|scorezone|koopzone|scoreband)\b", re.I)
+    score_word = re.compile(r"\b(?:score|benchmark|scorezone|koopzone|scoreband)\w*\b", re.I)
+    bridge = r"(?:\s+(?:(?:een|a|einen?)\s+)?(?:benchmark)?score(?:\s+(?:van|of|von))?)?\s*"
+    operations = (
+        (r"niet\s+(?:onder|lager\s+dan)|not\s+(?:below|less\s+than)|nicht\s+unter", 'lower', True),
+        (r"vanaf|minstens|ten\s+minste|at\s+least|mindestens|ab|pas\s+bij", 'lower', True),
+        (r"niet\s+(?:boven|hoger\s+dan)|not\s+(?:above|greater\s+than)|nicht\s+über", 'upper', True),
+        (r"hoogstens|maximaal|ten\s+hoogste|at\s+most|up\s+to|höchstens", 'upper', True),
+        (r"boven|meer\s+dan|above|greater\s+than|über", 'lower', False),
+        (r"onder|minder\s+dan|below|less\s+than|unter", 'upper', False),
+    )
+
+    # (lower, upper, lower-inclusive, upper-inclusive), within score domain.
+    domain = (Decimal(0), Decimal(100), True, True)
+    def nonempty(interval):
+        a,b,ai,bi = interval
+        return a < b or a == b and ai and bi
+    def subset(first, second):
+        a,b,ai,bi = first; c,d,ci,di = second
+        return (nonempty(first) and (a > c or a == c and (not ai or ci))
+                and (b < d or b == d and (not bi or di)))
+    def contains(interval, point):
+        a,b,ai,bi = interval
+        return (point > a or point == a and ai) and (point < b or point == b and bi)
+    def intersect(intervals):
+        a = max(i[0] for i in intervals); b = min(i[1] for i in intervals)
+        return (a,b,all(i[2] for i in intervals if i[0] == a),
+                all(i[3] for i in intervals if i[1] == b))
+
+    criterion = None
+    if not no_filter and (lower is not None or upper is not None):
+        candidate = (lower if lower is not None else domain[0],
+                     upper if upper is not None else domain[1], True, True)
+        if subset(candidate, domain):
+            criterion = candidate
+
+    # Preserve a subordinate numeric condition over a comma. Independent
+    # assertions (and contrast blocks) remain separate proof obligations.
+    clauses = []
+    for sentence in re.split(rf"(?<!\d)[.!?;\n]|[.!?;\n](?!\d)|\b(?:maar|but|however|aber|doch)\b|\ben\s+(?=laat\b)|(?=\b(?:{SCORE_INSPECTION_VERBS})\b)", plain, flags=re.I):
+        pending = ''
+        for fragment in re.split(r",(?!\d)|(?<!\d):|:(?!\d)", sentence):
+            fragment = fragment.strip()
+            if not fragment:
+                continue
+            candidate = ' '.join((pending, fragment)).strip()
+            if (not fit.search(candidate) and score_word.search(candidate)
+                    and re.search(r"\b(?:bij|als|zodra|wanneer|vanaf|minstens|maximaal|elke|iedere|if|when|once|at|each|sobald|bei)\b", candidate, re.I)
+                    and re.search(number, candidate)):
+                pending = candidate
+            else:
+                clauses.append(candidate); pending = ''
+        if pending:
+            clauses.append(pending)
+
+    last_complete_check = False
+    for clause in clauses:
+        preceding_complete_check = last_complete_check
+        last_complete_check = False
+        if re.fullmatch(
+            r'(?:pas\s+)?dan\s+voldoet\s+(?:de|die|je|jouw)\s+(?:benchmark)?score\s+aan\s+'
+            r'(?:de|je|jouw)\s+(?:opgeslagen\s+)?(?:scorevoorwaarde|voorwaarde|scorezone|koopzone)',
+            clause, re.I,
+        ):
+            if not preceding_complete_check:
+                return 'score_condition_temporal_premise_unverified'
+            continue  # The immediately preceding full-band check is its premise.
+        evaluation = bool(fit.search(clause) or outside.search(clause))
+        local_score = bool(score_word.search(clause))
+        if not local_score:
+            if re.search(r"€|\b(?:budget|kas|cash|positie|portefeuille|profiel|stijl|bedrag|inleg|percentage|procent|EUR|USD|USDT|portfolio|profile|style|amount|contribution|Stil|Betrag)\b", clause, re.I):
+                continue
+            if not (re.search(number, clause) and (
+                    re.search(r"\b(?:zone|band|range|bereik|Bereich)\b", clause, re.I)
+                    or score_word.search(plain) and re.search(r"\b(?:vanaf|minstens|hoogstens|maximaal|of\s+hoger|at\s+least|or\s+higher)\b", clause, re.I))):
+                continue
+        if re.search(r"\b(?:prijs|koers|price|kurs|entry|stop|target)\b", clause, re.I) and not local_score:
+            continue
+        readiness = re.search(
+            r'\b(?:wacht(?:en)?|gepauzeerd|(?:opnieuw\s+)?(?:herbeoordelen|beoordelen))\b'
+            r'[^0-9;.!?]{0,80}\b(?:tot|totdat|wanneer)\s+'
+            r'(?:(?:de|je|jouw|mijn)\s+)?(?:'
+            r'scorevoorwaarde(?:\s+van\s+(?:je|jouw|mijn)\s+(?:plan|setup))?\s+(?:is\s+)?(?:gehaald|vervuld)|'
+            r'(?:benchmark(?:score)?|score)\s+(?:weer\s+)?binnen\s+(?:(?:je|jouw|de|mijn)\s+)?'
+            r'(?:opgeslagen\s+)?(?:band|scoreband|scorezone|koopzone)\s+valt)'
+            r'(?:\s+en\s+die\s+controle\s+bij\s+de\s+volgende\s+botcyclus\s+opnieuw\s+doen)?\s*$', clause, re.I)
+        if (readiness and len(list(score_word.finditer(clause))) == 1
+                and not re.search(number, clause)):
+            prefix = re.sub(r'\bpast\s+bij\b', '', clause[:readiness.start()], flags=re.I)
+            if not fit.search(prefix) and not score_word.search(prefix):
+                if no_filter:
+                    return 'score_condition_filter_invented'
+                if criterion is None:
+                    return 'score_condition_bounds_unverified'
+                last_complete_check = True
+                continue  # A readiness gate is not a measured-current assertion.
+        check_only = bool(re.search(rf"\b(?:{SCORE_INSPECTION_VERBS}|prüf\w*)\b.*\b(?:of|whether|ob)\b", clause, re.I))
+        necessity = (check_only or bool(re.search(r"\b(?:moet|must|muss|noodzakelijk|required)\b", clause, re.I))
+                     and not re.search(r"\b(?:dan|dus|then|genoeg|voldoende|geschikt|goed|mag|kunt)\b", clause, re.I))
+        conditional = bool(re.search(r"\b(?:als|wanneer|zodra|if|when|once|falls|sobald|vanaf|pas\s+bij|bij|at|bei|elke|iedere|each|any)\b", clause, re.I))
+        prohibited_entry = False
+        ranges = []
+        spans = []
+        for pattern in (
+            rf"(?P<a>{number})\s*(?:[–—-]|tot(?:\s+en\s+met)?|through|to|bis)\s*(?P<b>{number})",
+            rf"(?:tussen|between|zwischen)\s+(?P<a>{number})\s+(?:en|and|und)\s+(?P<b>{number})",
+        ):
+            for match in re.finditer(pattern, clause, re.I):
+                ranges.append((Decimal(match['a']),Decimal(match['b']),True,True)); spans.append(match.span())
+        remaining = clause
+        for start,end in reversed(sorted(spans)):
+            remaining = remaining[:start]+' '*(end-start)+remaining[end:]
+        comparisons = []
+        comparison_spans = []
+        def add_comparison(match, direction, inclusive):
+            comparison_spans.append(match.span())
+            value = Decimal(match['n'])
+            comparisons.append((value,domain[1],inclusive,True) if direction == 'lower'
+                               else (domain[0],value,True,inclusive))
+        for words,direction,inclusive in operations:
+            pattern = rf"\b(?:{words}){bridge}(?P<n>{number})"
+            for match in list(re.finditer(pattern, remaining, re.I)):
+                add_comparison(match,direction,inclusive)
+                start,end = match.span(); remaining = remaining[:start]+' '*(end-start)+remaining[end:]
+        for operator,direction,inclusive in (('>=','lower',True),('≥','lower',True),('>','lower',False),('<=','upper',True),('≤','upper',True),('<','upper',False)):
+            pattern = rf"(?<![<>=]){re.escape(operator)}(?!=){bridge}(?P<n>{number})"
+            for match in list(re.finditer(pattern, remaining, re.I)):
+                add_comparison(match,direction,inclusive)
+                start,end=match.span(); remaining=remaining[:start]+' '*(end-start)+remaining[end:]
+        for match in list(re.finditer(rf"(?P<n>{number})\s*(?:of\s+hoger|en\s+hoger|or\s+(?:higher|above)|and\s+above|oder\s+höher)", remaining, re.I)):
+            add_comparison(match,'lower',True)
+            start,end=match.span(); remaining=remaining[:start]+' '*(end-start)+remaining[end:]
+        if conditional or evaluation:
+            for match in list(re.finditer(rf"\b(?:score|benchmark)\s+(?P<n>{number})\s+(?:bereikt|haalt|reaches|erreicht)\b", remaining, re.I)):
+                add_comparison(match,'lower',True)
+                start,end=match.span(); remaining=remaining[:start]+' '*(end-start)+remaining[end:]
+        predicates = list(fit.finditer(clause))
+        if conditional and len(predicates) > 1:
+            # This temporal proof applies equally to point, range, comparator
+            # and nonnumeric antecedents. One cannot authorize a second claim.
+            return 'score_condition_compound_predicates_unverified'
+        if comparisons or ranges:
+            if no_filter and check_only:
+                return 'score_condition_filter_invented'
+            if '__constraint__' in clause.casefold():
+                return 'score_condition_predicate_unverified'
+            proof = clause
+            for start,end in reversed(sorted(set((*spans,*comparison_spans)))):
+                proof = proof[:start]+' __constraint__ '+proof[end:]
+            proof = ' '.join(proof.casefold().split())
+            subject = r'(?:(?:de|die|mijn|je|jouw|the|my|der)\s+)?(?:[a-z][a-z0-9]*/[a-z]+[- ]?)?(?:benchmark(?:score)?|score)'
+            target = r'(?:(?:mijn|je|jouw|de|het|my|your|the)\s+)?(?:(?:opgeslagen|saved)\s+)?(?:scorevoorwaarde|koopzone|scorezone|scoreband|plan|setup|score\s+condition|score\s+range)'
+            constraints = r'__constraint__(?:\s+(?:en|and|und)\s+__constraint__)*'
+            check_context = r'(?:(?:eerst|opnieuw)\s+|(?:vóór|voor|bij)\s+(?:een|de)\s+(?:nieuwe|volgende)\s+(?:beslissing|beoordeling|scoremeting|meting|botcontrole)\s+)*'
+            score_temporal = r'(?:(?:nog|steeds|nu|dan|opnieuw)\s+)*'
+            check_noun = r'(?:(?:praktische|eerste|volgende)\s+)*controle'
+            nominal_check = (rf'(?:voor\s+(?:je|jouw|mijn)\s+[a-z][a-z0-9]*/[a-z]+-plan\s+is\s+de\s+{check_noun}|'
+                             rf'(?:de|je)\s+{check_noun}\s+is)')
+            check_form = (rf'(?:(?:{SCORE_INSPECTION_VERBS})\s+{check_context}|{nominal_check}\s+)of\s+'
+                          rf'{subject}\s+{score_temporal}{check_context}(?:binnen\s+(?:(?:de|je|jouw)\s+(?:opgeslagen\s+)?(?:band|scoreband|scorezone)\s+)?)?{constraints}\s+'
+                          r'(?:is|ligt|valt|blijft|bereikt)'
+                          r'(?:\s+en\s+of\s+(?:de|je|jouw)\s+bot\s+(?:nog\s+)?(?:gepauzeerd|actief)\s+(?:staat|is))?')
+            if re.fullmatch(check_form,proof,re.I):
+                # A request to inspect a measurement is not a claim that the
+                # tested relation is true, nor a sufficient entry condition.
+                last_complete_check = criterion is not None and intersect((*comparisons,*ranges)) == criterion
+                continue
+            wait_form = (rf'wacht\s+met\s+(?:(?:een|de|je|die|handmatige|extra|nieuwe)\s+)*'
+                         rf'(?:koop|aankoop|bijkoop|instap|kopen|bijkopen)\s+tot(?:dat)?\s+{subject}\s+'
+                         rf'(?:binnen\s+(?:(?:je|jouw|de|mijn)\s+)?(?:opgeslagen\s+)?(?:band|scoreband|scorezone)\s+van\s+|binnen\s+)?'
+                         rf'{constraints}\s+(?:valt|is|ligt|blijft|staat)')
+            prohibited_form = (rf'(?:voeg\s+geen\s+(?:(?:handmatige|extra|nieuwe)\s+)*'
+                               rf'(?:koop|aankoop|bijkoop)\s+toe|koop\s+niet)\s+(?:zolang|als|bij)\s+'
+                               rf'{subject}\s+{constraints}\s+(?:staat|ligt|is|blijft)')
+            wait_condition = re.fullmatch(wait_form,proof,re.I) is not None
+            if wait_condition:
+                # Only a complete saved-band premise can support a following
+                # "pas dan" statement; a partial necessary limit cannot.
+                last_complete_check = criterion is not None and intersect((*comparisons,*ranges)) == criterion
+            prohibited_entry = re.fullmatch(prohibited_form,proof,re.I) is not None
+            necessary_forms = (
+                rf'{subject}\s+(?:moet|dient)\s+{constraints}\s+(?:zijn|blijven)(?:\s+om\s+te\s+voldoen(?:\s+aan\s+{target})?)?',
+                rf'{subject}\s+must\s+(?:be|remain)\s+{constraints}(?:\s+to\s+(?:meet|satisfy)\s+{target})?',
+                rf'{subject}\s+muss\s+{constraints}\s+sein',
+                rf'(?:{SCORE_INSPECTION_VERBS})(?:\s+bij\s+de\s+volgende\s+(?:scoremeting|meting|beoordeling))?(?:\s+opnieuw)?\s+of\s+(?:{subject}\s+)?(?:is\s+|binnen\s+)?{constraints}(?:\s+(?:bereikt|blijft|valt|is|ligt|voldoet))?',
+                rf'(?:check|review)\s+whether\s+(?:{subject}\s+)?(?:is\s+)?{constraints}',
+            )
+            necessity = wait_condition or any(re.fullmatch(form,proof,re.I) for form in necessary_forms)
+            conditional = conditional or wait_condition or prohibited_entry
+            predicates = list(fit.finditer(clause))
+            if (len(predicates)>1 and (conditional or any(
+                    start>predicates[0].end() for start,_ in comparison_spans))):
+                # A hypothetical antecedent cannot authorize a separate current
+                # assertion later in the same clause. Each needs its own proof.
+                return 'score_condition_compound_predicates_unverified'
+        points = [Decimal(m['n']) for m in re.finditer(
+            rf"\b(?:score(?:\s+(?:van|of|von))?|bij|at|bei)\s+(?P<n>{number})", remaining, re.I)]
+        if no_filter and check_only and points:
+            return 'score_condition_filter_invented'
+        current_fact = (not evaluation and not conditional and not necessity and bool(re.search(
+            r"\b(?:gelezen|huidige|actuele|current|read|gelesene|aktuelle)\s+(?:benchmark)?score\b|"
+            r"^\s*(?:de|mijn|je|jouw|the|my|der)\s+(?:benchmark)?score\s+(?:is|ligt|staat|bedraagt|lies|ist)\b", clause,re.I)))
+        if not evaluation and not comparisons and not conditional and not (current_fact and ranges):
+            continue  # A separate plan's declared range is not this plan's fit.
+        if not evaluation and not comparisons and not ranges and not points:
+            continue
+        if current_fact and (comparisons or ranges):
+            if current_score is None:
+                return 'score_condition_current_measurement_unverified'
+            if any(not contains(interval,current_score) for interval in (*comparisons,*ranges)):
+                return 'score_condition_current_measurement_conflict'
+            continue  # A measured inequality is not a sufficient entry rule.
+        if no_filter:
+            return 'score_condition_filter_invented'
+        if lower is None and upper is None:
+            return 'score_condition_bounds_unverified'
+        allowed = (lower if lower is not None else domain[0],upper if upper is not None else domain[1],True,True)
+        if not subset(allowed,domain):
+            return 'score_condition_bounds_invalid'
+        connective = re.sub(r"\b(?:of\s+hoger|of\s+lager|or\s+higher|or\s+lower|oder\s+höher)\b",'',clause,flags=re.I)
+        if check_only:
+            connective = re.sub(r"\b(?:of|whether|ob)\b",'',connective,count=1,flags=re.I)
+        if re.search(r"\b(?:of|or|oder)\b",connective,re.I) and (comparisons or ranges or points):
+            return 'score_condition_disjunction_unverified'
+        outside_match = outside.search(remaining)
+        outside_negative = bool(outside_match and not re.search(
+            r"\b(?:niet|not|nicht)\s*$", remaining[:outside_match.start()],re.I))
+        negated_predicate = any(re.search(
+            r"\b(?:niet|not|nicht)\s+(?:(?:meer|langer|yet|longer)\s+)?$",
+            remaining[:match.start()], re.I) for match in fit.finditer(remaining))
+        negative_fit = prohibited_entry or outside_negative or negated_predicate or bool(re.search(
+            r"\b(?:niet|not|nicht)\s+(?:aan|bij|binnen|inside|within|eligible|genoeg|voldoende|meet|satisfy)\b|"
+            r"\b(?:voldoet|voldoen|meets?|satisfies|erfüllt)\s+(?:(?:nu|dan|nog|dus|daarom|ook|mijn\s+score|de\s+score)\s+)?(?:niet|not|nicht)\b", remaining, re.I))
+        if negative_fit and len(list(fit.finditer(clause))) > 1:
+            return 'score_condition_compound_polarity_unverified'
+        negative_universal = bool(re.search(
+            r"\bniet\s+(?:elke|iedere)\s+(?:hypothetische\s+)?(?:benchmark)?score\b",clause,re.I))
+        if negative_universal and (negative_fit or not (comparisons or ranges)):
+            return 'score_condition_quantifier_unverified'
+        if comparisons:
+            claimed = intersect(comparisons)
+            if not nonempty(claimed):
+                return 'score_condition_empty_interval'
+            if negative_universal:
+                if subset(claimed,allowed):
+                    return 'score_condition_negative_universal_conflict'
+            elif necessity:
+                if not subset(allowed,claimed):
+                    return 'score_condition_necessary_constraint_conflict'
+            elif negative_fit:
+                if nonempty(intersect((allowed,claimed))):
+                    return 'score_condition_negative_interval_conflict'
+            elif not subset(claimed,allowed):
+                return 'score_condition_interval_conflict'
+        variable_rule = conditional or bool(comparisons) or bool(re.match(
+            r"\s*(?:een|elke|iedere|a|any|each)\s+(?:benchmark)?score\b",clause,re.I))
+        for interval in ranges:
+            if not subset(interval,domain):
+                return 'score_condition_bounds_invalid'
+            if necessity:
+                if not subset(allowed,interval):
+                    return 'score_condition_necessary_constraint_conflict'
+                continue
+            if negative_universal:
+                if subset(interval,allowed):
+                    return 'score_condition_negative_universal_conflict'
+                continue
+            if negative_fit and variable_rule and nonempty(intersect((allowed,interval))):
+                return 'score_condition_negative_interval_conflict'
+            if not negative_fit and not subset(interval,allowed):
+                return 'score_condition_interval_conflict'
+        if evaluation and not necessity:
+            for point in points:
+                if contains(allowed,point) == negative_fit:
+                    return 'score_condition_point_conflict'
+            # Printing the correct band never proves that the CURRENT score
+            # meets it. Only a genuine conditional/quantified rule avoids this.
+            if not variable_rule:
+                if current_score is None:
+                    return 'score_condition_current_fit_unverified'
+                if contains(allowed,current_score) == negative_fit:
+                    return 'score_condition_current_fit_conflict'
+        if evaluation and not comparisons and not ranges and not points and conditional and not check_only:
+            return 'score_condition_predicate_unverified'
+    return None
+
+
+@dataclass(frozen=True)
+class SavedScoreConditionQuestion:
+    # Request provenance only; never a measured score or persisted evidence.
+    hypothetical_score: Decimal | None = None
+    hypothetical_minimum: Decimal | None = None
+
+
+def saved_score_condition_question(question: str, contract: Mapping[str, Any],
+                                   evidence: tuple[dict[str, Any], ...]) -> SavedScoreConditionQuestion | None:
+    """Affirm one whole condition question before typed advice takes over.
+
+    This is only a scope proof for recovery, not another source/advice route.
+    Extra, excluded or unrecognized subjects retain a directed clarification.
+    """
+    if any(marker in question.casefold() for marker in ('__target__','__instrument__')):
+        return None
+    targets=contract.get('targets') or []
+    if len(targets)!=1 or not isinstance(targets[0],dict):
+        return None
+    target=targets[0];sid=target.get('setup_id')
+    setups=[item['data'] for item in evidence if item.get('scope')=='read_active_setup'
+            and item.get('status')=='completed' and isinstance(item.get('data'),dict)]
+    if (type(sid) is not int or sid<=0 or not setups
+            or any(row.get('setup_id')!=sid or row.get('name')!=target.get('name') for row in setups)):
+        return None
+    if any(any(row.get(key)!=setups[0].get(key) for key in ('symbol','pair','market_id',
+            'min_benchmark_score','max_benchmark_score')) for row in setups[1:]):
+        return None
+    q=' '.join(question.casefold().split())
+    q=re.sub(r'\s*lees alleen[.!]?\s*$','',q,flags=re.I).strip(' ?.!')
+    strategies=[item['data'] for item in evidence if item.get('scope')=='read_linked_strategy'
+                and item.get('status')=='completed' and isinstance(item.get('data'),dict)]
+    if any(type(row.get('strategy_id')) is not int or row['strategy_id']<=0
+           or type(row.get('setup_id')) is not int or row['setup_id']!=sid
+           or any(row.get(key)!=setups[0].get(key) for key in ('symbol','pair','quote_currency','market_id'))
+           for row in strategies):
+        return None
+    if strategies and any(any(row.get(key)!=strategies[0].get(key) for key in
+            ('strategy_id','name','symbol','pair','quote_currency','market_id','setup_id')) for row in strategies[1:]):
+        return None
+    bindings=[('setup',sid, target.get('name')),('plan',sid,target.get('name'))]
+    for item in evidence:
+        row=item.get('data') or {}
+        if (item.get('scope')=='read_linked_strategy' and item.get('status')=='completed'
+                and isinstance(row,dict) and row.get('setup_id')==sid):
+            bindings.extend((label,row.get('strategy_id'),row.get('name')) for label in ('strategie','strategy'))
+    for kind,identity,name in bindings:
+        if type(identity) is int and identity>0:
+            q=re.sub(rf'\b{kind}\s*(?:id\s*|#\s*)?{identity}(?!\d)\b',' __target__ ',q)
+        if isinstance(name,str) and name.strip():
+            q=re.sub(rf'\b{kind}\s*[‘“"\']?{re.escape(name.casefold())}[’”"\']?(?!\w)',' __target__ ',q)
+    q=re.sub(r'\b(?:mijn|je|deze|dit|my|your|this|meine?|deine?)\s+'
+             r'(?:(?:opgeslagen|gekozen|huidige|saved|selected|current|gespeicherte?)\s+)?'
+             r'(?:koopzone|scorezone|scoreband|plan|setup|strategie|strategy)\b',' __target__ ',q)
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    asset=str(setups[0].get('symbol') or '').upper();pair=str(setups[0].get('pair') or '')
+    meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
+    aliases=[asset,pair,*meta.get('aliases',[])]
+    for alias in sorted((a for a in aliases if isinstance(a,str) and a),key=len,reverse=True):
+        q=re.sub(rf'(?<!\w){re.escape(alias.casefold())}(?!\w)',' __instrument__ ',q)
+    q=re.sub(r'\b(?:mijn|je|deze|dit)\s+(?:(?:opgeslagen|gekozen|huidige)\s+)?'
+             r'__instrument__\s*[- ]\s*(?:plan|setup)\b', ' __instrument__ __target__ ', q)
+    q=re.sub(r'(?<=\d),(?=\d)', '.', q)
+    q=' '.join(q.replace(':',' ').replace(',',' ').split())
+    if q.count('__target__')!=1:
+        return None
+    prefix=r'(?:(?:en|dan)\s+)?(?:(?:(?:als|wanneer)\s+(?:de\s+)?(?:beurs|markt)\s+(?:weer\s+)?(?:open\s+is|opent)|na\s+(?:de\s+)?(?:opening|volgende\s+(?:scoremeting|meting|beoordeling)))\s+)?'
+    subject=r'(?:(?:de|die|deze|mijn)\s+)?(?:__instrument__\s*[- ]?\s*)?(?:score|benchmark(?:score)?)'
+    temporal=r'(?:(?:dan|al|nu|nog|steeds|opnieuw)\s+)*'
+    target_ref=r'(?:(?:mijn|je|de|het)\s+)?(?:__instrument__\s*[- ]?\s*)?__target__'
+    forms=[rf'(?:voldoet|past)\s+{subject}\s+{temporal}(?:aan|bij)\s+{target_ref}',
+           rf'(?:valt|komt|blijft)\s+{subject}\s+{temporal}(?:binnen|in)\s+{target_ref}',
+           ]
+    forms.append(rf'wat\s+(?:betekent|zegt)\s+{subject}\s+(?:voor|over)\s+{target_ref}(?:\s+en\s+(?:mijn|de)\s+volgende\s+(?:controle|check))?')
+    hypothetical=rf'als\s+{subject}\s+(?:(?:later|straks)\s+)?(?P<point>\d+(?:[.,]\d+)?)\s+(?:is|wordt)\s+(?:past|valt|voldoet)\s+(?:die|hij|de\s+score)\s+{temporal}(?:nog\s+)?(?:bij|binnen|aan)\s+{target_ref}'
+    if any(re.fullmatch(prefix+form,q,re.I) for form in forms):
+        return SavedScoreConditionQuestion()
+    numeric = (rf'is\s+{subject}\s+(?:(?P<operator>vanaf|bij|minstens)\s+)?'
+               rf'(?P<value>\d+(?:[.,]\d+)?)(?P<higher>\s+of\s+hoger)?\s+'
+               rf'(?:genoeg|voldoende)\s+voor\s+{target_ref}')
+    if match := re.fullmatch(prefix+numeric,q,re.I):
+        value = Decimal(match['value'].replace(',', '.'))
+        if not 0 <= value <= 100:
+            return None
+        if match['operator'] in {'vanaf', 'minstens'} or match['higher']:
+            return SavedScoreConditionQuestion(hypothetical_minimum=value)
+        return SavedScoreConditionQuestion(hypothetical_score=value)
+    if match := re.fullmatch(hypothetical,q,re.I):
+        point = Decimal(match['point'].replace(',', '.'))
+        if 0 <= point <= 100:
+            return SavedScoreConditionQuestion(hypothetical_score=point)
+    return None
+
+
+def saved_score_condition_recovery_subject_matches(question: str, contract: Mapping[str, Any],
+                                                   evidence: tuple[dict[str, Any], ...]) -> bool:
+    return saved_score_condition_question(question, contract, evidence) is not None
+
+
+def saved_score_condition_answer_gap(
+    *, question: str, answer: str, evidence: tuple[dict[str, Any], ...],
+) -> str | None:
+    """Use only one consistent completed setup and its current exact score."""
+    setups = [item['data'] for item in evidence if item.get('scope')=='read_active_setup'
+              and item.get('status')=='completed' and isinstance(item.get('data'),dict)]
+    if not setups:
+        return None
+    keys = ('setup_id','name','symbol','pair','quote_currency','market_id',
+            'min_benchmark_score','max_benchmark_score','saved_market_condition')
+    if any(any(row.get(key)!=setups[0].get(key) for key in keys) for row in setups[1:]):
+        return saved_score_condition_claim_gap(answer,lower=None,upper=None)
+    setup=setups[0]
+    if type(setup.get('setup_id')) is not int or setup['setup_id']<=0:
+        return saved_score_condition_claim_gap(answer,lower=None,upper=None)
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence
+    asset = str(setup.get('symbol') or '').upper()
+    meta = DEFAULT_ASSET_CATALOG.get(asset) or {}
+    market = setup.get('market_id')
+    pair = str(setup.get('pair') or '').upper()
+    crypto = meta.get('asset_class') == 'crypto'
+    if (not pair.startswith(asset+'/') or pair.count('/')!=1
+            or (crypto and (type(market) is not int or market<=0 or pair.split('/')[1] not in {'EUR','USDT'}))
+            or (meta.get('asset_class') in {'stock','etf'} and (market is not None or pair!=asset+'/'+str(meta.get('quote_currency'))))
+            or meta.get('asset_class') not in {'crypto','stock','etf'}):
+        return None  # Existing identity guards own unbound/invalid instruments.
+    scoped = exact_pair_read_evidence(evidence,asset,question)
+    if scoped is None:
+        return None
+    # A legacy stock read may omit a separate quote field: its canonical
+    # catalog pair still proves the market quote, never saved price-level units.
+    # Any explicitly contradictory field remains a contradiction.
+    quote = pair.split('/')[1]
+    for item in scoped:
+        if item.get('scope') not in {'read_active_setup','read_asset_scores','read_active_asset'} or item.get('status')!='completed':
+            continue
+        row=item.get('data')
+        if (not isinstance(row,dict) or str(row.get('symbol') or '').upper()!=asset
+                or row.get('market_id')!=market or type(row.get('market_id')) is bool
+                or row.get('quote_currency') not in (None,quote)
+                or row.get('pair') not in (None,pair)
+                or crypto and row.get('pair')!=pair):
+            return None
+    trace=({'result':{'results':list(scoped)}},)
+    score=verified_coach_benchmark(question,trace)
+    # A coherent saved interval remains a fact without a current measurement;
+    # current-fit assertions still need the separately verified current score.
+    # Linked strategies supply labels only. Amount curves retain their own
+    # existing verifier and never waive a separate setup-entry assertion.
+    strategies=[item['data'] for item in evidence if item.get('scope')=='read_linked_strategy'
+                and item.get('status')=='completed' and isinstance(item.get('data'),dict)
+                and item['data'].get('setup_id')==setup['setup_id']
+                and type(item['data'].get('strategy_id')) is int
+                and all(item['data'].get(key)==setup.get(key) for key in ('symbol','pair','market_id'))]
+    condition=setup.get('saved_market_condition') or {}
+    no_filter=(isinstance(condition,dict) and condition.get('kind')=='none' and condition.get('effect')=='no_score_filter'
+               and all(setup.get(key) is None for key in ('min_benchmark_score','max_benchmark_score',
+                   'min_market_score','max_market_score','min_macro_score','max_macro_score',
+                   'min_technical_score','max_technical_score')))
+    lower,upper=(_saved_score_bound(setup.get(key)) for key in ('min_benchmark_score','max_benchmark_score'))
+    if any(setup.get(key) is not None and value is None for key,value in (
+        ('min_benchmark_score',lower),('max_benchmark_score',upper))):
+        return saved_score_condition_claim_gap(answer,lower=None,upper=None)
+    text=answer
+    for label in [setup.get('name'),*(row.get('name') for row in strategies)]:
+        if isinstance(label,str) and label:
+            for left,right in [('‘','’'),('“','”'),('"','"'),("'","'")]:
+                text=text.replace(left+label+right,left+'[saved label]'+right)
+    return saved_score_condition_claim_gap(text,lower=lower,upper=upper,
+        current_score=Decimal(str(score)) if score is not None else None,no_filter=no_filter)
+
 def complete_personal_plan_next_check(
     plan: CoachEvidencePlan, answer: str, *, contract: Mapping[str, Any],
     tool_trace: tuple[dict[str, Any], ...], locale: str,
@@ -437,10 +941,18 @@ def complete_personal_plan_next_check(
                       r"\bboven\b.*\b(?:bovengrens|grens)\b" if upper is not None and score > upper else
                       r"\b(?:boven|bereikt|voldoet)\b.*\b(?:ondergrens|grens)\b")
     boundary = upper if upper is not None and score > upper else lower
+    condition_gap = saved_score_condition_claim_gap(
+        answer, lower=lower, upper=upper, current_score=score,
+    )
+    if condition_gap and not saved_score_condition_recovery_subject_matches(
+        question, contract, tuple(rows),
+    ):
+        return answer  # Final verification asks for the unresolved subject.
     # Keep useful model coaching when its check is tied to this verified
     # plan and its numeric boundary. Bare 'check the score/position' cannot
     # satisfy that condition. The normal verifier still checks other claims.
-    if gap is None and name.casefold() in answer.casefold() and re.search(
+    if (gap is None and saved_score_condition_claim_gap(answer, lower=lower, upper=upper, current_score=score) is None
+            and name.casefold() in answer.casefold()) and re.search(
         rf"(?<![\d.]){re.escape(format(score.normalize(), 'f'))}(?!\d|[.,]\d)", normalized_answer,
     ) and any(
         re.search(r"\b(?:controleer|bekijk|vergelijk|toets|herbeoordeel)\b", sentence, re.I)
@@ -1045,10 +1557,427 @@ def verified_coach_benchmark(message: str, tool_trace: tuple[dict[str, Any], ...
     for row in rows:
         data = row["data"]
         value = data.get("benchmark_score")
+        source_pair = str(data.get("pair") or "").upper()
+        if (catalog.get("asset_class") in {"stock", "etf"} and data.get("pair") is None
+                and data.get("quote_currency") == catalog.get("quote_currency")):
+            source_pair = f"{data.get('symbol')}/{data.get('quote_currency')}".upper()
         if (row.get("scope") == "read_asset_scores" and data.get("source_status") == "available"
-                and str(data.get("pair") or "").upper() == pair and data.get("market_id") == market
+                and source_pair == pair and data.get("market_id") == market
                 and str(data.get("symbol") or "").upper() == symbol
                 and isinstance(value, (int, float)) and not isinstance(value, bool)
                 and math.isfinite(value) and 0 <= value <= 100):
             scores.add(float(value))
     return next(iter(scores)) if len(scores) == 1 else None
+
+def _ordinary_current_request_consumed(text: str, aliases: str, *, continued: bool) -> bool:
+    """Consume the whole bounded request, including every extra clause.
+
+    This grants only typed answer recovery. Unknown wording/labels belong to
+    the ordinary resolver; absence of a forbidden word is never identity proof.
+    """
+    subject = r"(?:mijn\s+)?__cfo_subject__"
+    score = rf"(?:(?:de|mijn)\s+)?(?:(?:actuele|huidige|gelezen|laatst\s+beschikbare)\s+)?(?:(?:{aliases})[-\s]+)?(?:benchmark(?:score)?|score)"
+    sources = r"(?:(?:mijn|de|het)\s+)?(?:score|benchmark|botbesluit|profiel|handelsstijl|Paper[-\s]?positie)"
+    reading = rf"(?:gebruik|lees|betrek)\s+{sources}(?:\s+en\s+{sources})*"
+    forms = [
+        rf"wat\s+zou\s+(?:jij|je)\s+(?:nu\s+)?doen\s+met\s+{subject}",
+        rf"wat\s+betekent\s+(?:{score}|{subject})\s+voor\s+{subject}",
+        rf"(?:en\s+)?wat\s+betekent\s+(?:dit|dat)\s+voor\s+{subject}",
+        rf"past\s+{score}\s+(?:nu\s+)?bij\s+{subject}",
+        rf"waarom\s+(?:kocht|koopt)\s+{subject}\s+niet",
+        rf"{subject}\s+(?:heeft\s+(?:weer\s+)?niets\s+gekocht|(?:kocht|koopt)\s+niet)",
+        rf"(?:{aliases})\s+(?:is|staat)\s+(?:(?:vandaag|nu)\s+)?(?:goedkoper|duurder|lager|hoger),\s*maar\s+{subject}\s+(?:kocht|koopt)\s+niet",
+        r"zou\s+(?:jij|je)\s+(?:nu\s+)?handmatig\s+(?:instappen|bijkopen)\s+of\s+wachten",
+        rf"(?:en\s+)?wat\s+moet\s+ik\s+met\s+{subject}\s+doen",
+        r"is\s+dat\s+(?:nu\s+)?verstandig\s+voor\s+mij",
+        rf"(?:ik\s+bedoel|ik\s+heb\s+het\s+over|het\s+gaat\s+om)\s+{subject}",
+        rf"(?:met\s+)?{subject}\s+bedoel\s+ik",
+        reading,
+        r"lees\s+alleen",
+    ]
+    if continued:
+        forms.extend([
+            r"waarom\s+gebruikt\s+(?:hij|die|de\s+bot)\s+niet\s+(?:die|de|mijn)\s+andere\s+scoreband",
+            r"waarom\s+past\s+(?:dat|dit)\s+bij\s+mijn\s+(?:(?:voorzichtige|bevestigde|opgeslagen)\s+)?(?:handelsstijl|risicoprofiel|profiel)",
+            r"zou\s+(?:jij|je)\s+de\s+koopgrens\s+verlagen\s+zodat\s+ik\s+wel\s+kan\s+instappen",
+        ])
+    clauses = [part.strip() for part in re.split(r"[.!?;]|,?\s+en\s+(?=waarom\b)", text, flags=re.I) if part.strip()]
+    return bool(clauses) and all(any(re.fullmatch(form, clause, re.I) for form in forms) for clause in clauses)
+
+
+def _ordinary_inventory_rows(evidence, *, asset: str, pair: str | None):
+    """Use complete covers for uniqueness; reconcile every declared subset."""
+    from backend.services.finn_v2_guided_read_scope import _inventory_projection_conflicts
+    if _inventory_projection_conflicts(evidence):
+        return None
+    inventories = [r['data'] for r in evidence if r.get('scope') == 'read_saved_setup_inventory'
+        and r.get('status') == 'completed' and isinstance(r.get('data'), dict)
+        and r['data'].get('asset_filter') in (None, asset)
+        and r['data'].get('timeframe_filter') is None
+        and r['data'].get('quote_currency_filter') in ((None, pair.split('/')[1]) if pair else (None,))]
+    if not inventories:
+        return None
+    snapshots = [[r for r in inventory['setups'] if isinstance(r,dict)
+                  and r.get('symbol')==asset and (pair is None or r.get('pair')==pair)]
+                 for inventory in inventories]
+    if not all(rows == snapshots[0] for rows in snapshots):
+        return None
+    # Collection coverage does not itself compare nested bot/strategy edges.
+    # A complete subset may corroborate, never contradict, a selected parent.
+    parents = {row['setup_id']: dict(row) for row in snapshots[0]}
+    for item in evidence:
+        if item.get('scope') != 'read_saved_setup_inventory' or item.get('status') != 'completed':
+            continue
+        for row in item['data']['setups']:
+            parent = parents.get(row['setup_id'])
+            if parent is None:
+                continue
+            for key, identity in (('linked_bots', 'bot_id'), ('linked_strategies', 'strategy_id')):
+                if key not in row:
+                    continue  # An absent legacy field is not an empty collection.
+                children = row[key]
+                if (not isinstance(children, list) or any(not isinstance(child, dict)
+                        or type(child.get(identity)) is not int or child[identity] <= 0
+                        or (key == 'linked_bots' and (type(child.get('is_live')) is not bool
+                            or type(child.get('strategy_id')) is not int or child['strategy_id'] <= 0))
+                        for child in children)
+                        or any(any(field in child and (child[field] != expected
+                            or type(child[field]) is not type(expected))
+                            for field, expected in (
+                                ('setup_id', parent['setup_id']),
+                                *((field, parent.get(field)) for field in ('symbol', 'pair', 'quote_currency', 'market_id'))))
+                            for child in children)
+                        or len({child[identity] for child in children}) != len(children)
+                        or key in parent and parent[key] != children):
+                    return None
+                # Preserve the supplied complete child view when a legacy
+                # covering row omitted it; never erase contradictory evidence.
+                parent[key] = children
+    return [parents[row['setup_id']] for row in snapshots[0]]
+
+
+def ordinary_coach_recovery_subject(question: str, contract: Mapping[str, Any],
+                                    evidence: tuple[dict[str, Any], ...], *,
+                                    tool_trace: tuple[dict[str, Any], ...] = (),
+                                    continued_setup_id: int | None = None,
+                                    identity_only: bool = False):
+    """Prove current source identity independently of rejected model prose.
+
+    This is a read-recovery boundary, not a new advisory route. All object
+    references must be bound; an owner inventory's default is not authority
+    for an unknown/other target. The caller retains every final answer guard.
+    """
+    from backend.services.asset_catalog_service import DEFAULT_ASSET_CATALOG, mentioned_catalog_symbols, positive_trading_pair_mentions
+    from backend.services.finn_v2_coach_source_fallback import exact_pair_read_evidence, _selected_setup_sources_match, _selected_graph_raw_identity_conflicts, _bot_row, asks_about_bot_plan_lineage
+    from backend.services.finn_v2_source_moment_claims import _DATE_ONLY, _MONTH_PATTERN
+    from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
+    normalize_name = FinnV2EntityResolutionService._normalized_name
+    from backend.services.finn_v2_request_preprocessor_service import FinnV2RequestPreprocessorService
+    facts=FinnV2RequestPreprocessorService().preprocess(message=question)
+    coach=contract.get('coach_evidence_plan') or {}
+    if (facts.action_polarity not in {'read','evaluate'} or facts.financial_execution_intent
+            or not (coach.get('personal_plan_advice') or continued_setup_id is not None
+                    and (asks_about_bot_plan_lineage(question) or _ordinary_current_request_consumed(
+                        ' '.join(question.casefold().split()), r'(?!)', continued=True)))
+            or not set(coach.get('topics') or ()).intersection({'setup','bot','portfolio'})):
+        return None
+    targets = contract.get('targets') or []
+    if not targets:
+        # A failed earlier read can leave an empty model turn projection even
+        # after the explicit instrument's owner sources complete. A candidate
+        # comes only from those actual reads; uniqueness and the whole request
+        # are still proved below, never from a page/model default.
+        requested = positive_trading_pair_mentions(question)
+        certified = []
+        if len(requested) == 1:
+            base, quote = next(iter(requested))
+        elif not requested:
+            # A position read may already have certified its current parent
+            # from the complete owner portfolio and inventory. Reprove that
+            # certificate from the original call before choosing a crypto
+            # quote; neither the page pair nor the last setup is authority.
+            from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
+            assets = mentioned_catalog_symbols(question)
+            if len(assets) == 1:
+                candidate_asset = next(iter(assets))
+                for call in tool_trace:
+                    result = call.get('result') or {}
+                    resolution = result.get('position_plan_resolution') or {}
+                    if resolution and resolution.get('asset') == candidate_asset and resolution.get('status') != 'resolved_current_parent':
+                        return None
+                    if resolution.get('status') != 'resolved_current_parent':
+                        continue
+                    proved_this_call = False
+                    for row in result.get('results') or []:
+                        data = row.get('data') if isinstance(row, dict) else None
+                        if (row.get('scope') != 'read_active_asset' or row.get('status') != 'completed'
+                                or not isinstance(data, dict) or data.get('symbol') != candidate_asset
+                                or not isinstance(data.get('quote_currency'), str)):
+                            continue
+                        candidate_quote = data['quote_currency']
+                        proof = position_plan_inventory_target(question, result,
+                            asset=candidate_asset, quote=candidate_quote)
+                        if (proof and all(proof.get(key) == resolution.get(key)
+                                for key in ('setup_id', 'strategy_id', 'bot_id'))):
+                            certified.append((candidate_asset, candidate_quote, proof['setup_id']))
+                            proved_this_call = True
+                    if resolution.get('asset') == candidate_asset and not proved_this_call:
+                        return None
+            if certified and all(value == certified[0] for value in certified):
+                base, quote, certified_id = certified[0]
+                parents = _ordinary_inventory_rows(evidence, asset=base, pair=f'{base}/{quote}')
+                parents = [row for row in parents or [] if row.get('setup_id') == certified_id]
+                if len(parents) != 1:
+                    return None
+            else:
+                # Stocks and ETFs have one catalog quote. An asset alias alone
+                # still needs a single complete owner inventory parent; the
+                # page and the last read setup never choose it.
+                if len(assets) != 1:
+                    return None
+                base = next(iter(assets))
+                meta = DEFAULT_ASSET_CATALOG.get(base) or {}
+                quote = meta.get('quote_currency') if meta.get('asset_class') in {'stock','etf'} else None
+                if not isinstance(quote, str):
+                    return None
+                parents = _ordinary_inventory_rows(evidence, asset=base, pair=f'{base}/{quote}')
+                if (not parents or len(parents) != 1 or parents[0].get('market_id') is not None):
+                    return None
+        else:
+            return None
+        candidates = [row['data'] for row in evidence
+                      if row.get('scope')=='read_active_setup' and row.get('status')=='completed'
+                      and isinstance(row.get('data'),dict)
+                      and row['data'].get('symbol')==base and row['data'].get('pair')==f'{base}/{quote}']
+        if (not candidates or any(row!=candidates[0] for row in candidates)
+                or type(candidates[0].get('setup_id')) is not int
+                or candidates[0]['setup_id'] <= 0 or not candidates[0].get('name')):
+            return None
+        if not requested and any(
+                type(candidates[0].get(key)) is not type(parents[0].get(key))
+                or candidates[0].get(key) != parents[0].get(key)
+                for key in ('setup_id','name','symbol','pair','quote_currency','market_id')):
+            return None
+        if certified and candidates[0]['setup_id'] != certified[0][2]:
+            return None
+        target = dict(setup_id=candidates[0]['setup_id'],name=candidates[0]['name'],evidence=dict(symbol=base))
+    elif len(targets) == 1 and isinstance(targets[0], dict):
+        target = targets[0]
+    else:
+        return None
+    sid = target.get('setup_id')
+    if type(sid) is not int or sid <= 0 or '__cfo_subject__' in question.casefold():
+        return None
+    asset = str((target.get('evidence') or {}).get('symbol') or '').upper()
+    assets = mentioned_catalog_symbols(question)
+    if assets != {asset} and not (not assets and continued_setup_id == sid):
+        return None
+    scoped = exact_pair_read_evidence(evidence, asset, question)
+    if scoped is None:
+        return None
+    setups = [r['data'] for r in scoped if r.get('scope') == 'read_active_setup'
+              and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]
+    if not setups or any(r != setups[0] for r in setups) or setups[0].get('setup_id') != sid or setups[0].get('name') != target.get('name'):
+        return None
+    for item in evidence:
+        row=item.get('data')
+        if (item.get('status')=='completed' and item.get('scope') in {
+                'read_active_asset','read_active_setup','read_linked_strategy','read_asset_scores','read_market_snapshot'}
+                and isinstance(row,dict) and row.get('symbol')==asset
+                and row.get('pair')==setups[0].get('pair')
+                and (row.get('market_id') != setups[0].get('market_id')
+                     or type(row.get('market_id')) is not type(setups[0].get('market_id')))):
+            return None
+    if not identity_only and verified_coach_benchmark(question, ({'result': {'results': list(scoped)}},)) is None:
+        return None
+    topics = tuple((contract.get('coach_evidence_plan') or {}).get('topics') or ())
+    identity_topics = tuple(topic for topic in topics if topic not in {'score', 'quote'}) if identity_only else topics
+    # Keep raw same-ID contradictions visible, then use the explicit pair's
+    # completed projection for the existing selected-source contract.
+    if (_selected_graph_raw_identity_conflicts(evidence, setups[0], scoped, identity_topics)
+            or not _selected_setup_sources_match(scoped, asset, question, identity_topics, sid)):
+        return None
+    strategies = [r['data'] for r in scoped if r.get('scope') == 'read_linked_strategy'
+                  and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]
+    if (not strategies or any(r != strategies[0] for r in strategies)
+            or type(strategies[0].get('strategy_id')) is not int or strategies[0]['strategy_id'] <= 0
+            or strategies[0].get('setup_id') != sid
+            or any(strategies[0].get(k) != setups[0].get(k) for k in ('symbol','pair','quote_currency','market_id'))):
+        return None
+    # Reuse the already reviewed whole-request position proof rather than
+    # treating its source-read suffix (e.g. botbesluit) as a second object.
+    from backend.services.finn_v2_bot_position_coach_answer import position_plan_inventory_target
+    # A Responses turn can repeat the same full source call. The same-call
+    # resolver deliberately refuses duplicate rows, so use its original call
+    # envelopes rather than fabricating a singleton from aggregated evidence.
+    position_targets = [(resolved, projection) for projection in (
+            {'results':list(scoped)},
+            *((call.get('result') or {}) for call in tool_trace))
+        if (resolved := position_plan_inventory_target(question, projection,
+            asset=asset,quote=str(setups[0].get('quote_currency') or '')))]
+    if (position_targets and all(target[0] == position_targets[0][0] for target in position_targets)
+            and _ordinary_inventory_rows(scoped,asset=asset,pair=setups[0].get('pair')) is not None):
+        position_target, parent_projection = position_targets[0]
+        from backend.services.finn_v2_coach_source_fallback import _account_snapshot_facts
+        portfolios = [r['data'] for r in scoped if r.get('scope')=='read_portfolio'
+                      and r.get('status')=='completed' and isinstance(r.get('data'),dict)]
+        if (position_target['setup_id']==sid
+                and position_target['strategy_id']==strategies[0]['strategy_id']
+                and portfolios and all(_account_snapshot_facts(row)==_account_snapshot_facts(portfolios[0])
+                                       for row in portfolios)):
+            # Keep one original, proved parent envelope through rendering and
+            # coverage. Every covering inventory and account snapshot above
+            # was checked before collapsing these equivalent repeated scopes.
+            parent_scopes = {'read_active_asset','read_saved_setup_inventory','read_portfolio'}
+            canonical = tuple(row for row in scoped if row.get('scope') not in parent_scopes)
+            canonical += tuple(row for row in parent_projection.get('results') or []
+                               if isinstance(row,dict) and row.get('scope') in parent_scopes)
+            return sid,canonical
+    q = ' '.join(question.casefold().split())
+    bound = 0
+    explicit_id = False
+    named_references = []
+    explicit_bot_reference = False
+    def mark(match):
+        nonlocal bound
+        before = q[max(0,match.start()-55):match.start()]
+        if re.search(r'\b(?:niet|geen|zonder|behalve|ander\w*|not|no|other)\s+(?:(?:de|het|mijn|huidige|opgeslagen)\s+)*$',before,re.I):
+            return match.group(0)
+        bound += 1
+        return ' __cfo_subject__ '
+    # Owned names/IDs are explicit only when the entire noun reference ends
+    # at a normal predicate or delimiter. Unmatched literal tails stay visible.
+    tail = (r'(?=\s*(?:[?!.;]|$)|\s*,\s*(?:niet|en|of|wat|hoe|waarom|gebruik|lees|nu|dan)\b|'
+            r'\s+(?:en|of|voor|bij|in|op|met|nu|dan|volgen|doen|aanpassen|toetsen|controleren|voldoet|past|valt|is|staat|heeft|had|kocht|koopt|toont|zegt|wacht|niet)\b)')
+    bindings = [('plan', sid, target.get('name')), ('setup',sid,target.get('name')),
+                ('strategie',strategies[0]['strategy_id'],strategies[0].get('name'))]
+    bot_requested = bool(re.search(r'\b(?:\w*bot|botvoorstel)\b',q))
+    if bot_requested:
+        bot = _bot_row(question,scoped,asset,selected_setup_id=sid)
+        if (not bot or bot.get('setup_id') != sid
+                or bot.get('strategy_id') != strategies[0]['strategy_id']):
+            return None
+        bindings.append(('bot',bot.get('bot_id'),bot.get('name')))
+    for kind,identity,name in bindings:
+        if isinstance(name,str) and name.strip():
+            literal=re.escape(normalize_name(name))
+            named=rf'(?:{literal}|“{literal}”|‘{literal}’|\"{literal}\"|\'{literal}\')'
+            pattern=rf'(?<!\w)(?:(?:{kind})\s+)?{named}(?!\w){tail}'
+            before=bound;q=re.sub(pattern,mark,q)
+            if bound > before:
+                named_references.append((kind,identity,name))
+                explicit_bot_reference |= kind == 'bot'
+        if type(identity) is int and identity > 0:
+            id_kind = r'(?:paper[-\s]*)?bot' if kind == 'bot' else kind
+            before=bound;q=re.sub(rf'\b{id_kind}\s*(?:id\s*|#\s*)?{identity}(?!\d){tail}',mark,q);explicit_id |= bound > before
+            explicit_bot_reference |= kind == 'bot' and bound > before
+    meta=DEFAULT_ASSET_CATALOG.get(asset) or {}
+    aliases=[asset,setups[0].get('pair'),meta.get('display_name'),*meta.get('aliases',[])]
+    aliases='|'.join(re.escape(a.casefold()) for a in sorted({str(a) for a in aliases if a},key=len,reverse=True))
+    generic=(rf'\b(?:mijn|ons|onze|dit|deze)\s+(?:(?:opgeslagen|gekozen|huidige|bevestigde)\s+)?'
+             rf'(?:(?:{aliases})[-\s]+)?(?:handelsplan|tradeplan|plan|setup|strategie|Paper[-\s]?bot|weekbot|botvoorstel|bot)\b{tail}')
+    coordinated=(rf'\bmijn\s+(?:(?:{aliases})[-\s]+)?(?:plan|setup)\s+en\s+'
+                 rf'(?:mijn\s+)?(?:botvoorstel|bot|strategie)\b{tail}')
+    q=re.sub(coordinated,mark,q,flags=re.I)
+    q=re.sub(generic,mark,q,flags=re.I)
+    # Remove owned labels/IDs before interpreting a number as a requested
+    # score scenario. Numeric meaning still belongs to the existing complete
+    # condition projection, never to this ordinary-current recovery.
+    if re.search(r'\b(?:score|benchmark(?:score)?)\b[^.!?;]{0,30}\d|'
+                 r'\b(?:vanaf|bij|minstens)\s+\d|\bals\b[^.!?]*\b(?:score|benchmark)',q,re.I):
+        return None
+    if ((not bound and not (continued_setup_id == sid and _ordinary_current_request_consumed(q, aliases, continued=True)))
+            or re.search(r'\b(?:\w*plan\w*|setups?|strategi\w*|\w*bot\w*)\b',q,re.I)
+            or _DATE_ONLY.search(q) or re.search(r'\b(?:'+_MONTH_PATTERN+r')\b|\b(?:19|20)\d{2}\b',q,re.I)
+            or re.search(r'\b(?:vorig\w*|afgelopen|gisteren|historisch\w*|yesterday|previous|draft|concept\w*|Live)\b',q,re.I)):
+        return None
+    if not _ordinary_current_request_consumed(q, aliases, continued=continued_setup_id == sid):
+        return None
+    if not explicit_id and continued_setup_id != sid:
+        matching = _ordinary_inventory_rows(scoped, asset=asset,
+            pair=setups[0].get('pair') if positive_trading_pair_mentions(question) else None)
+        if matching is None:
+            return None
+        if named_references:
+            # Names are not globally unique keys. Resolve all supplied owned
+            # labels against the complete requested inventory, then require
+            # one parent and one child identity inside that parent.
+            candidates={row.get('setup_id') for row in matching}
+            for kind,identity,name in named_references:
+                def matching_ids(row):
+                    if kind in {'plan','setup'}:
+                        return [row.get('setup_id')] if normalize_name(row.get('name'))==normalize_name(name) else []
+                    field='linked_strategies' if kind=='strategie' else 'linked_bots'
+                    key='strategy_id' if kind=='strategie' else 'bot_id'
+                    return [child.get(key) for child in row.get(field) or []
+                            if isinstance(child,dict) and normalize_name(child.get('name'))==normalize_name(name)]
+                candidates &= {row.get('setup_id') for row in matching if matching_ids(row)}
+                chosen=[row for row in matching if row.get('setup_id')==sid]
+                if len(chosen)!=1 or matching_ids(chosen[0]) != [identity]:
+                    return None
+            if candidates != {sid}:
+                return None
+        elif len(matching)!=1 or matching[0].get('setup_id')!=sid:
+            return None
+        for call in tool_trace:
+            args=call.get('arguments') or {}
+            if args.get('setup_ids'):
+                return None  # A filtered singleton does not prove a unique generic plan.
+    if bot_requested and not explicit_bot_reference:
+        # A selected strategy/linked-bot read is not owner-wide uniqueness.
+        # Check the unfiltered owner collections before granting a generic
+        # bot reference. Position-specific attribution was independently
+        # proved above; this branch must not guess among sibling bots.
+        owner_parents = _ordinary_inventory_rows(scoped, asset=asset,
+            pair=setups[0].get('pair') if positive_trading_pair_mentions(question) else None)
+        if owner_parents is None:
+            return None
+        if any('linked_bots' in parent and (not isinstance(parent['linked_bots'], list) or any(
+                not isinstance(child, dict) or type(child.get('is_live')) is not bool
+                for child in parent['linked_bots'])) for parent in owner_parents):
+            return None
+        paper_explicit = bool(re.search(r'\bPaper[-\s]?bot\b', question, re.I))
+        explicit_pair_actor = positive_trading_pair_mentions(question) == {
+            (asset, str(setups[0].get('quote_currency') or ''))}
+        children = [child for parent in owner_parents for child in parent.get('linked_bots', [])
+                    if not paper_explicit or child['is_live'] is False]
+        if (any('linked_bots' in parent for parent in owner_parents) and
+                (len(children) != 1 or children[0].get('bot_id') != bot.get('bot_id')
+                 or children[0].get('strategy_id') != bot.get('strategy_id'))):
+            return None
+        portfolios = [r['data'] for r in scoped if r.get('scope') == 'read_portfolio'
+                      and r.get('status') == 'completed' and isinstance(r.get('data'), dict)]
+        if not portfolios:
+            return None
+        if (not paper_explicit and any('linked_bots' not in parent for parent in owner_parents)
+                and not any('environment' in row and row['environment'] is None for row in portfolios)):
+            return None  # A Paper-only collection cannot exclude a Live sibling.
+        for portfolio in portfolios:
+            if (not isinstance(portfolio.get('bots'), list)
+                    or portfolio.get('environment') not in (None, 'paper')):
+                return None
+            if any(not isinstance(row, dict) or type(row.get('is_live')) is not bool
+                   for row in portfolio['bots']):
+                return None
+            owner_bots = [row for row in portfolio['bots'] if isinstance(row, dict)
+                          and (not paper_explicit or row['is_live'] is False)
+                          and str(row.get('symbol') or '').upper().split('/', 1)[0] == asset]
+            if explicit_pair_actor:
+                # The full Paper snapshot still contains sibling quotes. The
+                # selected parent and its one child, not the base asset alone,
+                # define the actor of an explicit pair question.
+                ids = [row.get('bot_id') for row in owner_bots]
+                if (any(type(identity) is not int or identity <= 0 for identity in ids)
+                        or len(set(ids)) != len(ids)):
+                    return None
+                owner_bots = [row for row in owner_bots
+                              if row.get('setup_id') == sid]
+            if (len(owner_bots) != 1 or any(owner_bots[0].get(key) != bot.get(key)
+                    for key in ('bot_id', 'setup_id', 'strategy_id'))):
+                return None
+            if children and any(key in children[0] and (
+                    children[0][key] != owner_bots[0].get(key)
+                    or type(children[0][key]) is not type(owner_bots[0].get(key)))
+                    for key in ('mode', 'is_active', 'operational_status')):
+                return None
+    return sid, tuple(scoped)

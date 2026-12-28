@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...typography.subcopy,
-    fontWeight: '800',
+    fontWeight: '700',
     lineHeight: 15,
   },
 });

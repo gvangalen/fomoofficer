@@ -10,13 +10,21 @@ class _NestedTxn:
 
 
 class _FakeSession:
+    def __init__(self):
+        self.private_audit_cutoffs = []
+
     def begin_nested(self):
         return _NestedTxn()
 
     async def execute(self, query, params=None):
         if params is not None:
             assert params["cutoff"]
-            assert "finn_memory_candidates" in str(query) or "finn_advice_decisions" in str(query)
+            if "_private_coach_audit" in str(query):
+                assert "FROM finn_v2_runs AS run" in str(query)
+                assert "contract.user_id = run.user_id" in str(query)
+                self.private_audit_cutoffs.append(params["cutoff"])
+            else:
+                assert "finn_memory_candidates" in str(query) or "finn_advice_decisions" in str(query)
         class Result:
             rowcount = 0
             def scalars(self):
@@ -44,20 +52,24 @@ class _FakeRunRepo:
 
 
 async def _run_retention():
-    service = FinnV2RunService(_FakeSession())
+    session = _FakeSession()
+    service = FinnV2RunService(session)
     repo = _FakeRunRepo()
     service.runs = repo
     result = await service.apply_retention(message_days=30, trace_days=90)
-    return repo, result
+    return repo, result, session
 
 
 def test_retention_redacts_old_messages_and_deletes_old_traces():
     import asyncio
 
-    repo, result = asyncio.run(_run_retention())
+    repo, result, session = asyncio.run(_run_retention())
 
     assert result["messages_redacted"] == 3
     assert result["traces_deleted"] == 5
+    assert result["private_coach_audits_redacted"] == 0
+    assert len(session.private_audit_cutoffs) == 1
+    assert session.private_audit_cutoffs[0] == repo.redact_calls[0]
     assert result["tool_results_redacted"] == 0
     assert result["tool_metadata_deleted"] == 0
     assert len(repo.redact_calls) == 1

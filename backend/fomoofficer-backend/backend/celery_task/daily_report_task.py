@@ -159,7 +159,7 @@ def generate_daily_report(user_id: int, *, skip_existing: bool = False):
         top_setups      = jsonb(report.get("top_setups"), [])
         active_strategy = jsonb(report.get("active_strategy"))
 
-        DailyReportWriteRepository(db).upsert_daily_report(
+        report_id = DailyReportWriteRepository(db).upsert_daily_report(
             user_id=user_id,
             report_date=today,
             sections={
@@ -198,7 +198,7 @@ def generate_daily_report(user_id: int, *, skip_existing: bool = False):
         snapshot_id, token = create_report_snapshot(
             user_id=user_id,
             report_type="daily",
-            report_id=0,
+            report_id=report_id,
             report_json=report,
         )
 

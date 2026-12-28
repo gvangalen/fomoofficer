@@ -404,7 +404,10 @@ def test_journey_safe_crud_policy_is_profile_scoped_in_protected_subprocess():
           fi'''
     assert block in script
     assert source.count("export FINN_V2_EXECUTE_SETUP_CHANGES=true") == 3
-    assert source.count("export FINN_V2_EXECUTE_STRATEGY_CHANGES=true") == 3
+    assert source.count("export FINN_V2_EXECUTE_STRATEGY_CHANGES=true") == 4
+    assert '''if [ $(printf '%q' "$qa_profile") = profile_strategy_repair_journey ]; then
+            export FINN_V2_EXECUTE_STRATEGY_CHANGES=true
+          fi''' in script
     assert script.count("export FINN_V2_EXECUTE_BOT_CHANGES=true") == 3
     assert "if [ $(printf '%q' \"$qa_profile\") = aapl_paper_bot_crud ]; then" in script
     assert "FINN_V2_LIVE" not in script
@@ -2971,7 +2974,7 @@ def test_workflow_serializes_protected_fixture_runs_across_reconnects_and_profil
     runner = workflow.split('cat > "$state_dir/run.sh" <<RUNNER', 1)[1].split('\n          RUNNER', 1)[0]
     assert 'exec 9>>"\\$HOME/.finn-production-qa-fixture.lock"' in runner
     assert "flock -n -E 75 9" in runner
-    assert runner.index("flock -n -E 75 9") < runner.index("PYTHONPATH=backend/fomoofficer-backend python3")
+    assert runner.index("flock -n -E 75 9") < runner.index("PYTHONPATH=backend/fomoofficer-backend $(printf '%q' \"$qa_python_bin\")")
     assert "runner_fixture_lock_unavailable" in runner
     assert 'if [ "$lock_status" = "runner_fixture_lock_unavailable" ]; then' in workflow
     assert 'workflow_attempt_id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"' in workflow
@@ -2988,7 +2991,7 @@ def test_workflow_runs_hashed_control_plane_runner_against_product_checkout():
     assert "control_plane_runner=\".qa-control-plane/backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py\"" in workflow
     assert "runner_sha256=\"$(sha256sum \"$control_plane_runner\"" in workflow
     assert "test \"$(sha256sum \"$runner_path\"" in workflow
-    assert "python3 $(printf '%q' \"$runner_path\")" in workflow
+    assert "$(printf '%q' \"$qa_python_bin\") $(printf '%q' \"$runner_path\")" in workflow
     assert "--runner-revision \"$runner_revision\"" in workflow
     assert "python3 backend/fomoofficer-backend/backend/scripts/run_finn_production_qa.py" not in workflow
 
