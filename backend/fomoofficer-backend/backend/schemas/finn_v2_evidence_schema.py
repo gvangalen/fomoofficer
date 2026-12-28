@@ -411,6 +411,7 @@ class PortfolioBotData(BaseModel):
     name: Optional[str] = None
     symbol: Optional[str] = None
     saved_pair: Optional[str] = None
+    saved_pair_identity: Literal["verified", "unknown"] = "unknown"
     linked_plan_pair_status: str = "unknown"
     strategy_id: Optional[int] = None
     strategy_name: Optional[str] = None
@@ -419,6 +420,8 @@ class PortfolioBotData(BaseModel):
     mode: Optional[str] = None
     equity: Optional[float] = None
     cash_eur: Optional[float] = None
+    cash_scope: Literal["single_paper_bot_ledger", "live_display_allocation",
+                        "unavailable"] = "unavailable"
     position_value_eur: Optional[float] = None
     position_qty: Optional[float] = None
     invested_eur: Optional[float] = None
@@ -489,6 +492,7 @@ class PairUnverifiedPaperBaseFact(BaseModel):
     bot_id: StrictInt = Field(gt=0)
     base_asset: StrictStr = Field(min_length=1)
     pair_identity: Literal["unknown"] = "unknown"
+    fact_scope: Literal["single_paper_bot_ledger"] = "single_paper_bot_ledger"
     cash_eur: float = Field(ge=0, allow_inf_nan=False)
     position_qty: float = Field(ge=0, allow_inf_nan=False)
 
@@ -505,6 +509,13 @@ class PortfolioData(BaseModel):
     environment: Optional[Literal["paper", "live"]] = None
     valuation_status: str = "unavailable"
     pair_match_completeness: str = "not_applicable"
+    aggregate_scope: Literal["owner_environment", "owner_all_environments",
+                             "asset_filtered", "pair_filtered",
+                             "historical_snapshot", "unavailable"] = "unavailable"
+    aggregate_basis: Literal["paper_bot_ledgers", "live_broker_accounts",
+                             "live_bot_rows", "selected_bot_rows", "historical_snapshot",
+                             "unavailable"] = "unavailable"
+    available_cash_scope: Literal["owner_broker_accounts", "unavailable"] = "unavailable"
     valuation_as_of: Optional[datetime] = None
     unallocated_cash_eur: Optional[float] = None
     available_cash_eur: Optional[float] = None

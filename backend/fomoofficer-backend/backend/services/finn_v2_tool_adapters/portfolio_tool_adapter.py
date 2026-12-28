@@ -80,6 +80,7 @@ class PortfolioToolAdapter:
                         positions.append({"symbol": symbol, "quantity": float(quantity)})
             data = PortfolioData(environment="paper", read_at=row["ts"],
                 valuation_available=True, valuation_status="available",
+                aggregate_scope="historical_snapshot", aggregate_basis="historical_snapshot",
                 valuation_as_of=row["source_min_at"], historical_snapshot={
                     "captured_at": row["ts"], "source_min_at": row["source_min_at"],
                     "equity_eur": float(total), "cash_eur": float(cash),
@@ -118,6 +119,9 @@ class PortfolioToolAdapter:
             "total_equity": data.global_.total_equity,
             "bot_count": len(data.bots),
             "pair_match_completeness": data.pair_match_completeness,
+            "aggregate_scope": data.aggregate_scope,
+            "aggregate_basis": data.aggregate_basis,
+            "available_cash_scope": data.available_cash_scope,
             "requested_asset": requested_asset,
             "requested_quote_currency": requested_quote,
             "read_at_amsterdam": amsterdam_source_moment(data.read_at),

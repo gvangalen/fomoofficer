@@ -1051,12 +1051,20 @@ def test_native_page_subject_only_defaults_compatible_model_selector(monkeypatch
 
 
 def test_portfolio_aggregate_scope_labels_the_executed_asset_filter():
+    from backend.services.portfolio_overview_service import project_portfolio
+
     class Reads:
         async def execute_tool(self, **kwargs):
+            data = project_portfolio({"bots": [
+                {"bot_id": 21, "symbol": "BTC", "is_live": False,
+                 "portfolio_initialized": True, "cash": 100, "qty": 0},
+                {"bot_id": 22, "symbol": "ETH", "is_live": False,
+                 "portfolio_initialized": True, "cash": 200, "qty": 0},
+            ]}, asset=kwargs["selector"].get("asset"), environment="paper")
             return SimpleNamespace(
                 success=True, availability="available", freshness_status="unknown",
                 source="owner_portfolio", asset=kwargs["selector"].get("asset"),
-                result={"global": {"cash_balance": 9599.97}, "bots": []},
+                result=data,
                 error_codes=[], as_of=None,
             )
 
@@ -1071,6 +1079,8 @@ def test_portfolio_aggregate_scope_labels_the_executed_asset_filter():
     )))
     assert filtered["results"][0]["aggregate_scope"] == "asset_filtered"
     assert whole["results"][0]["aggregate_scope"] == "owner_environment"
+    assert filtered["results"][0]["data"]["global"]["cash_balance"] == 100
+    assert whole["results"][0]["data"]["global"]["cash_balance"] == 300
 
 
 @pytest.mark.parametrize("owner,source_run,conversation,previous_conversation,arguments,expected_setup", [
