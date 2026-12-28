@@ -1,3 +1,9 @@
+# C2 Paper fact scope: local whole gates complete; draft CI preparation
+
+Frozen application c826a8905822b00e76f6266c5039bddc973f4e0d: owning1895, independent QA42, fullcanonical11397/0skip/exit0 and whole real-provider action18/18, with independent source/full/action audits. [Measured evidence and limits](../operations/cfo-paper-fact-scope-20261228/local-validation-c826.md). All own full/action resources stopped and peer55439 restored. Original sourcef3/8d5 and helperv3 negatives retained. Fixed synthetic A/B remains pending; no merge/deployment before that independent gate and exactCI succeed.
+
+One separate release branch codex/cfo-paper-fact-scope-release-20261228 contains documentation-only metadata over testedc826; application component equality is required. Draft CI may run in parallel with the remaining A/B quality gate. Production stays726/captureOFF52329688064; no new live acceptance. Root retains coordinated main/deploy/profile reservation. Model choice, question patterns, action authority and original publication unchanged; only upstream source contract/contradictory claims repaired.
+
 # C2 Paper fact scope — structural input diagnosis active
 
 New explicit user task; base main/live7262150a428c4654d64e8cb75251420492d66acd/captureOFF52329688064. [Active goal](../operations/cfo-paper-fact-scope-20261228/goal.md). Prior independent QA measurement12/12PASS and content46PASS2FAIL remain retained on evidencef2bca307a; C2 originalMain overclaims exactpair and widerfinancialscope. New isolated branch codex/cfo-paper-fact-scope-20261228; no implementation/candidate/runtime/CI/deploy/QA yet. Root reserves coordinatedslot, peer notified. No answer rewriting or question/asset exceptions.
