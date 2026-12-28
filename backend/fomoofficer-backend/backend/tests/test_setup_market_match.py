@@ -959,7 +959,7 @@ def test_finn_match_tool_keeps_selected_exact_market_and_partial_source(monkeypa
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("change", ["deleted", "foreign", "band", "market", "name", "explicit_id", "explicit_name", "explicit_market", "wrong_child", "scope_market"])
+@pytest.mark.parametrize("change", ["deleted", "foreign", "band", "market", "name", "timeframe", "setup_type", "explicit_id", "explicit_name", "explicit_market", "wrong_child", "scope_market"])
 def test_finn_match_tool_rejects_stale_or_conflicting_selected_setup(monkeypatch, change):
     async def run():
         prior = setup(42, symbol="MSFT", min_benchmark_score=61,
@@ -971,6 +971,10 @@ def test_finn_match_tool_rejects_stale_or_conflicting_selected_setup(monkeypatch
             fresh["market_id"] = 91
         elif change == "name":
             fresh["name"] = "Other"
+        elif change == "timeframe":
+            fresh["timeframe"] = "1H"
+        elif change == "setup_type":
+            fresh["setup_type"] = "dca"
         owner_read = AsyncMock(return_value=None if change in {"deleted", "foreign"} else fresh)
         service = object.__new__(execution_module.FinnV2ToolExecutionService)
         service.session = object()

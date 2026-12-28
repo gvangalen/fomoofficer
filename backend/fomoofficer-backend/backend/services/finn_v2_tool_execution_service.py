@@ -640,7 +640,8 @@ class FinnV2ToolExecutionService:
                 # The earlier successful owner read selects a target, but does
                 # not attest that its saved conditions are still current.
                 saved_fields = (
-                    "id", "name", "symbol", "market_id", "market_asset_symbol",
+                    "id", "name", "symbol", "timeframe", "setup_type",
+                    "market_id", "market_asset_symbol",
                     "quote_currency", "venue", "market_active", "pair", "trading_pair",
                     "min_benchmark_score", "max_benchmark_score",
                     *(f"{bound}_{part}_score" for bound in ("min", "max")
