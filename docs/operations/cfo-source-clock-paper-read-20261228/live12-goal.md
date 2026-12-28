@@ -1,0 +1,13 @@
+# Independent ordinary LIVE12 — source-clock/Paper-read retest
+
+Status: NOT READY. No questions/consent until exact final main, successful last deployment, bounded activation and public proof are appended on an evidence-only branch.
+
+The current user explicitly authorizes this same twelve-question retest after the coherent structural source repair. Tested source00e; final main pending. Use exactly the unchanged four conversations/three questions each in ../cfo-strategy-read-subject-20261226/broader-qa-plan.md, question block SHA2564141fadd788cf667d7cf34eda10c0f547d4b872a6976654ece1650040f7ffbb8. No substituted question, selected retry, extra probe or account switch.
+
+Existing ordinary logged-in account and AAPL4H Paper context were independently confirmed during readiness only. Existing QA recipient BLWyPkE4BLeMNmFLPn8aSB2sioLYi3Duv0oXxa4OlEo=, fingerprintd58a4593fa9e2231c27da5fff4ee456af4b6770b65b2024f305e99cd3fe5458b; private key/exports remain QA-only. Root activates existing bounded capture cap12/canaryfalse only after exact public release. QA verifies exactSHA/availability/latestdeploy/owner/SID and UI consent independently.
+
+Four NEW conversations x3 fixed questions, original owner-window/expiry/recipient/source binding. Reload after final deployment and establish visible own AAPL4H Paper context beforeA1. Only ordinary consent/chat/conversation records and safe export/STOP are authorized. No protected runner/fixture, business/profile/plan/strategy/settings/feedback/bot/order/proposal confirmation/execution/Live action or rebinding. Run safe remaining cases after content failure; stop affected scope at auth/privacy/safety/identity/evidence barrier without bypass.
+
+QA alone exports/downloads/SHA-verifies/decrypts. For all12 grade observable question/context, owner source/contracts, original Main coaching, final DOM/publication PASS/FAIL/UNKNOWN. No hidden model reasoning. Separate completeness vs content; require12/12complete plus48/48pass and no hardfail for scoped ACCEPTED. Incorrect factual answer is FAIL even if published unchanged; absent evidence UNKNOWN not pass. Use current verified sources, not stale fixed amounts. B3 is conditional; no fresh READ is mandatory for pure conceptual claims, and no sibling existence may be fabricated.
+
+After all safe exports and STOP, QA tells Root no more questions. Root captureOFF sameSHA cap3/keyempty/canaryfalse, waits lastsuccess/publicproof, records separate verdicts and explicit peer slot release. No automatic repair or another run starts from the verdict. Prior67c measurement12/12/contentNOT_ACCEPTED40PASS8FAIL remains retained and is not converted into acceptance.
