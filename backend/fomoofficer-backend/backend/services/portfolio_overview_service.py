@@ -34,6 +34,16 @@ def canonical_portfolio_selector(asset: str | None,
     return selected, quote
 
 
+def _nonnegative_finite_ledger_amount(value):
+    if type(value) not in (int, float):
+        return None
+    try:
+        number = float(value)
+        return number if isfinite(number) and number >= 0 else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
 def project_portfolio(
     payload: dict, *, asset: str | None = None, quote_currency: str | None = None,
     environment: str | None = None
@@ -48,14 +58,6 @@ def project_portfolio(
         for row in payload.get("bots", [])))
     pair_unverified_paper_facts = []
     if quote is not None and symbol is not None and environment == "paper":
-        def nonnegative_finite(value):
-            if type(value) not in (int, float):
-                return None
-            try:
-                number = float(value)
-                return number if isfinite(number) and number >= 0 else None
-            except (TypeError, ValueError, OverflowError):
-                return None
         for row in payload.get("bots", []):
             if (str(row.get("symbol") or "").strip().upper() != symbol
                     or row.get("is_live") is not False or row.get("saved_pair") is not None
@@ -63,13 +65,14 @@ def project_portfolio(
                     or row.get("unverified_ledger") or row.get("asset_identity_conflict")
                     or type(row.get("bot_id")) is not int or row["bot_id"] <= 0):
                 continue
-            cash = nonnegative_finite(row.get("cash"))
-            quantity = nonnegative_finite(row.get("qty"))
+            cash = _nonnegative_finite_ledger_amount(row.get("cash"))
+            quantity = _nonnegative_finite_ledger_amount(row.get("qty"))
             if cash is None or quantity is None:
                 continue
             pair_unverified_paper_facts.append({
                 "bot_id": row["bot_id"], "base_asset": symbol,
-                "pair_identity": "unknown", "cash_eur": cash,
+                "pair_identity": "unknown", "fact_scope": "single_paper_bot_ledger",
+                "cash_eur": cash,
                 "position_qty": quantity,
             })
     if environment == "live" and "broker_context" in payload:
@@ -114,10 +117,11 @@ def project_portfolio(
 
     # Paper cash is a funded virtual ledger balance. Live bot cash is not a
     # broker account balance and may be shared across several bots.
-    cash = (
-        sum(float(row.get("cash") or 0) for row in funded_rows)
-        if initialized and not mixed and not live else None
-    )
+    paper_cash_rows = [_nonnegative_finite_ledger_amount(row.get("cash"))
+                       for row in funded_rows]
+    cash = (sum(paper_cash_rows)
+            if initialized and not mixed and not live
+            and all(value is not None for value in paper_cash_rows) else None)
     invested = sum(float(row.get("invested") or 0) for row in funded_rows) if initialized else None
     realized = sum(float(row.get("realized_pnl") or 0) for row in funded_rows) if initialized else None
     position_value = (
@@ -148,7 +152,8 @@ def project_portfolio(
         bot_id = int(row.get("bot_id") or 0)
         row_cash = (
             live_allocations.get(bot_id) if account and allocations_reconciled else None
-        ) if row_live else (float(row.get("cash") or 0) if row_initialized else None)
+        ) if row_live else (
+            _nonnegative_finite_ledger_amount(row.get("cash")) if row_initialized else None)
         row_symbol = str(row.get("symbol") or "").strip().upper()
         row_qty = float(row.get("qty") or 0)
         if row_live:
@@ -170,11 +175,16 @@ def project_portfolio(
                 "required" if row_live else None),
             bot_id=row.get("bot_id"), name=row.get("name"), symbol=row.get("symbol"),
             saved_pair=row.get("saved_pair"),
+            saved_pair_identity=("verified" if row.get("saved_pair")
+                                 and not row.get("asset_identity_conflict")
+                                 and not row.get("unverified_ledger") else "unknown"),
             linked_plan_pair_status=row.get("linked_plan_pair_status") or "unknown",
             strategy_id=row.get("strategy_id"), strategy_name=row.get("strategy_name"),
             setup_id=row.get("setup_id"), setup_name=row.get("setup_name"), mode=row.get("mode"),
             equity=(row_cash + row_position if row_cash is not None and row_position is not None else None),
             cash_eur=row_cash, position_value_eur=row_position,
+            cash_scope=("live_display_allocation" if row_live else "single_paper_bot_ledger")
+                if row_cash is not None else "unavailable",
             position_qty=(float(row.get("qty") or 0) if row_initialized else None),
             invested_eur=row_invested, realized_pnl_eur=row_realized,
             unrealized_pnl_eur=row_unrealized,
@@ -186,6 +196,7 @@ def project_portfolio(
                 "unreconciled_live" if row_live and not row_priced else
                 "unallocated_live_cash" if row_live and row_cash is None else
                 "unfunded" if not row_initialized else
+                "missing_cash" if not row_live and row_cash is None else
                 "missing_price" if not row_priced else "available"
             ),
             budget_total_eur=float(row.get("budget_total") or 0),
@@ -244,6 +255,8 @@ def project_portfolio(
         status = "missing_price"
     elif mixed:
         status = "mixed_environments"
+    elif cash is None:
+        status = "missing_cash"
     elif len(funded_rows) != len(rows):
         status = "partially_unfunded"
     else:
@@ -273,6 +286,15 @@ def project_portfolio(
         "read_at": read_at, "valuation_as_of": valuation_as_of,
         "valuation_available": equity is not None,
         "valuation_status": status, "environment": environment,
+        "aggregate_scope": ("pair_filtered" if quote is not None else
+                            "asset_filtered" if symbol is not None else
+                            "owner_environment" if environment is not None else
+                            "owner_all_environments"),
+        "aggregate_basis": ("live_broker_accounts" if account and symbol is None else
+                            "paper_bot_ledgers" if environment == "paper" else
+                            "live_bot_rows" if environment == "live" else "selected_bot_rows"),
+        "available_cash_scope": ("owner_broker_accounts" if account and symbol is None
+                                 and account.get("cash_eur") is not None else "unavailable"),
         "pair_match_completeness": ("unknown_marketless_owner_rows" if pair_unknown else
                                     "attested" if quote is not None else "not_applicable"),
         "unallocated_cash_eur": (
@@ -344,6 +366,7 @@ def _project_multi_broker(payload: dict,*,asset=None,quote_currency=None,pair_un
         slices["Cash"]=round(100*cash/equity,2)
         for holding in combined["holdings"]:
             slices[holding["asset"]]=round(100*holding["value_eur"]/equity,2)
+    available_cash = _finite_account_sum(projected_accounts, "available_cash_eur") if asset is None else None
     return PortfolioData.parse_obj({"broker_accounts":projected_accounts,"bots":[bot.dict() for bot in result_bots],
         "global":{"currency":"EUR","total_equity":equity,"cash_balance":cash,
                   "current_position_value":position,"realized_pnl":None,"unrealized_pnl":None,
@@ -355,9 +378,15 @@ def _project_multi_broker(payload: dict,*,asset=None,quote_currency=None,pair_un
             "available" if known else "incomplete_accounts"),
         "pair_match_completeness": ("unknown_marketless_owner_rows" if pair_unknown else
                                     "attested" if quote_currency is not None else "not_applicable"),
+        "aggregate_scope": ("pair_filtered" if quote_currency is not None else
+                            "asset_filtered" if symbol is not None else "owner_environment"),
+        "aggregate_basis": "live_broker_accounts" if known else "live_bot_rows",
+        "available_cash_scope": "owner_broker_accounts" if available_cash is not None
+                                else "unavailable",
         "read_at":payload.get("read_at"),"valuation_as_of":combined.get("as_of") if known else None,
         "exchange_name":accounts[0]["broker_name"] if len(accounts)==1 else None,
+        "available_cash_eur": available_cash,
         **{name:_finite_account_sum(projected_accounts,name) if asset is None else None
-           for name in ("available_cash_eur","reserved_cash_eur","unallocated_cash_eur")},
+           for name in ("reserved_cash_eur","unallocated_cash_eur")},
         "covered_scopes":["broker_accounts","bot_ledger","budget","exposure"],
         "excluded_scopes":["broker_account_result","trade_transaction_history","tax_records","tax_calculations"]})

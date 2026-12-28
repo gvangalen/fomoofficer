@@ -53,6 +53,19 @@ def test_partial_other_account_preserves_known_quantities_cash_source_and_first_
     assert result.bots[1].broker_binding_status=='bound'
 
 
+def test_available_cash_scope_requires_a_finite_returned_owner_broker_total():
+    data = payload()
+    data['broker_context']['accounts'][1]['available_cash_eur'] = None
+    result = project_portfolio(data, environment='live')
+    assert result.available_cash_eur is None
+    assert result.available_cash_scope == 'unavailable'
+    assert result.aggregate_scope == 'owner_environment'
+    filtered = project_portfolio(payload(), asset='BTC', environment='live')
+    assert filtered.available_cash_eur is None
+    assert filtered.available_cash_scope == 'unavailable'
+    assert filtered.aggregate_scope == 'asset_filtered'
+
+
 def test_broker_holdings_do_not_cover_another_accounts_bot_position():
     data=payload();data['bots'][0]['qty']=3
     result=project_portfolio(data,environment='live')

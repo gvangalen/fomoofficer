@@ -292,6 +292,7 @@ def test_saved_pair_owner_projection_reaches_actual_next_sdk_request(marketless)
         assert facts["bots"] == [] and facts["global"]["cash_balance"] is None
         assert facts["pair_unverified_paper_facts"] == [{
             "bot_id": 1, "base_asset": "AAPL", "pair_identity": "unknown",
+            "fact_scope": "single_paper_bot_ledger",
             "cash_eur": 80, "position_qty": 2,
         }]
         return

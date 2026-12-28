@@ -103,6 +103,9 @@ def test_live_broker_total_counts_shared_cash_once_and_keeps_unallocated_cash():
         "position_value_eur": 2000, "as_of": READ_AT,
     }, "live_allocations": {1: 100, 2: 200}}, environment="live")
     assert data.global_.total_equity == 2650
+    assert data.aggregate_scope == "owner_environment"
+    assert data.aggregate_basis == "live_broker_accounts"
+    assert data.available_cash_scope == "owner_broker_accounts"
     assert data.global_.cash_balance == 650
     assert data.global_.current_position_value == 2000
     assert [(holding.asset, holding.quantity, holding.value_eur) for holding in data.broker_holdings] == [("ETH", 0.5, 2000)]
@@ -123,6 +126,7 @@ def test_live_overallocated_cash_never_becomes_bot_cash_or_negative_unallocated(
         "positions": {}, "prices_eur": {}, "position_value_eur": 0, "as_of": READ_AT,
     }, "live_allocations": {1: 200, 2: 200}}, environment="live")
     assert data.global_.total_equity == 250
+    assert data.aggregate_basis == "live_broker_accounts"
     assert data.unallocated_cash_eur is None
     assert all(bot.cash_eur is None for bot in data.bots)
 
@@ -135,6 +139,8 @@ def test_live_missing_price_preserves_cash_but_not_total_or_position():
             "as_of": READ_AT,
         }, "live_allocations": {1: 50}}, environment="live")
     assert data.global_.cash_balance == 100
+    assert data.aggregate_basis == "live_broker_accounts"
+    assert data.available_cash_scope == "owner_broker_accounts"
     assert data.global_.total_equity is None
     assert [(holding.asset, holding.quantity, holding.value_eur) for holding in data.broker_holdings] == [("ETH", 1, None)]
     assert data.valuation_status == "missing_price"

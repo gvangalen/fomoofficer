@@ -1,3 +1,13 @@
+# C2 Paper fact scope: local whole gates complete; draft CI preparation
+
+Frozen application c826a8905822b00e76f6266c5039bddc973f4e0d: owning1895, independent QA42, fullcanonical11397/0skip/exit0 and whole real-provider action18/18, with independent source/full/action audits. [Measured evidence and limits](../operations/cfo-paper-fact-scope-20261228/local-validation-c826.md). All own full/action resources stopped and peer55439 restored. Original sourcef3/8d5 and helperv3 negatives retained. Fixed synthetic A/B remains pending; no merge/deployment before that independent gate and exactCI succeed.
+
+One separate release branch codex/cfo-paper-fact-scope-release-20261228 contains documentation-only metadata over testedc826; application component equality is required. Draft CI may run in parallel with the remaining A/B quality gate. Production stays726/captureOFF52329688064; no new live acceptance. Root retains coordinated main/deploy/profile reservation. Model choice, question patterns, action authority and original publication unchanged; only upstream source contract/contradictory claims repaired.
+
+# C2 Paper fact scope — structural input diagnosis active
+
+New explicit user task; base main/live7262150a428c4654d64e8cb75251420492d66acd/captureOFF52329688064. [Active goal](../operations/cfo-paper-fact-scope-20261228/goal.md). Prior independent QA measurement12/12PASS and content46PASS2FAIL remain retained on evidencef2bca307a; C2 originalMain overclaims exactpair and widerfinancialscope. New isolated branch codex/cfo-paper-fact-scope-20261228; no implementation/candidate/runtime/CI/deploy/QA yet. Root reserves coordinatedslot, peer notified. No answer rewriting or question/asset exceptions.
+
 # CFO verified READ coverage — local gates complete, candidate preparation
 
 Tested application source is `7ffa9e902c33c3e9822cdee63d06cc8c9afbb749`. Whole canonical backend **11,372 passed / zero failed or skipped / exit0**, complete fresh real-provider action18 **18/18**, and a new whole READ3 sample **3/3 source/measurement PASS** with original SDK/server/terminal/synthetic-receipt answer equality. [Measured evidence and limits](../operations/cfo-read-coverage-20261228/local-validation-7ffa.md). Independent QA, Security and Architecture source reviews are clear; full/action artifact audits are scoped accepted. Independent READ3 archived-artifact audit is scoped PASS, report SHA256 `88a39ac003ba2d05dd69d471c55311e33885c987bc4b3cf49f79bbbbb7b8513e`; all27 encrypted records and three original answer chains were independently verified without new calls. The old full80f20RED, original READ3-oracle RED and expired offline regrade remain retained, not retroactively made green.

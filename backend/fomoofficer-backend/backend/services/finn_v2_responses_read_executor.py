@@ -414,13 +414,12 @@ class FinnResponsesReadExecutor:
                 evidence.update(status="unavailable", availability="unavailable", data=None,
                                 reason="portfolio_environment_unverified")
             if read_tool == "read_portfolio":
-                # PortfolioData.global_ sums the *executed* asset filter.
-                # Make that scope explicit before Main interprets cash or
-                # equity as an owner-wide amount.
+                # The producer labels the selected population and its financial source.
                 evidence["aggregate_scope"] = (
-                    "asset_filtered" if selector.get("asset")
-                    else "owner_environment"
-                )
+                    data.get("aggregate_scope", "unavailable")
+                    if isinstance(data, dict) else "unavailable")
+                evidence["aggregate_basis"] = (
+                    data.get("aggregate_basis") if isinstance(data, dict) else None)
             if position_parent and result.success and isinstance(data, dict):
                 key_ids = {
                     "read_active_setup": ("setup_id",),
@@ -835,7 +834,8 @@ class FinnResponsesReadExecutor:
             output["evidence_boundary"] = (
                 "For an exact requested pair, data.pair_match_completeness=unknown_marketless_owner_rows "
                 "means some owner bots have no attested saved market; an empty bots list does not prove absence. "
-                "bots[].saved_pair is the bot's saved market identity. "
+                "bots[].saved_pair is a bot market identity only when "
+                "bots[].saved_pair_identity=verified; conflicting or unverified rows remain unknown. "
                 "bots[].linked_plan_pair_status=verified requires matching saved setup and strategy markets; "
                 "conflict or base_asset_only does not attest that linked plan's exact pair. "
                 "For a saved bot, bots[].operational_status=paused means it is paused; "
@@ -849,11 +849,11 @@ class FinnResponsesReadExecutor:
                 "use its matching bot row and never say its budget is missing when that "
                 "field is present. A budget limit is not available cash or invested capital. "
                 "bots[].paper_cash_eur, when present, is virtual simulation cash for that "
-                "specific Paper bot, never broker cash. When global.cash_balance is "
-                "present for Paper, it is already the account-wide total; bot cash rows "
-                "are components or separate views and must not be added to it. "
-                "A null global.cash_balance may mean "
-                "Paper and Live balances have different meanings; do not add or infer them. "
+                "specific Paper bot, never broker cash. For global cash or equity, "
+                "data.aggregate_scope names the selected population and data.aggregate_basis "
+                "names its source. Paper bot-ledger totals are not owner-wide available capital "
+                "or a broker balance. A null global.cash_balance does not license a sum "
+                "from bot budgets or other scopes. "
                 "For Live, the full broker account is counted once. available_cash_eur is "
                 "broker free EUR, while reserved_cash_eur is not available to allocate. "
                 "A Live bot's cash_eur is an explicit display allocation of free EUR, "
@@ -877,21 +877,6 @@ class FinnResponsesReadExecutor:
                 "false, do not infer cash or equity from budgets. Translate technical field "
                 "names such as as_of into natural language."
             )
-        if any(item["scope"] == "read_portfolio" and item["status"] == "completed" for item in results):
-            output["evidence_boundary"] = (
-                output.get("evidence_boundary", "") +
-                " A bot portfolio row with valuation_available=true, symbol and price_quote_currency "
-                "identifies its CURRENT valuation pair. State that known valuation pair before "
-                "asking which saved plan should guide a future decision. Do not describe that "
-                "planning choice as missing current position identity. This valuation pair does "
-                "not prove the pair of a historical purchase: only an owner-read filled order "
-                "with its own market binding proves that. Keep cost, current value and fills separate. "
-                "The position bot's setup_id and strategy_id are its EXISTING plan parent links. "
-                "When those links identify one saved plan, assess that current linked plan first "
-                "and give its concrete next check. Several saved plans do not make that current "
-                "parent unknown. A possible future plan switch is a separate choice; do not make "
-                "the user choose a parent again instead of answering about the linked position."
-            ).strip()
         if any(item["scope"] == "read_asset_scores" and item["status"] == "completed" for item in results):
             output["evidence_boundary"] = (
                 output.get("evidence_boundary", "") +
