@@ -412,6 +412,92 @@ def test_full_bounded_report_shape_survives_without_count_only_node_denial():
         assert len(buffer.events) == 3
 
 
+@pytest.mark.parametrize("generation", [None, 7])
+@pytest.mark.parametrize("environment", ["paper", "live"])
+def test_saved_report_portfolio_generation_survives_actual_report_adapter_and_second_round(generation, environment):
+    from backend.services.finn_v2_tool_adapters.report_tool_adapter import ReportToolAdapter
+    portfolio = to_json_safe(PortfolioData(
+        environment="paper", bots=[PortfolioBotData(broker_credential_version=generation)],
+    ))
+    selected = portfolio if environment == "paper" else _portfolio_output(generation)["results"][0]["data"]
+    row = {"id": 4, "status": "completed", "score_source_snapshot": {
+        "assets": [{"symbol": "AAPL"}], "report_v2": {
+            "version": 2, "environment": environment,
+            "portfolio": {environment: selected},
+        },
+    }}
+    adapter = ReportToolAdapter(None)
+    async def latest(_owner, _table):
+        return row
+    adapter.repository = SimpleNamespace(get_latest_report=latest)
+    report = asyncio.run(adapter.execute(user_id=7, asset="AAPL", selector={}))
+    output = {"status": "completed", "results": [{
+        "scope": "read_latest_report", "status": "completed",
+        "data": to_json_safe(report["data"]),
+    }]}
+    encoded = json.dumps(output, separators=(",", ":"))
+    assert _safe_json(_sdk_input_event(encoded))["request"]["input"][0]["output"] == encoded
+    assert _safe_json({"kind": "server_result", "responses_exchange": {"tool_trace": [
+        {"result": output},
+    ]}})["responses_exchange"]["tool_trace"][0]["result"] == output
+    buffer = DiagnosticCallBuffer(7, "conv", "run", "lease")
+    buffer.request({"model": "synthetic", "input": "question"})
+    buffer.response(1, SimpleNamespace(id="r1", status="completed", output=(),
+                                       output_text="tool", incomplete_details=None))
+    second_input = [{"type": "function_call_output", "call_id": "c", "output": encoded}]
+    buffer.request({"model": "synthetic", "input": second_input})
+    assert buffer.incomplete is None and len(buffer.events) == 3
+    assert buffer.events[2]["request"]["input"][0]["output"] == encoded
+
+
+def test_saved_report_public_generation_fails_closed_outside_typed_paths():
+    output = {"results": [{"scope": "read_latest_report", "data": {
+        "report_type": "daily_reports", "score_source_snapshot": {"report_v2": {
+            "version": 2, "environment": "paper",
+            "portfolio": {"paper": {"environment": "paper", "bots": [
+                {"broker_credential_version": 1},
+            ]}},
+        }},
+    }}]}
+    def rejected(candidate):
+        with pytest.raises(ValueError):
+            _safe_json(_sdk_input_event(json.dumps(candidate)))
+        with pytest.raises(ValueError):
+            _safe_json({"kind": "server_result", "responses_exchange": {"tool_trace": [
+                {"result": candidate},
+            ]}})
+    wrong_scope = deepcopy(output)
+    wrong_scope["results"][0]["scope"] = "read_review_history"
+    rejected(wrong_scope)
+    wrong_report = deepcopy(output)
+    wrong_report["results"][0]["data"]["report_type"] = "technical_reports"
+    rejected(wrong_report)
+    wrong_version = deepcopy(output)
+    wrong_version["results"][0]["data"]["score_source_snapshot"]["report_v2"]["version"] = 1
+    rejected(wrong_version)
+    wrong_outer_environment = deepcopy(output)
+    wrong_outer_environment["results"][0]["data"]["score_source_snapshot"]["report_v2"]["environment"] = "live"
+    rejected(wrong_outer_environment)
+    wrong_environment = deepcopy(output)
+    wrong_environment["results"][0]["data"]["score_source_snapshot"]["report_v2"]["portfolio"]["paper"]["environment"] = "live"
+    rejected(wrong_environment)
+    wrong_path = deepcopy(output)
+    snapshot = wrong_path["results"][0]["data"]["score_source_snapshot"]
+    snapshot["report_v2"]["automation"] = snapshot["report_v2"].pop("portfolio")
+    rejected(wrong_path)
+    for bad in (True, 0, -1, "1", 2**31):
+        wrong_type = deepcopy(output)
+        wrong_type["results"][0]["data"]["score_source_snapshot"]["report_v2"]["portfolio"]["paper"]["bots"][0]["broker_credential_version"] = bad
+        rejected(wrong_type)
+    private = deepcopy(output)
+    private["results"][0]["data"]["score_source_snapshot"]["report_v2"]["portfolio"]["paper"]["bots"][0]["api_key"] = "synthetic-private"
+    rejected(private)
+    encoded = json.dumps(output).replace('"broker_credential_version": 1',
+        '"broker_credential_version": 1, "broker_credential_version": 2')
+    with pytest.raises(ValueError, match="diagnostic_duplicate_json_key"):
+        _safe_json(_sdk_input_event(encoded))
+
+
 def test_complete_second_round_and_owner_projection_share_public_dto_boundary(monkeypatch):
     from backend.infrastructure import database
     from backend.services import finn_live_diagnostic_store as store
