@@ -1,3 +1,7 @@
+<!-- PLAN_SCORE_CONTEXT_LOCAL_FREEZE -->
+Active goal docs/operations/cfo-plan-score-context-20261228/goal.md. Product aa9d5d61092bf7e75dc4a9af72d8551da522d3d4; 1726 owning/adjacent PASS and 25 focused module PASS (Build). Independent source review and full/provider gates PENDING. No candidate, deployment or new live QA. Definitive main/live remains 67f6f6e8f8b7696fcf44dea29ae592fdc000bbca; its historical LIVE12 content NOT_ACCEPTED remains unchanged. This source/document commit is not a live identity claim.
+<!-- /PLAN_SCORE_CONTEXT_LOCAL_FREEZE -->
+
 # Plan-score attribution and evidence-age repair
 
 Status: ACTIVE explicit user goal. Definitive baseline main/live67f6f6e8f8b7696fcf44dea29ae592fdc000bbca; captureOFF52370324633. Previous ordinaryLIVE12 measurement12/12PASS, content42PASS/6FAIL/0UNKNOWN, A1/A2/C3 failed coaching/finalanswer; copied minimal declassified report supplies diagnosis, not a new task.
