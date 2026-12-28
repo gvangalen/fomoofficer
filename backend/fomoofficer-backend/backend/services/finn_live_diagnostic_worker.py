@@ -204,6 +204,7 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
             break
         recorded += 1
     projection = None
+    server_result_status = "join_unavailable"
     try:
         async with async_session_factory() as session:
             service = FinnV2RunService(session)
@@ -216,6 +217,7 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
                     or contract.conversation_id != buffer.conversation_id):
                 raise ValueError("diagnostic_owner_join_invalid")
             projection = _server_projection(run, contract)
+            server_result_status = "projection_ready"
     except Exception:
         if incomplete is None and buffer.call_count > 0:
             incomplete = "server_projection_incomplete"
@@ -245,8 +247,12 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
                                       conversation_id=buffer.conversation_id,
                                       run_id=buffer.run_id, lease_id=buffer.lease_id)
             if not okay:
+                server_result_status = "store_rejected"
                 incomplete = "capture_store_incomplete"
+            else:
+                server_result_status = "stored"
         except Exception:
+            server_result_status = "projection_or_store_unavailable"
             if incomplete is None:
                 incomplete = "server_projection_incomplete"
     # This final receipt is evidence of capture completeness, never an answer
@@ -258,6 +264,9 @@ async def flush_buffer(buffer: DiagnosticCallBuffer, *, lifecycle_done: bool) ->
             "recorded_decision_events": recorded_decisions,
             "status": "complete" if incomplete is None else "incomplete",
             "reason": incomplete,
+            "capture_failure_stage": buffer.incomplete_stage,
+            "capture_failure_class": buffer.incomplete_class,
+            "server_result_status": server_result_status,
             "measurement_route": "server_authored_no_model" if server_no_model and incomplete is None else None,
         }, owner_id=buffer.owner_id, conversation_id=buffer.conversation_id,
             run_id=buffer.run_id, lease_id=buffer.lease_id)

@@ -1,3 +1,9 @@
+# Passive capture continuation repair active
+
+Active goal docs/operations/cfo-capture-continuation-20261228/goal.md. Definitive main/live0e4/captureOFF, prior ordinaryLIVE12 measurement9/12/contentBLOCKED39PASS9UNKNOWN preserved on evidencee99609b19. New local diagnosis only; no candidate/runtime/deploy/QA yet. Coach/provider/source/publication/action/client contracts frozen; Root reserves main/deploy/profile slot through this explicitly authorized repair and unchanged live12. Main status below is historical; terminal source proof is on previous evidence branch, not inferred green.
+
+Local Build candidate: bounded enum capture-failure stage/class and owner-joined server-result storage status, with no exception text or value/path retention. A synthetic 30-asset nested saved report reproduced a structural-node budget denial below the existing byte cap; the fixed count cap is replaced by a cumulative byte-derived work bound while retaining privacy and size/depth limits. Prior A1/A2/C3 live error class remains unknown. Focused capture tests are local evidence only; provider/runtime/live acceptance is pending.
+
 # Source-clock/Paper-read local gates complete — candidate next
 
 Active goal docs/operations/cfo-source-clock-paper-read-20261228/goal.md. Tested applicationf469; test-only successor00e5341230f206368dc8ae317be41216d239f352. Focused1337, targeted76, fullcanonical11336/0skip/exit0, real-provider whole18/18/55sessionsrevoked-reuse401, all7webcommands green. Independent source QA/Security/Architecture scoped clear; full/provider audit pending. [Measured evidence and retained failures](../operations/cfo-source-clock-paper-read-20261228/local-validation-00e.md). READ sources fixed before Main; original publication unchanged. Client/ops/workflowbytes remain67c.
