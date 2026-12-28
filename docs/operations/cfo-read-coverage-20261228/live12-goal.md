@@ -1,6 +1,6 @@
 # Independent ordinary LIVE12 — READ coverage
 
-Status: NOT READY. No new live question, capture activation or acceptance is authorized by this document alone before the final immutable release handoff. Root retains the release reservation; QA owns authenticated execution and its verdict.
+Status: NOT READY. Final merged target `7262150a428c4654d64e8cb75251420492d66acd`; exact PRCI52308167505 passed, mainCI52324568831 pending.  No new live question, capture activation or acceptance is authorized by this document alone before the final immutable release handoff. Root retains the release reservation; QA owns authenticated execution and its verdict.
 
 Use the unchanged twelve questions/four conversations from `docs/operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md`. The retained matrix fingerprint is `4141fadd788cf667d7cf34eda10c0f547d4b872a6976654ece1650040f7ffbb8`; the current whole Markdown file SHA256 is separately `add9073a7c97a7947597164dfb16df86159e7df3fd6266bdaa102f2dcb94a0fc`. Do not confuse those two scopes. No selected retry, replacement question or extra turn. Ordinary test account and normal UI only; no protected fixture, sealed holdout, profile/plan/strategy/settings/feedback/confirmation/execution or trading write. Preserve the normal account session after capture teardown.
 
