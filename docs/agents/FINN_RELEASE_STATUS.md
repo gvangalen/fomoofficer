@@ -1,3 +1,9 @@
+# C2 fact scope: draft PR1829 CI active; merge held for A/B
+
+Single candidate e54641f9d6de3853110d03c269d13b21aa949ffa, draftPR1829, whole treea2e64b352dbc613a2494361fb6049853563ef615. Application components equal independently testedc826; backenddd678036a86fb0c363bcec192b68f1ca6d271f3b, clients/Ops/workflows unchanged from726. ExactCI52338809176 active in parallel with the remaining A/B quality gate. No main merge or deployment until that independent comparison and exactCI pass.
+
+Complete local backend11397/0skip/508.65s and real-provider worker action18/18 have independent artifact audits.55 issued sessions revoked/reuse401, queue/unacked0, exact own processes/resources stopped, peer55439 restored. The guided-follow-up subprobe is17/18, so no universal guided-profile claim. A/Bhelperv4 is HOLD_NOT_EXECUTED because its oracle still has case/selector, extra-row, pair-link and same-fact binding gaps; boundedv5 is being prepared without changing source/questions/model. Previous source and helper negatives remain retained. Production stays726/captureOFF52329688064; no new live acceptance. Root retains the release reservation.
+
 # C2 Paper fact scope: source c826 cleared; full gates next
 
 Clean tested source c826a8905822b00e76f6266c5039bddc973f4e0d. Owning ten-module suite1895 PASS; independent QA42 PASS and scoped source clear; Security/Architecture source clear. The f3/8d5 findings remain retained: the successor now keeps unavailable Paper cash and total valuation consistently unavailable while preserving independent position data and explicit zero.
