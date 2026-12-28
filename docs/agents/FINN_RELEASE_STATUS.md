@@ -1,3 +1,9 @@
+# C2 fact scope: PR1829 merged e4447955; main CI pending
+
+Definitive remote main e4447955bd888b31984be115c23d9941f2689a3e, whole treea2e64b352dbc613a2494361fb6049853563ef615 exactly matches the tested releasehead e54641f9d6de3853110d03c269d13b21aa949ffa/applicationc826. ExactPRCI52338809176 all5SUCCESS; full local11397/0skip, action18/18 and independent A/B candidate8/8 versus baseline5/8 accepted within their documented scope. MainCI52346163640 is active; no new public e444 identity, deployment or ordinaryLIVE12 acceptance yet. Last measured production remains726/captureOFF52329688064.
+
+All own local resources are stopped and peer55439 restored. The ordinary QA recipient remains safely bound and independently reverified, with no production questions started. Root keeps the immutable main/deploy/profile reservation through latest default deployment, public proof, bounded ordinary12 activation, explicit QA READY and final export/STOP/captureOFF. This evidence branch differs from runtime only in documentation; no docs-only mainpush/deploy.
+
 # C2 fact scope: all local gates accepted; exact PR CI green
 
 Single candidate e54641f9d6de3853110d03c269d13b21aa949ffa / PR1829, application byte-identical to frozen testedc826. ExactCI52338809176 all5SUCCESS; backend11312passed/85 opt-in skips/615.55s, first attempt, retry skipped. Local full11397/0skip and whole provideraction18/18 independently audited. [Independent paired synthetic A/B](../operations/cfo-paper-fact-scope-20261228/ab-combined-sanitized-verdict.md) accepted: baseline5/8, candidate8/8, each8 complete original model/source/publication chains. Model gpt-6-luna unchanged; cash/aggregate-scope wins observed, saved AAPL pair claim had no paired gain because baseline also answered that case correctly. No browser/live/universal acceptance inferred.

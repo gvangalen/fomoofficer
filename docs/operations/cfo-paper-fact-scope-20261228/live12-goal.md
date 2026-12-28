@@ -1,6 +1,6 @@
 # Independent ordinary LIVE12: Paper fact scope
 
-Status: NOT READY. This goal does not authorize questions before the final immutable production handoff. Root retains the release reservation. Current production7262150a/captureOFF52329688064 is the old negative reference, not the next test target.
+Status: NOT READY. Final merged target e4447955bd888b31984be115c23d9941f2689a3e; exactPRCI52338809176 passed, mainCI52346163640 pending. This goal does not authorize questions before the final immutable production handoff. Root retains the release reservation. Current production7262150a/captureOFF52329688064 is the old negative reference, not the next test target.
 
 Use the unchanged twelve questions and four-conversation order from docs/operations/cfo-strategy-read-subject-20261226/broader-qa-plan.md. Retained matrix fingerprint4141fadd788cf667d7cf34eda10c0f547d4b872a6976654ece1650040f7ffbb8; whole Markdown file SHA256add9073a7c97a7947597164dfb16df86159e7df3fd6266bdaa102f2dcb94a0fc. Four new ordinary conversations, three exact questions each, once only. No replacement question or selected retry after an error.
 
