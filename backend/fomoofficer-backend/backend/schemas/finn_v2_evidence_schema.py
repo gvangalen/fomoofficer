@@ -401,6 +401,8 @@ class PortfolioBotData(BaseModel):
     bot_id: Optional[int] = None
     name: Optional[str] = None
     symbol: Optional[str] = None
+    saved_pair: Optional[str] = None
+    linked_plan_pair_status: str = "unknown"
     strategy_id: Optional[int] = None
     strategy_name: Optional[str] = None
     setup_id: Optional[int] = None
@@ -483,6 +485,7 @@ class PortfolioData(BaseModel):
     valuation_available: bool = False
     environment: Optional[Literal["paper", "live"]] = None
     valuation_status: str = "unavailable"
+    pair_match_completeness: str = "not_applicable"
     valuation_as_of: Optional[datetime] = None
     unallocated_cash_eur: Optional[float] = None
     available_cash_eur: Optional[float] = None

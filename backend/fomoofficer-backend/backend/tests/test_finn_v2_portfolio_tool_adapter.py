@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
+
+import pytest
 
 from sqlalchemy import create_engine, text
 
@@ -13,6 +16,8 @@ from backend.services.portfolio_overview_service import project_portfolio
 from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
 from backend.services.finn_v2_reasoning_context_service import FinnV2ReasoningContextService
 from backend.services.finn_v2_json_safety import to_json_safe
+from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog, FinnResponsesToolError
+from backend.services.finn_v2_responses_loop import FinnResponsesLoop
 
 
 class _PortfolioRepository:
@@ -128,6 +133,152 @@ def test_portfolio_adapter_returns_the_full_existing_owner_ledger_without_a_filt
     }
 
 
+def test_saved_bot_pair_selector_keeps_exact_owner_market_and_mode():
+    adapter = _adapter()
+
+    async def owner_rows(user_id):
+        assert user_id == 17
+        return {"bots": [
+            {"bot_id": 1, "name": "EUR Paper", "symbol": "BTC", "saved_pair": "BTC/EUR",
+             "is_live": False, "is_active": False, "mode": "manual", "budget_total": 400},
+            {"bot_id": 2, "name": "USDT Paper", "symbol": "BTC", "saved_pair": "BTC/USDT",
+             "is_live": False, "is_active": True, "mode": "automatic", "budget_total": 500},
+            {"bot_id": 3, "name": "EUR Live", "symbol": "BTC", "saved_pair": "BTC/EUR",
+             "is_live": True, "is_active": True, "mode": "automatic", "budget_total": 600},
+            {"bot_id": 4, "name": "Unbound Paper", "symbol": "BTC", "saved_pair": None,
+             "is_live": False, "is_active": False, "mode": "manual", "budget_total": 100},
+        ]}
+
+    adapter.repository.get_portfolio_intelligence_context = owner_rows
+    paper = asyncio.run(adapter.execute(user_id=17, asset="BTC/EUR", environment="paper"))
+    assert [(bot.name, bot.saved_pair, bot.is_live) for bot in paper["data"].bots] == [
+        ("EUR Paper", "BTC/EUR", False),
+    ]
+    assert paper["summary"]["bot_count"] == 1
+    bare = asyncio.run(adapter.execute(user_id=17, asset="BTC", environment="paper"))
+    assert {bot.name for bot in bare["data"].bots} == {
+        "EUR Paper", "USDT Paper", "Unbound Paper",
+    }
+    live = project_portfolio(asyncio.run(owner_rows(17)), asset="BTC/EUR", environment="live")
+    assert [bot.name for bot in live.bots] == ["EUR Live"]
+    with pytest.raises(LookupError, match="portfolio_pair_conflict"):
+        asyncio.run(adapter.execute(user_id=17, asset="BTC/EUR", quote_currency="USDT",
+                                    environment="paper"))
+
+
+def test_saved_bot_catalog_normalizes_exact_pair_before_owner_read():
+    catalog = FinnResponsesToolCatalog()
+    offered = next(item for item in catalog.definitions() if item["name"] == "get_saved_bots")
+    assert "quote_currency" in offered["parameters"]["properties"]
+    call = catalog.validate("get_saved_bots", {
+        "asset": "BTC/EUR", "timeframe": None, "selection_scope": "single_subject",
+        "environment": "paper", "quote_currency": None,
+    })
+    assert call.inputs == {"asset": "BTC", "quote_currency": "EUR", "environment": "paper"}
+    with pytest.raises(FinnResponsesToolError, match="portfolio_pair_conflict"):
+        catalog.validate("get_saved_bots", {"asset": "BTC/EUR", "quote_currency": "USDT"})
+
+
+def test_exact_pair_unknown_market_identity_is_not_an_attested_empty_inventory():
+    payload = {"bots": [{"bot_id": 1, "name": "Legacy BTC Paper", "symbol": "BTC",
+                        "saved_pair": None, "is_live": False, "is_active": False}]}
+    selected = project_portfolio(payload, asset="BTC/EUR", environment="paper")
+    assert selected.bots == []
+    assert selected.valuation_status == "saved_pair_identity_incomplete"
+    assert selected.pair_match_completeness == "unknown_marketless_owner_rows"
+    assert project_portfolio({"bots": []}, asset="BTC/EUR", environment="paper").valuation_status == "empty"
+
+
+def test_saved_pair_owner_projection_reaches_actual_next_sdk_request():
+    adapter = _adapter()
+
+    async def owner_rows(user_id):
+        assert user_id == 17
+        return {"bots": [
+            {"bot_id": 1, "name": "EUR Paper", "symbol": "BTC", "saved_pair": "BTC/EUR",
+             "is_live": False, "is_active": False},
+            {"bot_id": 2, "name": "USDT Paper", "symbol": "BTC", "saved_pair": "BTC/USDT",
+             "is_live": False, "is_active": True},
+        ]}
+
+    adapter.repository.get_portfolio_intelligence_context = owner_rows
+
+    async def execute(call):
+        result = await adapter.execute(user_id=17, **call.inputs)
+        return {"status": "completed", "results": [{
+            "scope": "read_portfolio", "status": "completed",
+            "data": to_json_safe(result["data"]), "summary": result["summary"],
+        }]}
+
+    class _Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            if len(self.requests) == 1:
+                return SimpleNamespace(id="select", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="pair-1", name="get_saved_bots",
+                                    arguments=json.dumps({"asset": "BTC/EUR", "timeframe": None,
+                                                          "selection_scope": "single_subject",
+                                                          "environment": "paper"}))])
+            return SimpleNamespace(id="answer", status="completed", output_text="Gelezen.", output=[])
+
+    responses = _Responses()
+    asyncio.run(FinnResponsesLoop(
+        client=SimpleNamespace(responses=responses), executor=execute,
+    ).run(message="Welke BTC/EUR Paper bot heb ik?", instructions="Lees de bron.", model_led_coach=True))
+    output = next(item["output"] for item in responses.requests[1]["input"]
+                  if item.get("type") == "function_call_output")
+    sdk = json.loads(output)
+    assert [bot["name"] for bot in sdk["results"][0]["data"]["bots"]] == ["EUR Paper"]
+    assert sdk["results"][0]["data"]["bots"][0]["saved_pair"] == "BTC/EUR"
+
+
+def test_repository_attests_saved_market_pair_without_relabeling_conflicting_ledger():
+    engine = create_engine("sqlite://")
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE trading_markets (id INTEGER, asset_symbol TEXT, quote_currency TEXT)"))
+        connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
+        connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))
+        connection.execute(text("CREATE TABLE bot_ledger (user_id INTEGER, bot_id INTEGER, entry_type TEXT, valuation_version INTEGER)"))
+        connection.execute(text("CREATE TABLE asset_catalog (symbol TEXT, quote_currency TEXT)"))
+        connection.execute(text("INSERT INTO trading_markets VALUES (1,'BTC','EUR'),(2,'BTC','USDT')"))
+        connection.execute(text("INSERT INTO bot_configs VALUES (1,17,'EUR Paper','BTC',11,0,0,'manual',400,0,'balanced',1,NULL,NULL),(2,17,'USDT Paper','BTC',NULL,1,0,'manual',500,0,'balanced',2,NULL,NULL),(3,17,'EUR Live','BTC',NULL,1,1,'manual',600,0,'balanced',1,NULL,NULL),(4,99,'Foreign EUR','BTC',NULL,1,0,'manual',100,0,'balanced',1,NULL,NULL),(5,17,'Conflicted ledger','ETH',15,1,0,'manual',200,0,'balanced',1,NULL,NULL),(6,17,'Parent pair conflict','BTC',16,1,0,'manual',250,0,'balanced',1,NULL,NULL)"))
+        connection.execute(text("INSERT INTO strategies VALUES (11,17,101,'EUR plan',1),(15,17,105,'Conflict plan',2),(16,17,106,'Wrong strategy market',2)"))
+        connection.execute(text("INSERT INTO setups VALUES (101,17,'EUR setup','BTC/EUR',1),(105,17,'Wrong setup','ETH',2),(106,17,'EUR setup under wrong strategy','BTC',1)"))
+        connection.execute(text("INSERT INTO bot_portfolios VALUES (5,17,'ETH',100,2,100,50,0)"))
+
+        class _Session:
+            async def execute(self, query, parameters):
+                return connection.execute(query, parameters)
+
+        repository = BotRepository(_Session())
+        repository.get_valuatable_market_prices = AsyncMock(return_value={})
+        repository.get_valuatable_exact_market_prices = AsyncMock(return_value={})
+        repository.get_portfolio_fx_rates = AsyncMock(return_value={})
+        payload = asyncio.run(repository.get_portfolio_intelligence_context(17))
+    assert len(payload["bots"]) == 5
+    paper = project_portfolio(payload, asset="BTC/EUR", environment="paper")
+    assert [bot.name for bot in paper.bots] == ["EUR Paper", "Conflicted ledger", "Parent pair conflict"]
+    assert paper.bots[0].saved_pair == "BTC/EUR"
+    assert paper.bots[0].linked_plan_pair_status == "verified"
+    assert paper.bots[0].operational_status == "paused"
+    assert paper.bots[1].valuation_status == "asset_identity_conflict"
+    assert paper.bots[1].linked_plan_pair_status == "conflict"
+    assert paper.bots[1].setup_name == "Wrong setup"
+    assert paper.bots[1].position_qty is None
+    assert paper.bots[1].cash_eur is None
+    assert paper.bots[2].linked_plan_pair_status == "conflict"
+    assert paper.bots[2].valuation_status == "asset_identity_conflict"
+    assert [bot.name for bot in project_portfolio(payload, asset="BTC/USDT", environment="paper").bots] == ["USDT Paper"]
+    assert [bot.name for bot in project_portfolio(payload, asset="BTC/EUR", environment="live").bots] == ["EUR Live"]
+    engine.dispose()
+
+
 def test_portfolio_context_keeps_named_bot_beyond_first_eight_rows():
     facts = FinnV2ReasoningContextService(session=object())._sanitize_facts({
         "global": {},
@@ -143,11 +294,12 @@ def test_portfolio_repository_keeps_saved_asset_for_bot_without_linked_strategy(
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT)"))
-        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
         connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_ledger (user_id INTEGER, bot_id INTEGER, entry_type TEXT, valuation_version INTEGER)"))
+        connection.execute(text("CREATE TABLE trading_markets (id INTEGER, asset_symbol TEXT, quote_currency TEXT)"))
         connection.execute(text("CREATE TABLE asset_catalog (symbol TEXT, quote_currency TEXT)"))
         connection.execute(text("INSERT INTO bot_configs VALUES (1, 17, 'Apple Paper', 'AAPL', NULL, 1, 0, 'manual', 110, 0, 'balanced', NULL, NULL, NULL)"))
         connection.execute(text("INSERT INTO bot_portfolios VALUES (99, 1, 'AAPL', 900, 0, 0, 0, 0)"))
@@ -173,11 +325,12 @@ def test_native_usdt_quote_is_not_reported_as_eur_portfolio_value():
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT)"))
-        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
         connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_ledger (user_id INTEGER, bot_id INTEGER, entry_type TEXT, valuation_version INTEGER)"))
+        connection.execute(text("CREATE TABLE trading_markets (id INTEGER, asset_symbol TEXT, quote_currency TEXT)"))
         connection.execute(text("INSERT INTO bot_configs VALUES (1, 17, 'ETH Paper', 'ETH', NULL, 1, 0, 'manual', 500, 0, 'balanced', NULL, NULL, NULL)"))
         connection.execute(text("INSERT INTO bot_portfolios VALUES (17, 1, 'ETH', 100, 1, 2000, 2000, 0)"))
 
@@ -203,11 +356,12 @@ def test_dated_usdt_fx_values_a_position_without_treating_usdt_as_eur():
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT)"))
-        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
         connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_ledger (user_id INTEGER, bot_id INTEGER, entry_type TEXT, valuation_version INTEGER)"))
+        connection.execute(text("CREATE TABLE trading_markets (id INTEGER, asset_symbol TEXT, quote_currency TEXT)"))
         connection.execute(text("INSERT INTO bot_configs VALUES (1, 17, 'ETH Paper', 'ETH', NULL, 1, 0, 'manual', 500, 0, 'balanced', NULL, NULL, NULL)"))
         connection.execute(text("INSERT INTO bot_portfolios VALUES (17, 1, 'ETH', 100, 1, 2000, 2000, 0)"))
 
@@ -238,11 +392,12 @@ def test_old_eur_quote_is_not_reported_as_current_value():
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT)"))
-        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
         connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_ledger (user_id INTEGER, bot_id INTEGER, entry_type TEXT, valuation_version INTEGER)"))
+        connection.execute(text("CREATE TABLE trading_markets (id INTEGER, asset_symbol TEXT, quote_currency TEXT)"))
         connection.execute(text("INSERT INTO bot_configs VALUES (1, 17, 'EUR Paper', 'BTCEUR', NULL, 1, 0, 'manual', 500, 0, 'balanced', NULL, NULL, NULL)"))
         connection.execute(text("INSERT INTO bot_portfolios VALUES (17, 1, 'BTCEUR', 100, 1, 2000, 2000, 0)"))
 
@@ -424,4 +579,5 @@ def test_portfolio_tool_dispatch_passes_only_the_contract_derived_asset_filter()
         )
     )
 
-    assert captured == {"user_id": 17, "asset": "SOL", "environment": None}
+    assert captured == {"user_id": 17, "asset": "SOL", "quote_currency": None,
+                        "environment": None}

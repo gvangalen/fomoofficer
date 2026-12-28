@@ -2,6 +2,8 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 import asyncio
+import json
+from types import SimpleNamespace
 
 from backend.services.finn_v2_read_time_projection import project_read_time_provenance
 
@@ -82,6 +84,78 @@ def test_report_generation_does_not_promote_legacy_normalized_alias():
     verified = project_read_time_provenance(raw)["results"][0]["data"]
     assert verified["generation_clock"]["zone_verified"] is True
     assert verified["generation_clock"]["utc"] == "2026-11-27T09:09:17+00:00"
+
+
+def test_current_decision_and_older_report_snapshot_keep_distinct_model_clock_roles():
+    report_bot = {"bot_id": 7, "latest_decision": {
+        "at_amsterdam": "2026-12-27 05:15:33 CET", "reason": "old hold",
+    }}
+    raw = {"results": [
+        {"scope": "read_review_history", "status": "completed", "data": {
+            "latest_bot_decisions": [{"bot_id": 7, "decision_source_time_raw":
+                "2026-12-27 22:45:18.108372", "decision_time_zone_verified": False,
+                "decision_at_amsterdam": "2026-12-27 23:45:18 CET"}],
+        }},
+        {"scope": "read_latest_report", "status": "completed", "data": {
+            "score_source_snapshot": {"report_v2": {"automation": {"bots": [report_bot]}}},
+        }},
+    ]}
+    before = deepcopy(raw)
+    model = project_read_time_provenance(raw)
+    assert raw == before
+    current = model["results"][0]["data"]["latest_bot_decisions"][0]
+    assert current["decision_clock"]["source_zone"] == "unknown"
+    assert current["decision_clock"]["instant"] is None
+    historical = model["results"][1]["data"]["score_source_snapshot"]["report_v2"]["automation"]["bots"][0]
+    assert "latest_decision" not in historical
+    decision = historical["decision_in_saved_report"]
+    assert decision["clock"]["basis"] == "historical_report_decision_without_attested_source"
+    assert decision["clock"]["zone_verified"] is False
+    assert decision["clock"]["instant"] is None
+    assert "legacy_display_unverified" not in decision
+    assert "at_amsterdam" not in decision and "at" not in decision
+
+
+def test_actual_responses_loop_sdk_round_receives_distinct_current_and_historical_roles():
+    from backend.services.finn_v2_responses_loop import FinnResponsesLoop
+
+    class _Responses:
+        def __init__(self):
+            self.requests = []
+
+        async def create(self, **kwargs):
+            self.requests.append(kwargs)
+            if len(self.requests) == 1:
+                return SimpleNamespace(id="read-1", status="completed", output_text="", output=[
+                    SimpleNamespace(type="function_call", call_id="call-1",
+                                    name="get_decision_history", arguments=json.dumps({
+                                        "asset": "AAPL", "timeframe": None,
+                                        "selection_scope": "single_subject", "report_date": None}))])
+            return SimpleNamespace(id="answer-1", status="completed", output_text="Nog geen tijdclaim.", output=[])
+
+    raw = {"status": "completed", "results": [
+        {"scope": "read_review_history", "status": "completed", "data": {
+            "latest_bot_decisions": [{"decision_source_time_raw": "2026-12-27 22:45:18",
+                                      "decision_time_zone_verified": False}] }},
+        {"scope": "read_latest_report", "status": "completed", "data": {
+            "score_source_snapshot": {"report_v2": {"automation": {"bots": [
+                {"latest_decision": {"at_amsterdam": "2026-12-27 05:15:33 CET", "reason": "old hold"}}]}}}}},
+    ]}
+    before = deepcopy(raw)
+    responses = _Responses()
+    asyncio.run(FinnResponsesLoop(
+        client=SimpleNamespace(responses=responses), executor=AsyncMock(return_value=raw),
+    ).run(message="Wanneer was de laatste beslissing?", instructions="Lees de bron.", model_led_coach=True))
+    assert raw == before
+    output = next(item["output"] for item in responses.requests[1]["input"]
+                  if item.get("type") == "function_call_output")
+    sdk = json.loads(output)
+    current = sdk["results"][0]["data"]["latest_bot_decisions"][0]
+    historical = sdk["results"][1]["data"]["score_source_snapshot"]["report_v2"]["automation"]["bots"][0]
+    assert current["decision_clock"]["source_zone"] == "unknown"
+    assert current["decision_clock"]["instant"] is None
+    assert historical["decision_in_saved_report"]["clock"]["instant"] is None
+    assert "05:15" not in output and "at_amsterdam" not in output
 
 
 def test_report_adapter_attests_only_aware_source_timestamp():

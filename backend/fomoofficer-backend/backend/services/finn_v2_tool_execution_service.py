@@ -842,6 +842,7 @@ class FinnV2ToolExecutionService:
             # contract. It originates from the persisted contract-derived
             # selector view, never a client-supplied user identity.
             kwargs = {"user_id": user_id, "asset": selector.get("asset"),
+                      "quote_currency": selector.get("quote_currency"),
                       "environment": selector.get("environment")}
             if selector.get("historical_date"):
                 kwargs["historical_date"] = selector["historical_date"]

@@ -833,6 +833,11 @@ class FinnResponsesReadExecutor:
                 )
         if call.name in {"get_portfolio_and_exposure", "get_saved_bots"}:
             output["evidence_boundary"] = (
+                "For an exact requested pair, data.pair_match_completeness=unknown_marketless_owner_rows "
+                "means some owner bots have no attested saved market; an empty bots list does not prove absence. "
+                "bots[].saved_pair is the bot's saved market identity. "
+                "bots[].linked_plan_pair_status=verified requires matching saved setup and strategy markets; "
+                "conflict or base_asset_only does not attest that linked plan's exact pair. "
                 "For a saved bot, bots[].operational_status=paused means it is paused; "
                 "do not call that bot inactive, removed, or broken. "
                 "Each bots[].budget_total_eur is that saved bot's own budget limit. "
