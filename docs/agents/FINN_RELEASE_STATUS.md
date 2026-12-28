@@ -1,3 +1,13 @@
+# Score provenance input repair
+
+Status: ACTIVE explicit user goal, baseline main/live e4447955bd888b31984be115c23d9941f2689a3e; previous capture OFF52351745602. Previous ordinary LIVE12 measurement12/12 accepted, content42PASS/6FAIL, C2fourPASS, retained unchanged.
+
+Investigate and structurally repair missing oldest indicator-source moments in Main coaching via coherent source contract/context, not per-question/asset rules or post-answer modification. Preserve unknown timezones, report-versus-indicator-versus-retrieval distinction, fact scope, source provenance and all action/owner/confirmation/execution guards. Reproduce all four disclosed omissions and known-date/unknown-clock cases. Existing QA independently reviews source and original provider answers; Security/Architecture review boundary. Local full/provider/action gates and exact CI precede deployment; Root verifies public identity only. After explicit READY, existing QA asks the same fixed ordinary twelve questions once in four new three-turn conversations under bounded consent/export, no business/profile/plan/strategy/settings/feedback/action writes or protected runner. All48 cells plus source/measurement/publication separately graded. All leases STOP and exports verified before captureOFF. Terminal verdict does not start a new repair cycle.
+
+Isolated worktree codex/cfo-score-provenance-20261228; no prior WIP integrated. Root holds main/deploy reservation. Peer55439 is not available without renewed controlled handoff. No runtime, candidate, merge/deploy or new live QA yet.
+
+# Retained previous release history
+
 # C2 Paper fact scope: local whole gates complete; draft CI preparation
 
 Frozen application c826a8905822b00e76f6266c5039bddc973f4e0d: owning1895, independent QA42, fullcanonical11397/0skip/exit0 and whole real-provider action18/18, with independent source/full/action audits. [Measured evidence and limits](../operations/cfo-paper-fact-scope-20261228/local-validation-c826.md). All own full/action resources stopped and peer55439 restored. Original sourcef3/8d5 and helperv3 negatives retained. Fixed synthetic A/B remains pending; no merge/deployment before that independent gate and exactCI succeed.
