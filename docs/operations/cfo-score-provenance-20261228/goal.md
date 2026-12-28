@@ -1,3 +1,5 @@
+Terminal outcome: source registration range reaches actualSDK, but ordinaryLIVE12 broadercoaching NOT_ACCEPTED42P/6F/0U (A1/A2/C3 attribution; A1/C3evidenceage). Measurement12/12PASS, release67f/captureOFF52370324633SUCCESS. See terminal-release.md. Noautomaticnewrepair.
+
 # Score provenance input repair
 
 Status: ACTIVE explicit user goal, baseline main/live e4447955bd888b31984be115c23d9941f2689a3e; previous capture OFF52351745602. Previous ordinary LIVE12 measurement12/12 accepted, content42PASS/6FAIL, C2fourPASS, retained unchanged.
