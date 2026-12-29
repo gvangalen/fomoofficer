@@ -105,6 +105,18 @@ async def resolve_plan_choice(session, *, run, preceding, runs, selection):
     return None
 
 
+def selection_read_allowed(name):
+    """Only sources bound by saved ID, exact market, or trader profile.
+
+    Owner-wide histories, portfolio and bot collections are not evidence
+    for this one setup. New capabilities need a binding before use here.
+    """
+    from backend.services.finn_v2_responses_tool_catalog import MARKET_PAIR_READS
+    return (name in {"get_saved_setup_inventory", "get_linked_strategies", "get_my_profile_and_risk_style"}
+            or (name in MARKET_PAIR_READS and name not in {
+                "get_setup_market_matches", "get_personal_asset_outlook"}))
+
+
 def bind_plan_read(inputs, plan):
     """The provider selects the read tool, the clicked plan supplies its identity."""
     asset, quote = plan["pair"].split("/")

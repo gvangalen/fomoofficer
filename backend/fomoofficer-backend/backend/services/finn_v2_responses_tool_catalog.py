@@ -242,11 +242,7 @@ class FinnResponsesToolCatalog:
                     "type": "function", "name": "begin_available_proposal",
                     "description": (
                         "Select the verified available next proposal step after the immediately "
-                        "preceding saved action. When the current user accepts the offered "
-                        "next step, including a brief acceptance, call this tool to begin "
-                        "collecting it. Only this handoff starts that workflow. Questions "
-                        "about the saved record remain reads. A draft is never execution "
-                        "authority. FINN binds its operation and current owner target "
+                        "preceding saved action. FINN binds its operation and current owner target "
                         "server-side, then uses the existing draft and confirmation workflow. "
                         "Use a READ or EVALUATE tool for questions and discussion."
                     ),

@@ -663,19 +663,11 @@ class FinnResponsesLoop:
                 + json.dumps({"confirmed_action_subject": confirmed_action_read_context},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         if model_led_coach and read_only_turn and confirmed_action_next_step:
-            # The UI offers a single optional draft after a committed action.
-            # Supply its meaning, not a fabricated assistant turn or consent.
-            offer = {"strategy": "prepare a strategy for the saved setup",
-                     "paper": "prepare a Paper bot for the saved strategy"}.get(
-                         confirmed_action_next_step.get("available_next_step"))
             current_input.append({"role": "user", "content": (
                 "Server-verified eligible next step after the immediately preceding saved action. "
-                + (f"The client offer is 'Would you like to {offer}?'. "
-                   "Interpret a reply to that offer using the current message. If it accepts, "
-                   "call begin_available_proposal to start the draft without repeating the offer. "
-                   if offer else "")
-                + "This context does not attest that a UI question was displayed or accepted. "
-                "A new draft needs owner validation and separate confirmation: "
+                "This does not attest that a UI question was displayed or that the user "
+                "accepted it; any new proposal still needs current owner validation "
+                "and separate confirmation: "
                 + json.dumps({"confirmed_action_next_step": confirmed_action_next_step},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         if model_led_coach and read_only_turn and active_workflow_context:
@@ -816,6 +808,9 @@ class FinnResponsesLoop:
                     or item["name"] in {"get_open_dca_draft", "get_open_plan_draft"}
                     or item["name"] in {"begin_existing_proposal", "begin_available_proposal"}
                 ]
+            if verified_plan_choice:
+                from backend.services.finn_v2_plan_choices import selection_read_allowed
+                definitions = [tool for tool in definitions if selection_read_allowed(tool["name"])]
             if native_proposal_choice and active_workflow_context and not trace:
                 # A plan reference resolves a READ. Supplying an input to an
                 # unsaved workflow needs the existing server-side collector.
@@ -1213,6 +1208,13 @@ class FinnResponsesLoop:
                 and not limited_evaluations and not proposal_selected and not repair_tool_name
             )
             if priority_process:
+                kwargs["tool_choice"] = "none"
+            # Once Main has requested a choice and the complete read can
+            # supply buttons, its next output is the question for that read.
+            if (trace and trace[-1]["name"] == "get_saved_setup_inventory"
+                    and trace[-1]["status"] == "completed"
+                    and (trace[-1].get("arguments") or {}).get("answer_mode") == "choose"
+                    and trace[-1]["result"].get("plan_choice_count", 0) >= 2):
                 kwargs["tool_choice"] = "none"
             if kwargs.get("tool_choice") == "none":
                 kwargs["tools"] = []

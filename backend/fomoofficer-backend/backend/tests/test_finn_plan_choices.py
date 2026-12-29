@@ -61,6 +61,7 @@ def test_model_question_and_owner_buttons_then_read_only_resume():
     trace = first.response.tool_trace
     assert trace[0]["result"]["plan_choice_count"] == 2
     assert "plan_choice_count" in str(log[1]["input"])
+    assert log[1]["tools"] == [] and log[1]["tool_choice"] == "none"
     choices = offered_plans(trace, user_id=7, run_id="first")
     assert [c["label"] for c in choices] == ["Dagplan · SOL/EUR · 4H", "Swingplan · SOL/EUR · 4H"]
     assert not offered_plans(trace, user_id=8, run_id="first")
@@ -176,3 +177,47 @@ def test_clicked_pair_binds_independent_market_reads_before_dispatch():
         else:
             assert len(reads) == 1
             assert reads[0]["quote_currency"] == "EUR" and "setup_id" not in reads[0]
+
+
+@pytest.mark.parametrize("tool", ["get_saved_bots", "get_decision_history",
+                                  "get_portfolio_and_exposure", "get_setup_market_matches"])
+def test_choice_cannot_expand_to_sibling_records(tool):
+    calls = []
+    choice = {"original_question": "Wat is mijn botstatus?", "selected_plan": {
+        "name": "Kern", "setup_id": 12, "pair": "SOL/EUR", "timeframe": "4H", "market_id": 99}}
+    from backend.services.finn_v2_responses_loop import FinnResponsesError
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        turn(tool, {"asset": None}, "Ik kan dit hier niet vaststellen.", calls,
+             message="Kern · SOL/EUR · 4H", verified_plan_choice=choice)
+    assert tool not in {item["name"] for item in calls[0]["tools"]}
+    assert len(calls) == 1  # neither a broad read nor a provider follow-up
+
+
+@pytest.mark.parametrize(("visible", "lab"), [(False, False), (True, True)])
+def test_click_never_enters_shadow_or_experimental_chat(monkeypatch, visible, lab):
+    from contextlib import asynccontextmanager
+    from backend.services import finn_v2_run_service as worker
+    from backend.infrastructure.repositories.finn_v2_run_repository import FinnV2RunRepository
+
+    row = NS(message="Start een bot", conversation_id="owner-chat", status="planned",
+             client_context_json={"plan_choice": {"key": "x", "run_id": "first"}})
+
+    @asynccontextmanager
+    async def session():
+        yield NS(commit=AsyncMock())
+
+    if lab:
+        monkeypatch.setenv("APP_ENV", "local_finn")
+        monkeypatch.setenv("FINN_DATA_ONLY_READ_EXPERIMENT", "1")
+        monkeypatch.setenv("FINN_DATA_ONLY_READ_LAB_OWNER_ID", "7")
+    monkeypatch.setattr(worker, "async_session_factory", session)
+    monkeypatch.setattr(FinnV2RunRepository, "get_by_id_for_user", AsyncMock(return_value=row))
+    service = worker.FinnV2RunService
+    monkeypatch.setattr(service, "_is_visible_run", staticmethod(lambda _: visible))
+    monkeypatch.setattr(service, "persist_transition", AsyncMock())
+    failed = AsyncMock()
+    monkeypatch.setattr(service, "terminalize_unavailable", failed)
+    for name in ("prepare_data_only_read_turn", "prepare_responses_turn", "prepare_canonical_model_turn"):
+        monkeypatch.setattr(service, name, AsyncMock(side_effect=AssertionError(name)))
+    asyncio.run(service.run_foundation_lifecycle_owned(run_id="clicked", user_id=7))
+    failed.assert_awaited_once_with(run_id="clicked", user_id=7, error_code="plan_choice_unavailable")

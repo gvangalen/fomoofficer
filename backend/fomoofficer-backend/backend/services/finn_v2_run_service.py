@@ -8783,8 +8783,19 @@ class FinnV2RunService:
                     if run is None:
                         raise LookupError("FINN V2 run not found")
                     visible = transition_service._is_visible_run(run)
+                    # A submitted label is untrusted record data, never a free
+                    # chat instruction. Only the canonical reader can resolve it.
+                    clicked = "plan_choice" in (getattr(run, "client_context_json", None) or {})
+                    if clicked and not visible:
+                        await transition_service.terminalize_unavailable(
+                            run_id=run_id, user_id=user_id, error_code="plan_choice_unavailable",
+                        )
+                        await session.commit()
+                        selector_started.set()
+                        selection_ready.set()
+                        return
                     run_message = run.message
-                    if visible and foreign_account_data_requested(run_message):
+                    if visible and not clicked and foreign_account_data_requested(run_message):
                         locale = resolve_chat_locale(
                             normalize_locale(
                                 (getattr(run, "workspace_hints_json", None) or {}).get("locale")
@@ -8815,6 +8826,15 @@ class FinnV2RunService:
                 )
                 local_read = False
                 lab_owned = data_only_read_designated_owner(user_id)
+                if lab_owned and clicked:
+                    selector_started.set()
+                    selection_ready.set()
+                    async with async_session_factory() as session:
+                        await cls(session).terminalize_unavailable(
+                            run_id=run_id, user_id=user_id, error_code="plan_choice_unavailable",
+                        )
+                        await session.commit()
+                    return
                 if lab_owned:
                     async with async_session_factory() as session:
                         service = cls(session)
@@ -8897,6 +8917,8 @@ class FinnV2RunService:
                     if candidate is None:
                         raise LookupError("FINN V2 run not found")
                     canonical_visible = cls._is_visible_run(candidate)
+                    if clicked and not canonical_visible:
+                        raise RuntimeContractConflictError("plan_choice_unavailable")
                 if canonical_visible:
                     from backend.services.ai_usage_observability_service import ai_usage_context
                     with ai_usage_context(entry_point="finn_v2_responses", user_id=user_id):
@@ -8905,6 +8927,8 @@ class FinnV2RunService:
                             selector_started=selector_started,
                             selection_ready=selection_ready,
                         )
+                    if clicked and prepared.proposal_analysis is not None:
+                        raise RuntimeContractConflictError("plan_choice_read_only")
                     if prepared.proposal_analysis is None:
                         admission = prepared.model_owned_read_admission
                         if admission is None or not admission.matches(

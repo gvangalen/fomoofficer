@@ -4533,6 +4533,10 @@ class FinnResponsesFrontDoor:
             return result
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
+            if selection:
+                from backend.services.finn_v2_plan_choices import selection_read_allowed
+                if not selection_read_allowed(call.name):
+                    return {"status": "unavailable", "reason": "selected_plan_scope_unavailable", "results": []}
             if call.name in {"begin_existing_proposal", "begin_available_proposal"}:
                 if not proposal_choice or call.operation_id not in catalog.handoff_operations():
                     return {"status": "unavailable", "reason": "native_read_capability_denied"}
@@ -4618,7 +4622,7 @@ class FinnResponsesFrontDoor:
                     inputs["setup_ids"] = [plan["setup_id"]]
                 elif "read_active_setup" in call.read_tools:
                     inputs = bound_inputs
-                elif call.name in MARKET_PAIR_READS or inputs.get("asset") is not None:
+                elif call.name in MARKET_PAIR_READS:
                     inputs["asset"] = bound_inputs["asset"]
                     inputs["quote_currency"] = bound_inputs["quote_currency"]
             elif "read_active_setup" in call.read_tools and inputs.get("reference") != "previous_confirmed_action":
