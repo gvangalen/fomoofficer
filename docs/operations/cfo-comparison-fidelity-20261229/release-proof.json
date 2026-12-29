@@ -1,0 +1,77 @@
+{
+  "measured_at": "2026-12-29T12:54:16.506495+00:00",
+  "source_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+  "tls": "default_verified_no_bypass",
+  "surfaces": {
+    "backend": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+          "build_time": "2026-12-29T12:51:46Z"
+        }
+      }
+    },
+    "frontend": {
+      "status": 200,
+      "body": {
+        "service": "frontend",
+        "commit_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+        "build_time": "2026-12-29T12:51:46Z"
+      }
+    }
+  },
+  "pr": 1834,
+  "source": "f1b4f6cf397145a7811fc6e5b3b7f3d05303a22c",
+  "pr_ci": 52517840549,
+  "main_ci": 52521210850,
+  "main_backend": {
+    "passed": 11517,
+    "skipped": 108,
+    "seconds": 900.24,
+    "retry": "skipped"
+  },
+  "default_deploy": 52523882565,
+  "activation": 52524423153,
+  "activation_status": "SUCCESS",
+  "no_newer_pending_deploy": true,
+  "capture_request": {
+    "protected": false,
+    "ordinary": true,
+    "owner_cap": 12,
+    "recipient_public": "7RMTCs9cypUYe1ZCFESf8lXer8Xg5KI/o8LwTOI8ZTk=",
+    "fingerprint": "7d821549448fb5eb57f8db8c21ab8c2ae604c8ec0014f3a541d50ddfab9695c5"
+  },
+  "default_public_proof": {
+    "measured_at": "2026-12-29T12:50:34.847888+00:00",
+    "source_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+    "tls": "default_verified_no_bypass",
+    "surfaces": {
+      "backend": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message": "API is running",
+          "app_env": "production",
+          "build": {
+            "service": "backend",
+            "commit_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+            "build_time": "2026-12-29T12:48:20Z"
+          }
+        }
+      },
+      "frontend": {
+        "status": 200,
+        "body": {
+          "service": "frontend",
+          "commit_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+          "build_time": "2026-12-29T12:48:20Z"
+        }
+      }
+    }
+  }
+}

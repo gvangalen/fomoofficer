@@ -1,3 +1,11 @@
+# READY — immutable independent ordinary LIVE12 on 1d094
+
+Status: READY, explicitly authorized after verified final deployment. Exact main/backend/frontend1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd; mainCI52521210850 all5SUCCESS/defaultAutoDeploy52523882565SUCCESS/latestordinarycap12activation52524423153SUCCESS/protectedfalse/newpinnedQArecipient. NormalverifiedTLS12:54:16.506495Z bothHTTP200/productionok/exactSHA/build12:51:46Z; remote main1d094/no newerpending. Exactlythe12predeclaredquestions and consent/private4exports/STOP are authorizednow; no businesswrites/protectedrunner. RootwillOFFsameSHAafterSAFE. Historical checkpoints below do notoverride this READY.
+
+# Deployment checkpoint — activation pending, NOT READY
+
+MainCI52521210850 all5SUCCESS (backend11517PASS108skip900.24s firstattempt/retryskipped), defaultAutoDeploy52523882565SUCCESS. VerifiedTLS12:50:34.847888Z bothHTTP200/productionok/exact1d094/build12:48:20Z. Ordinarycap12 activation52524423153 is requested/inprogress: protectedfalse/newQArecipient7RMTCs...fingerprint7d821... as pinned below. No new questions or consent before finalactivation/publicproof/explicitREADY.
+
 # Prepared — same ordinary LIVE12 on final 1d094
 
 Status: PREPARED, NOT READY. Final main target1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd; exact PRheadf1b4f6cf397145a7811fc6e5b3b7f3d05303a22c/tree41b43175d44b39ddbe0ef268be959cdb3cdf36c0. MainCI52521210850 in progress; no publicnewSHA or liveQAclaim. Only a later successful lastmainCI/defaultAutoDeploy/ordinaryactivation/publicSHA and explicitREADY authorize questions/consent. Historical goals/results inactive.
