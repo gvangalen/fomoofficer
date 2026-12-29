@@ -479,7 +479,9 @@ def test_collecting_workflow_facts_reach_main_sdk_before_tool_choice(monkeypatch
     ))
     assert result.response.text == "Ik lees het concept."
     request = provider.requests[0]
-    assert any(item["name"] == "begin_existing_proposal" for item in request["tools"])
+    handoff = next(t for t in request["tools"] if t["name"] == "begin_existing_proposal")
+    assert "server collector" in handoff["description"]
+    assert request["tool_choice"] == "auto"
     active = [item for item in request["input"] if "\"active_workflow\"" in item.get("content", "")]
     assert len(active) == 1
     facts = json.loads(active[0]["content"].split(": ", 1)[1])["active_workflow"]

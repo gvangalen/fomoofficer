@@ -808,6 +808,20 @@ class FinnResponsesLoop:
                     or item["name"] in {"get_open_dca_draft", "get_open_plan_draft"}
                     or item["name"] in {"begin_existing_proposal", "begin_available_proposal"}
                 ]
+            if native_proposal_choice and active_workflow_context and not trace:
+                # A plan reference resolves a READ. Supplying an input to an
+                # unsaved workflow needs the existing server-side collector.
+                for tool in definitions:
+                    if tool["name"] == "begin_existing_proposal":
+                        tool["description"] += (
+                            " For an active_workflow collecting user inputs, when the user "
+                            "supplies a requested value or corrects a draft field, call this "
+                            "tool with that workflow's operation_id and user_request. Only "
+                            "the server collector can record their answer and ask for the "
+                            "next missing input. Never simulate collection in chat. Questions "
+                            "about a draft and plan navigation remain reads. A field value "
+                            "is not confirmation or execution authority."
+                        )
             if previous_answer_only or (
                 rejection_feedback and rejection_feedback.get("repair_mode") == "explain_limit"
             ):
