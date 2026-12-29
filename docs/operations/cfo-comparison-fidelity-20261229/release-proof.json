@@ -73,5 +73,62 @@
         }
       }
     }
+  },
+  "capture_off": {
+    "run_id": 52530178670,
+    "status": "SUCCESS",
+    "request": {
+      "protected": false,
+      "ordinary": false,
+      "owner_cap": 3,
+      "recipient_public": ""
+    },
+    "public_proof": {
+      "measured_at": "2026-12-29T13:27:04.873252+00:00",
+      "source_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+      "tls": "default_verified_no_bypass",
+      "surfaces": {
+        "backend": {
+          "status": 200,
+          "body": {
+            "status": "ok",
+            "message": "API is running",
+            "app_env": "production",
+            "build": {
+              "service": "backend",
+              "commit_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+              "build_time": "2026-12-29T13:25:22Z"
+            }
+          }
+        },
+        "frontend": {
+          "status": 200,
+          "body": {
+            "service": "frontend",
+            "commit_sha": "1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd",
+            "build_time": "2026-12-29T13:25:22Z"
+          }
+        }
+      }
+    },
+    "cancelled_pre_production_run": 52528199008,
+    "cancel_reason": "checkout git unshallow had no visible progress for >10 minutes; cancelled before production; identical bounded workflow retry, not a content-test retry"
+  },
+  "qa_terminal": {
+    "measurement": "12/12 complete; four private exports verified and four UI leases stopped",
+    "publication": "PASS in observed scope; original SDK/server/terminal text identical in 12/12, DOM independently observed",
+    "source_use": "PARTIAL honestly bounded",
+    "content": "NOT ACCEPTED",
+    "cells": {
+      "pass": 46,
+      "fail": 2,
+      "unknown": 0
+    },
+    "first_deviations": [
+      "A1 S3: separate available 1D BTC/EUR alternative omitted",
+      "A3 S3: confusing garbled original AAPL/BTC/EUR sentence"
+    ],
+    "sanitized_report_sha256": "b07c2a08be418354d2c007d9f5a88b2672b23f69d317c680239402761eebab36",
+    "no_active_qa": true
   }
 }

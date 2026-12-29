@@ -1,3 +1,15 @@
+# Terminal — PR #1834 deployed, independent content NOT ACCEPTED
+
+Definitive main/backend/frontend `1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd`, whole tree `41b43175d44b39ddbe0ef268be959cdb3cdf36c0`, byte-identical to frozen tested source `f1b4f6cf397145a7811fc6e5b3b7f3d05303a22c`. PR CI 52517840549 and main CI 52521210850: all five SUCCESS. Default Auto Deploy 52523882565 and ordinary capture activation 52524423153: SUCCESS.
+
+Independent ordinary LIVE12 is terminal: 12/12 complete captures, four private exports verified and four UI leases stopped. Original SDK text equals server answer and terminal/projected text for all twelve; QA observed the corresponding DOM. Content **46 PASS / 2 FAIL / 0 UNKNOWN**, **NOT ACCEPTED**: A1 S3 now compares both 4H plans correctly but omits the available separate 1D BTC/EUR alternative; A3 S3 contains a confusing garbled sentence in original Main text. Source use is PARTIAL but honestly bounded; publication is PASS within the observed scope. No hidden reasoning or broad business database no-write audit is claimed. Sanitized report `live12-terminal-qa.md`, SHA256 `b07c2a08be418354d2c007d9f5a88b2672b23f69d317c680239402761eebab36`.
+
+Same-SHA capture-OFF 52530178670 SUCCESS: protected FALSE, ordinary FALSE, cap 3, recipient empty. Normal verified TLS at 13:27:04.873252Z: both HTTP 200, backend ok/production, exact main SHA, build 13:25:22Z. Earlier OFF 52528199008 was cancelled after >10 minutes stalled git-unshallow checkout, before production; that evidence remains retained. The identical operational retry did not repeat any test question or alter any content result. Remote main remains exact and no newer applicable deployment is pending.
+
+Local full suite 11,625 PASS / 0 skips, primary real-provider action matrix 18/18 and focused 1,416 PASS remain separate from this live content verdict. Optional incomplete follow-ups 16/18, prior harness negatives and bounded synthetic comparison findings remain retained, not broad acceptance. No post-answer checks, answer rewriting, question-specific exceptions or rights weakening were added. All own runtime resources are stopped; peer PG 55439 was restored by its owner and r13 closed.
+
+This goal is closed. No automatic repair cycle or further live questions. Main/deploy/profile/plan/strategy slot is released by Root's terminal handoff. Historical checkpoints below are inactive. Evidence is docs-only on a separate branch; no docs-only main push or production deployment.
+
 # READY — immutable independent ordinary LIVE12 on 1d094
 
 Status: READY, explicitly authorized after verified final deployment. Exact main/backend/frontend1d094cf1986d1a5b9ba8373a5cff8ac3675bcabd; mainCI52521210850 all5SUCCESS/defaultAutoDeploy52523882565SUCCESS/latestordinarycap12activation52524423153SUCCESS/protectedfalse/newpinnedQArecipient. NormalverifiedTLS12:54:16.506495Z bothHTTP200/productionok/exactSHA/build12:51:46Z; remote main1d094/no newerpending. Exactlythe12predeclaredquestions and consent/private4exports/STOP are authorizednow; no businesswrites/protectedrunner. RootwillOFFsameSHAafterSAFE. Historical checkpoints below do notoverride this READY.
