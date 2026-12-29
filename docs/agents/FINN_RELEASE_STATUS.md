@@ -1,3 +1,11 @@
+# Saved-condition projection source cleared — experiment pending
+
+Active goal docs/operations/cfo-comparison-fidelity-20261229/goal.md. One data-only returned-row equalitypartition intervention; instructions/model/tool selection/actions/publication unchanged. Independent QA/Security exactsourceNO_BLOCKER; producerDecimal+semanticfirstblockers retained and closed,28independenttargetedPASS. Root firstfocused1410PASS; finalwide/full/provider/ABpending. Allwebgates/audit/buildPASS, frontend/mobileunchanged. No candidateCI/deploy/liveQA yet; baselinec712/prior47P1F/captureOFF52512454962 retained.
+
+# Active saved-condition comparison diagnosis
+
+Active goal docs/operations/cfo-comparison-fidelity-20261229/goal.md. New explicit user request, baseline main/live c712; prior LIVE12 terminal47P1F with measurement/publication12/12, captureOFF52512454962. A1 S3 says two4H-plans differ in timeframe. New isolated worktree; source/provider/runtime/candidate/deployment not started. Peer main/deploy reservation requested, peerWIP excluded. Historical goals below inactive.
+
 # A1 source-cleared, local provider/full gates pending
 
 Active goal docs/operations/cfo-plan-attribution-20261229/goal.md. Exact producte86cecc7/test7807dded independently QA/Security NO_BLOCKER_SOURCE; Architecture diagnosis supports the generic Main attribution change. Owning+adjacent1391PASS/27.16s and all applicable webgates/build/audit0 PASS; frontend/mobile bytes unchanged. No model quality claim yet. Fixed six-per-arm synthetic Main comparison and fresh full/action helper kits are code-only in preparation, no runtime/provider/key read. Main/deployslot confirmed free by both peers; new reservation active. No merge/deploy or new production questions; main/live997/priorOFF52498401615/content47P1F retained.

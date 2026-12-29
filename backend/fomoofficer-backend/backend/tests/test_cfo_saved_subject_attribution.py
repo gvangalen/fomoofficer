@@ -18,7 +18,7 @@ from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 def test_native_main_gets_general_attribution_context_without_answer_repair(locale, message):
     # A deliberately unqualified model answer must still be published unchanged.
     # Whether Main actually attributes the facts correctly is a provider/QA test.
-    original = "SOL/EUR has a saved score band and no linked bot."
+    original = "MSFT and SOL bands have different chart intervals."
     raw = {"status": "completed", "results": [{
         "scope": "read_saved_setup_inventory", "status": "completed",
         "data": {"complete": True, "setup_count": 3,
@@ -29,14 +29,16 @@ def test_native_main_gets_general_attribution_context_without_answer_repair(loca
                               "filters": {"asset": None, "quote_currency": None,
                                           "timeframe": None, "setup_ids": None}},
                  "setups": [
-                     {"setup_id": 1, "name": "MSFT plan", "symbol": "MSFT"},
+                     {"setup_id": 1, "name": "MSFT plan", "symbol": "MSFT", "timeframe": "4H", "setup_type": "trade"},
                      {"setup_id": 2, "name": "SOL daily", "symbol": "SOL",
                       "pair": "SOL/EUR", "pair_identity": "verified",
+                      "timeframe": "1D", "setup_type": "dca",
                       "min_benchmark_score": None, "max_benchmark_score": None,
                       "linked_strategies": [{"strategy_id": 12, "name": "Daily rule"}],
                       "linked_bots": [{"bot_id": 22, "name": "Daily bot", "strategy_id": 12}]},
                      {"setup_id": 3, "name": "SOL bands", "symbol": "SOL",
                       "pair": "SOL/EUR", "pair_identity": "verified",
+                      "timeframe": "4H", "setup_type": "trade",
                       "min_benchmark_score": 50, "max_benchmark_score": 70,
                       "linked_strategies": [{"strategy_id": 13, "name": "Band rule"}],
                       "linked_bots": []}]}}]}
@@ -88,6 +90,10 @@ def test_native_main_gets_general_attribution_context_without_answer_repair(loca
     data = json.loads(shown[0]["output"])["results"][0]["data"]
     assert data["returned_setup_memberships"]["SOL/EUR"]["setup_ids"] == [2, 3]
     assert [row["name"] for row in data["setups"]] == ["MSFT plan", "SOL daily", "SOL bands"]
+    comparison = data["saved_condition_comparison"]
+    assert comparison["fields"]["timeframe"]["equal_value_groups"] == [
+        {"value": "4H", "setup_ids": [1, 3]}, {"value": "1D", "setup_ids": [2]}]
+    assert comparison["selects_setup"] is False
     assert raw == before
     assert result.response.text == original
     assert result.proposal_analysis is None

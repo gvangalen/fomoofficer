@@ -1,0 +1,9 @@
+# Saved-condition comparison — source validation
+
+Independent Architecture traced canonical native READ→SDK. Actual owner inventory has correct timeframe fields; first failure was original Main S3 synthesis. The old grouped comparison helper is legacy-only, so it is not injected wholesale.
+
+One data-only experiment: existing completed inventory model-visible projection adds O(n) per-field equal-value partitions for returned setup IDs. Timeframe, setup type and score bounds stay separate. Unknown/missing/invalid values do not prove equality or difference; explicit null score bound is not configured, zero is configured. Duplicate/invalid IDs refuse comparison. Scope remains returned rows only with existing coverage; no selection, authoritative market inference or account-wide completeness inferred. Main instructions/model/tool choice/rights/publication unchanged.
+
+First WIP review found and closed two blockers: wording incorrectly said groups differ ONLY in thisfield; actual PostgreSQL NUMERIC reaches model as JSON-safe decimal strings. Exact successor helper b880b7302316320d408112fef227c3658cd3ecbed9f4a062d3010fb84b2c1191 and test86b8eb2421b8b84596d5c35124c6a320cf07111f0197e319eab2ca3ddff6f522 independently QA/Security NO_BLOCKER_SOURCE. Exact native8289db9a and projection5394c0fa unchanged since first review. Independent28 targeted PASS/4.53s, including actual to_json_safe Decimal source and native second SDK input; scripted deliberately wrong final answer passes unchanged. This does not prove model quality. Root first focused1410PASS/26.75s before closure; final wider repetition pending.
+
+Fresh frontend npmci, typecheck, lint:i18n, i18n/commands/proposals/setups tests, audit:high and productionbuild all exit0. Own generated out archived, ownuntrackedmoved, trackedout restored; frontend/mobile bytes unchanged. Full backend, provider18 and fixed syntheticMain comparison not executed yet. No production question/deploy/capture activation.
