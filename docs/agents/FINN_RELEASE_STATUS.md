@@ -1,3 +1,7 @@
+# Saved comparison first experiment retained — no deployment
+
+Source17fd/PR1834: full11625PASS0skip422.21s, primaryaction18/18 independentlyaudit, focused1416/webgatesPASS; exactCI52515557527 all5SUCCESS. Allownruntimesstopped/peer55439restoredr12closed. RealMainfixedR2 candidate5/6 versuscontrol4/6 remainsNOT_ACCEPTED; original4Hcomparisoncorrect butavailableMSFTcomparisonomittedafterdetailunavailable. Nomerge/deploy/greenwaiver. GenericexistingMainmandatoryREADcontractboundaryclarification now sourcecleared QA/Security/Architecture; noexception, toolforcing orpostanswerchange. Sameprojection/model, secondfixedpair andfreshsuccessorgatespending; baseline livec712/captureOFF unchanged.
+
 # Saved-condition projection source cleared — experiment pending
 
 Active goal docs/operations/cfo-comparison-fidelity-20261229/goal.md. One data-only returned-row equalitypartition intervention; instructions/model/tool selection/actions/publication unchanged. Independent QA/Security exactsourceNO_BLOCKER; producerDecimal+semanticfirstblockers retained and closed,28independenttargetedPASS. Root firstfocused1410PASS; finalwide/full/provider/ABpending. Allwebgates/audit/buildPASS, frontend/mobileunchanged. No candidateCI/deploy/liveQA yet; baselinec712/prior47P1F/captureOFF52512454962 retained.

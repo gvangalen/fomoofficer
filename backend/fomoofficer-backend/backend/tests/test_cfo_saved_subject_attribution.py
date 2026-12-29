@@ -79,6 +79,9 @@ def test_native_main_gets_general_attribution_context_without_answer_repair(loca
     assert len(responses.calls) == 2
     for request in responses.calls:
         assert "specific saved object's name" in request["instructions"]
+        assert "independent completed reads" in request["instructions"]
+        assert "within its stated coverage" in request["instructions"]
+        assert "first read the exact owner-bound setup and linked strategy" not in request["instructions"]
         assert "does not establish which setup the trader meant" in request["instructions"]
         assert "without reopening that choice" in request["instructions"]
         assert request.get("tool_choice", "auto") == "auto"
