@@ -1,3 +1,7 @@
+# Terminal cycle result
+
+Implementation/release/test cycle is terminal on main/live9972afe3b01c2a8407c6a572c1c04ed7423e0ed5, but the four-fault quality objective is NOT fully accepted: newLIVE12 has47PASS/1FAIL, A1 S3 ambiguity remains; B3/C3/D2 pass this run. Full local11597/0skip/18primaryPASS and allCI/deploy evidence stay separate from content acceptance. Original answers12/12unchanged; fourexportsverified/fourSTOP; captureOFF52498401615SUCCESS. No automatic next repair or extra live questions. See independent-live12-verdict.md and release-proof.json. Earlier active-goal wording below is retained as historical execution contract.
+
 # Structural entity identity and follow-up context repair
 
 Status: ACTIVE release goal; source repair and local validation complete, awaiting final deploy/liveQA. Definitive baseline main/live e3f5aef26e44eba48750d38e50e4790d0c91d048; previous ordinary captureOFF52481279553. New ordinary LIVE12 has independent measurement12/12PASS, originalpublication12/12PASS and contentNOT_ACCEPTED41PASS/7FAIL/0UNKNOWN; four affected questions A1/B3/C3/D2. Keep that evidence unchanged. Only this current goal authorizes work; peer WIP/loginpreview/mobile batches excluded.

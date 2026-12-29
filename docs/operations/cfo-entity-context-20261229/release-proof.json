@@ -37,5 +37,83 @@
     "owner_cap": 12,
     "recipient_public": "sWxwcbypKJLSqMg6cTu98oB1gIr3lv1PuZhdHsL11Es=",
     "fingerprint": "c0fcbc7d1525e40cdd3f7b1495253732794b73eb1ff4b75a035d82bfe009139d"
-  }
+  },
+  "capture_off": {
+    "run": 52498401615,
+    "status": "SUCCESS",
+    "protected": false,
+    "ordinary": false,
+    "owner_cap": 3,
+    "recipient_public": ""
+  },
+  "off_public_proof": {
+    "measured_at": "2026-12-29T10:14:24.811360+00:00",
+    "source_sha": "9972afe3b01c2a8407c6a572c1c04ed7423e0ed5",
+    "tls": "default_verified_no_bypass",
+    "surfaces": {
+      "backend": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message": "API is running",
+          "app_env": "production",
+          "build": {
+            "service": "backend",
+            "commit_sha": "9972afe3b01c2a8407c6a572c1c04ed7423e0ed5",
+            "build_time": "2026-12-29T10:12:21Z"
+          }
+        }
+      },
+      "frontend": {
+        "status": 200,
+        "body": {
+          "service": "frontend",
+          "commit_sha": "9972afe3b01c2a8407c6a572c1c04ed7423e0ed5",
+          "build_time": "2026-12-29T10:12:21Z"
+        }
+      }
+    }
+  },
+  "terminal_public_proof": {
+    "measured_at": "2026-12-29T10:18:52.518723+00:00",
+    "source_sha": "9972afe3b01c2a8407c6a572c1c04ed7423e0ed5",
+    "tls": "default_verified_no_bypass",
+    "surfaces": {
+      "backend": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message": "API is running",
+          "app_env": "production",
+          "build": {
+            "service": "backend",
+            "commit_sha": "9972afe3b01c2a8407c6a572c1c04ed7423e0ed5",
+            "build_time": "2026-12-29T10:12:21Z"
+          }
+        }
+      },
+      "frontend": {
+        "status": 200,
+        "body": {
+          "service": "frontend",
+          "commit_sha": "9972afe3b01c2a8407c6a572c1c04ed7423e0ed5",
+          "build_time": "2026-12-29T10:12:21Z"
+        }
+      }
+    }
+  },
+  "qa": {
+    "status": "TERMINAL_NOT_ACCEPTED",
+    "measurement_complete": 12,
+    "verified_exports": 4,
+    "stopped_leases": 4,
+    "content_pass": 47,
+    "content_fail": 1,
+    "content_unknown": 0,
+    "original_publication_equal": 12,
+    "actual_dom_observed": 12,
+    "remaining": "A1 S3 unqualified BTC/EUR plan selection despite two candidates",
+    "report_sha256": "65583249310bcd6feb58e171f05d8138867332cc05da7f78fb2ab9b894006c21"
+  },
+  "no_active_qa": true
 }

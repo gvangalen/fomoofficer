@@ -1,3 +1,13 @@
+# Terminal checkpoint — cycle complete, content NOT_ACCEPTED
+
+Exactly twelve fixed questions once, four fresh conversations, twelve private captures complete, four verified exports and four leases STOP. Independent QA terminal:47PASS/1FAIL/0UNKNOWN across48cells; originalSDK/server/terminalidentity12/12, actualDOMobserved12/12, testedREADsafetyPASS without business-DBaudit. A1 S3 remains FAIL: both BTC/EUR setup candidates were available, but Main silently selected a score-band concept and described it as the unqualified BTC/EUR plan. Previous one-plan assertion absent; B3/C3/D2 historical faults PASS in this run. No post-answer modification. Source coverage12/12 does not imply content12/12.
+
+Same-SHA OFF52498401615SUCCESS with verified requested protectedFALSE/ordinaryFALSE/cap3/pubempty. Normal TLS public proof10:18:52Z bothHTTP200/productionok/exact997/build10:12:21Z confirms identity/availability, not capture flags. QA is terminal, no active runtime or further questions. No automatic new repair/model test/live retry is started from this bounded cycle; A1 remains explicitly open. Evidence/report65583249310bcd6feb58e171f05d8138867332cc05da7f78fb2ab9b894006c21. No further main/deploy planned; release slot available after Root's explicit peer handoff. Historical evidence below retained.
+
+## Execution checkpoint
+
+Exactly twelve fixed questions once, four fresh conversations, all four owner leases STOP. QA independently verified all four ciphertext ZIP digests/source/recipient bindings and twelve private captures; SAFE_FOR_CAPTURE_OFF issued. Same-SHA OFF52498401615 is in progress, protectedFALSE/ordinaryFALSE/cap3/publicrecipientempty. QA is grading offline only; content/publication verdict pending. No new model questions or product/state changes.
+
 # Independent ordinary LIVE12 — entity/context repair
 
 Status: READY — independent ordinary LIVE12 is now explicitly assigned on immutable9972afe3b01c2a8407c6a572c1c04ed7423e0ed5. Same-SHA ordinary capture activation52495579554 SUCCESS; normal verified TLS public proof2026-12-29T09:57:03Z bothHTTP200/productionok/exactSHA/build09:55:23Z. No newer pending candidate/CI/deploy. Exactly the twelve predeclared questions and self-consent/export/STOP are authorized; no business writes.
