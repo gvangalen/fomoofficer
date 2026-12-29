@@ -1,0 +1,10 @@
+{
+  "recipient_role": "existing_independent_QA",
+  "public_raw32_base64": "7RMTCs9cypUYe1ZCFESf8lXer8Xg5KI/o8LwTOI8ZTk=",
+  "fingerprint_sha256_raw32": "7d821549448fb5eb57f8db8c21ab8c2ae604c8ec0014f3a541d50ddfab9695c5",
+  "reason": "prior private binding unavailable to QA; equivalent new ephemeralrecipient within same authorizedordinaryLIVE12",
+  "security_review": "NO_BLOCKER within existing12contract, no permissionexpansion",
+  "qa_custody_attestation": "new uniqueQA-only0700dir/privateO_EXCL0600ownedregularnlink1raw32; actualencrypt_eventHKDFv1AADlocalroundtripPASS; no privatepath/bytes transferred",
+  "old_keys_exports": "untouched",
+  "activation": "notyet; ordinarycaptureOFF"
+}
