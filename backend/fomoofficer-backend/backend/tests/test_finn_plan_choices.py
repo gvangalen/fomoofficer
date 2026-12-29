@@ -148,3 +148,14 @@ def test_reject_duplicate_and_unverified_targets_and_intervening_reads():
         rows[0].update(change)
         assert not offered_plans(trace, user_id=7, run_id="first")
         rows[0] = original
+
+
+def test_ordinary_turn_does_not_forward_a_null_selection_to_other_contracts():
+    # Reject unexpected keywords just like the real legacy/action handler.
+    async def ordinary(*, message, conversation_context):
+        return message
+    door = FinnResponsesFrontDoor(client=NS(), session=object(), user_id=7, run_id="normal",
+                                  model_led_coach=False)
+    door._run = ordinary
+    assert asyncio.run(door.run(message="Hallo", conversation_context={},
+                                verified_plan_choice=None)) == "Hallo"
