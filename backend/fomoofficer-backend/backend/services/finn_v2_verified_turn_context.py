@@ -23,7 +23,7 @@ def completed_read_asset_subject(turn: Mapping[str, Any] | None) -> dict[str, st
             return None
         data = row.get("data")
         if not isinstance(data, dict):
-            continue
+            return None
         if row["scope"] == "read_review_history":
             decisions = [item for key in (
                 "latest_bot_decisions", "referenced_bot_decisions", "recent_bot_decisions"
@@ -33,15 +33,19 @@ def completed_read_asset_subject(turn: Mapping[str, Any] | None) -> dict[str, st
                 decisions.append(selected)
             if not decisions:
                 continue
-            if any(str(item.get("symbol") or base).upper().split("/", 1)[0] != base
+            if any(str(item.get("symbol") or "").upper().split("/", 1)[0] != base
                    for item in decisions):
                 return None
         elif row["scope"] == "read_asset_scores":
             if data.get("source_status") not in {"available", "stale_sources", "unverified_scores"}:
                 continue
+            if str(data.get("symbol") or "").upper().split("/", 1)[0] != base:
+                return None
         elif not any(type(data.get(key)) is int and data[key] > 0 for key in (
-                "setup_id", "strategy_id", "bot_id")):
+                  "setup_id", "strategy_id", "bot_id")):
             continue
+        elif str(data.get("symbol") or "").upper().split("/", 1)[0] != base:
+            return None
         assets.add(base)
     if len(assets) != 1:
         return None

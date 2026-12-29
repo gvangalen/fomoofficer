@@ -12,6 +12,13 @@ from backend.services.finn_v2_verified_turn_context import completed_read_asset_
 def test_complete_inventory_shows_multiple_same_pair_setups_without_selecting_one():
     result = {"results": [{"scope": "read_saved_setup_inventory", "status": "completed",
                            "data": {"complete": True, "setup_count": 3,
+                                    "coverage": {"owner_user_id": 7, "run_id": "current",
+                                                 "source_head_count": 3, "query_limit": 200,
+                                                 "heads_complete": True,
+                                                 "strategies_complete": True,
+                                                 "bots_complete": True,
+                                                 "filters": {"asset": None, "quote_currency": None,
+                                                             "timeframe": None, "setup_ids": None}},
                                     "setups": [
                                         {"setup_id": 1, "symbol": "AAPL", "pair": None},
                                         {"setup_id": 2, "symbol": "BTC", "pair": "BTC/EUR", "pair_identity": "verified"},
@@ -24,6 +31,14 @@ def test_complete_inventory_shows_multiple_same_pair_setups_without_selecting_on
     assert "returned_setup_memberships" not in result["results"][0]["data"]
     result["results"][0]["data"].update(complete=False, asset_filter="BTC")
     assert project_read_time_provenance(result)["results"][0]["data"]["inventory_count_scope"] == "returned_filtered_or_incomplete_rows"
+    result["results"][0]["data"].update(complete=True, asset_filter=None)
+    result["results"][0]["data"]["coverage"]["filters"]["asset"] = "BTC"
+    assert project_read_time_provenance(result)["results"][0]["data"]["inventory_count_scope"] == "returned_filtered_or_incomplete_rows"
+    result["results"][0]["data"]["coverage"]["filters"]["asset"] = None
+    result["results"][0]["data"]["setups"][2]["setup_id"] = 2
+    assert project_read_time_provenance(result)["results"][0]["data"]["inventory_count_scope"] == "returned_filtered_or_incomplete_rows"
+    result["results"][0]["status"] = "unavailable"
+    assert "inventory_count_scope" not in project_read_time_provenance(result)["results"][0]["data"]
 
 
 def test_bot_projection_keeps_bot_setup_and_strategy_names_distinct():
@@ -39,6 +54,8 @@ def test_bot_projection_keeps_bot_setup_and_strategy_names_distinct():
         "Paused bot", "Saved plan", "Execution rule")
     assert (identity["bot_id"], identity["setup_id"], identity["strategy_id"]) == (11, 21, 31)
     assert "returned_bot_identity_roles" not in result["results"][0]["data"]
+    result["results"][0]["status"] = "unavailable"
+    assert "returned_bot_identity_roles" not in project_read_time_provenance(result)["results"][0]["data"]
 
 
 def test_prior_completed_read_asset_is_informational_and_fails_closed_on_ambiguity():
@@ -46,19 +63,28 @@ def test_prior_completed_read_asset_is_informational_and_fails_closed_on_ambigui
         {"scope": "read_review_history", "status": "completed", "asset": "AAPL",
          "data": {"latest_bot_decisions": [{"symbol": "AAPL"}]}},
         {"scope": "read_asset_scores", "status": "completed", "asset": "AAPL/USD",
-         "data": {"source_status": "available"}}]}
+         "data": {"source_status": "available", "symbol": "AAPL"}}]}
     assert completed_read_asset_subject(prior) == {
         "subject_kind": "prior_completed_owner_read_asset", "symbol": "AAPL",
         "authority": "informational_only_current_read_required"}
     assert completed_read_asset_subject({**prior, "terminal_status": "unavailable"}) is None
     assert completed_read_asset_subject({**prior, "evidence": [
         *prior["evidence"], {"scope": "read_asset_scores", "status": "completed", "asset": "BTC/EUR",
-                             "data": {"source_status": "available"}}]}) is None
+                             "data": {"source_status": "available", "symbol": "BTC"}}]}) is None
     assert completed_read_asset_subject({**prior, "evidence": [
         {"scope": "read_review_history", "status": "unavailable", "asset": "AAPL"}]}) is None
     assert completed_read_asset_subject({**prior, "evidence": [
         {"scope": "read_review_history", "status": "completed", "asset": "AAPL",
          "data": {"latest_bot_decisions": []}}]}) is None
+    for row in (
+        {"scope": "read_asset_scores", "status": "completed", "asset": "AAPL",
+         "data": {"symbol": "BTC", "source_status": "available"}},
+        {"scope": "read_active_setup", "status": "completed", "asset": "AAPL",
+         "data": {"setup_id": 9, "symbol": "BTC"}},
+        {"scope": "read_review_history", "status": "completed", "asset": "AAPL",
+         "data": {"latest_bot_decisions": [{"decision_id": 4}]}},
+    ):
+        assert completed_read_asset_subject({**prior, "evidence": [row]}) is None
 
 
 def test_canonical_main_gets_prior_owner_read_asset_beside_unverified_page_hint(monkeypatch):
