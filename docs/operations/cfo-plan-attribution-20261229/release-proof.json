@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-29T11:24:10.272404+00:00",
+  "measured_at": "2026-12-29T11:40:18.047861+00:00",
   "source_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
   "tls": "default_verified_no_bypass",
   "surfaces": {
@@ -12,7 +12,7 @@
         "build": {
           "service": "backend",
           "commit_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
-          "build_time": "2026-12-29T11:22:01Z"
+          "build_time": "2026-12-29T11:38:41Z"
         }
       }
     },
@@ -21,7 +21,7 @@
       "body": {
         "service": "frontend",
         "commit_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
-        "build_time": "2026-12-29T11:22:01Z"
+        "build_time": "2026-12-29T11:38:41Z"
       }
     }
   },
@@ -32,11 +32,69 @@
   "default_deploy": 52509305562,
   "activation": 52509768242,
   "no_newer_pending_deploy": true,
-  "capture": {
+  "activation_public_proof": {
+    "measured_at": "2026-12-29T11:24:10.272404+00:00",
+    "source_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
+    "tls": "default_verified_no_bypass",
+    "surfaces": {
+      "backend": {
+        "status": 200,
+        "body": {
+          "status": "ok",
+          "message": "API is running",
+          "app_env": "production",
+          "build": {
+            "service": "backend",
+            "commit_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
+            "build_time": "2026-12-29T11:22:01Z"
+          }
+        }
+      },
+      "frontend": {
+        "status": 200,
+        "body": {
+          "service": "frontend",
+          "commit_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
+          "build_time": "2026-12-29T11:22:01Z"
+        }
+      }
+    }
+  },
+  "capture_activation_request": {
     "protected": false,
     "ordinary": true,
     "owner_cap": 12,
     "recipient_public": "sWxwcbypKJLSqMg6cTu98oB1gIr3lv1PuZhdHsL11Es=",
     "fingerprint": "c0fcbc7d1525e40cdd3f7b1495253732794b73eb1ff4b75a035d82bfe009139d"
+  },
+  "capture_off": {
+    "run": 52512454962,
+    "status": "success",
+    "request": {
+      "protected": false,
+      "ordinary": false,
+      "owner_cap": 3,
+      "recipient_public": ""
+    },
+    "evidence_role": "successful same-SHA workflow with explicit OFF inputs; public proof establishes identity and availability only"
+  },
+  "remote_main": "c71217e306135a311430885b06a1e31f0d2d00eb",
+  "qa": {
+    "terminal": true,
+    "measurement": "PASS 12/12",
+    "publication": "PASS original SDK/server/terminal text12/12; DOM observed separately",
+    "content": "NOT_ACCEPTED",
+    "cells": {
+      "pass": 47,
+      "fail": 1,
+      "unknown": 0
+    },
+    "first_deviation": "A1 S3 factual timeframe comparison: both score-band setups4H, original answer says different timeframes",
+    "prior_attribution": "closed in observed A1; named two BTC/EUR alternatives and clarification",
+    "private_exports_verified": 4,
+    "leases_stopped": 4,
+    "report": "live12-qa.md",
+    "report_sha256": "983b3e603d470ac26c908acf40f96cd837385a8e49791f91301b06cb9b54e9ab",
+    "scope": "ordinary12 once, READ-only observed; no complete business DB write audit or universal quality claim"
   }
 }
