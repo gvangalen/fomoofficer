@@ -4394,6 +4394,22 @@ class FinnResponsesFrontDoor:
                             historical_subject = None
                     except Exception:
                         historical_subject = None
+        from backend.services.finn_v2_verified_turn_context import completed_read_asset_subject, project_verified_turn
+        prior_read_asset_context = (
+            completed_read_asset_subject(project_verified_turn(previous))
+            if (historical_subject is None and isinstance(snapshot, dict)
+                and isinstance(previous, dict)
+                and previous.get("read_focus_is_immediate") is True
+                and previous.get("terminal_status") == "completed"
+                and previous.get("unverified_native_read") is not True
+                and previous.get("owner_user_id") == self.user_id
+                and previous.get("conversation_id") == self.conversation_id
+                and previous.get("run_id") == snapshot.get("immediate_preceding_run_id"))
+            else None
+        )
+        if (prior_read_asset_context is not None and named_assets
+                and named_assets != {prior_read_asset_context["symbol"]}):
+            prior_read_asset_context = None
         if hasattr(self.reads, "named_personal_asset"):
             self.reads.named_personal_asset = next(iter(named_assets)) if len(named_assets) == 1 else None
             self.reads.named_personal_pair = (
@@ -4699,7 +4715,7 @@ class FinnResponsesFrontDoor:
             ),
             prior_visible_turns=kwargs.get("prior_visible_turns") or (),
             workspace_context=kwargs.get("workspace_context"),
-            verified_subject_context=historical_subject_context,
+            verified_subject_context=historical_subject_context or prior_read_asset_context,
             confirmed_action_read_context=(
                 {"entity_type": "strategy",
                  "name": confirmed_strategy_reference["strategy_name"],
