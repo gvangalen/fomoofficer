@@ -1,0 +1,15 @@
+# Local validation checkpoint
+
+Product source: add70c217edcf79882da09e44330511e8c2a7561. PR #1832 exact head4d236f42829fab83b8d4e9daba9e33e7d24e910c differs only in evidence documents; backend/frontend/mobile/Ops/workflow bytes are equal. Exact-head CI52488766449 all five SUCCESS. PR1832 merged as final main9972afe3b01c2a8407c6a572c1c04ed7423e0ed5; whole tree0b97242714cad1175531024d5af5e02f78925da6 exactly equals the tested candidate. MainCI52493134145 running; no public997 claim or official live QA yet.
+
+Source: independent QA and Security/Architecture NO_BLOCKER. Owning and adjacent modules1421PASS, independent owning4/4. The contracts distinguish returned inventory count/coverage, bot/setup/strategy identities and attested immediate prior owner-READ subject. No model/prompt/tool-forcing or post-answer modification added.
+
+Web gates: typecheck/lint:i18n/61i18n/193commands/14proposals/22setups/audit0/productionbuild PASS. Frontend/mobile source is unchanged.
+
+Primary actual provider/worker action18: eighteen unique primary cases PASS, attempt1, confirmation/owner/poll-SSE/execution/replay checked;55sessions revoked and reuse401. Optional profile follow-up remains unproven. Independent QA artifact audit PASS; own resources stopped. Matrix SHA cbfe1cac38620a26df42a093a8f25cd8344a86840119b1f18d8f36d8f17fac96.
+
+Full R1: RED11573PASS/4FAIL/20ERROR/0SKIP at new disposable security PostgreSQL fixture DSN guards. Red log89ab4da410121f67d70dfb23a0ef374c170173153fb030a324aad74039109007 retained; no product assertion failure established. Reviewed own full-R2 uses a fresh separate private security socket cluster only for LOCAL_POSTGRES_TEST_DSN and unchanged source/tests; 11597PASS/0failed/0skip/450.35s/exit0; independent artifact audit PASS, no runner exception, all three own resources stopped. Log SHA888e1ee060dba0805f1c37a590e9aec5ff02bc3d52cadcbed1df889ba281c7f9. Peer55439 returned and owner restored original container; r10 window closed.
+
+Synthetic same-model comparison: five fixed questions once per arm, no selected retry. Independent QA confirms a bounded prior-MSFT-context improvement over baseline BTC-paginahint, and both arms clarify mixed context. Inventory counting correct in both. Bot and role graph correctness UNKNOWN because synthetic setup202 carries contradictory names across two producer views; no full-five content acceptance. All ten original answers equal final SDK output_text. This is not a DB, DOM or live account test. Control result4cb96bf9c6945648da0e9355d650796ba5e4ed704e8998d129db0605c81907ad; candidate63fd588b0d92768ac371c90d76a8c2434b6c373f076b885679fc1def5f4bb857. Independent sanitized report2ef7ec548b4814d43f12891971f89b080dcc85a64821eb6c28d180d26e768b7c. R1/R2/R3 pre-execution helper blockers and R4 pre-SDK DEV loader failure remain retained; none yielded provider calls.
+
+Actual unchanged new12 ordinary live retest is still pending final deployment; old41PASS/7FAIL remains NOT_ACCEPTED. Existing QA session and recipient ready; no new consent or production question started.
