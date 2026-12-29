@@ -1,6 +1,6 @@
 import { AssistantEnvelope, AssistantHistoryMessage, AssistantRuntimeContext } from '../types/assistant';
 import { apiClient } from './apiClient';
-import { pollFinnRun, proposalActionFromRun, type FinnRunEnvelope } from './finnRunPolling';
+import { planChoicesFromRun, pollFinnRun, proposalActionFromRun, type FinnRunEnvelope } from './finnRunPolling';
 
 export type AssistantPreferencesResponse = {
   preferences: Record<string, unknown>;
@@ -13,6 +13,7 @@ export type FinnV2ConversationDetail = {
     role: 'assistant' | 'user';
     content: string;
     run_id?: string;
+    plan_choices?: AssistantEnvelope['plan_choices'];
     answer_feedback?: {
       rating: 'up' | 'down';
       reason: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null;
@@ -342,6 +343,9 @@ export type FinnManualTradePlanRecord = {
 };
 
 export type FinnV2ExecutionResult = {
+  journey_reply?: import('../types/assistant').JourneyReply;
+  journey_next_step?: { step?: string; pair?: string };
+  task_continuation?: unknown;
   status: 'started' | 'succeeded' | 'failed' | 'blocked' | 'already_executed';
   proposal_id: string;
   conversation_id?: string | null;
@@ -400,6 +404,7 @@ export const assistantApi = {
     return {
       ...initial,
       response: content,
+      plan_choices: planChoicesFromRun(run),
       intent: String(run.response?.mode || run.mode || 'read').toLowerCase(),
       flow: 'finn_v2_visible',
       session_id: run.conversation_id || initial.session_id,

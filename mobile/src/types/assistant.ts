@@ -23,7 +23,13 @@ export type AssistantHistoryMessage = {
   text: string;
 };
 
+export type JourneyReply = { key: string; step: 'strategy' | 'paper'; answer: 'ja' | 'yes' };
+export type PlanChoice = { key: string; label: string };
+export type PlanSelection = { run_id: string; key: string };
+
 export type AssistantRuntimeContext = {
+  plan_choice?: PlanSelection;
+  journey_reply?: JourneyReply;
   time_zone?: string;
   page_type?: string;
   symbol?: string | null;
@@ -94,6 +100,7 @@ export type AssistantConversationState = {
 };
 
 export type AssistantEnvelope = {
+  plan_choices?: PlanChoice[];
   response: string;
   session_id?: string | null;
   intent?: string;
@@ -119,6 +126,10 @@ export type AssistantFeedItem =
       role: ChatRole;
       text: string;
       runId?: string;
+      planChoices?: PlanChoice[];
+      isPlanReply?: boolean;
+      journeyReply?: JourneyReply;
+      isJourneyReply?: boolean;
       feedbackRating?: 'up' | 'down' | null;
       feedbackReason?: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null;
       summary?: string | null;

@@ -16,6 +16,12 @@ from backend.services.finn_v2_tool_registry_service import FinnV2ToolRegistrySer
 
 # These names are a presentation of existing read scopes and action contracts,
 # not a second definition of required inputs or execution policy.
+MARKET_PAIR_READS = frozenset({
+    "get_current_asset_scores", "get_setup_market_matches", "get_market_snapshot",
+    "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
+    "get_personal_asset_outlook", "get_indicator_snapshot", "get_current_technical_snapshot",
+})
+
 _READ_SCOPES: dict[str, tuple[str, ...]] = {
     "get_my_profile_and_risk_style": ("profile", "preferences"),
     "get_profile_portfolio_and_bots": ("profile", "portfolio"),
@@ -221,7 +227,8 @@ class FinnResponsesToolCatalog:
                     "a persisted proposal card is cancelled only through its separate UI contract. "
                     "Use a READ or EVALUATE tool for questions and discussion."
                     " This tool uses the current user's request as its source; "
-                    "it supplies no target ID."
+                    "it supplies no target ID. A saved result is not a pending question. "
+                    "If a response has no clear referent, ask what it refers to first."
                 ),
                 "strict": True,
                 "parameters": {"type": "object", "properties": {
@@ -232,13 +239,24 @@ class FinnResponsesToolCatalog:
                 }, "required": ["operation_id", "reference_source"], "additionalProperties": False},
             })
             if self.available_followup_operation_id is not None:
+                # Name the *one* owner-verified capability, never an imagined
+                # assistant offer. The provider cannot supply a different target.
+                draft = {"create_strategy": "a strategy for the just-saved setup",
+                         "create_bot": "a Paper bot for the just-saved strategy"}[
+                             self.available_followup_operation_id]
                 definitions.append({
                     "type": "function", "name": "begin_available_proposal",
                     "description": (
-                        "Select the verified available next proposal step after the immediately "
-                        "preceding saved action. FINN binds its operation and current owner target "
-                        "server-side, then uses the existing draft and confirmation workflow. "
-                        "Use a READ or EVALUATE tool for questions and discussion."
+                        f"Begin the existing draft workflow for {draft} on the owner-bound "
+                        "parent. The preceding save is complete. available_next_step is the "
+                        "sole eligible draft for that saved subject. This tool selects the "
+                        "collector, which asks for missing choices; it has no values to "
+                        "autofill and never saves or activates anything. Use it when the "
+                        "user wants to proceed with that draft, not to confirm a previous "
+                        "write. Eligibility alone is not consent. If the user's intent is "
+                        "unclear, ask. For questions and discussion use READ or EVALUATE. "
+                        "FINN rechecks the owner and target, validates all values and "
+                        "requires separate confirmation."
                     ),
                     "strict": True,
                     "parameters": {"type": "object", "properties": {},
@@ -323,7 +341,10 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_active_plan_and_strategy":
                 description += (
-                    " Returns one selected saved setup, its linked strategy, the current "
+                    " For an unspecified single plan, first resolve the user's choice via "
+                    "get_saved_setup_inventory (answer_mode=choose). Never let a detail read "
+                    "pick a default from multiple plausible records. "
+                    "Returns one selected saved setup, its linked strategy, the current "
                     "source-verified Score 2.0 components, a separately dated latest "
                     "market quote, and the linked bot's latest dated decision and safety "
                     "reason for that setup's asset, not a list "
@@ -442,6 +463,11 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_saved_setup_inventory":
                 description += (
+                    " Use answer_mode=choose to ask which ONE saved setup the user means. "
+                    "Filter only by user-provided market/timeframe; leave names null. When "
+                    "plan_choice_count >= 2, finish with your own short choice question. "
+                    "The UI displays those buttons. If buttons are unavailable, ask in text "
+                    "without assuming an identity. "
                     " Returns an owner-scoped collection, optionally filtered by asset and timeframe; "
                     "each setup row also names its owner-scoped linked strategies and bots, "
                     "including each bot's strategy relation and execution mode. An empty link list "
@@ -513,10 +539,7 @@ class FinnResponsesToolCatalog:
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                     "description": "Requested saved-report calendar date, independently of bot and quote clocks; null for the default report.",
                 }
-            if name in {"get_current_asset_scores", "get_setup_market_matches",
-                        "get_market_snapshot", "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
-                        "get_personal_asset_outlook",
-                        "get_indicator_snapshot", "get_current_technical_snapshot"}:
+            if name in MARKET_PAIR_READS:
                 properties["quote_currency"] = {
                     "type": ["string", "null"], "enum": ["EUR", "USD", "USDT", None],
                     "description": "The quote currency of the user-selected or verified saved plan (including USD stock/ETF quotes); the server resolves and validates the exact market, never infer from the page.",
@@ -591,7 +614,7 @@ class FinnResponsesToolCatalog:
                                        "enum": ["EUR", "USD", "USDT", None],
                                        "description": "Exact quote of the requested market, or null for an asset-wide inventory."},
                     "answer_mode": {"type": ["string", "null"],
-                                    "enum": ["list", "compare", "explain", None]},
+                                    "enum": ["list", "compare", "explain", "choose", None]},
                     "setup_names": {"type": ["array", "null"],
                                     "items": {"type": "string"},
                                     "description": "Exactly the user-named setups to compare, or null when listing."},
@@ -919,10 +942,7 @@ class FinnResponsesToolCatalog:
                 allowed.add("selection_scope")
             if name == "get_decision_history":
                 allowed.add("report_date")
-            if name in {"get_current_asset_scores", "get_setup_market_matches",
-                        "get_market_snapshot", "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
-                        "get_personal_asset_outlook",
-                        "get_indicator_snapshot", "get_current_technical_snapshot"}:
+            if name in MARKET_PAIR_READS:
                 allowed.add("quote_currency")
             if name in {"get_closed_trade_review", "get_personal_coaching_context"}:
                 allowed = set()
@@ -966,7 +986,10 @@ class FinnResponsesToolCatalog:
                    if key not in {"setup_names", "user_reference"}):
                 raise FinnResponsesToolError("read_arguments_invalid")
             answer_mode = arguments.get("answer_mode")
-            if answer_mode is not None and answer_mode not in {"list", "compare", "explain"}:
+            if answer_mode == "choose":
+                if name != "get_saved_setup_inventory" or raw_names or arguments.get("strategy_name"):
+                    raise FinnResponsesToolError("read_answer_mode_invalid")
+            elif answer_mode is not None and answer_mode not in {"list", "compare", "explain"}:
                 raise FinnResponsesToolError("read_answer_mode_invalid")
             selection_scope = arguments.get("selection_scope")
             if selection_scope is not None and selection_scope not in {

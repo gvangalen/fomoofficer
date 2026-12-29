@@ -1500,6 +1500,9 @@ function AIAssistantContent({
               setupDraft: reviewedSetupDraft,
               proposalRequestedState: immutableProposalState?.requested_state || null,
               actionDraft: visibleActionDraft,
+              planChoices: run?.status === "completed" && verified?.mode === "READ"
+                && !verified.proposal_id && !verified.confirmation_required
+                ? verified.plan_choices : [],
               choiceOptions: run?.status === "clarification_required" && verified?.mode === "CLARIFICATION"
                 ? (verified?.choice_options || []) : [],
               reasoning: null,
@@ -1675,6 +1678,10 @@ function AIAssistantContent({
 
   async function handleGuidedWatchlistChoice(choice) {
     if (loading || executingAction) return;
+    if (choice.journeyReply) {
+      if (!activeQuery.trim()) await handleChat(choice.reply, false, null, null, true, null, null, choice.journeyReply);
+      return;
+    }
     if (choice.reply) {
       await handleChat(choice.reply);
       return;
@@ -1721,7 +1728,7 @@ function AIAssistantContent({
     }
   }
 
-  async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null) {
+  async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null, planChoice = null, journeyReply = null) {
     if (loading || activeStreamIdRef.current || restoringSessionRef.current) return;
     const enteredQuery = directQuery !== undefined ? directQuery : activeQuery;
     const nextQuery = enteredQuery;
@@ -1736,7 +1743,7 @@ function AIAssistantContent({
     if (retryMessageIndex !== null) {
       setMessages((current) => current.filter((_, index) => index !== retryMessageIndex && index !== retryMessageIndex - 1));
     }
-    if (isFinnProposalCorrection(nextQuery)) {
+    if (!planChoice && !journeyReply && isFinnProposalCorrection(nextQuery)) {
       const openIds = new Set(messagesRef.current.flatMap((message) =>
         (message.actions || [])
           .filter((action) => action?.type === "v2_proposal" && action.proposal_id)
@@ -1765,6 +1772,8 @@ function AIAssistantContent({
       isComplete: false,
       streamId,
       retryQuery: nextQuery,
+      isPlanReply: Boolean(planChoice),
+      isJourneyReply: Boolean(journeyReply),
       memoryCandidateId: memoryCandidate?.id || null,
     }]);
 
@@ -1782,7 +1791,7 @@ function AIAssistantContent({
       if (isFeedHandoff && feedDraftWasEdited(commandRequest, nextQuery)) {
         commandContext.feed_draft_edited = true;
       }
-      const selectedFeedItemId = selectedFeedItemForSubmission(
+      const selectedFeedItemId = planChoice || journeyReply ? null : selectedFeedItemForSubmission(
         feedSelection, usedFeedRequestRef.current, nextQuery,
       );
       if (selectedFeedItemId) commandContext.feed_item_id = selectedFeedItemId;
@@ -1802,7 +1811,7 @@ function AIAssistantContent({
         locale, typeof document === "undefined" ? null : document.documentElement.lang,
       );
       const requestContext = resolveFinnSubmissionContext({
-        pathname, livePageContext, latestAssistantState, commandContext,
+        pathname, livePageContext, latestAssistantState, commandContext, planChoice, journeyReply,
         watchlist: watchlist.watchlist,
         chatAssetOverride: chatAssetOverride?.pageInstrumentKey ===
           finnPageInstrumentKey(pathname, livePageContext)
@@ -2210,7 +2219,8 @@ function AIAssistantContent({
           quote_currency: suppliedInputs.quote_currency || execution.action_result?.quote_currency,
         }, locale);
         const journeyNextStep = execution.task_continuation ? null
-          : journeyNextStepAfterConfirmedWrite(operationId, execution.journey_next_step, locale);
+          : journeyNextStepAfterConfirmedWrite(operationId, execution.journey_next_step, locale,
+              execution.conversation_id === confirmedConversationId ? execution.journey_reply : null);
         if (replacementFollowup) pendingWatchlistReplacementRef.current = null;
         setMessages((prev) => {
           const updated = prev.map((message) => {
@@ -2525,6 +2535,23 @@ function AIAssistantContent({
         {isBot && <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><Shield size={13} />{at("draftCards.noLiveTrading", "Geen live trading")}</p>}
         {(missing.length > 0 || missingPriceCurrency) && <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-700 dark:bg-slate-900/70 dark:text-slate-200">{at("draftCards.missingFields", "Nog nodig: {fields}.", { fields: [...missing, ...(missingPriceCurrency ? [at("draftCards.inputs.price_currency", "valuta koersniveaus")] : [])].join(", ") })}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-2">{draftActionButtons(message, messageIndex, isStrategy ? "strategie" : isBot ? "paper-bot" : isIndicator ? "indicator" : "watchlist", missingPriceCurrency)}</div>
+      </div>
+    );
+  };
+
+  const renderPlanChoices = (message, index) => {
+    const runId = message.state?.run_id;
+    if (!runId || index !== messages.length - 1 || message.role !== "assistant"
+      || !message.planChoices?.length || message.isComplete === false || message.actions?.length) return null;
+    return (
+      <div className="mt-3 flex max-h-72 flex-col gap-2 overflow-y-auto">
+        {message.planChoices.map(({ key, label }) => (
+          <button key={key} type="button" disabled={loading || executingAction || Boolean(activeQuery.trim())}
+            className="w-full break-words rounded-xl border border-slate-200 px-4 py-3 text-left text-sm font-semibold hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            onClick={() => void handleChat(label, false, null, null, true, null, { run_id: runId, key })}>
+            {label}
+          </button>
+        ))}
       </div>
     );
   };
@@ -3443,10 +3470,17 @@ function AIAssistantContent({
                     ))}
                   </div>
                 )}
-                {m.isError && m.retryQuery ? (
-                  <button type="button" onClick={() => handleChat(m.retryQuery, false, null, i)}
-                    className="mt-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">
-                    {uiText.retry}
+                {m.isError && m.retryQuery && !m.isJourneyReply ? (
+                  <button type="button" disabled={m.isPlanReply && (loading || Boolean(activeQuery.trim())
+                      || messages[i - 3]?.role !== "user" || !messages[i - 3]?.text?.trim())}
+                    onClick={() => {
+                      // The failed run can invalidate its one-turn key. Offer the
+                      // original question for editing, never replay a stale click.
+                      if (m.isPlanReply) updateQuery(messages[i - 3].text);
+                      else void handleChat(m.retryQuery, false, null, i);
+                    }}
+                    className="mt-2 text-sm font-semibold text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400">
+                    {m.isPlanReply ? uiText.edit : uiText.retry}
                   </button>
                 ) : null}
                 {m.isAuthError ? (
@@ -3496,7 +3530,7 @@ function AIAssistantContent({
                     <div className="mt-3 space-y-2" aria-label="Vervolgkeuzes">
                       {m.watchlistGuidance.choices.map((choice, choiceIndex) => (
                         <button key={`${i}-${choiceIndex}`} type="button"
-                          disabled={loading || executingAction}
+                          disabled={loading || executingAction || Boolean(choice.journeyReply && activeQuery.trim())}
                           onClick={() => void handleGuidedWatchlistChoice(choice)}
                           className="flex w-full items-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-semibold text-slate-800 hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
                           {choice.label}
@@ -3505,6 +3539,7 @@ function AIAssistantContent({
                       <p className="text-xs text-slate-500 dark:text-slate-400">{at("watchlistGuidance.freeText", "Je kunt ook zelf antwoorden in de chat.")}</p>
                     </div>
                   )}
+                {renderPlanChoices(m, i)}
                 {renderDraftQuestionChoices(m, i)}
                 {renderV2SetupDraftCard(m, i)}
                 {renderV2ActionDraftCard(m, i)}

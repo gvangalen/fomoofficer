@@ -1084,4 +1084,18 @@ async def assistant_v2_execute_proposal(
             expected_review_target_name=request.expected_review_target_name,
         )
     ).dict()
+    # Only the execute response can supply the optional draft button. This
+    # is not evidence that the client displayed or selected it.
+    journey = result.get("journey_next_step")
+    if (result.get("status") in {"succeeded", "already_executed"}
+            and isinstance(journey, dict) and not result.get("task_continuation")):
+        from backend.services.finn_v2_journey_reply import issue_reply
+        reply = issue_reply(
+            user_id=current_user["id"], conversation_id=result.get("conversation_id"),
+            execution_id=result.get("execution_id"), completed_at=result.get("completed_at"),
+            operation=result.get("operation_type"), step=journey,
+            language=str(raw_request.headers.get("accept-language", ""))[:2].lower(),
+        )
+        if reply:
+            result["journey_reply"] = reply
     return result

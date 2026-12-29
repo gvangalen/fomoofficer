@@ -194,3 +194,15 @@ test("a clarification or failed status read cannot reactivate the previous card"
   assert.equal(suspendedProposalIds(["old"], openResults).size, 0);
   assert.equal(suspendedProposalIds(["old"], [{ status: "rejected" }]).has("old"), true);
 });
+
+test("a restored read-only plan question keeps run-bound buttons separate from confirmation", () => {
+  const options = ["Dagplan", "Swingplan"].map((label, index) => ({
+    label: label + " · SOL/EUR · 4H", key: String(index).repeat(64),
+  }));
+  const [message] = mapBackendSessionMessages([{ role: "assistant", run_id: "saved-1",
+    content: "Welk plan bedoel je?", plan_choices: options }]);
+  assert.equal(message.text, "Welk plan bedoel je?");
+  assert.equal(message.state.run_id, "saved-1");
+  assert.deepEqual(message.planChoices, options);
+  assert.ok(!message.canConfirm && !message.actions?.length && !message.choiceOptions?.length);
+});

@@ -8,7 +8,7 @@ import type { AssistantFeedItem } from '../types/assistant';
 import { assistantApi, type FinnV2ConversationDetail } from '../services/tradamindApi';
 
 const ACTIVE_FINN_SESSION_ID_KEY = 'active_finn_session_id';
-const historyItems = (detail: FinnV2ConversationDetail): AssistantFeedItem[] => (detail.messages || []).filter(item => item.content?.trim()).map((item, index) => ({ id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id, feedbackRating: item.answer_feedback?.rating, feedbackReason: item.answer_feedback?.reason }));
+const historyItems = (detail: FinnV2ConversationDetail): AssistantFeedItem[] => (detail.messages || []).filter(item => item.content?.trim()).map((item, index) => ({ id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id, planChoices: item.plan_choices, feedbackRating: item.answer_feedback?.rating, feedbackReason: item.answer_feedback?.reason }));
 
 type FinnOverlayParams = {
   focusInput?: boolean;

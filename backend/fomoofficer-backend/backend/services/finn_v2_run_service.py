@@ -5941,6 +5941,11 @@ class FinnV2RunService:
                         run_id=run_id, user_id=user_id, response_id=response_id,
                         text=answer.text, trace=exchange.get("tool_trace") or ())):
                 raise RuntimeContractConflictError("model_owned_read_exchange_mismatch")
+            if status == "completed" and response_json["mode"] == "READ":
+                from backend.services.finn_v2_plan_choices import offered_plans
+                choices = offered_plans(exchange.get("tool_trace") or (), user_id=user_id, run_id=run_id)
+                if choices:
+                    response_json["plan_choices"] = choices
         if (minimal_source_boundary and exchange.get("answer")
                 and exchange.get("response_id_reusable", True)
                 and exchange["answer"].strip() != answer.text.strip()):
@@ -7728,14 +7733,22 @@ class FinnV2RunService:
                 user_id=user_id, conversation_id=conversation_id,
                 current_created_at=getattr(run, "created_at", None),
             )
-            confirmed_action_next_step = await _confirmed_action_next_step_context(
-                session, context=context, preceding_contract=preceding,
-                user_id=user_id, conversation_id=conversation_id,
-                current_created_at=getattr(run, "created_at", None),
-            )
-            prior_visible_turns = (await _owner_visible_turns(
+            client_context = getattr(run, "client_context_json", None) or {}
+            confirmed_action_next_step = None
+            if "journey_reply" in client_context:
+                from backend.services.finn_v2_journey_reply import verified_reply
+                lookup = await _confirmed_action_next_step_reference(
+                    session, context=context, preceding_contract=preceding,
+                    user_id=user_id, conversation_id=conversation_id,
+                    current_created_at=getattr(run, "created_at", None),
+                )
+                if (client_context.get("feed_item_id") or "plan_choice" in client_context
+                        or not verified_reply(run=run, preceding=preceding, reference=lookup)):
+                    raise RuntimeContractConflictError("journey_reply_unavailable")
+                confirmed_action_next_step = lookup["facts"]
+            prior_visible_turns, preceding_visible = await _owner_visible_turns(
                 orchestrator, run, user_id=user_id,
-            ))[0]
+            )
             previous = (_trusted_noncompleted_previous_response(
                 latest, user_id=user_id, conversation_id=conversation_id,
             ) or _trusted_latest_factual_response(
@@ -7767,7 +7780,16 @@ class FinnV2RunService:
                 session, user_id=user_id, conversation_id=conversation_id, run_id=run_id,
             )
             message = run.message
-            workspace_hints = dict(run.workspace_hints_json or {})
+            verified_choice = None
+            if "plan_choice" in client_context:
+                from backend.services.finn_v2_plan_choices import resolve_plan_choice
+                verified_choice = await resolve_plan_choice(
+                    session, run=run, preceding=preceding, runs=service.runs,
+                    selection=client_context["plan_choice"])
+                if (verified_choice is None or client_context.get("feed_item_id")
+                        or not preceding_visible or preceding_visible["run_id"] != preceding.run_id):
+                    raise RuntimeContractConflictError("plan_choice_unavailable")
+            workspace_hints = {} if verified_choice or confirmed_action_next_step else dict(run.workspace_hints_json or {})
             proposal_capability = (
                 getattr(run, "feature_mode", None) != "visible_readonly"
                 and service.tools.flags.is_proposals_enabled()
@@ -7792,7 +7814,8 @@ class FinnV2RunService:
             workspace_context=workspace_navigation_hint(workspace_hints),
             confirmed_strategy_reference=confirmed_strategy_reference,
             confirmed_action_next_step=confirmed_action_next_step,
-            proposal_capability=proposal_capability,
+            proposal_capability=proposal_capability and verified_choice is None,
+            verified_plan_choice=verified_choice,
             locale=locale,
         )
         if result.proposal_analysis is None and result.model_owned_read_admission is None:
@@ -8767,8 +8790,22 @@ class FinnV2RunService:
                     if run is None:
                         raise LookupError("FINN V2 run not found")
                     visible = transition_service._is_visible_run(run)
+                    # A submitted label is untrusted record data, never a free
+                    # chat instruction. Only the canonical reader can resolve it.
+                    click_context = getattr(run, "client_context_json", None) or {}
+                    clicked = "plan_choice" in click_context or "journey_reply" in click_context
+                    unavailable = ("journey_reply_unavailable" if "journey_reply" in click_context
+                                   else "plan_choice_unavailable")
+                    if clicked and not visible:
+                        await transition_service.terminalize_unavailable(
+                            run_id=run_id, user_id=user_id, error_code=unavailable,
+                        )
+                        await session.commit()
+                        selector_started.set()
+                        selection_ready.set()
+                        return
                     run_message = run.message
-                    if visible and foreign_account_data_requested(run_message):
+                    if visible and not clicked and foreign_account_data_requested(run_message):
                         locale = resolve_chat_locale(
                             normalize_locale(
                                 (getattr(run, "workspace_hints_json", None) or {}).get("locale")
@@ -8799,6 +8836,15 @@ class FinnV2RunService:
                 )
                 local_read = False
                 lab_owned = data_only_read_designated_owner(user_id)
+                if lab_owned and clicked:
+                    selector_started.set()
+                    selection_ready.set()
+                    async with async_session_factory() as session:
+                        await cls(session).terminalize_unavailable(
+                            run_id=run_id, user_id=user_id, error_code=unavailable,
+                        )
+                        await session.commit()
+                    return
                 if lab_owned:
                     async with async_session_factory() as session:
                         service = cls(session)
@@ -8881,6 +8927,8 @@ class FinnV2RunService:
                     if candidate is None:
                         raise LookupError("FINN V2 run not found")
                     canonical_visible = cls._is_visible_run(candidate)
+                    if clicked and not canonical_visible:
+                        raise RuntimeContractConflictError("plan_choice_unavailable")
                 if canonical_visible:
                     from backend.services.ai_usage_observability_service import ai_usage_context
                     with ai_usage_context(entry_point="finn_v2_responses", user_id=user_id):
@@ -8889,6 +8937,8 @@ class FinnV2RunService:
                             selector_started=selector_started,
                             selection_ready=selection_ready,
                         )
+                    if "plan_choice" in (getattr(candidate, "client_context_json", None) or {}) and prepared.proposal_analysis is not None:
+                        raise RuntimeContractConflictError("plan_choice_read_only")
                     if prepared.proposal_analysis is None:
                         admission = prepared.model_owned_read_admission
                         if admission is None or not admission.matches(

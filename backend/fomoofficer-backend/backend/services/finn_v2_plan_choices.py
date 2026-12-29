@@ -1,0 +1,136 @@
+"""One-turn, read-only plan selection. Never infer a selection from prose."""
+from hashlib import sha256
+import json
+import unicodedata
+
+from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
+
+
+def _identity(row):
+    return {key: row.get(key) for key in ("setup_id", "name", "pair", "timeframe", "market_id")}
+
+
+def _key(run_id, identity):
+    # Correlation only. The previous owner run and a fresh owner read are authoritative.
+    return sha256(json.dumps([run_id, identity], sort_keys=True).encode()).hexdigest()
+
+
+def asks_for_selection(arguments):
+    """One intended subject can still require an inventory lookup."""
+    if arguments.get("setup_names") or arguments.get("strategy_name"):
+        return False
+    mode = arguments.get("answer_mode")
+    # A list can be the model's first discovery of overlapping plans. Expose
+    # navigation for those records too, without inferring intent from its prose.
+    return mode in {"choose", "list"} or (
+        mode is None and arguments.get("selection_scope") in {"single_subject", "unresolved"})
+
+
+def offered_plans(trace, *, user_id, run_id):
+    if not trace:
+        return []
+    call = trace[-1]
+    if (call.get("name") != "get_saved_setup_inventory" or call.get("status") != "completed"
+            or not asks_for_selection(call.get("arguments") or {})):
+        return []
+    return inventory_choices(call.get("result") or {}, user_id=user_id, run_id=run_id)
+
+
+def inventory_choices(result, *, user_id, run_id):
+    sources = [item for item in result.get("results", [])
+               if item.get("scope") == "read_saved_setup_inventory" and item.get("status") == "completed"]
+    if result.get("status") != "completed" or len(sources) != 1:
+        return []
+    data = sources[0].get("data") or {}
+    coverage = data.get("coverage") or {}
+    rows = data.get("setups") or []
+    if (data.get("complete") is not True or coverage.get("owner_user_id") != user_id
+            or coverage.get("run_id") != run_id or coverage.get("heads_complete") is not True
+            or (coverage.get("filters") or {}).get("setup_ids") is not None
+            or data.get("pair_unverified_setups") or not 2 <= len(rows) <= 200
+            or data.get("setup_count") != len(rows)):
+        return []
+    choices = []
+    ids = set()
+    for row in rows:
+        identity = _identity(row)
+        key = identity["setup_id"]
+        if (type(key) is not int or key <= 0 or key in ids or row.get("pair_identity") != "verified"
+                or type(identity["market_id"]) is not int or identity["market_id"] <= 0
+                or not isinstance(identity["pair"], str) or identity["pair"].count("/") != 1
+                or not all(identity["pair"].split("/"))):
+            return []
+        ids.add(key)
+        parts = [identity["name"], identity["pair"]]
+        if identity["timeframe"]:
+            parts.append(identity["timeframe"])
+        if any(not isinstance(part, str) or not part.strip()
+               or any(unicodedata.category(c).startswith("C") for c in part) for part in parts):
+            return []
+        label = " · ".join(part.strip() for part in parts)
+        if len(label) > 240:
+            return []
+        choices.append({"label": label, "key": _key(run_id, identity)})
+    # Do not present indistinguishable controls as an informed choice.
+    if len({c["label"].casefold() for c in choices}) != len(choices):
+        return []
+    return choices
+
+
+async def resolve_plan_choice(session, *, run, preceding, runs, selection):
+    """Client sends only an offered key and its source run, never an entity ID."""
+    from backend.infrastructure.repositories.setup_repository import SetupRepository
+
+    if (not isinstance(selection, dict) or set(selection) != {"run_id", "key"}
+            or not preceding or preceding.user_id != run.user_id
+            or preceding.conversation_id != run.conversation_id
+            or preceding.run_id != selection["run_id"] or preceding.run_id == run.id):
+        return None
+    prior = await runs.get_by_id_for_user(run_id=preceding.run_id, user_id=run.user_id)
+    if (not prior or prior.id != preceding.run_id or prior.user_id != run.user_id
+            or prior.conversation_id != run.conversation_id or prior.status != "completed"
+            or not prior.message or prior.message == "[redacted by finn_v2_retention]"):
+        return None
+    response = prior.response_json or {}
+    if response.get("mode") != "READ" or response.get("proposal_id") or response.get("confirmation_required"):
+        return None
+    offered = [item for item in response.get("plan_choices", []) if item["key"] == selection["key"]]
+    if len(offered) != 1 or run.message != offered[0]["label"]:
+        return None
+    rows = await SetupRepository(session).get_user_setups(run.user_id)
+    for row in rows:
+        identity = _identity({**row, "setup_id": row["id"], "pair": attested_saved_setup_pair(row)})
+        if _key(prior.id, identity) == selection["key"]:
+            return {"original_question": prior.message, "selected_plan": identity}
+    return None
+
+
+def selection_read_allowed(name):
+    """Only sources bound by saved ID, exact market, or trader profile.
+
+    Owner-wide histories, portfolio and bot collections are not evidence
+    for this one setup. New capabilities need a binding before use here.
+    """
+    from backend.services.finn_v2_responses_tool_catalog import MARKET_PAIR_READS
+    return (name in {"get_saved_setup_inventory", "get_linked_strategies", "get_my_profile_and_risk_style"}
+            or (name in MARKET_PAIR_READS and name not in {
+                "get_setup_market_matches", "get_personal_asset_outlook"}))
+
+
+def bind_plan_read(inputs, plan):
+    """The provider selects the read tool, the clicked plan supplies its identity."""
+    asset, quote = plan["pair"].split("/")
+    expected = {"setup_id": plan["setup_id"], "setup_name": plan["name"],
+                "asset": asset, "quote_currency": quote,
+                "timeframe": plan["timeframe"]}
+    if str(inputs.get("asset") or "").upper() == plan["pair"]:
+        inputs = {**inputs, "asset": asset}
+    if any(value is not None and str(value).strip().casefold() != str(expected[key]).strip().casefold()
+           for key, value in inputs.items() if key in expected):
+        return None
+    if (inputs.get("reference") not in {None, "current_request"}
+            or any(inputs.get(key) is not None for key in ("strategy_id", "bot_id"))):
+        return None
+    return {**{k: v for k, v in inputs.items() if k not in {"setup_name", "reference"}},
+            "setup_id": plan["setup_id"], "_clicked_setup_id": plan["setup_id"],
+            "asset": asset, "quote_currency": quote}

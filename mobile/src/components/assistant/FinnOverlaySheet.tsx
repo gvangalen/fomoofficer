@@ -1,3 +1,4 @@
+import type { JourneyReply, PlanSelection } from '../../types/assistant';
 import { useForegroundSync } from '../../hooks/useForegroundSync';
 import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout';
 import { appendConversationSuffix, hasUnseenConversationReview } from '../../services/conversationSync';
@@ -95,7 +96,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
     // Guard only unseen reviews; an old guided turn must not freeze this chat forever.
     if (hasUnseenConversationReview(messages.length, detail.messages)) return;
     const remote: AssistantFeedItem[] = detail.messages.filter(item => item.content?.trim()).map((item, index) => ({
-      id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id,
+      id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id, planChoices: item.plan_choices,
       feedbackRating: item.answer_feedback?.rating, feedbackReason: item.answer_feedback?.reason,
     }));
     setMessages(current => current.every(item => item.type === 'message') ? appendConversationSuffix(current, remote) : current);
@@ -208,9 +209,9 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
     }
   }
 
-  async function handleSend(prompt?: string, retry = false) {
+  async function handleSend(prompt?: string, retry = false, planChoice?: PlanSelection, journeyReply?: JourneyReply) {
     const trimmed = (prompt ?? query).trim();
-    if (!trimmed || sending || proposalSaving) return;
+    if (!trimmed || sending || proposalSaving || activeRequest.current) return;
     followLatest.current = true;
     const requestId = ++requestSequence.current;
     const controller = new AbortController();
@@ -228,6 +229,8 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
         id: `user-${Date.now()}`,
         role: 'user',
         text: trimmed,
+        isPlanReply: Boolean(planChoice),
+        isJourneyReply: Boolean(journeyReply),
         type: 'message',
       },
     ]);
@@ -242,7 +245,8 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
         ...(coachFeedDraftWasEdited(pendingFeedItemId, prefill, trimmed)
           ? { feed_draft_edited: true } : {}),
       };
-      const envelope = await assistantApi.chat(trimmed, requestContext, history, sessionId, controller.signal);
+      const envelope = await assistantApi.chat(trimmed, journeyReply ? { journey_reply: journeyReply } : planChoice
+        ? { plan_choice: planChoice } : requestContext, history, sessionId, controller.signal);
       if (requestId !== requestSequence.current) return;
       const mapped = mapAssistantEnvelopeToFeedItems(envelope).filter((item) => item.type === 'message');
       setMessages((current) => [...current, ...mapped]);
@@ -298,7 +302,15 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
         throw new Error(result.error_codes?.join(', ') || result.status);
       }
       setManualPlanProposal(null);
-      setMessages((items) => [...items, { id: `plan-saved-${Date.now()}`, role: 'assistant', type: 'message', text: result.status === 'started' ? (language === 'nl' ? 'De actie wordt verwerkt. Controleer het resultaat in de werkruimte.' : 'The action is processing. Check the result in your workspace.') : translate(language, current.operation_type === 'create_manual_trade_plan' ? 'finn.manualTradeSaved' : 'finn.proposalSaved') }]);
+      const offer = result.journey_reply;
+      const saved = result.journey_next_step;
+      const journeyReply = !result.task_continuation && result.conversation_id && result.conversation_id === sessionId
+        && offer && offer.step === saved?.step && /^[a-f0-9]{64}$/.test(offer.key)
+        && ['ja', 'yes'].includes(offer.answer)
+        && ((current.operation_type === 'create_setup' && offer.step === 'strategy')
+          || (current.operation_type === 'create_strategy' && offer.step === 'paper'))
+        ? offer : undefined;
+      setMessages((items) => [...items, { journeyReply, id: `plan-saved-${Date.now()}`, role: 'assistant', type: 'message', text: result.status === 'started' ? (language === 'nl' ? 'De actie wordt verwerkt. Controleer het resultaat in de werkruimte.' : 'The action is processing. Check the result in your workspace.') : translate(language, current.operation_type === 'create_manual_trade_plan' ? 'finn.manualTradeSaved' : 'finn.proposalSaved') }]);
       if (showSavedPlans) {
         const list = await assistantApi.manualTradePlans();
         setSavedPlans(Array.isArray(list.items) ? list.items : []);
@@ -436,7 +448,33 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
                         <Text style={[styles.messageText, { color: colors.text }]}>
                           {isUser ? item.text : renderAssistantText(item.text)}
                         </Text>
+                        {!isUser && item === visibleMessages.at(-1) && item.journeyReply ? <>
+                          <Text style={[styles.messageText, { color: colors.text }]}>
+                            {item.journeyReply.step === 'strategy'
+                              ? (language === 'nl' ? 'Wil je voor deze setup een strategie voorbereiden?' : language === 'de' ? 'Eine Strategie für dieses Setup vorbereiten?' : 'Prepare a strategy for this setup?')
+                              : (language === 'nl' ? 'Wil je voor deze strategie een Paper-bot voorbereiden?' : language === 'de' ? 'Einen Paper-Bot für diese Strategie vorbereiten?' : 'Prepare a Paper bot for this strategy?')}
+                          </Text>
+                          <Pressable accessibilityRole="button"
+                            disabled={sending || proposalSaving || Boolean(query.trim())}
+                            onPress={() => void handleSend(item.journeyReply!.answer, false, undefined, item.journeyReply)}
+                            style={styles.planChoice}>
+                            <Text style={{ color: colors.text, fontWeight: '600' }}>
+                              {item.journeyReply.step === 'strategy'
+                                ? (language === 'nl' ? 'Strategie voorbereiden' : language === 'de' ? 'Strategie vorbereiten' : 'Prepare strategy')
+                                : (language === 'nl' ? 'Paper-bot voorbereiden' : language === 'de' ? 'Paper-Bot vorbereiten' : 'Prepare Paper bot')}
+                            </Text>
+                          </Pressable>
+                        </> : null}
                         {!isUser && item.runId ? <>
+                          {item === visibleMessages[visibleMessages.length - 1] && item.planChoices?.map(({ key, label }) => (
+                            <Pressable key={key} accessibilityRole="button"
+                              disabled={sending || proposalSaving || Boolean(query.trim())}
+                              onPress={() => void handleSend(label, false, { run_id: item.runId!, key })}
+                              style={({ pressed }) => [styles.planChoice, { borderColor: colors.textDim,
+                                opacity: pressed || sending || proposalSaving || query.trim() ? 0.5 : 1 }]}>
+                              <Text style={{ color: colors.text, fontWeight: '600' }}>{label}</Text>
+                            </Pressable>
+                          ))}
                           <View style={styles.feedbackActions}>
                             {(['up', 'down'] as const).map((rating) => <Pressable key={rating}
                               accessibilityLabel={feedbackCopy[rating]}
@@ -472,12 +510,21 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
 
               {sending ? <Text style={[styles.progress, { color: colors.textMuted }]}>{copy.working}</Text> : null}
 
-              {chatError ? (
+              {chatError && visibleMessages.at(-1)?.isJourneyReply ? <Text style={styles.errorText}>{copy.error}: {chatError}</Text> : chatError ? (
                 <Pressable onPress={() => {
-                  const lastUser = [...visibleMessages].reverse().find((item) => item.role === 'user');
-                  if (lastUser) void handleSend(lastUser.text, true);
+                  const [lastUser, original] = [...visibleMessages].reverse().filter((item) => item.role === 'user');
+                  if (!lastUser) return;
+                  if (lastUser.isPlanReply) {
+                    // A persisted failed turn consumes the key. Restore the
+                    // question for editing instead of submitting a bare label.
+                    if (original && !query.trim()) setQuery(original.text);
+                    return;
+                  }
+                  void handleSend(lastUser.text, true);
                 }}>
-                  <Text style={[styles.errorText, { color: theme.colors.danger }]}>{copy.error}: {chatError} · {copy.retry}</Text>
+                  <Text style={[styles.errorText, { color: theme.colors.danger }]}>
+                    {copy.error}: {chatError} · {visibleMessages.at(-1)?.isPlanReply ? translate(language, 'common.edit') : copy.retry}
+                  </Text>
                 </Pressable>
               ) : null}
               {feedbackError ? <Text style={[styles.errorText, { color: theme.colors.danger }]}>{feedbackError}</Text> : null}
@@ -536,6 +583,10 @@ const styles = StyleSheet.create({
   feed: {
     gap: 24,
     paddingBottom: 20,
+  },
+  planChoice: {
+    marginTop: 8, paddingVertical: 12, paddingHorizontal: 14, minHeight: 44,
+    justifyContent: 'center', borderRadius: 12, borderWidth: 1,
   },
   feedbackActions: { flexDirection: 'row', gap: 4, marginTop: 6 },
   feedbackButton: { alignItems: 'center', borderRadius: 8, height: 44, justifyContent: 'center', width: 44 },

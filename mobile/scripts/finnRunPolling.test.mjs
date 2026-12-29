@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { pollFinnRun, proposalActionFromRun } from '../src/services/finnRunPolling.ts';
+import { planChoicesFromRun, pollFinnRun, proposalActionFromRun } from '../src/services/finnRunPolling.ts';
 
 test('only a completed, confirmable V2 run exposes its owner-bound proposal', () => {
   const response = { proposal_id: 'proposal-123', confirmation_required: true, mode: 'action' };
@@ -55,4 +55,16 @@ test('stopping a run interrupts the polling delay', async () => {
   const pending = pollFinnRun('run-1', async (id) => ({ run_id: id, status: 'running' }), controller.signal, 4, 1000);
   controller.abort();
   await assert.rejects(pending, /canceled/);
+});
+
+test('a read-only choice has no proposal action and requires the completed run', () => {
+  const plan_choices = ['Day', 'Swing'].map((label, index) => ({ key: String(index).repeat(64), label }));
+  const run = { run_id: 'current', status: 'completed', response: { mode: 'READ', plan_choices } };
+  assert.deepEqual(planChoicesFromRun(run), plan_choices);
+  assert.equal(proposalActionFromRun(run), null);
+  assert.equal(planChoicesFromRun({ ...run, status: 'running' }), undefined);
+  for (const change of [{ mode: 'PROPOSE' }, { proposal_id: 'pending' },
+    { confirmation_required: true }, { plan_choices: [] }]) {
+    assert.equal(planChoicesFromRun({ ...run, response: { ...run.response, ...change } }), undefined);
+  }
 });

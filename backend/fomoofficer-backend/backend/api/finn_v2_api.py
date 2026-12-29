@@ -337,6 +337,8 @@ async def get_finn_v2_conversation(
             message = {"role": "assistant", "content": content}
             if getattr(run, "status", None) == "completed" and isinstance(response, dict):
                 message["run_id"] = run.id
+                if run is runs[-1] and response.get("mode") == "READ" and response.get("plan_choices"):
+                    message["plan_choices"] = response["plan_choices"]
                 feedback = feedback_by_run.get(run.id)
                 if feedback is not None:
                     message["answer_feedback"] = {

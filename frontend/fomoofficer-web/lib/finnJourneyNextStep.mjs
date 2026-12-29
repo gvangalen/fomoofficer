@@ -1,7 +1,15 @@
 const positiveId = (value) => Number.isSafeInteger(value) && value > 0;
 const pairName = (value) => /^[A-Z0-9][A-Z0-9._/-]{0,30}$/.test(value || '');
 
-export function journeyNextStepAfterConfirmedWrite(operationId, nextStep, locale = 'nl') {
+export function journeyNextStepAfterConfirmedWrite(operationId, nextStep, locale = 'nl', reply = null) {
+  function draftQuestion(copy) {
+    if (!copy) return null;
+    const linked = reply?.step === nextStep.step && ['ja', 'yes'].includes(reply.answer)
+      && /^[a-f0-9]{64}$/.test(reply.key || '');
+    return { question: copy[0], choices: [linked
+      ? { label: copy[1], reply: reply.answer, journeyReply: reply }
+      : { label: copy[1], reply: copy[2] }] };
+  }
   if (operationId === 'save_trader_profile' && nextStep?.step === 'choose_approach') {
     const copy = {
       nl: ['Je traderprofiel is opgeslagen. Wil je nu samen een passende aanpak kiezen en die uitwerken tot een concreet plan?', 'Kies mijn aanpak', 'Lees mijn zojuist opgeslagen traderprofiel. Leg kort uit welke aanpak bij mijn doelen en ervaring kan passen, waaronder gewone DCA, Smart DCA of een handmatige trade als relevant. Vraag alleen naar de eerstvolgende ontbrekende keuze voor een concreet plan; gebruik geen profielvoorkeur als actieve handelsregel.'],
@@ -22,7 +30,7 @@ export function journeyNextStepAfterConfirmedWrite(operationId, nextStep, locale
       de: [`Dein Setup für ${pair} ist gespeichert. Möchtest du jetzt eine Strategie verknüpfen?`, 'Strategie vorbereiten', `Bereite eine Strategie für mein bestehendes ${pair}-Setup mit ID ${setupId} vor. Erstelle kein weiteres Setup. Frage nach fehlenden Angaben und lege die Strategie zur Bestätigung vor.`],
     }[language] || null;
     if (!copy) return null;
-    return { question: copy[0], choices: [{ label: copy[1], reply: copy[2] }] };
+    return draftQuestion(copy);
   }
   if (nextStep.step === 'paper' && positiveId(nextStep.strategy_id)) {
     const strategyId = nextStep.strategy_id;
@@ -43,7 +51,7 @@ export function journeyNextStepAfterConfirmedWrite(operationId, nextStep, locale
       de: [`Die Strategie für ${pair} ist gespeichert. Möchtest du einen Paper-Bot dafür vorbereiten?`, 'Paper-Bot vorbereiten', `Bereite einen Paper-Bot-Vorschlag für meine gespeicherte ${pair}-Strategie mit ID ${strategyId} für Setup ID ${setupId} vor. Frage nach fehlenden Risiko- und Budgetangaben und lege den Bot gesondert zur Bestätigung vor. Aktiviere nichts und platziere keine Order.`],
     }[language] || null;
     if (!copy) return null;
-    return { question: copy[0], choices: [{ label: copy[1], reply: copy[2] }] };
+    return draftQuestion(copy);
   }
   return null;
 }

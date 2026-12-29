@@ -76,3 +76,21 @@ test('typed short replies reach the API unchanged while explicit preset buttons 
   assert.match(source, /if \(choice\.reply\) \{\s*await handleChat\(choice\.reply\)/);
   assert.match(guidance.choices[0].reply, /ID 42/);
 });
+
+test('only the rendered draft button carries its matching signed answer', () => {
+  for (const [op, step] of [['create_setup', 'strategy'], ['create_strategy', 'paper']]) {
+    const next = { step, setup_id: 42, strategy_id: 91, pair: 'BTC/EUR' };
+    const reply = { step, answer: 'ja', key: 'a'.repeat(64) };
+    const choice = journeyNextStepAfterConfirmedWrite(op, next, 'nl', reply).choices[0];
+    assert.equal(choice.journeyReply, reply);
+    assert.equal(choice.reply, 'ja');
+    for (const stale of [null, { ...reply, step: 'other' }, { ...reply, key: 'bad' }]) {
+      assert.equal(journeyNextStepAfterConfirmedWrite(op, next, 'nl', stale).choices[0].journeyReply, undefined);
+    }
+  }
+  const smart = journeyNextStepAfterConfirmedWrite('create_setup', {
+    step: 'paper', setup_id: 1, strategy_id: 8, setup_type: 'dca',
+    dca_trigger_mode: 'benchmark', setup_name: 'DCA', pair: 'BTC/EUR',
+  }, 'nl', { step: 'paper', answer: 'ja', key: 'a'.repeat(64) });
+  assert.equal(smart.choices[0].journeyReply, undefined);
+});
