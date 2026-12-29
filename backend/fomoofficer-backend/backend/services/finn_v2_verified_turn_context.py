@@ -3,6 +3,50 @@
 from __future__ import annotations
 
 from typing import Any, Mapping
+import re
+
+
+def completed_read_asset_subject(turn: Mapping[str, Any] | None) -> dict[str, str] | None:
+    """Informational subject from one preceding owner read, never a selector."""
+    if not turn or turn.get("terminal_status") != "completed":
+        return None
+    assets = set()
+    for row in turn.get("evidence") or []:
+        if (not isinstance(row, dict) or row.get("status") != "completed"
+                or row.get("scope") not in {
+                    "read_review_history", "read_asset_scores", "read_active_setup",
+                    "read_linked_strategy", "read_linked_bot"}):
+            continue
+        raw = str(row.get("asset") or "").upper()
+        base = raw.split("/", 1)[0]
+        if not re.fullmatch(r"[A-Z0-9][A-Z0-9._-]{0,19}", base):
+            return None
+        data = row.get("data")
+        if not isinstance(data, dict):
+            continue
+        if row["scope"] == "read_review_history":
+            decisions = [item for key in (
+                "latest_bot_decisions", "referenced_bot_decisions", "recent_bot_decisions"
+            ) for item in (data.get(key) or []) if isinstance(item, dict)]
+            selected = data.get("selected_feed_decision")
+            if isinstance(selected, dict):
+                decisions.append(selected)
+            if not decisions:
+                continue
+            if any(str(item.get("symbol") or base).upper().split("/", 1)[0] != base
+                   for item in decisions):
+                return None
+        elif row["scope"] == "read_asset_scores":
+            if data.get("source_status") not in {"available", "stale_sources", "unverified_scores"}:
+                continue
+        elif not any(type(data.get(key)) is int and data[key] > 0 for key in (
+                "setup_id", "strategy_id", "bot_id")):
+            continue
+        assets.add(base)
+    if len(assets) != 1:
+        return None
+    return {"subject_kind": "prior_completed_owner_read_asset", "symbol": assets.pop(),
+            "authority": "informational_only_current_read_required"}
 
 
 def project_verified_turn(previous: Mapping[str, Any] | None) -> dict[str, Any] | None:

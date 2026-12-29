@@ -42,6 +42,37 @@ def project_read_time_provenance(result: dict[str, Any], *,
         if not isinstance(row, dict) or not isinstance(row.get("data"), dict):
             continue
         data = row["data"]
+        if row.get("scope") == "read_saved_setup_inventory" and isinstance(data.get("setups"), list):
+            memberships: dict[str, list[int]] = {}
+            for setup in data["setups"]:
+                if not isinstance(setup, dict) or type(setup.get("setup_id")) is not int:
+                    continue
+                base = str(setup.get("symbol") or "").upper()
+                pair = (str(setup.get("pair") or "").upper()
+                        if setup.get("pair_identity") == "verified" else "")
+                if base:
+                    memberships.setdefault(base, []).append(setup["setup_id"])
+                if pair and pair != base:
+                    memberships.setdefault(pair, []).append(setup["setup_id"])
+            data["returned_setup_memberships"] = {
+                key: {"setup_ids": ids, "returned_count": len(ids)}
+                for key, ids in sorted(memberships.items())
+            }
+            data["inventory_count_scope"] = (
+                "complete_owner_inventory" if data.get("complete") is True
+                and not any(data.get(key) for key in (
+                    "asset_filter", "quote_currency_filter", "timeframe_filter"))
+                else "returned_filtered_or_incomplete_rows")
+        if row.get("scope") == "read_portfolio" and isinstance(data.get("bots"), list):
+            data["returned_bot_identity_roles"] = [
+                {"bot_id": bot.get("bot_id"), "bot_name": bot.get("name"),
+                 "setup_id": bot.get("setup_id"), "setup_name": bot.get("setup_name"),
+                 "strategy_id": bot.get("strategy_id"),
+                 "strategy_name": bot.get("strategy_name"),
+                 "saved_pair": bot.get("saved_pair"), "is_live": bot.get("is_live"),
+                 "operational_status": bot.get("operational_status")}
+                for bot in data["bots"] if isinstance(bot, dict)
+            ]
         if row.get("scope") == "read_review_history":
             for collection, prefix in (("paper_fills", "execution"),
                                        ("latest_bot_decisions", "decision"),

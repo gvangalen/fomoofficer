@@ -1,3 +1,7 @@
+<!-- ENTITY_CONTEXT_ACTIVE -->
+Active user goal docs/operations/cfo-entity-context-20261229/goal.md. Baselinee3f5aef26e44eba48750d38e50e4790d0c91d048, captureOFF52481279553. Previous newnaturalLIVE12 measurement12/12PASS/content41P7FNOT_ACCEPTED/originalpublication12/12PASS. FourfaultsA1/B3/C3/D2; diagnosis/reviewpending, no newruntime/candidate/deploy/QA yet. Main/deployreservation requested; mobilepeerconfirmedfree, securityhandoffpending. No postanswercontrol/assetexceptions.
+<!-- /ENTITY_CONTEXT_ACTIVE -->
+
 <!-- PLAN_SCORE_CONTEXT_DRAFT_CODE_CANDIDATE -->
 One frozen code candidate: product bytes01dd, test-only sourcec621. Independent source QA/Security clear and testmodule50/50PASS. Corrected whole fullR3 RUNNING; primary worker/provider action18 at byte-identical application01dd18/18PASS (independent audit); optional profile follow-up negative retained. Draft candidate CI may run in parallel; NO MERGE/DEPLOY until both fullR3 and exact-head CI green. Main/live67f unchanged. Ordinary LIVE12 is user-requested primary coaching acceptance after exact deployREADY; logged-in session/public recipient ready, no production questions/consent started. Prior provider8 NOT_ACCEPTED/helperRED and separate Q2Main clock inference open, not overwritten. See final-code-validation.md and active goal.
 <!-- /PLAN_SCORE_CONTEXT_DRAFT_CODE_CANDIDATE -->
