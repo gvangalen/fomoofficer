@@ -1,0 +1,42 @@
+{
+  "measured_at": "2026-12-29T11:24:10.272404+00:00",
+  "source_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
+  "tls": "default_verified_no_bypass",
+  "surfaces": {
+    "backend": {
+      "status": 200,
+      "body": {
+        "status": "ok",
+        "message": "API is running",
+        "app_env": "production",
+        "build": {
+          "service": "backend",
+          "commit_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
+          "build_time": "2026-12-29T11:22:01Z"
+        }
+      }
+    },
+    "frontend": {
+      "status": 200,
+      "body": {
+        "service": "frontend",
+        "commit_sha": "c71217e306135a311430885b06a1e31f0d2d00eb",
+        "build_time": "2026-12-29T11:22:01Z"
+      }
+    }
+  },
+  "pr": 1833,
+  "source": "306cb6fdb323df2c8b1e255f84cc580d9e9426f6",
+  "pr_ci": 52504576921,
+  "main_ci": 52507276738,
+  "default_deploy": 52509305562,
+  "activation": 52509768242,
+  "no_newer_pending_deploy": true,
+  "capture": {
+    "protected": false,
+    "ordinary": true,
+    "owner_cap": 12,
+    "recipient_public": "sWxwcbypKJLSqMg6cTu98oB1gIr3lv1PuZhdHsL11Es=",
+    "fingerprint": "c0fcbc7d1525e40cdd3f7b1495253732794b73eb1ff4b75a035d82bfe009139d"
+  }
+}

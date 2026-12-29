@@ -1,3 +1,11 @@
+# READY — independent ordinary LIVE12 on c712
+
+Status: READY, explicitly authorized after final verified deployment. Exact immutable main/backend/frontendc71217e306135a311430885b06a1e31f0d2d00eb. MainCI52507276738 all5SUCCESS, defaultAutoDeploy52509305562SUCCESS, latest ordinarycap12 activation52509768242SUCCESS/protectedFALSE/sameQArecipient. NormalverifiedTLS11:24:10Z bothHTTP200/productionok/exactSHA/build11:22:01Z; no newer pending candidate/CI/deploy. Exactly the12 predeclared questions and owner self-consent/export/STOP are authorized now; no business writes. Historical preparation checkpoints below do not override this READY.
+
+## Deployment checkpoint
+
+MainCI52507276738 all5SUCCESS, defaultAutoDeploy52509305562SUCCESS. Normal verified TLS public proof11:20:41Z bothHTTP200/productionok/exactc712/build11:19:06Z. Ordinary cap12 activation52509768242 is pending; protectedFALSE/same existing QA recipient. This checkpoint is NOT READY and authorizes no questions or consent before final activation/publicproof and explicit handoff.
+
 # A1 independent ordinary LIVE12 retest
 
 Status: PREPARED, NOT READY. Final main target c71217e306135a311430885b06a1e31f0d2d00eb; only a later successful last mainCI/defaultAutoDeploy/ordinaryactivation/publicSHA proof and explicit READY authorize live questions or consent.
