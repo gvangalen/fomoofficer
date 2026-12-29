@@ -1,3 +1,15 @@
+# A1 source-cleared, local provider/full gates pending
+
+Active goal docs/operations/cfo-plan-attribution-20261229/goal.md. Exact producte86cecc7/test7807dded independently QA/Security NO_BLOCKER_SOURCE; Architecture diagnosis supports the generic Main attribution change. Owning+adjacent1391PASS/27.16s and all applicable webgates/build/audit0 PASS; frontend/mobile bytes unchanged. No model quality claim yet. Fixed six-per-arm synthetic Main comparison and fresh full/action helper kits are code-only in preparation, no runtime/provider/key read. Main/deployslot confirmed free by both peers; new reservation active. No merge/deploy or new production questions; main/live997/priorOFF52498401615/content47P1F retained.
+
+# A1 source review checkpoint
+
+Active goal docs/operations/cfo-plan-attribution-20261229/goal.md. One generic Main-attribution instruction delta, no source/data/action/publication changes. Owning+adjacent1391PASS/27.16s, nativeSDK3locale regression and webgates/build/auditPASS; ownfrontendoutrestored. SecuritysourceNO_BLOCKER on exacthashes, sourceQA review pending. Code-only own full/action/provider helpers in preparation; no new provider call/runtime/candidateCI/deploy/productionquestion. Baseline main/live997 and prior captureOFF52498401615/content47P1F retained. This new user task, not old verdict alone, authorizes work; peer WIP excluded.
+
+# Active A1 attribution diagnosis — new explicit user task
+
+Active goal docs/operations/cfo-plan-attribution-20261229/goal.md. Baseline main/live9972afe3b01c2a8407c6a572c1c04ed7423e0ed5 and priorOFF52498401615. Prior QA terminal47PASS/1FAIL, A1 S3 only; no new candidate/runtime/provider/model test/deploy/liveQA yet. New isolated worktree on exact997, peer slot coordination requested; mobile peer confirms free. Build requests only minimal declassified case evidence, not private captures/keys. No answer rewriting or exceptions; diagnose actual source/instructions before changes. Historical results below remain retained.
+
 <!-- ENTITY_CONTEXT_GATES_RUNNING -->
 Active goal docs/operations/cfo-entity-context-20261229/goal.md. Exact clean source add70c217edcf79882da09e44330511e8c2a7561 (successor9e10) independently QA/Security/Architecture SOURCE NO_BLOCKER. Two blocked9e10 findings retained: inventory positiveclaim lackedcoverage and priorasset payload agreement. Successor producer-shaped positives and adversarial negatives pass; Build owning1421PASS, independent owning4PASS plus realproducer-shaped sourcechecks. No live/modelquality claim from sourceclear.
 
