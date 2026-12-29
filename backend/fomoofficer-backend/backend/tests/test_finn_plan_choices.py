@@ -221,3 +221,17 @@ def test_click_never_enters_shadow_or_experimental_chat(monkeypatch, visible, la
         monkeypatch.setattr(service, name, AsyncMock(side_effect=AssertionError(name)))
     asyncio.run(service.run_foundation_lifecycle_owned(run_id="clicked", user_id=7))
     failed.assert_awaited_once_with(run_id="clicked", user_id=7, error_code="plan_choice_unavailable")
+
+
+@pytest.mark.parametrize("arguments", [
+    {"answer_mode": "list"}, {"selection_scope": "single_subject"},
+])
+def test_discovery_does_not_promise_buttons_before_model_finishes(arguments):
+    log = []
+    result = turn(INVENTORY, {"asset": "SOL", "quote_currency": "EUR", **arguments},
+                  ASK, log, message=QUESTION)
+    trace = result.response.tool_trace
+    assert "plan_choice_count" not in trace[0]["result"]
+    assert "plan_choice_count" not in str(log[1]["input"])
+    assert offered_plans(trace, user_id=7, run_id="first")
+    assert not offered_plans([*trace, {"name": "get_saved_setup"}], user_id=7, run_id="first")

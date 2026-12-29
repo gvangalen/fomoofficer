@@ -238,13 +238,21 @@ class FinnResponsesToolCatalog:
                 }, "required": ["operation_id", "reference_source"], "additionalProperties": False},
             })
             if self.available_followup_operation_id is not None:
+                # Name the *one* owner-verified capability, never an imagined
+                # assistant offer. The provider cannot supply a different target.
+                draft = {"create_strategy": "a strategy for the just-saved setup",
+                         "create_bot": "a Paper bot for the just-saved strategy"}[
+                             self.available_followup_operation_id]
                 definitions.append({
                     "type": "function", "name": "begin_available_proposal",
                     "description": (
-                        "Select the verified available next proposal step after the immediately "
-                        "preceding saved action. FINN binds its operation and current owner target "
-                        "server-side, then uses the existing draft and confirmation workflow. "
-                        "Use a READ or EVALUATE tool for questions and discussion."
+                        f"Start collecting a draft for {draft}. This is the available_next_step "
+                        "after the immediately preceding saved action. Use this tool when the "
+                        "current user requests that step or clearly accepts it in context. "
+                        "It begins the draft, never confirms or executes it. Eligibility alone "
+                        "is not consent. If intent is unclear, ask. For questions use READ or "
+                        "EVALUATE. FINN rechecks the owner and target, validates all values "
+                        "and requires separate confirmation."
                     ),
                     "strict": True,
                     "parameters": {"type": "object", "properties": {},

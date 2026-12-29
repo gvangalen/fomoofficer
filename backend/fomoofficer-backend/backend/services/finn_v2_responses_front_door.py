@@ -4717,10 +4717,11 @@ class FinnResponsesFrontDoor:
             if isinstance(result, dict):
                 if call.name == "get_saved_setup_inventory" and not selection:
                     from backend.services.finn_v2_plan_choices import asks_for_selection, inventory_choices
-                    if asks_for_selection({"answer_mode": call.answer_mode,
-                                           "selection_scope": call.selection_scope,
-                                           "setup_names": call.setup_names,
-                                           "strategy_name": call.inputs.get("strategy_name")}):
+                    # A general list may be followed by other reads. Only promise
+                    # controls for an explicit, terminal selection request.
+                    if call.answer_mode == "choose" and asks_for_selection({
+                            "answer_mode": call.answer_mode, "selection_scope": call.selection_scope,
+                            "setup_names": call.setup_names, "strategy_name": call.inputs.get("strategy_name")}):
                         result = {**result, "plan_choice_count": len(inventory_choices(
                             result, user_id=self.user_id, run_id=self.run_id))}
                 answer = {**result, "effective_read_selector": {

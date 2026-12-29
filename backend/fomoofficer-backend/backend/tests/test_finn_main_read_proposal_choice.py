@@ -209,7 +209,10 @@ def test_original_short_reply_and_bounded_next_step_reach_main_sdk(monkeypatch):
     assert "strategy_id" not in supplied[0] and "setup_id" not in supplied[0]
     assert "UI question was displayed" in supplied[0]
     assert "The client offer" not in supplied[0]
-    assert "begin_available_proposal" in {tool["name"] for tool in request["tools"]}
+    next_tool = next(tool for tool in request["tools"] if tool["name"] == "begin_available_proposal")
+    assert "Paper bot for the just-saved strategy" in next_tool["description"]
+    assert "Eligibility alone is not consent" in next_tool["description"]
+    assert next_tool["parameters"]["properties"] == {}
 
 
 def test_handoff_reference_sources_are_disjoint_catalog_capabilities():
