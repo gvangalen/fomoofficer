@@ -16,6 +16,12 @@ from backend.services.finn_v2_tool_registry_service import FinnV2ToolRegistrySer
 
 # These names are a presentation of existing read scopes and action contracts,
 # not a second definition of required inputs or execution policy.
+MARKET_PAIR_READS = frozenset({
+    "get_current_asset_scores", "get_setup_market_matches", "get_market_snapshot",
+    "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
+    "get_personal_asset_outlook", "get_indicator_snapshot", "get_current_technical_snapshot",
+})
+
 _READ_SCOPES: dict[str, tuple[str, ...]] = {
     "get_my_profile_and_risk_style": ("profile", "preferences"),
     "get_profile_portfolio_and_bots": ("profile", "portfolio"),
@@ -525,10 +531,7 @@ class FinnResponsesToolCatalog:
                     "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                     "description": "Requested saved-report calendar date, independently of bot and quote clocks; null for the default report.",
                 }
-            if name in {"get_current_asset_scores", "get_setup_market_matches",
-                        "get_market_snapshot", "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
-                        "get_personal_asset_outlook",
-                        "get_indicator_snapshot", "get_current_technical_snapshot"}:
+            if name in MARKET_PAIR_READS:
                 properties["quote_currency"] = {
                     "type": ["string", "null"], "enum": ["EUR", "USD", "USDT", None],
                     "description": "The quote currency of the user-selected or verified saved plan (including USD stock/ETF quotes); the server resolves and validates the exact market, never infer from the page.",
@@ -931,10 +934,7 @@ class FinnResponsesToolCatalog:
                 allowed.add("selection_scope")
             if name == "get_decision_history":
                 allowed.add("report_date")
-            if name in {"get_current_asset_scores", "get_setup_market_matches",
-                        "get_market_snapshot", "get_forward_returns", "get_saved_setup", "get_active_plan_and_strategy",
-                        "get_personal_asset_outlook",
-                        "get_indicator_snapshot", "get_current_technical_snapshot"}:
+            if name in MARKET_PAIR_READS:
                 allowed.add("quote_currency")
             if name in {"get_closed_trade_review", "get_personal_coaching_context"}:
                 allowed = set()

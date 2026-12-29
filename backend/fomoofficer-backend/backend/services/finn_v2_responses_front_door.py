@@ -4604,18 +4604,23 @@ class FinnResponsesFrontDoor:
                 if selected_action is None:
                     return {"status": "unavailable", "reason": "confirmed_action_source_unavailable", "results": []}
                 inputs = {**inputs, **selected_action}
-            if selection and call.name == "get_saved_setup_inventory":
+            if selection:
                 from backend.services.finn_v2_plan_choices import bind_plan_read
+                from backend.services.finn_v2_responses_tool_catalog import MARKET_PAIR_READS
                 plan = selection["selected_plan"]
-                if (bind_plan_read(inputs, plan) is None
-                        or any(name.casefold() != plan["name"].casefold() for name in call.setup_names)):
+                # Market-only tools share the clicked instrument but cannot take
+                # a setup identifier. Reject conflicts before any adapter runs.
+                bound_inputs = bind_plan_read(inputs, plan)
+                if (bound_inputs is None or any(
+                        name.casefold() != plan["name"].casefold() for name in call.setup_names)):
                     return {"status": "unavailable", "reason": "selected_plan_conflict", "results": []}
-                inputs["setup_ids"] = [plan["setup_id"]]
-            if selection and "read_active_setup" in call.read_tools:
-                from backend.services.finn_v2_plan_choices import bind_plan_read
-                inputs = bind_plan_read(inputs, selection["selected_plan"])
-                if inputs is None:
-                    return {"status": "unavailable", "reason": "selected_plan_conflict", "results": []}
+                if call.name == "get_saved_setup_inventory":
+                    inputs["setup_ids"] = [plan["setup_id"]]
+                elif "read_active_setup" in call.read_tools:
+                    inputs = bound_inputs
+                elif call.name in MARKET_PAIR_READS or inputs.get("asset") is not None:
+                    inputs["asset"] = bound_inputs["asset"]
+                    inputs["quote_currency"] = bound_inputs["quote_currency"]
             elif "read_active_setup" in call.read_tools and inputs.get("reference") != "previous_confirmed_action":
                 selected, unavailable = _selected_plan_read_binding(
                     facts=kwargs.get("feed_evidence"), inputs=inputs,

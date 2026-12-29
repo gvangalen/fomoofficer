@@ -208,6 +208,7 @@ def test_original_short_reply_and_bounded_next_step_reach_main_sdk(monkeypatch):
     assert json.loads(supplied[0].split(": ", 1)[1]) == {"confirmed_action_next_step": facts}
     assert "strategy_id" not in supplied[0] and "setup_id" not in supplied[0]
     assert "UI question was displayed" in supplied[0]
+    assert "begin_available_proposal" in supplied[0] and "separate confirmation" in supplied[0]
     available = next(t for t in request["tools"] if t["name"] == "begin_available_proposal")
     assert "offered" in available["description"] and "begin collecting" in available["description"]
     assert available["parameters"]["properties"] == {}

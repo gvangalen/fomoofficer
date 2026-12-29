@@ -1768,7 +1768,7 @@ function AIAssistantContent({
       isComplete: false,
       streamId,
       retryQuery: nextQuery,
-      retryPlanChoice: planChoice,
+      isPlanReply: Boolean(planChoice),
       memoryCandidateId: memoryCandidate?.id || null,
     }]);
 
@@ -3465,9 +3465,16 @@ function AIAssistantContent({
                   </div>
                 )}
                 {m.isError && m.retryQuery ? (
-                  <button type="button" onClick={() => handleChat(m.retryQuery, false, null, i, Boolean(m.retryPlanChoice), null, m.retryPlanChoice)}
-                    className="mt-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">
-                    {uiText.retry}
+                  <button type="button" disabled={m.isPlanReply && (loading || Boolean(activeQuery.trim())
+                      || messages[i - 3]?.role !== "user" || !messages[i - 3]?.text?.trim())}
+                    onClick={() => {
+                      // The failed run can invalidate its one-turn key. Offer the
+                      // original question for editing, never replay a stale click.
+                      if (m.isPlanReply) updateQuery(messages[i - 3].text);
+                      else void handleChat(m.retryQuery, false, null, i);
+                    }}
+                    className="mt-2 text-sm font-semibold text-blue-600 hover:underline disabled:opacity-50 dark:text-blue-400">
+                    {m.isPlanReply ? uiText.edit : uiText.retry}
                   </button>
                 ) : null}
                 {m.isAuthError ? (

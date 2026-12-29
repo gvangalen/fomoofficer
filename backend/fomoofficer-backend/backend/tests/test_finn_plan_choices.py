@@ -159,3 +159,20 @@ def test_ordinary_turn_does_not_forward_a_null_selection_to_other_contracts():
     door._run = ordinary
     assert asyncio.run(door.run(message="Hallo", conversation_context={},
                                 verified_plan_choice=None)) == "Hallo"
+
+
+def test_clicked_pair_binds_independent_market_reads_before_dispatch():
+    choice = {"original_question": "Hoe is de score?", "selected_plan": {
+        "name": "Kern", "setup_id": 12, "pair": "SOL/EUR", "timeframe": "4H", "market_id": 99}}
+    for quote in ("USDT", None):
+        log = []
+        turn("get_current_asset_scores", {"asset": "SOL", "quote_currency": quote,
+             "selection_scope": "single_subject"}, "Mijn uitleg.", log,
+             message="Kern · SOL/EUR · 4H", verified_plan_choice=choice)
+        reads = [item for item in log if "asset" in item]
+        if quote:
+            assert not reads
+            assert "selected_plan_conflict" in str(log[-1]["input"])
+        else:
+            assert len(reads) == 1
+            assert reads[0]["quote_currency"] == "EUR" and "setup_id" not in reads[0]

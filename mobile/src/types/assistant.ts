@@ -125,7 +125,7 @@ export type AssistantFeedItem =
       text: string;
       runId?: string;
       planChoices?: PlanChoice[];
-      retryPlanChoice?: PlanSelection;
+      isPlanReply?: boolean;
       feedbackRating?: 'up' | 'down' | null;
       feedbackReason?: 'wrong_facts' | 'too_generic' | 'unclear' | 'not_relevant' | null;
       summary?: string | null;

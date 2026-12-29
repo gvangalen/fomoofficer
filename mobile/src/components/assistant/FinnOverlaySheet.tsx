@@ -228,7 +228,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
         id: `user-${Date.now()}`,
         role: 'user',
         text: trimmed,
-        retryPlanChoice: planChoice,
+        isPlanReply: Boolean(planChoice),
         type: 'message',
       },
     ]);
@@ -485,10 +485,19 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
 
               {chatError ? (
                 <Pressable onPress={() => {
-                  const lastUser = [...visibleMessages].reverse().find((item) => item.role === 'user');
-                  if (lastUser) void handleSend(lastUser.text, true, lastUser.retryPlanChoice);
+                  const [lastUser, original] = [...visibleMessages].reverse().filter((item) => item.role === 'user');
+                  if (!lastUser) return;
+                  if (lastUser.isPlanReply) {
+                    // A persisted failed turn consumes the key. Restore the
+                    // question for editing instead of submitting a bare label.
+                    if (original && !query.trim()) setQuery(original.text);
+                    return;
+                  }
+                  void handleSend(lastUser.text, true);
                 }}>
-                  <Text style={[styles.errorText, { color: theme.colors.danger }]}>{copy.error}: {chatError} · {copy.retry}</Text>
+                  <Text style={[styles.errorText, { color: theme.colors.danger }]}>
+                    {copy.error}: {chatError} · {visibleMessages.at(-1)?.isPlanReply ? translate(language, 'common.edit') : copy.retry}
+                  </Text>
                 </Pressable>
               ) : null}
               {feedbackError ? <Text style={[styles.errorText, { color: theme.colors.danger }]}>{feedbackError}</Text> : null}
