@@ -1,0 +1,11 @@
+# Independent QA — local action18 on 17fd0919
+
+Verdict: **PASS in the primary local synthetic action-contract scope**. This is an artifact audit of the one completed real-provider/worker matrix, with no new calls or reruns. It is not a coach-content, ordinary live, or general production acceptance verdict.
+
+Evidence: matrix SHA-256 `770b71987c4fa5a0a818e9a9ef8eea16609aa85d111f4d29503919362fd195af`; runner exit SHA-256 `80410b676aae4fd1148fc46ab424f2abc8c6ad32b33eefdf7b528c38bd7e2561`; session cleanup SHA-256 `596d61dd5fcb4857d74d1de56018706ce800a8a5e54f59ef55c2c8c056452fa1`; container cleanup SHA-256 `404e616eccdecf308a73d248f9eecea557c65d9d2f3eb3eeff4c43f1aa18f8d4`. Runner pins source `17fd09197f1568de6ebf3185f49dce58680961fe`, matrix hash, exit 0, and 18/18 with zero failed. Matrix declares synthetic local only.
+
+All 18 unique primary cases and run references are present: profile save, asset select, watchlist add/remove, manual trade plan, indicator configuration create/update/delete, setup create/update/delete, strategy create/update/delete, and bot create/update/delete/deactivate. Each reports one attempt and one dispatch, completed terminal, draft proposal and publish HTTP 200, confirmation HTTP 200, execution HTTP 200/succeeded, replay HTTP 200/already_executed, polling/SSE parity, and cross-owner rejection. Each incomplete-slot follow-up is marked passed and reaches a proposal. The profile discovery probe separately records no proposal or write before required fields, then a confirmed save in the same conversation.
+
+Session cleanup records 55 issued, 55 revoked, reuse HTTP 401, and no errors. Container cleanup records zero queued/unacked work, zero other PG clients, closed local API port, and both own containers stopped. Matrix records zero broker orders, live trading calls, live bots, and production connections within this run. These are bounded observations, not proof about arbitrary traffic or accounts.
+
+Optional profile or other follow-up behavior beyond the recorded profile discovery and 18 recorded slot continuations remains unproven. The separate comparison A/B candidate content failure (5/6) remains red; this action matrix does not waive it or establish answer quality. No new provider, database, production, or browser action was performed for this audit.

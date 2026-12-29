@@ -85,6 +85,8 @@ def project_read_time_provenance(result: dict[str, Any], *,
             data["inventory_count_scope"] = (
                 "complete_owner_inventory" if owner_complete
                 else "returned_filtered_or_incomplete_rows")
+            from backend.services.finn_v2_saved_condition_projection import saved_condition_partitions
+            data["saved_condition_comparison"] = saved_condition_partitions(data)
         if (row.get("scope") == "read_portfolio" and row.get("status") == "completed"
                 and isinstance(data.get("bots"), list)):
             data["returned_bot_identity_roles"] = [
