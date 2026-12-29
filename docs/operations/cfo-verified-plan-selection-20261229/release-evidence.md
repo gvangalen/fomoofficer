@@ -1,3 +1,7 @@
+# PR #1835 — stop acknowledged, same-revision capture OFF
+
+PR #1835 remains frozen on main 3e9f86c83f25b8cedb6a6e675f0e93af97d2a8bd, same tree ce0894d1d6fb966ca45c4cf29f1ec15470065d92. Independent QA acknowledged all three consenting leases stopped, four actual questions, four dependent turns unavailable, necessary evidence exported. Build then explicitly requested diagnostic capture OFF and read canary OFF on the same SHA. GitHub Auto Deploy 52634853254 terminal SUCCESS at 23:16:38Z, latest main workflow, no newer CI/deploy pending. Reverified TLS at 2026-12-29T23:16:56.007706+00:00, both HTTP 200 on the exact production SHA, backend ok production and web build 2026-12-29T23:15:21Z. No Build authenticated production call, transcript, fixture inspection or trading activity. Awaiting independent outcome. The preceding public identity checks refer to their respective deployment windows.
+
 # PR #1835 — independent QA READY on the verified production revision
 
 Independent QA READY for exactly 3e9f86c83f25b8cedb6a6e675f0e93af97d2a8bd. User asks to deploy and independently verify in live chat that ambiguous plans prompt a choice and the selected plan carries into the next coaching turn. User separately approved both local cases for linked draft replies. Active goal docs/operations/cfo-verified-plan-selection-20261229/goal.md. Only the ordinary, explicit chat scope declared there is active. No protected workflow, order, save, fixture or account change.
