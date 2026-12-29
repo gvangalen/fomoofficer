@@ -354,7 +354,7 @@ def test_available_followup_rebinds_only_fresh_confirmed_owner_parent(monkeypatc
     from backend.services.finn_v2_entity_resolution_service import FinnV2EntityResolutionService
     from backend.services import finn_v2_canonical_entry_state as state_module
 
-    now = datetime(2026, 12, 26, 12, tzinfo=timezone.utc)
+    now = datetime.now(timezone.utc)
     action = {"run_id": "previous", "owner_user_id": 7, "result_status": "succeeded",
               "operation_id": "create_strategy", "entity_type": "strategy",
               "entity_id": 91, "parent_entity_id": 42,
@@ -372,8 +372,16 @@ def test_available_followup_rebinds_only_fresh_confirmed_owner_parent(monkeypatc
     facts = {"succeeded_operation": "create_strategy", "saved_subject_kind": "strategy",
              "available_next_step": "paper", "saved_pair": "BTC/USDT"}
     front = _front(monkeypatch, _Provider())
-    monkeypatch.setattr(FinnV2RunRepository, "get_by_id_for_user", AsyncMock(
-        return_value=SimpleNamespace(feature_mode="visible", created_at=now)))
+    from backend.services.finn_v2_journey_reply import issue_reply
+    monkeypatch.setenv("FINN_V2_CONFIRMATION_SECRET", "test-only-confirmation")
+    reply = issue_reply(user_id=7, conversation_id="conversation-1", execution_id="execution",
+                        completed_at=datetime.fromisoformat(action["created_at"]),
+                        operation="create_strategy", step={"step": "paper", "setup_id": 42,
+                                                          "strategy_id": 91, "pair": "BTC/USDT"})
+    owner = SimpleNamespace(feature_mode="visible", created_at=now, user_id=7,
+                            conversation_id="conversation-1", message="ja",
+                            client_context_json={"journey_reply": reply})
+    monkeypatch.setattr(FinnV2RunRepository, "get_by_id_for_user", AsyncMock(return_value=owner))
     monkeypatch.setattr(FinnV2ConversationRepository, "get_by_id_for_user", AsyncMock(
         return_value=SimpleNamespace(last_run_id="run-1", context_json={})))
     monkeypatch.setattr(_Progress, "get_latest_for_conversation",
@@ -407,6 +415,27 @@ def test_available_followup_rebinds_only_fresh_confirmed_owner_parent(monkeypatc
                              "proposal_capability": True},
         )
 
+    from backend.services.finn_v2_journey_reply import verified_reply
+    reference = {"facts": facts, "setup_id": 42, "strategy_id": 91}
+    def valid(**updates):
+        return verified_reply(run=SimpleNamespace(**{**vars(owner), **updates}),
+                              preceding=preceding, reference=reference)
+
+    assert valid()
+    assert not valid(user_id=8)
+    assert not valid(conversation_id="other")
+    assert not valid(message="nee")
+    for change in ({"step": "strategy"}, {"key": "0"*64}, {"setup_id": 42}, {"answer": "nee"}):
+        assert not valid(client_context_json={"journey_reply": {**reply, **change}})
+    stamp = action["created_at"]
+    action["created_at"] = (now - timedelta(hours=1)).isoformat()
+    assert not valid()
+    action["created_at"] = stamp
+    owner.client_context_json = {}
+    with pytest.raises(FinnResponsesError, match="proposal_handoff_followup_unavailable"):
+        asyncio.run(choose())
+    front._run.assert_not_awaited()
+    owner.client_context_json = {"journey_reply": reply}
     result = asyncio.run(choose())
     assert result.shared_main_proposal_handoff is True
     passed = front._run.await_args.kwargs

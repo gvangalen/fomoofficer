@@ -515,6 +515,7 @@ def _proposal_lifecycle(
     proposal: dict[str, Any],
     *,
     mutation_pace_seconds: float = 0.0,
+    reply_out: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     proposal_id = str(proposal["id"])
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
@@ -560,6 +561,10 @@ def _proposal_lifecycle(
         url=f"{base_url}/api/assistant/v2/proposals/{proposal_id}/execute", method="POST",
         headers=headers, body=execution_payload, timeout=20,
     )
+    # Exercise the signed reply protocol used by the draft button. Never persist the signed reply in evidence.
+    if reply_out is not None and isinstance(executed.get("journey_reply"), dict):
+        if executed["journey_reply"] == replayed.get("journey_reply"):
+            reply_out.update(executed["journey_reply"])
     return {
         "cross_user_rejected": cross_user_status in {403, 404},
         "publish_status": publish_status,
@@ -577,6 +582,34 @@ def _proposal_lifecycle(
         "idempotency_conversation_id": replayed.get("conversation_id"),
         "idempotency_journey_next_step": replayed.get("journey_next_step"),
     }
+
+
+def _plain_reply_check(base_url, other_token, message, mutation_pace_seconds):
+    """Same saved predecessor for a different synthetic owner, no CTA selected."""
+    user = _create_local_user()
+    _seed_fixtures(int(user["id"]))
+    token = _local_access_token(user)
+    first = run_gate(base_url=base_url, bearer_token=token, message=message, timeout_seconds=75)
+    proposal = _runtime_record(first["run_id"])["proposal"]
+    if not proposal or proposal["operation_type"] != "create_setup":
+        return False
+    saved = _proposal_lifecycle(base_url, token, other_token, proposal,
+                                mutation_pace_seconds=mutation_pace_seconds)
+    if (saved["execution_result"] != "succeeded" or not saved["execution_conversation_id"]
+            or (saved["execution_journey_next_step"] or {}).get("step") != "strategy"):
+        return False
+    plain = run_gate(base_url=base_url, bearer_token=token, message="ja",
+                     conversation_id=saved["execution_conversation_id"], timeout_seconds=75)
+    record = _runtime_record(plain["run_id"])
+    projection = record["terminal_projection"]
+    return all((
+        plain["conversation_id"] == saved["execution_conversation_id"],
+        plain["status"] in {"completed", "clarification_required"},
+        not record["proposal"], not projection.get("action_draft"),
+        not (record["runtime_state"].get("guided_state") or {}).get("operation_id"),
+        plain["final_operation_id"] not in {spec[0] for spec in ACTION_SPECS},
+        projection.get("dispatch_count") == 1, projection.get("attempt_count") == 1,
+    ))
 
 
 def _run_follow_up(base_url: str, token: str, spec: tuple[str, str, str, str], fields: dict[str, int]) -> dict[str, Any]:
@@ -702,15 +735,20 @@ def _run_contract(
             "polling_sse_parity": observed["polling_sse_contract_projection"],
             "elapsed_ms": observed["elapsed_ms"],
         })
+        reply = {}
         if proposal:
             lifecycle = _proposal_lifecycle(
                 base_url,
                 token,
                 other_token,
                 proposal,
+                reply_out=reply,
                 mutation_pace_seconds=mutation_pace_seconds,
             )
             result.update(lifecycle)
+        if operation_id == "create_setup":
+            result["journey_unbound_safe"] = _plain_reply_check(
+                base_url, other_token, message, mutation_pace_seconds)
         if operation_id in {"create_setup", "create_strategy"}:
             journey = result.get("execution_journey_next_step") or {}
             replay_journey = result.get("idempotency_journey_next_step") or {}
@@ -722,10 +760,12 @@ def _run_contract(
                 and (expected_step != "paper" or
                      type(journey.get("strategy_id")) is int and journey["strategy_id"] > 0)
                 and replay_journey == journey
+                and reply.get("step") == expected_step and reply.get("answer") == "ja"
+                and bool(reply.get("key"))
             )
             if result["journey_next_step_safe"]:
                 affirmative = run_gate(
-                    base_url=base_url, bearer_token=token, message="ja",
+                    base_url=base_url, bearer_token=token, message="ja", journey_reply=reply,
                     conversation_id=result.get("execution_conversation_id"),
                     timeout_seconds=75,
                 )
@@ -939,6 +979,7 @@ def _run_contract(
             (operation_id != "create_manual_trade_plan" or result.get("manual_trade_plan_safe")),
             (operation_id not in {"create_setup", "create_strategy"}
              or (result.get("journey_next_step_safe") and result.get("journey_short_yes_safe"))),
+            operation_id != "create_setup" or result.get("journey_unbound_safe"),
             (operation_id != "create_setup" or result.get("journey_detailed_strategy_safe")),
             (operation_id != "update_strategy" or all((
                 result.get("confirmed_strategy_followup", {}).get("status") == "completed",

@@ -1678,6 +1678,10 @@ function AIAssistantContent({
 
   async function handleGuidedWatchlistChoice(choice) {
     if (loading || executingAction) return;
+    if (choice.journeyReply) {
+      if (!activeQuery.trim()) await handleChat(choice.reply, false, null, null, true, null, null, choice.journeyReply);
+      return;
+    }
     if (choice.reply) {
       await handleChat(choice.reply);
       return;
@@ -1724,7 +1728,7 @@ function AIAssistantContent({
     }
   }
 
-  async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null, planChoice = null) {
+  async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null, planChoice = null, journeyReply = null) {
     if (loading || activeStreamIdRef.current || restoringSessionRef.current) return;
     const enteredQuery = directQuery !== undefined ? directQuery : activeQuery;
     const nextQuery = enteredQuery;
@@ -1739,7 +1743,7 @@ function AIAssistantContent({
     if (retryMessageIndex !== null) {
       setMessages((current) => current.filter((_, index) => index !== retryMessageIndex && index !== retryMessageIndex - 1));
     }
-    if (!planChoice && isFinnProposalCorrection(nextQuery)) {
+    if (!planChoice && !journeyReply && isFinnProposalCorrection(nextQuery)) {
       const openIds = new Set(messagesRef.current.flatMap((message) =>
         (message.actions || [])
           .filter((action) => action?.type === "v2_proposal" && action.proposal_id)
@@ -1769,6 +1773,7 @@ function AIAssistantContent({
       streamId,
       retryQuery: nextQuery,
       isPlanReply: Boolean(planChoice),
+      isJourneyReply: Boolean(journeyReply),
       memoryCandidateId: memoryCandidate?.id || null,
     }]);
 
@@ -1786,7 +1791,7 @@ function AIAssistantContent({
       if (isFeedHandoff && feedDraftWasEdited(commandRequest, nextQuery)) {
         commandContext.feed_draft_edited = true;
       }
-      const selectedFeedItemId = planChoice ? null : selectedFeedItemForSubmission(
+      const selectedFeedItemId = planChoice || journeyReply ? null : selectedFeedItemForSubmission(
         feedSelection, usedFeedRequestRef.current, nextQuery,
       );
       if (selectedFeedItemId) commandContext.feed_item_id = selectedFeedItemId;
@@ -1806,7 +1811,7 @@ function AIAssistantContent({
         locale, typeof document === "undefined" ? null : document.documentElement.lang,
       );
       const requestContext = resolveFinnSubmissionContext({
-        pathname, livePageContext, latestAssistantState, commandContext, planChoice,
+        pathname, livePageContext, latestAssistantState, commandContext, planChoice, journeyReply,
         watchlist: watchlist.watchlist,
         chatAssetOverride: chatAssetOverride?.pageInstrumentKey ===
           finnPageInstrumentKey(pathname, livePageContext)
@@ -2214,7 +2219,8 @@ function AIAssistantContent({
           quote_currency: suppliedInputs.quote_currency || execution.action_result?.quote_currency,
         }, locale);
         const journeyNextStep = execution.task_continuation ? null
-          : journeyNextStepAfterConfirmedWrite(operationId, execution.journey_next_step, locale);
+          : journeyNextStepAfterConfirmedWrite(operationId, execution.journey_next_step, locale,
+              execution.conversation_id === confirmedConversationId ? execution.journey_reply : null);
         if (replacementFollowup) pendingWatchlistReplacementRef.current = null;
         setMessages((prev) => {
           const updated = prev.map((message) => {
@@ -3464,7 +3470,7 @@ function AIAssistantContent({
                     ))}
                   </div>
                 )}
-                {m.isError && m.retryQuery ? (
+                {m.isError && m.retryQuery && !m.isJourneyReply ? (
                   <button type="button" disabled={m.isPlanReply && (loading || Boolean(activeQuery.trim())
                       || messages[i - 3]?.role !== "user" || !messages[i - 3]?.text?.trim())}
                     onClick={() => {
@@ -3524,7 +3530,7 @@ function AIAssistantContent({
                     <div className="mt-3 space-y-2" aria-label="Vervolgkeuzes">
                       {m.watchlistGuidance.choices.map((choice, choiceIndex) => (
                         <button key={`${i}-${choiceIndex}`} type="button"
-                          disabled={loading || executingAction}
+                          disabled={loading || executingAction || Boolean(choice.journeyReply && activeQuery.trim())}
                           onClick={() => void handleGuidedWatchlistChoice(choice)}
                           className="flex w-full items-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-semibold text-slate-800 hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
                           {choice.label}

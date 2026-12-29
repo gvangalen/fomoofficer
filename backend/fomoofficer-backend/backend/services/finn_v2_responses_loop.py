@@ -664,9 +664,10 @@ class FinnResponsesLoop:
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         if model_led_coach and read_only_turn and confirmed_action_next_step:
             current_input.append({"role": "user", "content": (
-                "Server-verified eligible next step after the immediately preceding saved action. "
-                "This does not attest that a UI question was displayed or that the user "
-                "accepted it; any new proposal still needs current owner validation "
+                "The user submitted the positive choice linked to this specific draft question. "
+                "The server verifies the reply binding, not whether a UI question was displayed. "
+                "The preceding save is finished. Use begin_available_proposal to prepare the "
+                "chosen draft and collect missing inputs. Any write requires owner validation "
                 "and separate confirmation: "
                 + json.dumps({"confirmed_action_next_step": confirmed_action_next_step},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})

@@ -7733,11 +7733,19 @@ class FinnV2RunService:
                 user_id=user_id, conversation_id=conversation_id,
                 current_created_at=getattr(run, "created_at", None),
             )
-            confirmed_action_next_step = await _confirmed_action_next_step_context(
-                session, context=context, preceding_contract=preceding,
-                user_id=user_id, conversation_id=conversation_id,
-                current_created_at=getattr(run, "created_at", None),
-            )
+            client_context = getattr(run, "client_context_json", None) or {}
+            confirmed_action_next_step = None
+            if "journey_reply" in client_context:
+                from backend.services.finn_v2_journey_reply import verified_reply
+                lookup = await _confirmed_action_next_step_reference(
+                    session, context=context, preceding_contract=preceding,
+                    user_id=user_id, conversation_id=conversation_id,
+                    current_created_at=getattr(run, "created_at", None),
+                )
+                if (client_context.get("feed_item_id") or "plan_choice" in client_context
+                        or not verified_reply(run=run, preceding=preceding, reference=lookup)):
+                    raise RuntimeContractConflictError("journey_reply_unavailable")
+                confirmed_action_next_step = lookup["facts"]
             prior_visible_turns, preceding_visible = await _owner_visible_turns(
                 orchestrator, run, user_id=user_id,
             )
@@ -7773,7 +7781,6 @@ class FinnV2RunService:
             )
             message = run.message
             verified_choice = None
-            client_context = getattr(run, "client_context_json", None) or {}
             if "plan_choice" in client_context:
                 from backend.services.finn_v2_plan_choices import resolve_plan_choice
                 verified_choice = await resolve_plan_choice(
@@ -7782,7 +7789,7 @@ class FinnV2RunService:
                 if (verified_choice is None or client_context.get("feed_item_id")
                         or not preceding_visible or preceding_visible["run_id"] != preceding.run_id):
                     raise RuntimeContractConflictError("plan_choice_unavailable")
-            workspace_hints = {} if verified_choice else dict(run.workspace_hints_json or {})
+            workspace_hints = {} if verified_choice or confirmed_action_next_step else dict(run.workspace_hints_json or {})
             proposal_capability = (
                 getattr(run, "feature_mode", None) != "visible_readonly"
                 and service.tools.flags.is_proposals_enabled()
@@ -8785,10 +8792,13 @@ class FinnV2RunService:
                     visible = transition_service._is_visible_run(run)
                     # A submitted label is untrusted record data, never a free
                     # chat instruction. Only the canonical reader can resolve it.
-                    clicked = "plan_choice" in (getattr(run, "client_context_json", None) or {})
+                    click_context = getattr(run, "client_context_json", None) or {}
+                    clicked = "plan_choice" in click_context or "journey_reply" in click_context
+                    unavailable = ("journey_reply_unavailable" if "journey_reply" in click_context
+                                   else "plan_choice_unavailable")
                     if clicked and not visible:
                         await transition_service.terminalize_unavailable(
-                            run_id=run_id, user_id=user_id, error_code="plan_choice_unavailable",
+                            run_id=run_id, user_id=user_id, error_code=unavailable,
                         )
                         await session.commit()
                         selector_started.set()
@@ -8831,7 +8841,7 @@ class FinnV2RunService:
                     selection_ready.set()
                     async with async_session_factory() as session:
                         await cls(session).terminalize_unavailable(
-                            run_id=run_id, user_id=user_id, error_code="plan_choice_unavailable",
+                            run_id=run_id, user_id=user_id, error_code=unavailable,
                         )
                         await session.commit()
                     return
@@ -8927,7 +8937,7 @@ class FinnV2RunService:
                             selector_started=selector_started,
                             selection_ready=selection_ready,
                         )
-                    if clicked and prepared.proposal_analysis is not None:
+                    if "plan_choice" in (getattr(candidate, "client_context_json", None) or {}) and prepared.proposal_analysis is not None:
                         raise RuntimeContractConflictError("plan_choice_read_only")
                     if prepared.proposal_analysis is None:
                         admission = prepared.model_owned_read_admission

@@ -227,7 +227,8 @@ class FinnResponsesToolCatalog:
                     "a persisted proposal card is cancelled only through its separate UI contract. "
                     "Use a READ or EVALUATE tool for questions and discussion."
                     " This tool uses the current user's request as its source; "
-                    "it supplies no target ID."
+                    "it supplies no target ID. A saved result is not a pending question. "
+                    "If a response has no clear referent, ask what it refers to first."
                 ),
                 "strict": True,
                 "parameters": {"type": "object", "properties": {

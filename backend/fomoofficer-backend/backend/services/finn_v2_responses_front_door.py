@@ -4288,6 +4288,9 @@ class FinnResponsesFrontDoor:
                     user_id=self.user_id, conversation_id=self.conversation_id,
                     current_created_at=owner_run.created_at,
                 )
+                from backend.services.finn_v2_journey_reply import verified_reply
+                if not verified_reply(run=owner_run, preceding=preceding, reference=reference):
+                    raise FinnResponsesError("proposal_handoff_followup_unavailable")
                 facts = original_kwargs.get("confirmed_action_next_step")
                 next_operation = {"strategy": "create_strategy", "paper": "create_bot"}
                 if (reference is None or not isinstance(facts, dict)

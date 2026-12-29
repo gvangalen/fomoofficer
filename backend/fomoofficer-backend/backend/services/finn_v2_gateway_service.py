@@ -121,6 +121,8 @@ class FinnV2GatewayService:
             raise HTTPException(status_code=409, detail="finn_conversation_turn_in_progress")
 
         redacted_workspace_hints = self._redact_hint_map(request.workspace_hints)
+        # Structured UI replies are private run references, never workspace facts.
+        redacted_workspace_hints.pop("journey_reply", None)
         redacted_client_context = self._redact_hint_map(request.client_context)
         redacted_client_context["_request_path"] = request_path
         # The gateway has the authoritative conversation row before creating

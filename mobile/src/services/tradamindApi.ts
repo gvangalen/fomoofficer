@@ -343,6 +343,9 @@ export type FinnManualTradePlanRecord = {
 };
 
 export type FinnV2ExecutionResult = {
+  journey_reply?: import('../types/assistant').JourneyReply;
+  journey_next_step?: { step?: string; pair?: string };
+  task_continuation?: unknown;
   status: 'started' | 'succeeded' | 'failed' | 'blocked' | 'already_executed';
   proposal_id: string;
   conversation_id?: string | null;
