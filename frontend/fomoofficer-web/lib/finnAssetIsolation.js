@@ -129,7 +129,10 @@ export function resolveFinnSubmissionContext({
   query = "",
   autoSubmitCommand = false,
   originalCommandQuery = "",
+  planChoice = null,
 } = {}) {
+  // A plan button submits a chat selection; the page cannot supply a second target.
+  if (planChoice) return { locale, plan_choice: planChoice };
   const base = latestAssistantState?.current_flow
     ? { ...livePageContext, ...latestAssistantState }
     : { ...livePageContext };

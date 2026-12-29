@@ -1885,11 +1885,15 @@ class FinnResponsesFrontDoor:
             "name; use additional saved distinctions when names overlap. An asset or "
             "trading pair identifies a market, not one saved setup. A detail read you "
             "selected does not establish which setup the trader meant. If several "
-            "saved setups fit the reference, distinguish the alternatives and keep "
-            "each condition or missing link with its own setup. Compare those named "
-            "options, make an explanatory assumption explicit, or ask one useful "
-            "selection question when needed. An explanatory assumption is not the "
-            "user's selection or a change request. If a current or earlier user message "
+            "saved setups fit and the user needs advice on ONE unspecified plan, "
+            "call get_saved_setup_inventory with answer_mode=choose for the requested "
+            "scope. A plan_choice_count of two or more means the app offers the "
+            "matching plan buttons now. For a single unselected subject, ask one short "
+            "question and wait; do not "
+            "make any more calls or give plan-specific "
+            "advice. Never pick by default, page, order or your own prior answer. "
+            "For lists, comparisons and general explanations address the requested "
+            "scope directly. If a current or earlier user message "
             "in this owner conversation unambiguously identifies one saved setup, use it "
             "without reopening that choice; assistant wording and your own reads do not "
             "establish that selection. "
@@ -4350,6 +4354,12 @@ class FinnResponsesFrontDoor:
         A proposal passes through the existing analysis/confirmation pipeline.
         """
         message = kwargs["message"]
+        selection = kwargs.get("verified_plan_choice")
+        if selection:
+            # Saved names are data, not a substitute for the original question.
+            message = selection["original_question"]
+            kwargs = {**kwargs, "feed_evidence": None, "previous_response": None,
+                      "confirmed_strategy_reference": None, "confirmed_action_next_step": None}
         context = kwargs.get("conversation_context") or {}
         snapshot = kwargs.get("native_entry_snapshot")
         previous = kwargs.get("previous_response")
@@ -4455,7 +4465,7 @@ class FinnResponsesFrontDoor:
         # ordinary turn; the coarse action-polarity classifier is not a gate
         # on question understanding. Explicit no-change/read-only directives
         # remove that capability before the provider call.
-        proposal_choice = not (
+        proposal_choice = selection is None and not (
             kwargs.get("proposal_capability") is False
             or not FinnV2FlagService().is_proposals_enabled()
             or not FinnV2FlagService().is_visible_proposals_enabled()
@@ -4585,7 +4595,19 @@ class FinnResponsesFrontDoor:
                 if selected_action is None:
                     return {"status": "unavailable", "reason": "confirmed_action_source_unavailable", "results": []}
                 inputs = {**inputs, **selected_action}
-            if "read_active_setup" in call.read_tools and inputs.get("reference") != "previous_confirmed_action":
+            if selection and call.name == "get_saved_setup_inventory":
+                from backend.services.finn_v2_plan_choices import bind_plan_read
+                plan = selection["selected_plan"]
+                if (bind_plan_read(inputs, plan) is None
+                        or any(name.casefold() != plan["name"].casefold() for name in call.setup_names)):
+                    return {"status": "unavailable", "reason": "selected_plan_conflict", "results": []}
+                inputs["setup_ids"] = [plan["setup_id"]]
+            if selection and "read_active_setup" in call.read_tools:
+                from backend.services.finn_v2_plan_choices import bind_plan_read
+                inputs = bind_plan_read(inputs, selection["selected_plan"])
+                if inputs is None:
+                    return {"status": "unavailable", "reason": "selected_plan_conflict", "results": []}
+            elif "read_active_setup" in call.read_tools and inputs.get("reference") != "previous_confirmed_action":
                 selected, unavailable = _selected_plan_read_binding(
                     facts=kwargs.get("feed_evidence"), inputs=inputs,
                     edited=hints.get("feed_draft_edited") is True,
@@ -4615,7 +4637,7 @@ class FinnResponsesFrontDoor:
                 inputs.setdefault("setup_id", historical_subject["setup_id"])
                 inputs.setdefault("asset", historical_subject["symbol"])
                 inputs.setdefault("quote_currency", historical_subject["quote_currency"])
-            if (single_subject and call.name in {"get_active_plan_and_strategy", "get_decision_history"}
+            if (not selection and single_subject and call.name in {"get_active_plan_and_strategy", "get_decision_history"}
                     and not any(inputs.get(key) is not None for key in (
                         "setup_id", "strategy_id", "bot_id", "setup_name", "strategy_name"))):
                 selected_asset = inputs.get("asset")
@@ -4675,6 +4697,14 @@ class FinnResponsesFrontDoor:
                         "historical_time_zone_name": zone})
             result = await self.reads(call)
             if isinstance(result, dict):
+                if call.name == "get_saved_setup_inventory" and not selection:
+                    from backend.services.finn_v2_plan_choices import asks_for_selection, inventory_choices
+                    if asks_for_selection({"answer_mode": call.answer_mode,
+                                           "selection_scope": call.selection_scope,
+                                           "setup_names": call.setup_names,
+                                           "strategy_name": call.inputs.get("strategy_name")}):
+                        result = {**result, "plan_choice_count": len(inventory_choices(
+                            result, user_id=self.user_id, run_id=self.run_id))}
                 answer = {**result, "effective_read_selector": {
                     key: value for key, value in call.inputs.items()
                     if key in {"asset", "quote_currency", "environment", "setup_id", "bot_id", "report_date"}
@@ -4714,7 +4744,7 @@ class FinnResponsesFrontDoor:
         from backend.domain.entry_signal import entry_signal_capabilities
         from backend.services.finn_v2_active_workflow_context import active_workflow_context
         result = await loop.run(
-            message=kwargs.get("model_message") or message,
+            message=message if selection else kwargs.get("model_message") or message,
             instructions=(
                 self._model_led_instructions(locale, feed_evidence=kwargs.get("feed_evidence"))
                 + " FINN's saved DCA automation capabilities are typed platform data: "
@@ -4729,8 +4759,10 @@ class FinnResponsesFrontDoor:
                   "to describe, compare, or discuss existing facts."
             ),
             prior_visible_turns=kwargs.get("prior_visible_turns") or (),
-            workspace_context=kwargs.get("workspace_context"),
-            verified_subject_context=historical_subject_context or prior_read_asset_context,
+            workspace_context=None if selection else kwargs.get("workspace_context"),
+            verified_subject_context=None if selection else historical_subject_context or prior_read_asset_context,
+            verified_plan_choice=({key: value for key, value in selection["selected_plan"].items()
+                                   if key not in {"setup_id", "market_id"}} if selection else None),
             confirmed_action_read_context=(
                 {"entity_type": "strategy",
                  "name": confirmed_strategy_reference["strategy_name"],
@@ -4744,7 +4776,7 @@ class FinnResponsesFrontDoor:
             ),
             locale=locale, model_led_coach=True, read_only_turn=True,
             open_draft_available=bool(
-                isinstance(snapshot, dict)
+                not selection and isinstance(snapshot, dict)
                 and isinstance(snapshot.get("navigation"), dict)
                 and (snapshot["navigation"].get("active_guided_operation")
                      or snapshot["navigation"].get("proposal_revision"))
@@ -4752,7 +4784,7 @@ class FinnResponsesFrontDoor:
             native_read_turn=True, native_proposal_choice=proposal_choice,
         )
         if isinstance(result, FinnResponsesProposalHandoff):
-            if result.operation_id not in catalog.handoff_operations():
+            if selection or result.operation_id not in catalog.handoff_operations():
                 raise FinnResponsesError("proposal_handoff_operation_invalid")
             return await self._run_existing_proposal_handoff(
                 handoff=result, original_kwargs=kwargs,

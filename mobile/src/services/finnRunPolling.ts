@@ -6,12 +6,21 @@ export type FinnRunEnvelope = {
   error_code?: string | null;
   response?: {
     content?: string | null;
+    plan_choices?: import('../types/assistant').PlanChoice[];
     mode?: string | null;
     proposal_id?: string | null;
     confirmation_required?: boolean;
     next_step?: { title?: string; instruction?: string } | null;
   } | null;
 };
+
+export function planChoicesFromRun(run: FinnRunEnvelope) {
+  const response = run.response;
+  if (run.status !== 'completed' || response?.mode !== 'READ' || response.proposal_id
+    || response.confirmation_required || !Array.isArray(response.plan_choices)
+    || response.plan_choices.length < 2) return undefined;
+  return response.plan_choices;
+}
 
 export function proposalActionFromRun(run: FinnRunEnvelope) {
   const proposalId = run.response?.proposal_id;

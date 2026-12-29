@@ -1367,6 +1367,37 @@ def test_native_turn_contract_prior_identity_requires_selected_matching_fresh_re
     assert check(subject, (call, current_other), "single_candidate") is None
 
 
+def test_read_question_projects_buttons_beside_unchanged_answer_only_for_choose():
+    from backend.schemas.finn_v2_schema import VerifiedResponse
+
+    inventory = {"status": "completed", "results": [{
+        "scope": "read_saved_setup_inventory", "status": "completed", "data": {
+            "complete": True, "setup_count": 2,
+            "coverage": {"owner_user_id": 7, "run_id": "run-1", "heads_complete": True,
+                         "filters": {"asset": "ETH", "quote_currency": "EUR"}},
+            "setups": [{"setup_id": i, "market_id": 9, "name": label, "timeframe": "4H",
+                        "pair_identity": "verified", "pair": "ETH/EUR"} for i, label in
+                       [(7, "Rustig"), (10, "Actief")]],
+        }}]}
+    for mode in ("compare", "choose"):
+        response = _read_response(name="get_saved_setup_inventory",
+                                  arguments={"answer_mode": mode}, output=inventory)
+        response.text = "Welk plan bedoel je?"
+        service, state = _service_with_exchange(response)
+        asyncio.run(service.complete_responses_read(
+            run_id="run-1", user_id=7, response_id="provider-1",
+            answer=FinnResponsesVerifiedAnswer("completed", response.text, None, ()),
+            verifier_ran=False, model_owned_read_admission=_admit(response),
+        ))
+        public = service.runs.update_status.await_args.kwargs["response_json"]
+        delivered = VerifiedResponse(**public)
+        assert delivered.content == response.text
+        assert not delivered.proposal_id and not delivered.confirmation_required
+        assert [c.label for c in delivered.plan_choices] == (
+            ["Rustig · ETH/EUR · 4H", "Actief · ETH/EUR · 4H"] if mode == "choose" else [])
+        assert service.runtime_contracts.materialize_terminal.await_args.kwargs["response"] == public
+
+
 def test_terminal_publishes_admitted_text_without_suffix_or_fact_pass_claim():
     response = _read_response()
     admitted = _admit(response)

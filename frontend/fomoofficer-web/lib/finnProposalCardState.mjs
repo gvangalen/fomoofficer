@@ -141,7 +141,8 @@ export function mapBackendSessionMessages(messages = []) {
           ? { feedbackRating: message.answer_feedback.rating,
               feedbackReason: message.answer_feedback.reason } : {}),
         ...(message.role === "assistant" && message.run_id
-          ? { state: { run_id: message.run_id, run_status: "completed" } } : {}),
+          ? { state: { run_id: message.run_id, run_status: "completed" },
+              planChoices: message.plan_choices || [] } : {}),
       };
       const guided = message.role === "assistant" ? message.guided_draft : null;
       if (message.role === "assistant" && message.clarification?.reason === "coach_read_scope_choice"

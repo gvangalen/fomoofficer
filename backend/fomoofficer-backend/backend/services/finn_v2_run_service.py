@@ -5941,6 +5941,11 @@ class FinnV2RunService:
                         run_id=run_id, user_id=user_id, response_id=response_id,
                         text=answer.text, trace=exchange.get("tool_trace") or ())):
                 raise RuntimeContractConflictError("model_owned_read_exchange_mismatch")
+            if status == "completed" and response_json["mode"] == "READ":
+                from backend.services.finn_v2_plan_choices import offered_plans
+                choices = offered_plans(exchange.get("tool_trace") or (), user_id=user_id, run_id=run_id)
+                if choices:
+                    response_json["plan_choices"] = choices
         if (minimal_source_boundary and exchange.get("answer")
                 and exchange.get("response_id_reusable", True)
                 and exchange["answer"].strip() != answer.text.strip()):
@@ -7733,9 +7738,9 @@ class FinnV2RunService:
                 user_id=user_id, conversation_id=conversation_id,
                 current_created_at=getattr(run, "created_at", None),
             )
-            prior_visible_turns = (await _owner_visible_turns(
+            prior_visible_turns, preceding_visible = await _owner_visible_turns(
                 orchestrator, run, user_id=user_id,
-            ))[0]
+            )
             previous = (_trusted_noncompleted_previous_response(
                 latest, user_id=user_id, conversation_id=conversation_id,
             ) or _trusted_latest_factual_response(
@@ -7767,7 +7772,17 @@ class FinnV2RunService:
                 session, user_id=user_id, conversation_id=conversation_id, run_id=run_id,
             )
             message = run.message
-            workspace_hints = dict(run.workspace_hints_json or {})
+            verified_choice = None
+            client_context = getattr(run, "client_context_json", None) or {}
+            if "plan_choice" in client_context:
+                from backend.services.finn_v2_plan_choices import resolve_plan_choice
+                verified_choice = await resolve_plan_choice(
+                    session, run=run, preceding=preceding, runs=service.runs,
+                    selection=client_context["plan_choice"])
+                if (verified_choice is None or client_context.get("feed_item_id")
+                        or not preceding_visible or preceding_visible["run_id"] != preceding.run_id):
+                    raise RuntimeContractConflictError("plan_choice_unavailable")
+            workspace_hints = {} if verified_choice else dict(run.workspace_hints_json or {})
             proposal_capability = (
                 getattr(run, "feature_mode", None) != "visible_readonly"
                 and service.tools.flags.is_proposals_enabled()
@@ -7792,7 +7807,8 @@ class FinnV2RunService:
             workspace_context=workspace_navigation_hint(workspace_hints),
             confirmed_strategy_reference=confirmed_strategy_reference,
             confirmed_action_next_step=confirmed_action_next_step,
-            proposal_capability=proposal_capability,
+            proposal_capability=proposal_capability and verified_choice is None,
+            verified_plan_choice=verified_choice,
             locale=locale,
         )
         if result.proposal_analysis is None and result.model_owned_read_admission is None:

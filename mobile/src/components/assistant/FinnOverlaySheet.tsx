@@ -95,7 +95,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
     // Guard only unseen reviews; an old guided turn must not freeze this chat forever.
     if (hasUnseenConversationReview(messages.length, detail.messages)) return;
     const remote: AssistantFeedItem[] = detail.messages.filter(item => item.content?.trim()).map((item, index) => ({
-      id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id,
+      id: `saved-${index}`, type: 'message', role: item.role, text: item.content, runId: item.run_id, planChoices: item.plan_choices,
       feedbackRating: item.answer_feedback?.rating, feedbackReason: item.answer_feedback?.reason,
     }));
     setMessages(current => current.every(item => item.type === 'message') ? appendConversationSuffix(current, remote) : current);
@@ -208,9 +208,9 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
     }
   }
 
-  async function handleSend(prompt?: string, retry = false) {
+  async function handleSend(prompt?: string, retry = false, planChoice?: import('../../types/assistant').PlanSelection) {
     const trimmed = (prompt ?? query).trim();
-    if (!trimmed || sending || proposalSaving) return;
+    if (!trimmed || sending || proposalSaving || activeRequest.current) return;
     followLatest.current = true;
     const requestId = ++requestSequence.current;
     const controller = new AbortController();
@@ -228,6 +228,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
         id: `user-${Date.now()}`,
         role: 'user',
         text: trimmed,
+        retryPlanChoice: planChoice,
         type: 'message',
       },
     ]);
@@ -242,7 +243,8 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
         ...(coachFeedDraftWasEdited(pendingFeedItemId, prefill, trimmed)
           ? { feed_draft_edited: true } : {}),
       };
-      const envelope = await assistantApi.chat(trimmed, requestContext, history, sessionId, controller.signal);
+      const envelope = await assistantApi.chat(trimmed, planChoice
+        ? { plan_choice: planChoice } : requestContext, history, sessionId, controller.signal);
       if (requestId !== requestSequence.current) return;
       const mapped = mapAssistantEnvelopeToFeedItems(envelope).filter((item) => item.type === 'message');
       setMessages((current) => [...current, ...mapped]);
@@ -437,6 +439,15 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
                           {isUser ? item.text : renderAssistantText(item.text)}
                         </Text>
                         {!isUser && item.runId ? <>
+                          {item === visibleMessages[visibleMessages.length - 1] && item.planChoices?.map(({ key, label }) => (
+                            <Pressable key={key} accessibilityRole="button"
+                              disabled={sending || proposalSaving || Boolean(query.trim())}
+                              onPress={() => void handleSend(label, false, { run_id: item.runId!, key })}
+                              style={({ pressed }) => [styles.planChoice, { borderColor: colors.textDim,
+                                opacity: pressed || sending || proposalSaving || query.trim() ? 0.5 : 1 }]}>
+                              <Text style={{ color: colors.text, fontWeight: '600' }}>{label}</Text>
+                            </Pressable>
+                          ))}
                           <View style={styles.feedbackActions}>
                             {(['up', 'down'] as const).map((rating) => <Pressable key={rating}
                               accessibilityLabel={feedbackCopy[rating]}
@@ -475,7 +486,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
               {chatError ? (
                 <Pressable onPress={() => {
                   const lastUser = [...visibleMessages].reverse().find((item) => item.role === 'user');
-                  if (lastUser) void handleSend(lastUser.text, true);
+                  if (lastUser) void handleSend(lastUser.text, true, lastUser.retryPlanChoice);
                 }}>
                   <Text style={[styles.errorText, { color: theme.colors.danger }]}>{copy.error}: {chatError} · {copy.retry}</Text>
                 </Pressable>
@@ -536,6 +547,10 @@ const styles = StyleSheet.create({
   feed: {
     gap: 24,
     paddingBottom: 20,
+  },
+  planChoice: {
+    marginTop: 8, paddingVertical: 12, paddingHorizontal: 14, minHeight: 44,
+    justifyContent: 'center', borderRadius: 12, borderWidth: 1,
   },
   feedbackActions: { flexDirection: 'row', gap: 4, marginTop: 6 },
   feedbackButton: { alignItems: 'center', borderRadius: 8, height: 44, justifyContent: 'center', width: 44 },

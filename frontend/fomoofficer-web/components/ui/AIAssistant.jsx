@@ -1500,6 +1500,9 @@ function AIAssistantContent({
               setupDraft: reviewedSetupDraft,
               proposalRequestedState: immutableProposalState?.requested_state || null,
               actionDraft: visibleActionDraft,
+              planChoices: run?.status === "completed" && verified?.mode === "READ"
+                && !verified.proposal_id && !verified.confirmation_required
+                ? verified.plan_choices : [],
               choiceOptions: run?.status === "clarification_required" && verified?.mode === "CLARIFICATION"
                 ? (verified?.choice_options || []) : [],
               reasoning: null,
@@ -1721,7 +1724,7 @@ function AIAssistantContent({
     }
   }
 
-  async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null) {
+  async function handleChat(directQuery, isSilent = false, overrideContext = null, retryMessageIndex = null, skipWatchlistGuidance = false, memoryCandidate = null, planChoice = null) {
     if (loading || activeStreamIdRef.current || restoringSessionRef.current) return;
     const enteredQuery = directQuery !== undefined ? directQuery : activeQuery;
     const nextQuery = enteredQuery;
@@ -1736,7 +1739,7 @@ function AIAssistantContent({
     if (retryMessageIndex !== null) {
       setMessages((current) => current.filter((_, index) => index !== retryMessageIndex && index !== retryMessageIndex - 1));
     }
-    if (isFinnProposalCorrection(nextQuery)) {
+    if (!planChoice && isFinnProposalCorrection(nextQuery)) {
       const openIds = new Set(messagesRef.current.flatMap((message) =>
         (message.actions || [])
           .filter((action) => action?.type === "v2_proposal" && action.proposal_id)
@@ -1765,6 +1768,7 @@ function AIAssistantContent({
       isComplete: false,
       streamId,
       retryQuery: nextQuery,
+      retryPlanChoice: planChoice,
       memoryCandidateId: memoryCandidate?.id || null,
     }]);
 
@@ -1782,7 +1786,7 @@ function AIAssistantContent({
       if (isFeedHandoff && feedDraftWasEdited(commandRequest, nextQuery)) {
         commandContext.feed_draft_edited = true;
       }
-      const selectedFeedItemId = selectedFeedItemForSubmission(
+      const selectedFeedItemId = planChoice ? null : selectedFeedItemForSubmission(
         feedSelection, usedFeedRequestRef.current, nextQuery,
       );
       if (selectedFeedItemId) commandContext.feed_item_id = selectedFeedItemId;
@@ -1802,7 +1806,7 @@ function AIAssistantContent({
         locale, typeof document === "undefined" ? null : document.documentElement.lang,
       );
       const requestContext = resolveFinnSubmissionContext({
-        pathname, livePageContext, latestAssistantState, commandContext,
+        pathname, livePageContext, latestAssistantState, commandContext, planChoice,
         watchlist: watchlist.watchlist,
         chatAssetOverride: chatAssetOverride?.pageInstrumentKey ===
           finnPageInstrumentKey(pathname, livePageContext)
@@ -2525,6 +2529,23 @@ function AIAssistantContent({
         {isBot && <p className="mt-4 flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><Shield size={13} />{at("draftCards.noLiveTrading", "Geen live trading")}</p>}
         {(missing.length > 0 || missingPriceCurrency) && <p className="mt-4 rounded-xl bg-slate-50 px-3 py-2.5 text-sm text-slate-700 dark:bg-slate-900/70 dark:text-slate-200">{at("draftCards.missingFields", "Nog nodig: {fields}.", { fields: [...missing, ...(missingPriceCurrency ? [at("draftCards.inputs.price_currency", "valuta koersniveaus")] : [])].join(", ") })}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-2">{draftActionButtons(message, messageIndex, isStrategy ? "strategie" : isBot ? "paper-bot" : isIndicator ? "indicator" : "watchlist", missingPriceCurrency)}</div>
+      </div>
+    );
+  };
+
+  const renderPlanChoices = (message, index) => {
+    const runId = message.state?.run_id;
+    if (!runId || index !== messages.length - 1 || message.role !== "assistant"
+      || !message.planChoices?.length || message.isComplete === false || message.actions?.length) return null;
+    return (
+      <div className="mt-3 flex max-h-72 flex-col gap-2 overflow-y-auto">
+        {message.planChoices.map(({ key, label }) => (
+          <button key={key} type="button" disabled={loading || executingAction || Boolean(activeQuery.trim())}
+            className="w-full break-words rounded-xl border border-slate-200 px-4 py-3 text-left text-sm font-semibold hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800"
+            onClick={() => void handleChat(label, false, null, null, true, null, { run_id: runId, key })}>
+            {label}
+          </button>
+        ))}
       </div>
     );
   };
@@ -3444,7 +3465,7 @@ function AIAssistantContent({
                   </div>
                 )}
                 {m.isError && m.retryQuery ? (
-                  <button type="button" onClick={() => handleChat(m.retryQuery, false, null, i)}
+                  <button type="button" onClick={() => handleChat(m.retryQuery, false, null, i, Boolean(m.retryPlanChoice), null, m.retryPlanChoice)}
                     className="mt-2 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">
                     {uiText.retry}
                   </button>
@@ -3505,6 +3526,7 @@ function AIAssistantContent({
                       <p className="text-xs text-slate-500 dark:text-slate-400">{at("watchlistGuidance.freeText", "Je kunt ook zelf antwoorden in de chat.")}</p>
                     </div>
                   )}
+                {renderPlanChoices(m, i)}
                 {renderDraftQuestionChoices(m, i)}
                 {renderV2SetupDraftCard(m, i)}
                 {renderV2ActionDraftCard(m, i)}

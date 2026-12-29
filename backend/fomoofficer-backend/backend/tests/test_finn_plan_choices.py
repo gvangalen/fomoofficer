@@ -1,0 +1,150 @@
+import asyncio
+from datetime import datetime, timezone
+import json
+from types import SimpleNamespace as NS
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from backend.schemas.finn_v2_evidence_schema import InventoryReadCoverage, InventoryReadFilters
+from backend.schemas.finn_v2_schema import VerifiedResponse
+from backend.services.finn_v2_plan_choices import offered_plans, resolve_plan_choice
+from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+
+QUESTION = "Hoe staat mijn SOL/EUR-plan ervoor?"
+ASK = "Welk van je twee plannen bedoel je?"
+INVENTORY = "get_saved_setup_inventory"
+
+
+def setups():
+    return [dict(id=i, name=name, symbol="SOL", timeframe="4H", market_id=99,
+                 market_asset_symbol="SOL", quote_currency="EUR", venue="spot", market_active=True)
+            for i, name in [(4, "Dagplan"), (12, "Swingplan")]]
+
+
+async def inventory():
+    coverage = InventoryReadCoverage(owner_user_id=7, run_id="first", read_at=datetime.now(timezone.utc),
+        filters=InventoryReadFilters(asset="SOL", quote_currency="EUR"), query_limit=200,
+        source_head_count=2, heads_complete=True, strategies_complete=True, bots_complete=True)
+    data = (await SetupInventoryToolAdapter().execute(
+        setups=setups(), strategies=[], bots=[], coverage=coverage))["data"].model_dump(mode="json")
+    return {"status": "completed", "results": [
+        {"scope": "read_saved_setup_inventory", "status": "completed", "data": data}]}
+
+
+def turn(name, args, answer, record, **kwargs):
+    responses = [NS(id="tool", status="completed", output_text="", output=[
+        NS(type="function_call", call_id="read", name=name, arguments=json.dumps(args))]),
+        NS(id="answer", status="completed", output_text=answer, output=[])]
+    async def create(**params):
+        record.append(params)
+        return responses.pop(0)
+    door = FinnResponsesFrontDoor(client=NS(responses=NS(create=create)), session=object(),
+                                  user_id=7, run_id="first", model_led_coach=True)
+    async def read(call):
+        if call.name == INVENTORY:
+            return await inventory()
+        record.append(call.inputs)
+        return {"status": "completed", "results": []}
+    door.reads = read
+    return asyncio.run(door.run(instructions=door._model_led_instructions("nl"),
+                                conversation_context={}, locale="nl", **kwargs))
+
+
+def test_model_question_and_owner_buttons_then_read_only_resume():
+    log = []
+    first = turn(INVENTORY, {"asset": "SOL", "quote_currency": "EUR", "answer_mode": "choose"},
+                 ASK, log, message=QUESTION)
+    first_tools = log[0]["tools"]
+    assert first.response.text == ASK and first.model_owned_read_admission
+    trace = first.response.tool_trace
+    assert trace[0]["result"]["plan_choice_count"] == 2
+    assert "plan_choice_count" in str(log[1]["input"])
+    choices = offered_plans(trace, user_id=7, run_id="first")
+    assert [c["label"] for c in choices] == ["Dagplan · SOL/EUR · 4H", "Swingplan · SOL/EUR · 4H"]
+    assert not offered_plans(trace, user_id=8, run_id="first")
+    assert not offered_plans(trace, user_id=7, run_id="another")
+    response = VerifiedResponse(mode="READ", content=ASK, plan_choices=choices)
+    assert response.content == ASK and response.plan_choices[1].key == choices[1]["key"]
+    selected = resolve(choices)
+    assert selected["original_question"] == QUESTION and selected["selected_plan"]["setup_id"] == 12
+    log = []
+    second = turn("get_active_plan_and_strategy", {"asset": "SOL", "quote_currency": "EUR",
+                  "selection_scope": "single_subject"}, "Mijn uitleg.", log, message=choices[1]["label"],
+                  verified_plan_choice=selected)
+    assert second.response.text == "Mijn uitleg."
+    assert QUESTION in str(log[0]["input"])
+    assert log[1]["setup_id"] == 12
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog
+    catalog = FinnResponsesToolCatalog()
+    assert all(not catalog.is_proposal_tool(t["name"]) for t in log[0]["tools"])
+    assert log[1]["_clicked_setup_id"] == 12
+    assert "choose" in next(t for t in first_tools if t["name"] == INVENTORY)[
+        "parameters"]["properties"]["answer_mode"]["enum"]
+
+
+def resolve(choices, *, rows=None, other=None, key=None):
+    run = NS(id="now", user_id=7, conversation_id="a", message=choices[1]["label"])
+    prior = NS(id="first", user_id=7, conversation_id="a", message=QUESTION, status="completed",
+               response_json={"mode": "READ", "plan_choices": choices})
+    preceding = NS(run_id="first", user_id=7, conversation_id="a")
+    if other:
+        setattr(preceding, *other)
+    runs = NS(get_by_id_for_user=AsyncMock(return_value=prior))
+    with patch("backend.infrastructure.repositories.setup_repository.SetupRepository.get_user_setups",
+               new=AsyncMock(return_value=rows if rows is not None else setups())) as read:
+        result = asyncio.run(resolve_plan_choice(None, run=run, preceding=preceding, runs=runs,
+                              selection={"run_id": "first", "key": key or choices[1]["key"]}))
+        if read.called:
+            read.assert_awaited_once_with(7)
+        return result
+
+
+def test_reject_stale_foreign_or_relabelled_selection():
+    result = asyncio.run(inventory())
+    trace = [{"name": INVENTORY, "status": "completed", "result": result,
+              "arguments": {"answer_mode": "choose"}}]
+    options = offered_plans(trace, user_id=7, run_id="first")
+    for field in [("run_id", "older"), ("conversation_id", "foreign"), ("user_id", 9)]:
+        assert resolve(options, other=field) is None
+    assert resolve(options, rows=[]) is None
+    assert resolve(options, rows=[{**setups()[1], "name": "Ander"}]) is None
+    assert resolve(options, key=options[0]["key"]) is None
+    trace[0]["arguments"]["answer_mode"] = "list"
+    assert offered_plans(trace, user_id=7, run_id="first") == options
+    for mode in ("compare", "explain", None):
+        trace[0]["arguments"]["answer_mode"] = mode
+        assert not offered_plans(trace, user_id=7, run_id="first")
+
+
+@pytest.mark.parametrize("change", [{"complete": False}, {"setup_count": 1}, {"coverage": None}])
+def test_no_guess_on_incomplete_inventory(change):
+    result = asyncio.run(inventory())
+    data = result["results"][0]["data"]
+    data.update(change)
+    assert not offered_plans([{"name": INVENTORY, "status": "completed", "result": result,
+                               "arguments": {"answer_mode": "choose"}}], user_id=7, run_id="first")
+
+def test_click_never_substitutes_a_different_plan_or_grants_an_action():
+    from backend.services.finn_v2_plan_choices import bind_plan_read
+    plan = {"name": "Kern", "setup_id": 8, "pair": "ETH/USD", "timeframe": "1D"}
+    for conflicting in ({"asset": "BTC"}, {"setup_id": 9}, {"setup_name": "Swing"},
+                        {"reference": "previous_response"}, {"quote_currency": "EUR"},
+                        {"timeframe": "4H"}, {"strategy_id": 12}):
+        assert bind_plan_read(conflicting, plan) is None
+    assert bind_plan_read({"setup_name": "Kern", "asset": "ETH"}, plan)["setup_id"] == 8
+
+
+def test_reject_duplicate_and_unverified_targets_and_intervening_reads():
+    result = asyncio.run(inventory())
+    trace = [{"name": INVENTORY, "status": "completed", "result": result,
+              "arguments": {"answer_mode": "choose"}}]
+    assert not offered_plans(trace + [{"name": "another_read"}], user_id=7, run_id="first")
+    rows = result["results"][0]["data"]["setups"]
+    for change in ({"pair_identity": "unknown"}, {"market_id": None}, {"setup_id": rows[1]["setup_id"]},
+                   {"name": rows[1]["name"]}, {"name": "x\nunsafe"}, {"name": " "}, {"pair": "?"}):
+        original = dict(rows[0])
+        rows[0].update(change)
+        assert not offered_plans(trace, user_id=7, run_id="first")
+        rows[0] = original

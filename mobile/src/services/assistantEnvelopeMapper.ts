@@ -16,6 +16,7 @@ export function mapAssistantEnvelopeToFeedItems(envelope: AssistantEnvelope, lan
       role: 'assistant',
       text: envelope.response,
       runId: completedAnswerRunId(envelope.state),
+      ...(envelope.plan_choices?.length ? { planChoices: envelope.plan_choices } : {}),
       summary: envelope.summary ?? null,
       riskSummary: envelope.risk_summary ?? null,
       nextBestAction: envelope.next_best_action ?? null,

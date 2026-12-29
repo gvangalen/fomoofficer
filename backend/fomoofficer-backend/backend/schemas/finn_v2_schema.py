@@ -124,6 +124,14 @@ class ReplyChoice(BaseModel):
         extra = "forbid"
 
 
+class PlanChoice(BaseModel):
+    label: constr(min_length=1, max_length=240)
+    key: constr(min_length=64, max_length=64)
+
+    class Config:
+        extra = "forbid"
+
+
 class VerifiedResponse(BaseModel):
     mode: InteractionMode = "UNAVAILABLE"
     content: str = ""
@@ -138,6 +146,7 @@ class VerifiedResponse(BaseModel):
     memory_offer_version: Optional[int] = None
     advice_capture: Optional[Dict[str, Any]] = None
     choice_options: List[ReplyChoice] = Field(default_factory=list, max_items=3)
+    plan_choices: List[PlanChoice] = Field(default_factory=list, max_items=200)
     # Shared terminal projection for polling and SSE.
     next_step: Optional[Dict[str, Any]] = None
     reasoning_provenance: Dict[str, Any] = Field(default_factory=dict)

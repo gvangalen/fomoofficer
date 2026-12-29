@@ -323,7 +323,10 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_active_plan_and_strategy":
                 description += (
-                    " Returns one selected saved setup, its linked strategy, the current "
+                    " For an unspecified single plan, first resolve the user's choice via "
+                    "get_saved_setup_inventory (answer_mode=choose). Never let a detail read "
+                    "pick a default from multiple plausible records. "
+                    "Returns one selected saved setup, its linked strategy, the current "
                     "source-verified Score 2.0 components, a separately dated latest "
                     "market quote, and the linked bot's latest dated decision and safety "
                     "reason for that setup's asset, not a list "
@@ -442,6 +445,11 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_saved_setup_inventory":
                 description += (
+                    " Use answer_mode=choose to ask which ONE saved setup the user means. "
+                    "Filter only by user-provided market/timeframe; leave names null. When "
+                    "plan_choice_count >= 2, finish with your own short choice question. "
+                    "The UI displays those buttons. If buttons are unavailable, ask in text "
+                    "without assuming an identity. "
                     " Returns an owner-scoped collection, optionally filtered by asset and timeframe; "
                     "each setup row also names its owner-scoped linked strategies and bots, "
                     "including each bot's strategy relation and execution mode. An empty link list "
@@ -591,7 +599,7 @@ class FinnResponsesToolCatalog:
                                        "enum": ["EUR", "USD", "USDT", None],
                                        "description": "Exact quote of the requested market, or null for an asset-wide inventory."},
                     "answer_mode": {"type": ["string", "null"],
-                                    "enum": ["list", "compare", "explain", None]},
+                                    "enum": ["list", "compare", "explain", "choose", None]},
                     "setup_names": {"type": ["array", "null"],
                                     "items": {"type": "string"},
                                     "description": "Exactly the user-named setups to compare, or null when listing."},
@@ -966,7 +974,10 @@ class FinnResponsesToolCatalog:
                    if key not in {"setup_names", "user_reference"}):
                 raise FinnResponsesToolError("read_arguments_invalid")
             answer_mode = arguments.get("answer_mode")
-            if answer_mode is not None and answer_mode not in {"list", "compare", "explain"}:
+            if answer_mode == "choose":
+                if name != "get_saved_setup_inventory" or raw_names or arguments.get("strategy_name"):
+                    raise FinnResponsesToolError("read_answer_mode_invalid")
+            elif answer_mode is not None and answer_mode not in {"list", "compare", "explain"}:
                 raise FinnResponsesToolError("read_answer_mode_invalid")
             selection_scope = arguments.get("selection_scope")
             if selection_scope is not None and selection_scope not in {
