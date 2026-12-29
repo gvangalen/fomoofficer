@@ -246,13 +246,16 @@ class FinnResponsesToolCatalog:
                 definitions.append({
                     "type": "function", "name": "begin_available_proposal",
                     "description": (
-                        f"Start collecting a draft for {draft}. This is the available_next_step "
-                        "after the immediately preceding saved action. Use this tool when the "
-                        "current user requests that step or clearly accepts it in context. "
-                        "It begins the draft, never confirms or executes it. Eligibility alone "
-                        "is not consent. If intent is unclear, ask. For questions use READ or "
-                        "EVALUATE. FINN rechecks the owner and target, validates all values "
-                        "and requires separate confirmation."
+                        f"Begin the existing draft workflow for {draft} on the owner-bound "
+                        "parent. The preceding save is complete. available_next_step is the "
+                        "sole eligible draft for that saved subject. This tool selects the "
+                        "collector, which asks for missing choices; it has no values to "
+                        "autofill and never saves or activates anything. Use it when the "
+                        "user wants to proceed with that draft, not to confirm a previous "
+                        "write. Eligibility alone is not consent. If the user's intent is "
+                        "unclear, ask. For questions and discussion use READ or EVALUATE. "
+                        "FINN rechecks the owner and target, validates all values and "
+                        "requires separate confirmation."
                     ),
                     "strict": True,
                     "parameters": {"type": "object", "properties": {},

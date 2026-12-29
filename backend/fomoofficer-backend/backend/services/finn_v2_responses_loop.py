@@ -663,24 +663,11 @@ class FinnResponsesLoop:
                 + json.dumps({"confirmed_action_subject": confirmed_action_read_context},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         if model_led_coach and read_only_turn and confirmed_action_next_step:
-            # A saved action supersedes the earlier draft in conversation history.
-            # The client contract supplies a possible referent, not an assistant
-            # message, a display receipt, or permission to change state.
-            next_draft = {
-                "strategy": "prepare a strategy for this saved setup",
-                "paper": "prepare a Paper bot for this saved strategy",
-            }.get(confirmed_action_next_step.get("available_next_step"))
             current_input.append({"role": "user", "content": (
                 "Server-verified eligible next step after the immediately preceding saved action. "
-                "The preceding save is finished. Its confirmation is no longer pending. "
-                + (f"The optional post-save UI can ask 'Would you like to {next_draft}?'. "
-                   "This step can be the referent of a brief reply. If the current user "
-                   "accepts this step in context, call begin_available_proposal to start its "
-                   "draft without repeating an answered question. "
-                   if next_draft else "")
-                + "This does not attest that a UI question was displayed or that the user "
-                "accepted it. Eligibility alone is not consent. If ambiguous, clarify. "
-                "Any new proposal still needs current owner validation and separate confirmation: "
+                "This does not attest that a UI question was displayed or that the user "
+                "accepted it; any new proposal still needs current owner validation "
+                "and separate confirmation: "
                 + json.dumps({"confirmed_action_next_step": confirmed_action_next_step},
                              ensure_ascii=False, sort_keys=True, allow_nan=False))})
         if model_led_coach and read_only_turn and active_workflow_context:
