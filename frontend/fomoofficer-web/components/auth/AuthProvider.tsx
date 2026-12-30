@@ -77,6 +77,7 @@ export function AuthProvider({ children }) {
 
   const fetchCurrentUser = useCallback(async (signal?: AbortSignal) => {
     return fetch(`${API_BASE_URL}/api/auth/me`, {
+      cache: "no-store",
       credentials: "include",
       headers: Object.fromEntries(
         buildAuthHeaders({ "Content-Type": "application/json" }, "GET").entries()

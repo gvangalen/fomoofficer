@@ -1,6 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { qualityQuery } from "@/lib/cfoQualityPresentation.mjs";
+import { adminRoutes, qualityFilters, qualityTarget } from "@/lib/adminRoutes.mjs";
 import CfoQualityDashboard from "@/components/admin/CfoQualityDashboard";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { fetchAdminAiStats, fetchAdminFinnV2Overview } from "@/lib/api/admin";
@@ -99,7 +102,18 @@ function getFeaturePurposeLabel(purpose, copy) {
 export default function AdminAiDashboard() {
   const { t } = useTranslation();
   const copy = t.adminCfoQuality;
-  const [tab, setTab] = useState("overview");
+  const router = useRouter();
+  const search = useSearchParams();
+  const tab = search.get("tab") === "quality" ? "quality" : "overview";
+  const selection = qualityFilters(search);
+  const target = qualityTarget(search);
+  function changeFilters(filters) {
+    router.replace(adminRoutes.quality + "&" + qualityQuery(filters), { scroll: false });
+  }
+  function setTab(value) {
+    if (value === tab) return;
+    router.push(value === "quality" ? adminRoutes.quality : adminRoutes.ai, { scroll: false });
+  }
   return (
     <>
       <div className="mx-auto max-w-[1700px] px-4 pt-6 sm:px-8">
@@ -112,7 +126,7 @@ export default function AdminAiDashboard() {
                 if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
                   event.preventDefault();
                   const next = event.key === "Home" ? "overview" : event.key === "End" ? "quality" : tab === "overview" ? "quality" : "overview";
-                  setTab(next); document.getElementById(`ai-tab-${next}`)?.focus();
+                  document.getElementById(`ai-tab-${next}`)?.focus(); setTab(next);
                 }
               }}
               onClick={() => setTab(value)}
@@ -122,8 +136,9 @@ export default function AdminAiDashboard() {
           ))}
         </div>
       </div>
+      {tab === "quality" && <p className="mx-auto max-w-[1700px] px-4 pt-4 text-sm text-slate-600 sm:px-8">{t.adminShell.reviewNote}</p>}
       <div id={`ai-panel-${tab}`} role="tabpanel" aria-labelledby={`ai-tab-${tab}`}>
-        {tab === "quality" ? <CfoQualityDashboard /> : <AdminAiOverview />}
+        {tab === "quality" ? <CfoQualityDashboard key={target} initialFilters={selection} onFilterChange={changeFilters} /> : <AdminAiOverview />}
       </div>
     </>
   );

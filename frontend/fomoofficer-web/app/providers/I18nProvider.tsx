@@ -50,7 +50,7 @@ function browserTimeZone(): string {
   }
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
+export function I18nProvider({ children, syncPreferences = true }: { children: ReactNode; syncPreferences?: boolean }) {
   const { user, sessionChecked } = useAuth();
   const [locale, setLocaleState] = useState<Locale>(() => {
     if (typeof window !== "undefined") {
@@ -74,6 +74,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (!sessionChecked || !user) return;
 
     const accountLocale = normalizeLocale(user?.ai_preferences?.locale);
+    if (!syncPreferences) {
+      if (accountLocale && !readStoredLocale(window) && locale !== accountLocale) setLocaleState(accountLocale);
+      return;
+    }
     const savedTimeZone = user?.ai_preferences?.time_zone;
     const missingTimeZone = !savedTimeZone;
     const timeZonePatch = missingTimeZone ? { detected_time_zone: browserTimeZone() } : {};
@@ -139,7 +143,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         }
         seededAccountLocaleRef.current = null;
       });
-  }, [locale, sessionChecked, user]);
+  }, [locale, sessionChecked, user, syncPreferences]);
 
   const setLocale = (l: Locale) => {
     if (typeof document !== "undefined") {
@@ -151,7 +155,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
     setLocaleState(l);
 
-    if (user?.id && sessionChecked) {
+    if (syncPreferences && user?.id && sessionChecked) {
       pendingAccountLocaleRef.current = l;
       seededAccountLocaleRef.current = `${user.id}:${l}`;
 

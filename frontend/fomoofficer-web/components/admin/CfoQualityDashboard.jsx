@@ -62,10 +62,10 @@ function RequestError({ copy, onRetry, denied = false }) {
   </div>;
 }
 
-export default function CfoQualityDashboard() {
+export default function CfoQualityDashboard({ initialFilters, onFilterChange } = {}) {
   const { t, locale } = useTranslation();
   const copy = t.adminCfoQuality;
-  const [filters, setFilters] = useState({ days: 30, release: "", dataset: "runtime_technical", method: "all" });
+  const [filters, setFilters] = useState(initialFilters ?? { days: 30, release: "", dataset: "runtime_technical", method: "all" });
   const [offset, setOffset] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [overview, setOverview] = useState(null);
@@ -113,7 +113,9 @@ export default function CfoQualityDashboard() {
   const stages = useMemo(() => STAGES.map((stage) => data?.reviews?.steps?.find((row) => row.stage === stage) || { stage }), [data]);
   function updateFilter(field, value) {
     setSelectedCase(null); setDetail(null); setOffset(0);
-    setFilters((previous) => ({ ...previous, [field]: value, ...(field === "dataset" && value === "runtime_technical" ? { method: "all" } : {}) }));
+    const next = { ...filters, [field]: value, ...(field === "dataset" && value === "runtime_technical" ? { method: "all" } : {}) };
+    setFilters(next);
+    onFilterChange?.(next);
   }
   function reload() { setSelectedCase(null); setDetail(null); setRefresh((v) => v + 1); }
 
@@ -125,6 +127,9 @@ export default function CfoQualityDashboard() {
   const items = Array.isArray(currentCases?.data?.items) ? currentCases.data.items : [];
   const total = qualityCount(currentCases?.data?.total);
   const currentDetail = detail?.caseId === selectedCase ? detail : null;
+  useEffect(() => {
+    if (selectedCase) document.getElementById("quality-case-detail")?.focus();
+  }, [selectedCase]);
   const releaseOptions = [...new Set([filters.release, ...(data?.options?.releases || [])])].filter((value) => qualityVersion(value));
 
   return <section className="mx-auto min-h-[65vh] max-w-[1700px] px-4 py-6 sm:px-8 sm:py-8" aria-labelledby="cfo-quality-title">
@@ -192,17 +197,17 @@ export default function CfoQualityDashboard() {
     {!currentOverview?.denied && <section className={panelClass} aria-labelledby="quality-cases-title">
       <h2 id="quality-cases-title" className="mb-4 text-lg font-bold text-slate-900">{copy.cases}</h2>
       {!currentCases || currentCases.loading ? <p role="status" className="py-6 text-sm text-slate-500">{copy.loading}</p> : currentCases.error ? <RequestError copy={copy} onRetry={reload} /> : !items.length ? <Empty>{copy.noCases}</Empty> : <>
-        <div className="relative max-w-full overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-slate-200 text-xs text-slate-500"><tr><th className="py-3 pr-4 font-medium">{copy.case}</th><th className="py-3 pr-4 font-medium">{copy.date}</th><th className="py-3 pr-4 font-medium">{copy.release}</th><th className="py-3 pr-4 font-medium">{copy.outcome}</th><th className="py-3 pr-4 font-medium">{copy.assessments}</th><th className="py-3 font-medium"><span className="sr-only">{copy.details}</span></th></tr></thead><tbody className="divide-y divide-slate-100">{items.filter((row) => qualityCaseRef(row.case_id)).map((row) => <tr key={row.case_id}>
+        <div className="relative max-w-full overflow-x-auto"><table className="w-full text-left text-sm" data-quality-cases=""><thead className="border-b border-slate-200 text-xs text-slate-500"><tr><th className="py-3 pr-4 font-medium">{copy.case}</th><th className="py-3 pr-4 font-medium">{copy.date}</th><th className="py-3 pr-4 font-medium">{copy.release}</th><th className="py-3 pr-4 font-medium">{copy.outcome}</th><th className="py-3 pr-4 font-medium">{copy.assessments}</th><th className="py-3 font-medium"><span className="sr-only">{copy.details}</span></th></tr></thead><tbody className="divide-y divide-slate-100">{items.filter((row) => qualityCaseRef(row.case_id)).map((row) => <tr key={row.case_id}>
           <th scope="row" className="max-w-[200px] py-4 pr-4 text-xs font-medium text-slate-700"><span className="block break-all">{row.case_id}</span><span className="mt-1 block text-slate-400">{copy.datasets[row.dataset] || copy.unknown}</span></th>
-          <td className="whitespace-nowrap py-4 pr-4 text-xs text-slate-500">{date(row.observed_at, locale, row.observed_precision === "day") || copy.unknown}{row.observed_precision === "day" && <span className="mt-1 block text-slate-400">{copy.dateOnly}</span>}</td>
-          <td className="py-4 pr-4 font-mono text-xs text-slate-600">{qualityVersion(row.release_sha) || copy.unknown}</td>
-          <td className="py-4 pr-4"><Status value={row.outcome} copy={copy} /></td>
-          <td className="py-4 pr-4"><div className="flex gap-1.5">{STAGES.map((stage) => <span key={stage} title={`${copy.stages[stage]}: ${copy.statuses[qualityStatus(row.steps?.find((item) => item.stage === stage)?.status)]}`} className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${row.steps?.find((item) => item.stage === stage)?.status === "PASS" ? "bg-emerald-50 text-emerald-800" : row.steps?.find((item) => item.stage === stage)?.status === "FAIL" ? "bg-rose-50 text-rose-800" : "bg-slate-100 text-slate-500"}`}><span aria-hidden="true">{STAGES.indexOf(stage) + 1}</span><span className="sr-only">{copy.stages[stage]}: {copy.statuses[qualityStatus(row.steps?.find((item) => item.stage === stage)?.status)]}</span></span>)}</div></td>
+          <td data-field={copy.date} className="whitespace-nowrap py-4 pr-4 text-xs text-slate-500">{date(row.observed_at, locale, row.observed_precision === "day") || copy.unknown}{row.observed_precision === "day" && <span className="mt-1 block text-slate-400">{copy.dateOnly}</span>}</td>
+          <td data-field={copy.release} className="py-4 pr-4 font-mono text-xs text-slate-600">{qualityVersion(row.release_sha) || copy.unknown}</td>
+          <td data-field={copy.outcome} className="py-4 pr-4"><Status value={row.outcome} copy={copy} /></td>
+          <td data-field={copy.assessments} className="py-4 pr-4"><div className="flex gap-1.5">{STAGES.map((stage) => <span key={stage} title={`${copy.stages[stage]}: ${copy.statuses[qualityStatus(row.steps?.find((item) => item.stage === stage)?.status)]}`} className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${row.steps?.find((item) => item.stage === stage)?.status === "PASS" ? "bg-emerald-50 text-emerald-800" : row.steps?.find((item) => item.stage === stage)?.status === "FAIL" ? "bg-rose-50 text-rose-800" : "bg-slate-100 text-slate-500"}`}><span aria-hidden="true">{STAGES.indexOf(stage) + 1}</span><span className="sr-only">{copy.stages[stage]}: {copy.statuses[qualityStatus(row.steps?.find((item) => item.stage === stage)?.status)]}</span></span>)}</div></td>
           <td className="py-4"><button type="button" className={buttonClass} aria-expanded={selectedCase === row.case_id} aria-controls="quality-case-detail" onClick={() => setSelectedCase((current) => current === row.case_id ? null : row.case_id)}>{selectedCase === row.case_id ? copy.close : copy.details}{selectedCase === row.case_id ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}</button></td>
         </tr>)}</tbody></table></div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4"><p className="text-xs text-slate-500">{copy.page} {number(Math.floor(offset / LIMIT) + 1, locale)} · {number(total, locale)} {copy.results}</p><div className="flex gap-2"><button type="button" className={buttonClass} disabled={offset === 0} onClick={() => { setSelectedCase(null); setOffset((n) => Math.max(0, n - LIMIT)); }}>{copy.previous}</button><button type="button" className={buttonClass} disabled={total === null || offset + LIMIT >= total || offset + LIMIT > 10000} onClick={() => { setSelectedCase(null); setOffset((n) => n + LIMIT); }}>{copy.next}</button></div></div>
       </>}
-      {selectedCase && <div id="quality-case-detail" className="mt-5 rounded-xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5">{!currentDetail || currentDetail.loading ? <p role="status" className="text-sm text-slate-500">{copy.loading}</p> : currentDetail.error ? <p role="alert" className="text-sm text-rose-700">{copy.caseError}</p> : <CaseDetail value={currentDetail.data} copy={copy} locale={locale} />}</div>}
+      {selectedCase && <div id="quality-case-detail" tabIndex={-1} className="mt-5 rounded-xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5">{!currentDetail || currentDetail.loading ? <p role="status" className="text-sm text-slate-500">{copy.loading}</p> : currentDetail.error ? <p role="alert" className="text-sm text-rose-700">{copy.caseError}</p> : <CaseDetail value={currentDetail.data} copy={copy} locale={locale} />}</div>}
       <p className="mt-5 text-xs leading-5 text-slate-500">{copy.noPrivateContent}</p>
     </section>}
   </section>;
