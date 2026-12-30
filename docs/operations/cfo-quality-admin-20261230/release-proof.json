@@ -1,5 +1,5 @@
 {
-  "phase": "MERGED_MAIN_CI_RUNNING_NOT_YET_LIVE",
+  "phase": "LIVE_READY_FOR_INDEPENDENT_ADMIN_UI_MANUAL_SIGNIN",
   "candidate_sha": "57044d1c6b85b26f8fcf097657209fa8686eed97",
   "application_sha": "b6fd4e12b0010d55431329d7bc697ed7b6adad0b",
   "base_main": "e6ca9391443198b9d1eef1a68607c241ae31de15",
@@ -51,7 +51,7 @@
     "write_blocked_remained": true,
     "product_or_production_guard_change": false,
     "no_sealed_holdout_lane": true,
-    "live_deployed_or_admin_ui_accepted": false,
+    "live_deployed_or_admin_ui_accepted": "LIVE_IDENTITY_VERIFIED;ADMIN_UI_QA_NOT_YET_EXECUTED",
     "no_capture_canary_or_production_import": true
   },
   "peer_chrome_window": "terminally released 18:26:43Z",
@@ -60,7 +60,43 @@
   "main_tree_exact_tested_candidate": true,
   "main_ci": {
     "run": 52816925320,
-    "last_observed": "4SUCCESS_backend_in_progress"
+    "all_five_success": true,
+    "backend_first_attempt_success": true,
+    "backend_retry": "skipped"
   },
-  "measured_at": "2026-12-30T18:52:34.928730+00:00"
+  "measured_at": "2026-12-30T19:05:50.395033+00:00",
+  "auto_deploy": {
+    "run": 52819125025,
+    "status": "completed",
+    "conclusion": "success",
+    "kind": "default_workflow_run",
+    "manual_diagnostic_or_canary_activation": false
+  },
+  "public_proof": {
+    "observed_at": "2026-12-30T19:05:07.448938+00:00",
+    "expected_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+    "verified_tls": true,
+    "public_endpoints_only": true,
+    "rows": [
+      {
+        "service": "backend",
+        "url": "https://fomoofficer.com/api/health",
+        "http_status": 200,
+        "commit_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+        "build_time": "2026-12-30T19:03:05Z",
+        "status": "ok",
+        "app_env": "production"
+      },
+      {
+        "service": "frontend",
+        "url": "https://fomoofficer.com/build-info.json",
+        "http_status": 200,
+        "commit_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+        "build_time": "2026-12-30T19:03:05Z",
+        "status": null,
+        "app_env": null
+      }
+    ],
+    "passed": true
+  }
 }
