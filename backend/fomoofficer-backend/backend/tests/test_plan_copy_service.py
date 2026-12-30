@@ -313,3 +313,44 @@ def test_independent_ops_binding_is_exact_and_fail_closed(monkeypatch, env):
     monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", "44")
     assert may_copy_plan(44) is (env == "production")
     assert not any(may_copy_plan(other) for other in (0, 45, 44.0, False, "44", None))
+
+
+def test_copy_access_checks_only_the_authenticated_session_and_never_grants_access(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from backend.api import setups_api
+    from backend.services.plan_guard import PlanWrite, require_plan_write
+
+    app = FastAPI()
+    app.include_router(setups_api.router, prefix="/api")
+    path = "/api/plans/copies/access"
+    monkeypatch.setenv("APP_ENV", "production")
+    monkeypatch.setenv("PLAN_COPY_WRITERS", "qa_only")
+    monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", "44")
+    with TestClient(app) as client:
+        assert client.get(path).status_code == 401
+        app.dependency_overrides[setups_api.get_current_user] = lambda: {"id": 45, "role": "admin"}
+        denied = client.get(path, params={"user_id": 44, "owner": 44})
+        assert denied.status_code == 200
+        assert denied.json() == {"copy_plans": False, "current_session_matches": False}
+        assert denied.headers["cache-control"] == "private, no-store"
+        with pytest.raises(HTTPException) as no_grant:
+            require_plan_write(PlanWrite.COPY, 45)
+        assert no_grant.value.status_code == 403
+        app.dependency_overrides[setups_api.get_current_user] = lambda: {"id": 44}
+        allowed = client.get(path)
+        assert allowed.status_code == 200
+        assert allowed.json() == {"copy_plans": True, "current_session_matches": True}
+        assert allowed.headers["cache-control"] == "private, no-store"
+        require_plan_write(PlanWrite.COPY, 44)
+
+        for invalid in ("", "044", "-1", "44,45", "all", "2147483648", "4" * 100):
+            monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", invalid)
+            assert client.get(path).json() == {"copy_plans": False}
+        monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", "44")
+        monkeypatch.setenv("PLAN_COPY_WRITERS", "")
+        assert client.get(path).json() == {"copy_plans": False}
+        monkeypatch.setenv("APP_ENV", "test")
+        monkeypatch.setenv("PLAN_COPY_WRITERS", "all")
+        assert client.get(path).json() == {"copy_plans": True}

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Request, Query, Depends
+from fastapi import APIRouter, HTTPException, Request, Query, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 from typing import Optional, List
@@ -44,10 +44,16 @@ from backend.services.plan_copy_service import CopyApproval, CopyConfirmation, C
 
 
 @router.get("/plans/copies/access")
-async def copy_access(current_user: dict = Depends(get_current_user)):
-    """Never expose a cohort ID, entitlement source, or another owner's status."""
-    from backend.services.plan_guard import may_copy_plan
-    return {"copy_plans": may_copy_plan(current_user["id"])}
+async def copy_access(response: Response, current_user: dict = Depends(get_current_user)):
+    """Report only this authenticated session's access, never a requested owner."""
+    from backend.services.plan_guard import plan_copy_access
+
+    response.headers["Cache-Control"] = "private, no-store"
+    access = plan_copy_access(current_user["id"])
+    result = {"copy_plans": access.allowed}
+    if access.session_matches is not None:
+        result["current_session_matches"] = access.session_matches
+    return result
 
 
 @router.get("/plans/copies")

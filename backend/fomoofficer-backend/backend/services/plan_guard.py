@@ -1,6 +1,7 @@
 """Shared write protection. Call after locking the owner and linked rules."""
 import os
 from enum import Enum
+from typing import NamedTuple
 
 from fastapi import HTTPException
 from sqlalchemy import text
@@ -12,20 +13,36 @@ class PlanWrite(str, Enum):
     COPY = "COPY"
 
 
-def may_copy_plan(user_id: int) -> bool:
-    """Only the current authenticated owner can enter the bounded copy rollout."""
+class PlanCopyAccess(NamedTuple):
+    allowed: bool
+    session_matches: bool | None = None
+
+
+def plan_copy_access(user_id: int) -> PlanCopyAccess:
+    """Compare only the authenticated principal with the active server binding."""
     if type(user_id) is not int or user_id < 1:
-        return False
+        return PlanCopyAccess(False)
     env = os.getenv("APP_ENV", "").strip().casefold()
     selection = os.getenv("PLAN_COPY_WRITERS", "").strip()
     if env in {"local_finn", "test", "development"}:
-        return os.getenv("PLAN_COPY_WRITERS", "all").strip().lower() == "all" or str(user_id) in {
+        allowed = os.getenv("PLAN_COPY_WRITERS", "all").strip().lower() == "all" or str(user_id) in {
             part.strip() for part in selection.split(",") if part.strip().isdigit()
         }
+        return PlanCopyAccess(allowed)
     if env != "production" or selection != "qa_only":
-        return False
+        return PlanCopyAccess(False)
     owner = os.getenv("PLAN_COPY_REVIEW_OWNER", "").strip()
-    return owner.isascii() and owner.isdecimal() and owner == str(user_id) and user_id <= 2147483647
+    if not (1 <= len(owner) <= 10 and owner.isascii() and owner.isdecimal()
+            and owner[0] != "0" and int(owner) <= 2147483647):
+        return PlanCopyAccess(False)
+
+    match = owner == str(user_id)
+    return PlanCopyAccess(allowed=match, session_matches=match)
+
+
+def may_copy_plan(user_id: int) -> bool:
+    """Only the current authenticated owner can enter the bounded copy rollout."""
+    return plan_copy_access(user_id).allowed
 
 
 def require_plan_write(operation: PlanWrite, user_id: int):
