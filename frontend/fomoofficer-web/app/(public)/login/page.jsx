@@ -126,15 +126,33 @@ function LoginPageContent() {
             <h2 className="mt-6 text-5xl font-bold leading-[1.08] tracking-tight xl:text-6xl">
               {copy.coachTitleLine1}<br /><span className="text-[#a8baff]">{copy.coachTitleLine2}</span>
             </h2>
-            <p className="mt-7 max-w-[350px] text-base leading-7 text-slate-300">{copy.coachDescription}</p>
-            <div className="mt-14 max-w-[470px] rounded-2xl border border-blue-300/20 bg-blue-300/5 p-5">
-              <div className="flex items-center justify-between gap-3 border-b border-blue-300/20 pb-4">
-                <span className="flex items-center gap-2 text-sm font-semibold"><BrandMark className="h-7 w-7 rounded-md bg-blue-300/15 p-1 text-white" />{copy.sampleTitle}</span>
-                <span className="rounded-md bg-blue-300/15 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-blue-100">{copy.sampleBadge}</span>
+            <p className="mt-7 max-w-[420px] text-base leading-7 text-slate-300">{copy.coachDescription}</p>
+            <section className="mt-8 max-w-[470px] rounded-2xl border border-blue-200/20 bg-[#233a60]/75 p-5 shadow-[0_16px_50px_rgba(4,13,35,0.2)] backdrop-blur-md" aria-label={copy.sampleBadge}>
+              <div className="flex items-center justify-between gap-3 border-b border-blue-200/15 pb-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <BrandMark aria-hidden="true" className="h-9 w-9 shrink-0 rounded-lg bg-blue-300/15 p-1.5 text-white" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-white">{copy.sampleTitle}</p>
+                    <p className="mt-0.5 text-xs text-blue-100">{copy.coachEyebrow}</p>
+                  </div>
+                </div>
+                <span className="shrink-0 rounded-md bg-blue-300/15 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-blue-100">{copy.sampleBadge}</span>
               </div>
-              <div className="mt-4 flex justify-between gap-3 text-sm text-slate-300"><span>{copy.sampleRule}</span><strong className="whitespace-nowrap text-white">{copy.sampleScore}</strong></div>
-              <p className="mt-5 text-sm font-semibold text-blue-100"><span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#a8baff]" />{copy.sampleOutcome}</p>
-            </div>
+              <div className="mt-5 space-y-5">
+                <div className="ml-auto max-w-[80%] rounded-2xl rounded-br-md bg-[#456bc3] px-4 py-3">
+                  <span className="sr-only">{copy.sampleUserLabel}: </span>
+                  <p className="text-sm leading-6 text-white">{copy.sampleUserMessage}</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <BrandMark aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-white" />
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <span className="sr-only">{copy.sampleCoachLabel}: </span>
+                    <p className="text-sm leading-6 text-slate-100">{copy.sampleCoachMessage}</p>
+                    <p className="text-sm leading-6 text-slate-100">{copy.sampleCoachReply}</p>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[-80px] h-72 w-80 rotate-[-54deg] border border-blue-300/10" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-[50px] h-72 w-80 rotate-[-54deg] border border-blue-300/10" />
