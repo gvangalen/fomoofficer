@@ -31,10 +31,11 @@ export const fetchSetups = async ({ setup_type = '' } = {}) => {
 // =========================================================
 // SETUP UPDATEN
 // =========================================================
-export const updateSetup = async (id, updatedData, { silent = false } = {}) => {
+export const updateSetup = async (id, updatedData, { silent = false, revision } = {}) => {
   try {
     const res = await fetchAuth(`/api/setups/${id}`, {
       method: 'PATCH',
+      headers: { 'If-Match': revision },
       body: JSON.stringify(updatedData),
     });
 

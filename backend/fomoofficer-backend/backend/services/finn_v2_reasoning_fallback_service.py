@@ -1262,6 +1262,13 @@ class FinnV2ReasoningFallbackService:
                     "en": "After confirmation I will remember this as your portfolio goal. Existing profile notes stay in place; positions, bots and orders do not change.",
                     "de": "Nach der Bestätigung merke ich mir dies als Portfolioziel. Bisherige Profilnotizen bleiben erhalten; Positionen, Bots und Orders ändern sich nicht.",
                 }[language]
+        elif contract.operation_id == "copy_plan":
+            direct_answer = {
+                "nl": "Controleer bron en doel. Na akkoord bewaar ik een apart concept zonder bot. Vul het bedrag in bij Mijn Plan en bevestig het plan daar apart.",
+                "en": "Review both plans. Approval saves a separate draft without a bot. Set the amount and confirm separately in My Plan.",
+                "de": "Prüfe Quelle und Ziel. Nach Bestätigung speichere ich einen Entwurf ohne Bot. Betrag und Plan separat unter Mein Plan bestätigen.",
+            }[language]
+            impact_summary = direct_answer
         elif contract.operation_id == "create_manual_trade_plan":
             plan = changes.get("plan_fields") or {}
             pair = f"{plan.get('asset')}/{plan.get('quote_currency')}"
@@ -1335,6 +1342,8 @@ class FinnV2ReasoningFallbackService:
             return {**base, "setup_fields": fields}
         if operation_id == "save_trader_profile":
             return {**base, "profile_fields": fields["profile_fields"]}
+        if operation_id == "copy_plan":
+            return {**base, "copy_inputs": fields}
         if operation_id == "create_manual_trade_plan":
             from backend.domain.finn_manual_trade_plan_contract import validate_manual_trade_plan
 
@@ -1408,6 +1417,18 @@ class FinnV2ReasoningFallbackService:
         model: str,
         error_codes: list[str],
     ) -> ReasoningResult:
+        if getattr(context.policy, "operation_type", None) == "delete_strategy":
+            return ReasoningResult(
+                reasoning_result_id=f"finn-v2-reasoning-{uuid.uuid4().hex}",
+                run_id=run_id, user_id=user_id, mode="UNAVAILABLE",
+                direct_answer="De strategie hoort bij het plan en kan niet los worden verwijderd.",
+                main_observation="In Mijn Plan kun je de gekoppelde setup en strategie samen bekijken.",
+                supporting_points=[], claims=[],
+                uncertainty_summary="Er is niets verwijderd. Controleer eerst de gekoppelde bots en historie.",
+                uncertainty_codes=["plan_component_delete_forbidden"],
+                next_step=None, follow_up_question=None, proposal_candidate=None,
+                evidence_refs_used=[], model=model, created_at=datetime.now(timezone.utc),
+            )
         evidence_by_tool = {item.tool_name: item for item in context.evidence}
         bot = evidence_by_tool.get("read_linked_bot")
         bot_status = evidence_by_tool.get("read_bot_status")

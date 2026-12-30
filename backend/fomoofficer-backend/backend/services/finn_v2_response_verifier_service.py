@@ -1396,6 +1396,11 @@ class FinnV2ResponseVerifierService:
             )
         elif operation == "save_trade_plan":
             change = TradePlanChange(plan_id=str(candidate.target_id or changes.get("plan_id") or "") or None, changed_fields=dict(changes.get("changed_fields") or changes))
+        elif operation == "copy_plan":
+            from backend.schemas.finn_v2_proposal_schema import CopyPlanChange
+
+            target = ProposalTarget(target_type="setup")
+            change = CopyPlanChange(copy_inputs=dict(changes.get("copy_inputs") or {}))
         elif operation == "create_manual_trade_plan":
             from backend.schemas.finn_v2_proposal_schema import ManualTradePlanChange
 

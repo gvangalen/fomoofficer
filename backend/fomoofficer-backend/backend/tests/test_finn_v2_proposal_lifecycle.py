@@ -101,7 +101,14 @@ def test_proposal_creation_requires_typed_payload_and_starts_in_draft():
     assert captured["payload_json"]["change"]["quantity"] == "1"
 
 
-def test_update_setup_proposal_uses_existing_domain_fields_and_persists_before_snapshot():
+def test_update_setup_proposal_uses_existing_domain_fields_and_persists_before_snapshot(monkeypatch):
+    from backend.services.trading_plan_service import TradingPlanService
+
+    async def binding(self, user_id, *, setup_id):
+        assert (user_id, setup_id) == (7, 12)
+        return 12, 3, "25.42"
+
+    monkeypatch.setattr(TradingPlanService, "binding", binding)
     service = FinnV2ProposalService(session=object())
     proposal_input = ValidatedProposalInput(
         operation_type="update_setup",
@@ -122,6 +129,7 @@ def test_update_setup_proposal_uses_existing_domain_fields_and_persists_before_s
 
     hydrated = asyncio.run(service._hydrate_domain_change(user_id=7, proposal_input=proposal_input))
 
+    assert hydrated.change.plan_revision == "25.42"
     assert hydrated.change.before == {"timeframe": "1d", "name": "Existing setup"}
     assert hydrated.change.before_state == {"timeframe": "1d", "name": "Existing setup"}
     assert hydrated.change.requested_state == {"timeframe": "4h", "name": "ETH swing"}
@@ -135,8 +143,12 @@ def test_update_setup_proposal_uses_existing_domain_fields_and_persists_before_s
       "low_threshold": 40, "high_threshold": 70,
       "low_score_percent": 50, "mid_score_percent": 100, "high_score_percent": 150}, "custom"),
 ])
-def test_second_dca_strategy_uses_parent_cadence_and_typed_amount_rule(amount_fields, expected_mode):
-    service = FinnV2ProposalService(session=object())
+def test_complete_dca_plan_uses_parent_cadence_and_typed_amount_rule(amount_fields, expected_mode):
+    from unittest.mock import AsyncMock, Mock
+    session = AsyncMock()
+    session.execute.return_value = Mock()
+    session.execute.return_value.scalar_one.return_value = True
+    service = FinnV2ProposalService(session=session)
     service.resolver.resolve_setup = lambda **_kwargs: asyncio.sleep(0, result={
         "setup": {"id": 42, "name": "ETH Existing DCA", "symbol": "ETH",
                   "timeframe": "1D", "setup_type": "dca", "dca_frequency": "weekly", "dca_day": "friday"},
@@ -153,6 +165,10 @@ def test_second_dca_strategy_uses_parent_cadence_and_typed_amount_rule(amount_fi
         idempotency_key="d" * 16,
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=5),
     )
+    with pytest.raises(ValueError, match="plan_already_has_strategy"):
+        asyncio.run(service._hydrate_domain_change(user_id=7, proposal_input=proposal_input))
+    assert session.execute.await_args.args[1] == {"setup_id": 42, "user_id": 7}
+    session.execute.return_value.scalar_one.return_value = False
     hydrated = asyncio.run(service._hydrate_domain_change(user_id=7, proposal_input=proposal_input))
     fields = hydrated.change.strategy_fields
     assert fields["setup_id"] == 42

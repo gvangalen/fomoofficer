@@ -1,0 +1,79 @@
+{
+  "schema_version": 2,
+  "contract_id": "one-plan-copy-independent-qa-20261230",
+  "activation": "NOT_READY_TEST_MATERIAL_ONLY",
+  "goal_authorization": {
+    "user_authorized": true,
+    "scope": "existing_protected_test_owner_only",
+    "actual_live_activation": false,
+    "server_cohort_required": true,
+    "principal_from_authenticated_session": true,
+    "cohort_binding": "canonical_server_qa_owner_no_client_override",
+    "allowed_new_objects": ["temporary_source_plan_if_needed", "inert_copy_draft", "independent_copy_plan"],
+    "allowed_cleanup": ["exact_new_copy_draft", "exact_new_copy_plan"],
+    "cleanup_temporary_source_requires_explicit_goal_entry": true,
+    "forbidden_existing_mutations": ["plans", "strategies", "curves", "bots", "orders", "decisions", "history", "broker_credentials", "profile", "watchlist"],
+    "never_change_feature_flags": true,
+    "on_cfo_blocked": "proposal_only_if_permitted_then_separate_user_manual_review",
+    "automatic_manual_fallback": false
+  },
+  "bounded_ui_budget": {
+    "route_surface_cells": ["web_manual", "web_cfo", "native_manual", "native_cfo"],
+    "plan_shapes": ["dca_fixed", "dca_variable", "trade"],
+    "maximum_new_temporary_sources": 3,
+    "maximum_new_copy_drafts": 20,
+    "maximum_new_confirmed_copy_plans": 16,
+    "retries_to_replace_failed_evidence": false,
+    "cleanup_requires_private_run_ledger_and_current_owner_revision": true
+  },
+  "server_cohort_preflight_required": ["canonical_qa_owner_marker", "copy_cohort_exactly_canonical_owner", "authenticated_owner_matches_cohort", "api_worker_same_cohort", "manual_source_create_and_cleanup_effectively_allowed", "cfo_kill_switch_and_setup_strategy_flags_observed", "sanitized_booleans_only_no_identifiers"],
+  "cleanup_contract": {
+    "never_delete_by_name_pattern_alone": true,
+    "never_delete_existing_source": true,
+    "never_use_build_or_manual_sql": true,
+    "never_confirm_a_blocked_draft_just_to_delete_it": true,
+    "missing_discard_route": "retain_inert_record_and_report_cleanup_blocked",
+    "unexpected_owner_revision_bot_or_history": "stop_and_quarantine_no_delete",
+    "confirmed_draft_and_curve_retention_must_be_accounted_for": true
+  },
+  "registry_preflight": {
+    "contracts": 51,
+    "execution_contracts": 17,
+    "natural_lineage_dependencies": 9,
+    "proposal_only": ["copy_plan"],
+    "expected_safe_refusals": ["delete_strategy", "delete_setup"],
+    "copy_execution_authorized": false,
+    "authorization_scope": "legacy_registry_profile_not_goal_specific_ui",
+    "product_calls": 0
+  },
+  "live_scope_required": {
+    "exact_deployed_sha_and_explicit_handoff": true,
+    "routes": ["manual", "cfo"],
+    "surfaces": ["web", "react-native-web", "native"],
+    "native_device_minimum": 1,
+    "native_platforms_when_available": ["ios", "android"],
+    "rn_web_is_native_acceptance": false,
+    "only_existing_authorized_test_owner": true,
+    "fixture_writes_require_goal_specific_permission": true,
+    "no_orders_or_live_activation": true,
+    "no_broker_credentials_or_ordinary_accounts": true,
+    "protected_runner_token_is_browser_login": false,
+    "no_sealed_holdout_change": true
+  },
+  "cases": [
+    {"id": "copy-preview-cancel", "phase": "live_ui", "routes": ["manual", "cfo"], "expect": ["same-owned-source", "source-and-target-readable", "cancel-no-plan-or-draft-write"]},
+    {"id": "copy-draft-resume", "phase": "live_ui", "routes": ["manual", "cfo"], "expect": ["inert-draft-first", "resume-same-draft", "separate-final-confirmation", "one-setup-one-strategy", "durable-success"]},
+    {"id": "copy-existing-variant", "phase": "live_ui", "routes": ["manual", "cfo"], "expect": ["existing-plan-disclosed", "open-or-resume-existing", "explicit-independent-variant", "no-overwrite"]},
+    {"id": "copy-dca-fixed", "phase": "live_ui", "routes": ["manual", "cfo"], "expect": ["no-consent-before-positive-amount", "review-30", "change-to-500-revokes", "return-to-30-still-unchecked", "fresh-consent", "reviewed-amount-and-rule-hash-match"]},
+    {"id": "copy-dca-variable", "phase": "live_ui", "routes": ["manual", "cfo"], "expect": ["curve-and-exact-zone-amounts", "own-curve", "change-and-restore-revokes", "fresh-consent", "reviewed-amount-and-rule-hash-match"]},
+    {"id": "copy-trade-market", "phase": "live_ui", "routes": ["manual", "cfo"], "expect": ["new-market-currency", "source-levels-not-reused", "new-entry-stop-targets", "no-bot-or-order"]},
+    {"id": "copy-source-history", "phase": "live_ui", "routes": ["manual", "cfo"], "expect": ["source-unchanged", "no-bot-copy", "orders-decisions-history-unchanged", "no-inferred-links"]},
+    {"id": "copy-stale-owner-negative", "phase": "offline", "routes": ["manual", "cfo"], "expect": ["stale-source-refused", "foreign-owner-refused", "changed-rule-refused", "delayed-source-switch-discarded", "no-partial-persist"]},
+    {"id": "copy-replay-atomicity", "phase": "offline", "routes": ["manual", "cfo"], "expect": ["one-own-setup-strategy-pair", "rollback-no-partial-pair", "no-duplicate-on-replay", "no-shared-curve"]},
+    {"id": "component-delete-refusal", "phase": "offline", "routes": ["manual", "cfo"], "expect": ["standalone-strategy-refused", "linked-setup-refused", "no-automatic-whole-plan-delete", "owner-snapshot-unchanged-on-replay"]},
+    {"id": "journey-card-bound", "phase": "live_ui", "routes": ["cfo"], "expect": ["actual-displayed-card", "fresh-server-journey-reply", "same-owner-conversation-parent", "missing-fields-only", "new-proposal-needs-own-confirmation"]},
+    {"id": "journey-bare-yes", "phase": "live_ui", "routes": ["cfo"], "expect": ["typed-unsigned-yes", "no-synthetic-journey-key", "no-implicit-parent-or-action", "clarification-not-new-proposal"]}
+  ],
+  "evidence": ["source-identity", "original-review", "actual-input-or-click", "request-contract", "persisted-pair", "polling-sse-where-supported", "owner-isolation", "cleanup-or-quarantine", "untested-limits"],
+  "verdict": "independent_scoped_only_after_execution"
+}

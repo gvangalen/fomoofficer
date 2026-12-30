@@ -12,6 +12,11 @@ on:
         description: Exact current main commit with successful push CI
         required: true
         type: string
+      activate_plan_copy_qa:
+        description: Restrict the copy rollout to the protected owner for this deployment
+        required: false
+        default: false
+        type: boolean
       activate_read_coach_qa_canary:
         description: Bind the protected QA owner to the read-only canary for this deploy
         required: true
@@ -174,6 +179,7 @@ jobs:
           SSH_KNOWN_HOSTS_FILE: ${{ runner.temp }}/fomoofficer-deploy-known-hosts
           DEPLOY_GIT_TOKEN: ${{ github.token }}
           SKIP_GIT_PUSH: "true"
+          PLAN_COPY_QA_REQUEST: ${{ github.event_name == 'workflow_dispatch' && inputs.activate_plan_copy_qa && '1' || '0' }}
           READ_COACH_QA_CANARY_REQUEST: ${{ github.event_name == 'workflow_dispatch' && inputs.activate_read_coach_qa_canary && '1' || '0' }}
           LIVE_DIAGNOSTIC_REQUEST: ${{ github.event_name == 'workflow_dispatch' && inputs.activate_live_diagnostic_capture && '1' || '0' }}
           LIVE_DIAGNOSTIC_QA_PUBLIC_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.live_diagnostic_qa_public_key || '' }}

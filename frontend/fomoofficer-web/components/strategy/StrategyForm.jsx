@@ -5,7 +5,6 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -15,17 +14,16 @@ import { fetchAuth } from "@/lib/api/auth";
 import { Wallet, TrendingUp } from "lucide-react";
 import CurveEditor from "@/components/decision/CurveEditor";
 import { useTranslation } from "@/app/providers/I18nProvider";
-import { getSetupId } from "@/lib/setup/activeSetup";
 import { marketPairLabel } from "@/lib/marketPairLabel.mjs";
 
 const StrategyForm = forwardRef(function StrategyForm({
   onSubmit,
-  setups = [],
   strategy = null, // The strategy object being edited
   isEdit = false,
   hideSubmit = false,
+  planSetup = null,
 }, ref) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const copy = t?.strategies?.form || {};
   const { showSnackbar } = useModal();
   const formRef = useRef(null);
@@ -54,9 +52,9 @@ const StrategyForm = forwardRef(function StrategyForm({
   const [form, setForm] = useState({
     name: strategy?.name || "",
 
-    setup_id: strategy?.setup_id || "",
-    symbol: strategy?.symbol || "",
-    timeframe: strategy?.timeframe || "",
+    setup_id: strategy?.setup_id || planSetup?.id || "",
+    symbol: strategy?.symbol || planSetup?.symbol || "",
+    timeframe: strategy?.timeframe || planSetup?.timeframe || "",
 
     entry: strategy?.entry || "",
     targetsText: Array.isArray(strategy?.targets)
@@ -64,7 +62,7 @@ const StrategyForm = forwardRef(function StrategyForm({
       : "",
     stop_loss: strategy?.stop_loss || "",
     entry_signal: strategy?.entry_signal || null,
-    price_currency: strategy?.price_currency_confirmed ? strategy.price_currency : "",
+    price_currency: strategy?.price_currency_confirmed ? strategy.price_currency : planSetup?.quote_currency || "",
 
     base_amount:
       strategy?.base_amount ||
@@ -100,7 +98,7 @@ const StrategyForm = forwardRef(function StrategyForm({
           : "",
         stop_loss: strategy.stop_loss || "",
         entry_signal: strategy.entry_signal || null,
-        price_currency: strategy.price_currency_confirmed ? strategy.price_currency : "",
+        price_currency: strategy.price_currency_confirmed ? strategy.price_currency : planSetup?.quote_currency || "",
         base_amount: strategy.base_amount || strategy.amount || "",
         execution_mode: strategy.execution_mode || "fixed",
         decision_curve: strategy.decision_curve || null,
@@ -109,25 +107,10 @@ const StrategyForm = forwardRef(function StrategyForm({
         is_active: strategy.is_active ?? true,
       });
     }
-  }, [strategy]);
+  }, [strategy, planSetup?.quote_currency]);
 
-  /* ================= FILTER SETUPS ================= */
-
-  const availableSetups = useMemo(() => {
-    return setups.filter((s) => {
-      const type = String(s.setup_type || "").toLowerCase();
-      return type === "dca" || type === "trade";
-    });
-  }, [setups]);
-
-  /* ================= SELECTED SETUP ================= */
-
-  const selectedSetup = useMemo(() => {
-    return availableSetups.find(
-      (s) => String(getSetupId(s)) === String(form.setup_id)
-    );
-  }, [form.setup_id, availableSetups]);
-
+  // Context is fixed when opening the card. A form cannot relink another plan.
+  const selectedSetup = planSetup;
   const setupType = String(
     selectedSetup?.setup_type ||
     strategy?.setup_type ||
@@ -135,27 +118,14 @@ const StrategyForm = forwardRef(function StrategyForm({
     ""
   ).toLowerCase();
   
+  const marketCurrency = String(planSetup?.quote_currency || "").toUpperCase();
   const isDca = setupType === "dca";
-  const isTrade = setupType === "trade";
+  const isTrade = setupType === "trade" || setupType === "position";
 
   /* ================= HANDLERS ================= */
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
-    if (name === "setup_id") {
-      const selected = availableSetups.find(
-        (s) => String(getSetupId(s)) === value
-      );
-
-      setForm((p) => ({
-        ...p,
-        setup_id: value,
-        symbol: selected?.symbol || "",
-        timeframe: selected?.timeframe || "",
-      }));
-      return;
-    }
 
     if (name === "execution_mode") {
       if (value === "fixed") {
@@ -206,7 +176,7 @@ const StrategyForm = forwardRef(function StrategyForm({
 
   const isValid =
     form.name.trim() !== "" &&
-    form.setup_id &&
+    (form.setup_id || planSetup) &&
     setupType !== "" &&
     Number(form.base_amount) > 0 &&
     (
@@ -222,29 +192,10 @@ const StrategyForm = forwardRef(function StrategyForm({
         form.entry !== "" &&
         form.targetsText !== "" &&
         form.stop_loss !== ""
-        && (form.price_currency === "EUR" || form.price_currency === "USD")
+        && (marketCurrency ? form.price_currency === marketCurrency : ["EUR", "USD"].includes(form.price_currency))
       )
     );
 
-  // Debugging
-  useEffect(() => {
-    if (isEdit) {
-      console.log("Form Validation Check:", {
-        isValid,
-        name: form.name,
-        setup_id: form.setup_id,
-        setupType,
-        base_amount: form.base_amount,
-        execution_mode: form.execution_mode,
-        hasCurve: !!form.decision_curve,
-        curveName: form.curve_name,
-        isTrade,
-        entry: form.entry,
-        targets: form.targetsText,
-        stopLoss: form.stop_loss
-      });
-    }
-  }, [isValid, form, isEdit, setupType, isTrade]);
   /* ================= SUBMIT ================= */
 
   const submitForm = useCallback(async () => {
@@ -271,12 +222,13 @@ const StrategyForm = forwardRef(function StrategyForm({
 
     const payload = {
       name: form.name.trim(),
-      setup_id: Number(form.setup_id),
+      ...(!isEdit && form.setup_id ? { setup_id: Number(form.setup_id) } : {}),
       symbol: form.symbol.trim() || undefined,
       timeframe: form.timeframe.trim() || undefined,
       base_amount: Number(form.base_amount),
       execution_mode: form.execution_mode,
       setup_type: setupType,
+      ...(isDca && !isEdit && form.execution_mode === "fixed" ? { dca_amount_semantics: "planned_exact" } : {}),
       decision_curve:
         form.execution_mode === "fixed"
           ? null
@@ -292,9 +244,9 @@ const StrategyForm = forwardRef(function StrategyForm({
         form.selected_curve_id !== "new" && form.selected_curve_id !== "existing"
           ? Number(form.selected_curve_id)
           : null,
-      is_active: form.is_active,
     };
 
+    if (!isEdit) delete payload.decision_curve_id;
     if (isTrade) {
       payload.entry = form.entry !== "" ? Number(form.entry) : null;
       payload.targets = targets;
@@ -314,7 +266,7 @@ const StrategyForm = forwardRef(function StrategyForm({
     } finally {
       setSaving(false);
     }
-  }, [copy.saveFailed, copy.savedSuccess, copy.validationError, form, isTrade, isValid, onSubmit, saving, setupType, showSnackbar]);
+  }, [copy.saveFailed, copy.savedSuccess, copy.validationError, form, isDca, isEdit, isTrade, isValid, onSubmit, saving, setupType, showSnackbar]);
 
   useImperativeHandle(ref, () => ({
     submit: submitForm,
@@ -349,20 +301,11 @@ const StrategyForm = forwardRef(function StrategyForm({
         className="input"
       />
 
-      <select
-        name="setup_id"
-        value={form.setup_id}
-        onChange={handleChange}
-        disabled={isEdit}
-        className="input disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <option value="">{copy.setupPlaceholder}</option>
-        {availableSetups.map((s) => (
-          <option key={getSetupId(s)} value={getSetupId(s) ?? ""}>
-            {s.name} ({marketPairLabel(s)})
-          </option>
-        ))}
-      </select>
+      {planSetup && (
+        <p className="rounded-xl bg-slate-50 p-3 text-sm font-bold dark:bg-slate-900">
+          {planSetup.name} · {marketPairLabel(planSetup)} · {planSetup.timeframe}
+        </p>
+      )}
       {isEdit ? (
         <p className="text-sm text-muted">{copy.setupLockedHelp}</p>
       ) : null}
@@ -372,6 +315,7 @@ const StrategyForm = forwardRef(function StrategyForm({
           <span className="block text-sm font-semibold">{copy.assetLabel || "Asset"}</span>
           <input
             name="symbol"
+            readOnly={Boolean(planSetup || isEdit)}
             value={form.symbol}
             onChange={handleChange}
             placeholder={copy.assetPlaceholder || "BTC"}
@@ -382,6 +326,7 @@ const StrategyForm = forwardRef(function StrategyForm({
           <span className="block text-sm font-semibold">{copy.timeframeLabel || "Timeframe"}</span>
           <input
             name="timeframe"
+            readOnly={Boolean(planSetup || isEdit)}
             value={form.timeframe}
             onChange={handleChange}
             placeholder={copy.timeframePlaceholder || "4H"}
@@ -397,8 +342,10 @@ const StrategyForm = forwardRef(function StrategyForm({
             <span className="mb-2 block">{copy.priceCurrencyLabel}</span>
             <select name="price_currency" value={form.price_currency} onChange={handleChange} required className="input w-full">
               <option value="">{copy.priceCurrencyChoose}</option>
-              <option value="USD">{copy.priceCurrencyUsd}</option>
-              <option value="EUR">{copy.priceCurrencyEur}</option>
+              {marketCurrency ? <option value={marketCurrency}>{marketCurrency}</option> : <>
+                <option value="USD">{copy.priceCurrencyUsd}</option>
+                <option value="EUR">{copy.priceCurrencyEur}</option>
+              </>}
             </select>
             <span className="mt-2 block text-xs font-normal text-secondary">{copy.priceCurrencyHelp}</span>
           </label>
@@ -529,7 +476,9 @@ const StrategyForm = forwardRef(function StrategyForm({
 
       {!hideSubmit && (
         <button disabled={!isValid || saving} className="btn-primary w-full py-3 text-sm font-black uppercase tracking-widest disabled:cursor-not-allowed disabled:opacity-60">
-          {saving ? copy.saveButton : isEdit ? copy.updateButton : copy.saveButton}
+          {saving ? copy.saveButton : isEdit ? copy.updateButton : planSetup
+            ? ({ nl: "Plan opslaan", de: "Plan speichern" }[locale] || "Save plan")
+            : copy.saveButton}
         </button>
       )}
     </form>

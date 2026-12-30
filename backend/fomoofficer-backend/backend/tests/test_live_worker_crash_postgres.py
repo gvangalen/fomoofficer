@@ -186,12 +186,15 @@ def test_live_worker_submission_boundary(route, accepted):
             with conn.cursor() as cur:
                 cur.execute(f"CREATE SCHEMA {schema}")
                 cur.execute("""
+                    CREATE TABLE plan_link_review (user_id INT NOT NULL, strategy_id INT PRIMARY KEY);
                     CREATE TABLE bot_configs (id INT PRIMARY KEY, user_id INT, market_id INT,
                         mode TEXT, is_live BOOL, is_active BOOL, max_asset_exposure_pct NUMERIC,
                         budget_total_eur NUMERIC, budget_daily_limit_eur NUMERIC,
                         budget_min_order_eur NUMERIC, budget_max_order_eur NUMERIC);
                     INSERT INTO bot_configs VALUES (9,7,44,'manual',true,true,100,1000,100,1,100),
                         (10,7,NULL,'auto',true,true,100,1000,100,1,100);
+                    ALTER TABLE bot_configs ADD COLUMN strategy_id INT;
+                    UPDATE bot_configs SET strategy_id=id+100;
                     CREATE TABLE bot_decisions (id INT PRIMARY KEY,user_id INT,bot_id INT,
                         status TEXT,executed_by TEXT,updated_at TIMESTAMPTZ);
                     INSERT INTO bot_decisions VALUES (4,7,10,'planned',NULL,NOW()),(5,7,10,'planned',NULL,NOW());

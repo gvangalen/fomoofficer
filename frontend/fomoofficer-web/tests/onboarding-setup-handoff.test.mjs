@@ -126,12 +126,16 @@ test("onboarding saves the chosen market condition through the shared score payl
   assert.match(page, /<MarketConditionPicker/);
 });
 
-test("setup management duplicates through the established creation form without copying an id", async () => {
+test("a second asset must pass the owner-bound plan review instead of cloning an editable setup", async () => {
   const workflow = await readSource("components/workflows/MyPlanWorkflow.jsx");
-  assert.match(workflow, /const duplicateSetup = \(setup\)/);
-  assert.match(workflow, /type: "new-setup"/);
-  assert.match(workflow, /setup_id: undefined/);
-  assert.match(workflow, /duplicateSetup/);
+  const panel = await readSource("components/workflows/PlanCopy.jsx");
+  assert.match(workflow, /source\?\.state === "paired"/);
+  assert.match(workflow, /<PlanCopy source=\{copySource\}/);
+  assert.doesNotMatch(workflow, /setup_id: undefined/);
+  assert.match(panel, /planCopies.preview\(\{ source_plan_id: Number\(source.plan_id\)/);
+  assert.match(panel, /planCopies.save\(review, doc.existing.length > 0\)/);
+  assert.match(panel, /planCopies.confirm\(draft.draft_ref, fields\)/);
+  assert.doesNotMatch(panel, /saveSetup\(|saveStrategy\(|createBot\(/);
 });
 
 test("active-setup consumers preserve setup_id as the canonical identifier", async () => {

@@ -93,6 +93,9 @@ class _MultipleStrategyRepository:
     def __init__(self):
         self.rows = []
 
+    async def plan_has_strategy(self, setup_id, user_id):
+        return any(row["setup_id"] == setup_id and row["user_id"] == user_id for row in self.rows)
+
     async def get_setup_for_verification(self, setup_id, user_id):
         return {
             "id": setup_id,
@@ -118,6 +121,11 @@ class _MultipleStrategyRepository:
 
 
 class _Session:
+    async def execute(self, query, params):
+        from types import SimpleNamespace
+        assert 'active_strategy_snapshot' in str(query)
+        return SimpleNamespace(scalar_one=lambda: False)
+
     async def commit(self):
         return None
 
@@ -136,7 +144,8 @@ def test_sparse_custom_strategy_update_keeps_saved_column_curve():
     class _Repository:
         updated = None
 
-        async def get_raw_strategy_with_setup(self, strategy_id, user_id):
+        async def get_raw_strategy_with_setup(self, strategy_id, user_id, *, for_update):
+            assert for_update
             assert (strategy_id, user_id) == (17, 9)
             return {
                 "id": 17, "user_id": 9, "setup_id": 23,
@@ -151,6 +160,10 @@ def test_sparse_custom_strategy_update_keeps_saved_column_curve():
         async def check_strategy_name_exists(self, setup_id, user_id, canonical_name, *, exclude_strategy_id):
             assert (setup_id, user_id, exclude_strategy_id) == (23, 9, 17)
             return False
+
+        async def create_indicator_curve(self, user_id, curve_json, curve_name):
+            assert user_id == 9
+            return 31
 
         async def update_strategy(self, strategy_id, user_id, payload, setup_type, raw_data):
             self.updated = (strategy_id, user_id, payload, setup_type, raw_data)
@@ -226,7 +239,7 @@ def test_general_strategy_write_rejects_unvalidated_exact_dca_marker():
     asyncio.run(run())
 
 
-def test_multiple_strategies_can_share_a_setup_when_names_differ(monkeypatch):
+def test_second_strategy_rejected_even_with_different_name_and_matching_pair(monkeypatch):
     async def _mark_step_completed(*_args, **_kwargs):
         return None
 
@@ -245,22 +258,33 @@ def test_multiple_strategies_can_share_a_setup_when_names_differ(monkeypatch):
              "entry": 60000, "stop_loss": 59000, "targets": [62000]},
             9,
         )
-        second = await service.save_strategy(
-            StrategyCreateSchema(setup_id=77, name="ETH swing", execution_mode="fixed", base_amount=200, symbol="ETH", timeframe="1H"),
-            {"setup_id": 77, "name": "ETH swing", "execution_mode": "fixed", "base_amount": 200,
-             "symbol": "ETH", "timeframe": "1H", "entry": 3000, "stop_loss": 2900, "targets": [3200]},
-            9,
-        )
-        return first, second, repository
+        with pytest.raises(HTTPException) as conflict:
+            await service.save_strategy(
+                StrategyCreateSchema(setup_id=77, name="BTC swing", execution_mode="fixed", base_amount=200),
+                {"setup_id": 77, "name": "BTC swing", "execution_mode": "fixed", "base_amount": 200,
+                 "entry": 61000, "stop_loss": 59000, "targets": [63000]},
+                9,
+            )
+        assert conflict.value.status_code == 409
+        return first, repository
 
-    first, second, repository = asyncio.run(run())
-
-    assert [first["strategy_id"], second["strategy_id"]] == [1, 2]
+    first, repository = asyncio.run(run())
+    assert first["strategy_id"] == 1
+    assert len(repository.rows) == 1
     assert repository.rows[0]["symbol"] == "BTC"
     assert repository.rows[0]["data"]["asset_source"] == "setup_default"
-    assert repository.rows[1]["symbol"] == "ETH"
-    assert repository.rows[1]["timeframe"] == "1H"
-    assert repository.rows[1]["data"]["asset_source"] == "explicit"
+
+
+@pytest.mark.parametrize("override", [{"symbol": "ETH"}, {"timeframe": "1H"}, {"setup_type": "dca"}])
+def test_one_plan_rejects_a_different_market_interval_or_type(override):
+    service = StrategyService(_Session())
+    service.repository = _MultipleStrategyRepository()
+    fields = {"setup_id": 77, "name": "Other", "execution_mode": "fixed", "base_amount": 200,
+              "entry": 3000, "stop_loss": 2900, "targets": [3200], **override}
+    with pytest.raises(HTTPException) as err:
+        asyncio.run(service.save_strategy(StrategyCreateSchema(**fields), fields, 9))
+    assert err.value.status_code == 422
+    assert not service.repository.rows
 
 
 def test_strategy_name_is_unique_only_within_the_same_owner_and_setup():

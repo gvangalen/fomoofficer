@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -29,7 +29,9 @@ import StrategyForm from "@/components/strategy/StrategyForm";
 import Drawer from "@/components/ui/Drawer";
 import { invalidateStrategyDataCaches, useStrategyData } from "@/hooks/useStrategyData";
 import { fetchBotConfigs } from "@/lib/api/botApi";
-import { deleteSetup, fetchActiveSetup, fetchSetupMarketMatches } from "@/lib/api/setups";
+import PlanCopy from "./PlanCopy";
+import { fetchPlans, savePlan, editPlan, deletePlan } from "@/lib/api/plans";
+import { fetchActiveSetup, fetchSetupMarketMatches } from "@/lib/api/setups";
 import { getSetupId } from "@/lib/setup/activeSetup";
 import { formatSetupScoreConditions } from "@/lib/setup/scoreConditionSummary.mjs";
 import { formatBenchmarkScore } from "@/lib/workspace/canonicalScorePresentation.mjs";
@@ -41,7 +43,8 @@ const COPY = {
   nl: {
     eyebrow: "Mijn Plan",
     heading: "Wanneer handel je en hoe?",
-    intro: "Koppel je marktvoorwaarden aan duidelijke uitvoeringsregels. Samen vormen ze een plan dat je consequent kunt volgen.",
+    intro: "Elk plan heeft één setup en één strategie. Maak voor een andere aanpak een nieuw plan.",
+    legacyConflict: "Controleer oude koppelingen",
     newPlan: "Nieuw plan",
     setupTerm: "Setup",
     setupHelp: "Wanneer mag ik handelen?",
@@ -72,9 +75,9 @@ const COPY = {
     readyForAutomation: "Klaar voor Automation",
     notReady: "Nog niet compleet",
     editSetup: "Setup bewerken",
-    duplicateSetup: "Setup dupliceren",
+    duplicateSetup: "Kopieer naar andere asset",
     editStrategy: "Strategie bewerken",
-    addStrategy: "Strategie toevoegen",
+    addStrategy: "Concept afronden",
     openAutomation: "Naar Automation",
     createBotInAutomation: "Koppel bot in Automation",
     askFinn: "Vraag CFO",
@@ -112,16 +115,14 @@ const COPY = {
     dynamic: "Dynamische sizing",
     noPlansTitle: "Maak je eerste plan",
     noPlansBody: "Begin met de voorwaarden waaronder je wilt handelen. Daarna voegen we de uitvoering toe.",
-    createSetupTitle: "Stap 1 · Setup maken",
-    createSetupSubtitle: "Wanneer mag ik handelen?",
-    createStrategyTitle: "Stap 2 · Strategie instellen",
+
+
     createStrategySubtitle: "Hoe voer ik de trade uit?",
     editSetupTitle: "Setup bewerken",
-    editStrategyTitle: "Strategie bewerken",
+    editStrategyTitle: "Strategie van het plan bewerken",
     deletePlan: "Plan verwijderen",
     deleteTitle: "Plan verwijderen?",
     deleteBody: "De gekoppelde strategie en setup worden verwijderd. Dit kan niet ongedaan worden gemaakt.",
-    deleteLinkedStrategyBody: "Alleen deze strategie wordt verwijderd. De gedeelde setup blijft beschikbaar voor je andere plannen.",
     cancel: "Annuleren",
     delete: "Verwijderen",
     loading: "Plannen laden...",
@@ -131,7 +132,8 @@ const COPY = {
   en: {
     eyebrow: "My Plan",
     heading: "When do you trade and how?",
-    intro: "Connect your market conditions to clear execution rules. Together they form a plan you can follow consistently.",
+    intro: "Each plan has one setup and one strategy. Create a new plan for a different approach.",
+    legacyConflict: "Review previous links",
     newPlan: "New plan",
     setupTerm: "Setup",
     setupHelp: "When am I allowed to trade?",
@@ -162,9 +164,9 @@ const COPY = {
     readyForAutomation: "Ready for Automation",
     notReady: "Not complete yet",
     editSetup: "Edit setup",
-    duplicateSetup: "Duplicate setup",
+    duplicateSetup: "Copy to another asset",
     editStrategy: "Edit strategy",
-    addStrategy: "Add strategy",
+    addStrategy: "Finish draft",
     openAutomation: "Open Automation",
     createBotInAutomation: "Link bot in Automation",
     askFinn: "Ask CFO",
@@ -202,16 +204,14 @@ const COPY = {
     dynamic: "Dynamic sizing",
     noPlansTitle: "Create your first plan",
     noPlansBody: "Start with the conditions under which you want to trade. Then add the execution rules.",
-    createSetupTitle: "Step 1 · Create setup",
-    createSetupSubtitle: "When am I allowed to trade?",
-    createStrategyTitle: "Step 2 · Configure strategy",
+
+
     createStrategySubtitle: "How do I execute the trade?",
     editSetupTitle: "Edit setup",
     editStrategyTitle: "Edit strategy",
     deletePlan: "Delete plan",
     deleteTitle: "Delete plan?",
     deleteBody: "The linked strategy and setup will be deleted. This cannot be undone.",
-    deleteLinkedStrategyBody: "Only this strategy will be deleted. The shared setup remains available to your other plans.",
     cancel: "Cancel",
     delete: "Delete",
     loading: "Loading plans...",
@@ -221,7 +221,8 @@ const COPY = {
   de: {
     eyebrow: "Mein Plan",
     heading: "Wann handelst du und wie?",
-    intro: "Verbinde deine Marktbedingungen mit klaren Ausführungsregeln. Zusammen bilden sie einen Plan, dem du konsequent folgen kannst.",
+    intro: "Jeder Plan hat ein Setup und eine Strategie. Für einen anderen Ansatz erstelle einen neuen Plan.",
+    legacyConflict: "Alte Zuordnungen prüfen",
     newPlan: "Neuer Plan",
     setupTerm: "Setup",
     setupHelp: "Wann darf ich handeln?",
@@ -252,9 +253,9 @@ const COPY = {
     readyForAutomation: "Bereit für Automation",
     notReady: "Noch nicht vollständig",
     editSetup: "Setup bearbeiten",
-    duplicateSetup: "Setup duplizieren",
+    duplicateSetup: "Auf anderes Asset kopieren",
     editStrategy: "Strategie bearbeiten",
-    addStrategy: "Strategie hinzufügen",
+    addStrategy: "Entwurf abschließen",
     openAutomation: "Zu Automation",
     createBotInAutomation: "Bot in Automation verknüpfen",
     askFinn: "CFO fragen",
@@ -292,16 +293,14 @@ const COPY = {
     dynamic: "Dynamische Größe",
     noPlansTitle: "Erstelle deinen ersten Plan",
     noPlansBody: "Beginne mit den Bedingungen, unter denen du handeln möchtest. Füge danach die Ausführungsregeln hinzu.",
-    createSetupTitle: "Schritt 1 · Setup erstellen",
-    createSetupSubtitle: "Wann darf ich handeln?",
-    createStrategyTitle: "Schritt 2 · Strategie festlegen",
+
+
     createStrategySubtitle: "Wie führe ich den Trade aus?",
     editSetupTitle: "Setup bearbeiten",
     editStrategyTitle: "Strategie bearbeiten",
     deletePlan: "Plan löschen",
     deleteTitle: "Plan löschen?",
     deleteBody: "Die verknüpfte Strategie und das Setup werden gelöscht. Dies kann nicht rückgängig gemacht werden.",
-    deleteLinkedStrategyBody: "Nur diese Strategie wird gelöscht. Das gemeinsame Setup bleibt für deine anderen Pläne verfügbar.",
     cancel: "Abbrechen",
     delete: "Löschen",
     loading: "Pläne werden geladen...",
@@ -329,38 +328,21 @@ function strategyIsComplete(setup, strategy) {
   return strategy.entry != null && strategy.entry !== "" && strategy.stop_loss != null && strategy.stop_loss !== "" && targets.length > 0;
 }
 
-function buildPlans(setups, strategies, bots = []) {
-  const setupIds = new Set(setups.map((setup) => normalizeId(getSetupId(setup))));
-  const linked = new Map();
+function buildPlans(entries, bots = []) {
   const botByStrategyId = new Map(
     bots.map((bot) => [normalizeId(bot.strategy_id ?? bot.strategy?.id), bot])
   );
-
-  strategies.forEach((strategy) => {
-    const setupId = normalizeId(strategy.setup_id ?? strategy.setup?.id);
-    if (!linked.has(setupId)) linked.set(setupId, []);
-    linked.get(setupId).push(strategy);
-  });
-
-  const plans = setups.flatMap((setup) => {
-    const setupId = getSetupId(setup);
-    const matches = linked.get(normalizeId(setupId)) || [];
-    if (!matches.length) return [{ key: `setup-${setupId}`, setup, strategy: null }];
-    return matches.map((strategy) => ({ key: `strategy-${strategy.id}`, setup, strategy }));
-  });
-
-  strategies.forEach((strategy) => {
-    const setupId = normalizeId(strategy.setup_id ?? strategy.setup?.id);
-    if (!setupIds.has(setupId)) {
-      plans.push({ key: `orphan-${strategy.id}`, setup: strategy.setup || null, strategy });
-    }
-  });
-
-  return plans.map((plan) => ({
-    ...plan,
-    bot: plan.strategy ? botByStrategyId.get(normalizeId(plan.strategy.id)) || null : null,
-    hasStrategy: hasUsableStrategy(plan.strategy),
-    complete: strategyIsComplete(plan.setup, plan.strategy),
+  return entries.map(({ plan_id, setup, strategy, state, revision, can_copy }) => ({
+    mayCopy: can_copy === true && state === "paired",
+    key: `setup-${plan_id}`,
+    revision,
+    setup: { ...setup, planRevision: revision, linkedStrategyId: strategy?.id },
+    strategy,
+    state,
+    conflict: state === "conflict",
+    bot: strategy ? botByStrategyId.get(normalizeId(strategy.id)) || null : null,
+    hasStrategy: hasUsableStrategy(strategy),
+    complete: state === "paired" && strategyIsComplete(setup, strategy),
   }));
 }
 
@@ -378,7 +360,7 @@ function getBotStatusLabel(bot, copy) {
 
 function PlanStatus({ plan, copy }) {
   const isBotActive = Boolean(plan.bot?.is_active && plan.bot?.is_live && plan.complete);
-  const label = isBotActive ? copy.active : plan.complete ? copy.ready : copy.concept;
+  const label = plan.conflict ? copy.legacyConflict : isBotActive ? copy.active : plan.complete ? copy.ready : copy.concept;
   const tone = isBotActive
     ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
     : plan.complete
@@ -455,17 +437,24 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
   const [bots, setBots] = useState([]);
   const [marketBestSetup, setMarketBestSetup] = useState(null);
   const [setupMatches, setSetupMatches] = useState(null);
-  const {
-    strategies,
-    setups,
-    loading,
-    error,
-    loadStrategies,
-    loadSetups,
-    addStrategy,
-    saveStrategy,
-    removeStrategy,
-  } = useStrategyData();
+  const { addStrategy } = useStrategyData({ autoLoad: false, includeSetups: false });
+  const [inventory, setInventory] = useState({ entries: [], loading: true, error: null });
+  const { entries, loading, error } = inventory;
+  const request = useRef(0);
+  const reloadPlans = useCallback(async () => {
+    const current = ++request.current;
+    try {
+      const result = await fetchPlans();
+      if (!Array.isArray(result)) throw new Error("Invalid plan inventory");
+      if (request.current === current) setInventory({ entries: result, loading: false, error: null });
+    } catch (failure) {
+      if (request.current === current) setInventory({ entries: [], loading: false, error: failure });
+    }
+  }, []);
+  useEffect(() => {
+    void reloadPlans();
+    return () => { request.current += 1; };
+  }, [reloadPlans]);
   const [drawer, setDrawer] = useState(null);
   const setupFormRef = useRef(null);
   const strategyFormRef = useRef(null);
@@ -489,8 +478,7 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
   const refreshPlanWorkspace = async () => {
     invalidateStrategyDataCaches();
     await Promise.all([
-      loadSetups(true),
-      loadStrategies(true),
+      reloadPlans(),
       refreshMarketBestSetup(),
       fetchSetupMarketMatches().then((rows) => setSetupMatches(Array.isArray(rows) ? rows : [])),
     ]);
@@ -566,7 +554,7 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
       window.removeEventListener("finn-refresh-requested", refreshPlanWorkspace);
       document.removeEventListener("visibilitychange", refreshIfVisible);
     };
-  }, [activeSymbol, loadSetups, loadStrategies]);
+  }, [activeSymbol, reloadPlans]);
 
   const askFinnForPlan = (plan, subjectType = "plan") => {
     const setup = plan?.setup || null;
@@ -575,7 +563,7 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
     if (setupId) {
       // The plan selected by the user is the active FINN workspace context.
       // Backend entity resolution still verifies its owner scope before use.
-      setActiveSetup({ ...setup, setup_id: setupId });
+      setActiveSetup({ ...setup, setup_id: setupId, strategy_id: strategy?.id ?? null });
     }
     const query = subjectType === "setup"
       ? `${copy.setupQuestion} ${copy.setupTerm}: ${setup?.name || copy.notReady}.`
@@ -605,7 +593,7 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
 
   const plans = useMemo(() => {
     const matchesBySetupId = new Map((setupMatches || []).map((match) => [normalizeId(match.setup_id), match]));
-    const result = buildPlans(setups, strategies, bots).map((plan) => ({
+    const result = buildPlans(entries, bots).map((plan) => ({
       ...plan,
       match: matchesBySetupId.get(normalizeId(getSetupId(plan.setup))) || null,
     }));
@@ -626,7 +614,7 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
       if (a.complete !== b.complete) return Number(b.complete) - Number(a.complete);
       return getPlanName(a, copy).localeCompare(getPlanName(b, copy));
     });
-  }, [activeSetup, activeSymbol, bots, copy, marketBestSetup, setupMatches, setups, strategies]);
+  }, [activeSetup, activeSymbol, bots, copy, marketBestSetup, setupMatches, entries]);
 
   useEffect(() => {
     if (!feedSetupId || loading || !plans.some((plan) => String(getSetupId(plan.setup)) === feedSetupId)) return undefined;
@@ -656,7 +644,9 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
       setActiveSetup(null);
       return;
     }
-    if (!featuredId || loading || normalizeId(featuredId) === normalizeId(getSetupId(activeSetup))) return;
+    if (!featuredId || loading || activePlan?.conflict) return;
+    if (normalizeId(featuredId) === normalizeId(getSetupId(activeSetup)) &&
+        normalizeId(activeSetup?.strategy_id) === normalizeId(activePlan?.strategy?.id)) return;
     setActiveSetup({
       ...featured,
       setup_id: featuredId,
@@ -667,38 +657,40 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
   const closeDrawer = () => setDrawer(null);
 
   const openStrategyDrawer = (setup, strategy = null, mode = "edit-strategy") => {
+    if (!setup || plans.some((p) => p.conflict && String(getSetupId(p.setup)) === String(getSetupId(setup)))) {
+      showSnackbar(copy.loadError, "danger");
+      return;
+    }
     setDrawer({ type: mode, setup, strategy });
   };
 
   const handleSetupSaved = async (savedSetup) => {
     const setupId = getSetupId(savedSetup);
     if (setupId) {
-      setActiveSetup({ ...savedSetup, setup_id: setupId });
+      setActiveSetup({ ...savedSetup, setup_id: setupId, strategy_id: drawer?.strategy?.id || null });
     }
     closeDrawer();
     await refreshPlanWorkspace();
   };
 
+  const [copySource, setCopySource] = useState(null);
   const duplicateSetup = (setup) => {
-    if (!setup) return;
-    setDrawer({
-      type: "new-setup",
-      setup: {
-        ...setup,
-        // A duplicate is always a new setup. Prefill the established form but
-        // never copy its database identity or linked strategy.
-        id: undefined,
-        setup_id: undefined,
-        name: `${setup.name || copy.setupTerm} copy`,
-      },
-      strategy: null,
-    });
+    const source = inventory.entries.find(p => p.plan_id === Number(getSetupId(setup)));
+    if (source?.can_copy && source.state === "paired") setCopySource({ ...source.setup, plan_id: source.plan_id });
   };
 
   const handleStrategySubmit = async (payload) => {
     if (drawer?.strategy?.id) {
-      await saveStrategy(drawer.strategy.id, payload);
+      const { setup_id, setup_type, is_active, decision_curve_id, ...rules } = payload;
+      await editPlan(getSetupId(drawer.setup), drawer.strategy.id, drawer.setup.planRevision, {}, rules);
+    } else if (drawer?.draft) {
+      const result = await savePlan(drawer.setup, payload);
+      setActiveSetup({ ...result.setup, setup_id: result.setup_id, strategy_id: result.strategy_id });
+      invalidateStrategyDataCaches();
     } else {
+      if (!getSetupId(drawer?.setup) || Number(payload.setup_id) !== Number(getSetupId(drawer.setup))) {
+        throw new Error("Open het bijbehorende plan opnieuw.");
+      }
       await addStrategy(payload);
     }
     await refreshPlanWorkspace();
@@ -706,21 +698,19 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
   };
 
   const handleDeletePlan = (plan) => {
-    const linkedStrategyCount = strategies.filter(
-      (strategy) => normalizeId(strategy.setup_id ?? getSetupId(strategy.setup)) === normalizeId(getSetupId(plan.setup))
-    ).length;
-    const removesSetup = !plan.strategy || linkedStrategyCount <= 1;
+    const setupId = getSetupId(plan.setup);
+    if (!setupId || !plan.revision || plan.conflict) {
+      showSnackbar(copy.loadError, "danger");
+      return;
+    }
     openConfirm({
       title: copy.deleteTitle,
-      description: removesSetup
-        ? copy.deleteBody
-        : copy.deleteLinkedStrategyBody,
+      description: copy.deleteBody,
       tone: "danger",
       confirmText: copy.delete,
       cancelText: copy.cancel,
       onConfirm: async () => {
-        if (plan.strategy?.id) await removeStrategy(plan.strategy.id);
-        if (removesSetup && getSetupId(plan.setup)) await deleteSetup(getSetupId(plan.setup));
+        await deletePlan(setupId, plan.strategy?.id, plan.revision);
         invalidateStrategyDataCaches();
         await refreshPlanWorkspace();
         showSnackbar(copy.deletePlan, "success");
@@ -729,6 +719,7 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
   };
 
   const strategySeed = drawer?.strategy || (drawer?.setup ? {
+    name: drawer.setup.name,
     setup_id: getSetupId(drawer.setup),
     symbol: drawer.setup.symbol,
     timeframe: drawer.setup.timeframe,
@@ -903,6 +894,12 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
           </span>
         </div>
 
+        {entries.some(row => row.can_copy) ? <PlanCopy source={copySource} close={() => setCopySource(null)} refresh={refreshPlanWorkspace}
+          openPlan={id => {
+            const row = plans.find(p => Number(getSetupId(p.setup)) === id);
+            if (row) setDrawer({ type: "edit-setup", setup: row.setup, strategy: row.strategy });
+          }} /> : null}
+
         {plans.length ? (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {plans.map((plan, index) => (
@@ -938,14 +935,18 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
         isOpen={drawer?.type === "new-setup" || drawer?.type === "edit-setup"}
         onClose={closeDrawer}
         isCloseBlocked={() => Boolean(setupFormRef.current?.isSubmitting?.())}
-        title={drawer?.type === "edit-setup" ? copy.editSetupTitle : copy.createSetupTitle}
-        subtitle={copy.createSetupSubtitle}
+        title={drawer?.type === "edit-setup" ? copy.editSetupTitle : copy.newPlan}
+        subtitle={drawer?.type === "edit-setup" ? copy.setupHelp : ({
+          nl: "1 van 2 · Kies je markt en voorwaarden. Je bewaart straks één plan.",
+          de: "1 von 2 · Markt und Bedingungen wählen. Speichere danach den gesamten Plan.",
+        }[locale] || "1 of 2 · Choose a market and conditions. Save the whole plan in the next step.")}
         width="max-w-3xl"
       >
         <SetupForm
           ref={setupFormRef}
           mode={drawer?.type === "edit-setup" ? "edit" : "new"}
           initialData={drawer?.setup || null}
+          onContinue={(setup) => setDrawer({ type: "new-strategy", setup, draft: true })}
           onSaved={handleSetupSaved}
         />
       </Drawer>
@@ -954,14 +955,17 @@ export default function MyPlanWorkflow({ symbol = "BTC" }) {
         isOpen={drawer?.type === "new-strategy" || drawer?.type === "edit-strategy"}
         onClose={closeDrawer}
         isCloseBlocked={() => Boolean(strategyFormRef.current?.isSubmitting?.())}
-        title={drawer?.type === "edit-strategy" ? copy.editStrategyTitle : copy.createStrategyTitle}
-        subtitle={copy.createStrategySubtitle}
+        title={drawer?.type === "edit-strategy" ? copy.editStrategyTitle : drawer?.draft ? copy.newPlan : copy.finishPlan}
+        subtitle={drawer?.draft ? ({
+          nl: "2 van 2 · Je strategie hoort bij dit plan. Je start geen bot.",
+          de: "2 von 2 · Die Strategie gehört zu diesem Plan. Kein Bot wird gestartet.",
+        }[locale] || "2 of 2 · This strategy belongs to this plan. No bot will start.") : copy.createStrategySubtitle}
         width="max-w-2xl"
       >
         <StrategyForm
           ref={strategyFormRef}
           key={`${drawer?.type || "closed"}-${drawer?.strategy?.id || getSetupId(drawer?.setup) || "new"}`}
-          setups={setups}
+          planSetup={drawer?.setup}
           strategy={strategySeed}
           isEdit={drawer?.type === "edit-strategy"}
           onSubmit={handleStrategySubmit}
@@ -1033,10 +1037,10 @@ function PlanRow({ plan, copy, matchesLoading, feedAnchorId, onEditSetup, onDupl
         {plan.setup ? <Check size={14} className="ml-auto shrink-0 text-emerald-500" /> : <CircleDashed size={14} className="ml-auto shrink-0 text-amber-500" />}
       </button>
 
-      <button type="button" onClick={onDuplicateSetup} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-black text-slate-400 transition hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/30 dark:hover:text-blue-300" title={copy.duplicateSetup}>
+      {plan.mayCopy ? <button type="button" disabled={!plan.strategy || plan.conflict} onClick={onDuplicateSetup} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl px-2.5 text-[11px] font-black text-slate-400 transition hover:bg-blue-50 hover:text-blue-700 dark:hover:bg-blue-950/30 dark:hover:text-blue-300" title={copy.duplicateSetup}>
         <Copy size={14} />
         <span className="lg:hidden xl:inline">{copy.duplicateSetup}</span>
-      </button>
+      </button> : null}
 
       <button type="button" onClick={onEditStrategy} className={`flex min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${plan.complete ? "border-slate-100 hover:border-blue-200 hover:bg-blue-50 dark:border-slate-800 dark:hover:border-blue-900 dark:hover:bg-blue-950/20" : "border-dashed border-amber-200 bg-amber-50/60 hover:border-amber-300 dark:border-amber-900/60 dark:bg-amber-950/10"}`}>
         <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${plan.complete ? "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300" : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"}`}><Target size={15} /></span>

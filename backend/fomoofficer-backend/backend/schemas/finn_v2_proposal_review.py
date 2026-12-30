@@ -48,6 +48,9 @@ def requested_state_for_review(change: Mapping[str, Any] | None) -> dict[str, An
         if isinstance(value, dict) and value:
             return dict(value)
 
+    if isinstance(fields.get("copy_review"), dict):
+        return dict(fields["copy_review"].get("document") or {})
+
     setup = fields.get("setup_fields")
     strategy = fields.get("strategy_fields")
     if isinstance(setup, dict) and isinstance(strategy, dict) and strategy:

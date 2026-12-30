@@ -310,7 +310,7 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
         && ((current.operation_type === 'create_setup' && offer.step === 'strategy')
           || (current.operation_type === 'create_strategy' && offer.step === 'paper'))
         ? offer : undefined;
-      setMessages((items) => [...items, { journeyReply, id: `plan-saved-${Date.now()}`, role: 'assistant', type: 'message', text: result.status === 'started' ? (language === 'nl' ? 'De actie wordt verwerkt. Controleer het resultaat in de werkruimte.' : 'The action is processing. Check the result in your workspace.') : translate(language, current.operation_type === 'create_manual_trade_plan' ? 'finn.manualTradeSaved' : 'finn.proposalSaved') }]);
+      setMessages((items) => [...items, { journeyReply, id: `plan-saved-${Date.now()}`, role: 'assistant', type: 'message', text: result.status === 'started' ? (language === 'nl' ? 'De actie wordt verwerkt. Controleer het resultaat in de werkruimte.' : 'The action is processing. Check the result in your workspace.') : current.operation_type === 'copy_plan' ? 'Concept bewaard zonder bot. Ga naar Mijn Plan om het apart te bevestigen.' : translate(language, current.operation_type === 'create_manual_trade_plan' ? 'finn.manualTradeSaved' : 'finn.proposalSaved') }]);
       if (showSavedPlans) {
         const list = await assistantApi.manualTradePlans();
         setSavedPlans(Array.isArray(list.items) ? list.items : []);

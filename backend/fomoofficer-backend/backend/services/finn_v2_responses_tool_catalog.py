@@ -46,6 +46,7 @@ _PERSONAL_CONTEXT_READS = (
 
 _PROPOSAL_OPERATIONS: dict[str, tuple[str, ...]] = {
     "save_trader_profile_proposal": ("save_trader_profile",),
+    "copy_plan_proposal": ("copy_plan",),
     "create_manual_trade_plan_proposal": ("create_manual_trade_plan",),
     "create_or_update_trade_plan_proposal": (
         "create_setup", "update_setup", "delete_setup",

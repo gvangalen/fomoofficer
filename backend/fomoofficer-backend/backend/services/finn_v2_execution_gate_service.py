@@ -109,9 +109,13 @@ class FinnV2ExecutionGateService:
             blocking_codes.append("asset_selection_disabled")
         if proposal.operation_type in {"create_indicator_configuration", "update_indicator_configuration", "delete_indicator_configuration"} and not self.flags.execute_indicator_changes_enabled():
             blocking_codes.append("indicator_action_disabled")
-        if proposal.operation_type in {"create_setup", "update_setup", "delete_setup"} and not self.flags.execute_setup_changes_enabled():
+        if proposal.operation_type == "copy_plan":
+            from backend.services.plan_guard import may_copy_plan
+            if not may_copy_plan(user_id):
+                blocking_codes.append("copy_cohort_closed")
+        if proposal.operation_type in {"copy_plan", "create_setup", "update_setup", "delete_setup"} and not self.flags.execute_setup_changes_enabled():
             blocking_codes.append("setup_action_disabled")
-        if proposal.operation_type in {"create_strategy", "update_strategy", "delete_strategy"} and not self.flags.execute_strategy_changes_enabled():
+        if proposal.operation_type in {"copy_plan", "create_strategy", "update_strategy", "delete_strategy"} and not self.flags.execute_strategy_changes_enabled():
             blocking_codes.append("strategy_action_disabled")
         if proposal.operation_type in {"create_bot", "update_bot", "delete_bot", "deactivate_bot"} and not self.flags.execute_bot_changes_enabled():
             blocking_codes.append("bot_action_disabled")

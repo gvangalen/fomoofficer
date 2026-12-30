@@ -234,7 +234,8 @@ class BotRepository:
         has_base_currency = await self.check_column_exists("bot_configs", "base_currency")
         base_currency_select = "b.base_currency" if has_base_currency else "'EUR' AS base_currency"
         query = text("""
-            SELECT
+            SELECT EXISTS(SELECT 1 FROM plan_link_review h WHERE h.strategy_id=b.strategy_id
+                          AND h.user_id=b.user_id) AS plan_on_hold,
               b.id, b.user_id, b.broker_connection_id, b.broker_credential_version,
               b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
@@ -312,6 +313,8 @@ class BotRepository:
             LEFT JOIN strategies s ON s.id = b.strategy_id AND s.user_id = b.user_id
             LEFT JOIN setups st    ON st.id = s.setup_id AND st.user_id = b.user_id
             WHERE b.user_id=:user_id AND b.is_active=TRUE
+              AND NOT EXISTS (SELECT 1 FROM plan_link_review h
+                              WHERE h.strategy_id=b.strategy_id AND h.user_id=b.user_id)
             ORDER BY b.id ASC
         """)
         result = await self.session.execute(query, {"user_id": user_id})

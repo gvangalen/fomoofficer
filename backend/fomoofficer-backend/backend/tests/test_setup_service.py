@@ -316,5 +316,5 @@ def test_delete_setup_dependency_names_the_owner_scoped_strategy():
     assert exc.value.status_code == 409
     assert exc.value.detail == (
         "Deze setup is nog gekoppeld aan strategie ‘BTC Breakout’. "
-        "Verwijder eerst de gekoppelde strategie."
+        "Verwijder het volledige plan via Mijn Plan."
     )

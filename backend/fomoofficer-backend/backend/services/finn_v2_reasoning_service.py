@@ -238,9 +238,9 @@ class FinnV2ReasoningService:
         contract = self.operations.require_supported(request_plan.operation_id) if request_plan and request_plan.operation_id else None
 
         if (
-            normalize_interaction_mode(context.interaction_mode) in {"ACTION_PROPOSAL", "EXECUTION"}
+            normalize_interaction_mode(context.interaction_mode) in {"CREATE_PROPOSAL", "ACTION_PROPOSAL", "EXECUTION"}
             and not context.policy.allowed
-            and context.policy.operation_type == "activate_live_bot"
+            and context.policy.operation_type in {"activate_live_bot", "delete_strategy"}
         ):
             result = self.fallbacks.blocked_action_draft(
                 run_id=run_id,
@@ -249,7 +249,12 @@ class FinnV2ReasoningService:
                 model=model_name,
                 error_codes=list(context.policy.blocking_codes or ["live_action_disabled"]),
             )
-            await self._append_trace(run_id, user_id, trace_id, "reasoning_blocked_live_action", context, model_name, "unavailable", 0, 0, input_hash, list(context.policy.blocking_codes or ["live_action_disabled"]))
+            await self._append_trace(
+                run_id, user_id, trace_id,
+                "reasoning_blocked_live_action" if context.policy.operation_type == "activate_live_bot"
+                else "reasoning_blocked_plan_component",
+                context, model_name, "unavailable", 0, 0, input_hash, list(result.uncertainty_codes),
+            )
             return await self._persist_record(
                 run_id=run_id,
                 user_id=user_id,
@@ -1105,7 +1110,7 @@ class FinnV2ReasoningService:
                 error_codes=error_codes,
             )
         if mode in {"CREATE_PROPOSAL", "ACTION_PROPOSAL"}:
-            if not context.policy.allowed and context.policy.operation_type == "activate_live_bot":
+            if not context.policy.allowed and context.policy.operation_type in {"activate_live_bot", "delete_strategy"}:
                 return self.fallbacks.blocked_action_draft(
                     run_id=run_id,
                     user_id=user_id,

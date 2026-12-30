@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.infrastructure.database import get_db
 from backend.utils.auth_utils import get_current_user
-from backend.schemas.trading_schema import StrategyCreateSchema
+from backend.services.trading_plan_service import TradingPlanService
 from backend.services.strategy_service import StrategyService
 
 router = APIRouter()
@@ -24,16 +24,8 @@ async def save_strategy(
     service: StrategyService = Depends(get_strategy_service)
 ):
     user_id = current_user["id"]
-    raw_data = StrategyService.normalize_strategy_payload(await request.json())
-    
-    try:
-        # Hybride valideren ("verplichte velden expliciet")
-        payload = StrategyCreateSchema(**raw_data)
-    except Exception as e:
-        logger.error(f"❌ Validatiefout in strategy payload: {e}")
-        raise HTTPException(422, detail=f"Validatie mislukt: {str(e)}")
+    return await TradingPlanService(service.session, strategies=service).complete(user_id, await request.json())
 
-    return await service.save_strategy(payload, raw_data, user_id)
 
 # ==========================================================
 # 2️⃣ QUERY STRATEGIES (cards + bot dropdown)
@@ -60,7 +52,9 @@ async def update_strategy(
     service: StrategyService = Depends(get_strategy_service)
 ):
     data = StrategyService.normalize_strategy_payload(await request.json())
-    return await service.update_strategy(strategy_id, data, current_user["id"])
+    return await TradingPlanService(service.session).edit_part(
+        current_user["id"], strategy_id=strategy_id, fields=data, revision=request.headers.get("If-Match"),
+    )
 
 # ==========================================================
 # 5️⃣ DELETE STRATEGY

@@ -24,8 +24,7 @@ class StrategyCreateSchema(BaseModel):
     
     # Optional explicitly defined standard fields
     name: Optional[str] = None
-    # A strategy can intentionally differ from its parent setup. When these
-    # fields are omitted the service records the setup-derived default source.
+    # A strategy cannot override its plan's market or interval.
     symbol: Optional[str] = None
     timeframe: Optional[str] = None
     

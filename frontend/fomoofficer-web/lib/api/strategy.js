@@ -99,12 +99,12 @@ export const fetchStrategies = async (
 // =========================================================
 // 3. STRATEGIE UPDATEN
 // =========================================================
-export const updateStrategy = async (id, data) => {
+export const updateStrategy = async (id, data, revision) => {
   // The update endpoint intentionally keeps the parent setup immutable. Do
   // not leak form-only or create-only fields into this contract boundary.
   const allowedFields = [
     'name', 'symbol', 'timeframe', 'execution_mode', 'base_amount',
-    'decision_curve', 'decision_curve_name', 'decision_curve_id', 'entry',
+    'decision_curve', 'decision_curve_name', 'entry',
     'entry_type', 'trade_execution_mode', 'targets', 'stop_loss', 'price_currency', 'entry_signal',
     'explanation', 'ai_explanation', 'risk_profile', 'automation', 'tags',
     'favorite',
@@ -117,6 +117,7 @@ export const updateStrategy = async (id, data) => {
 
   return await fetchAuth(`/api/strategies/${id}`, {
     method: 'PUT',
+    headers: { 'If-Match': revision },
     body: JSON.stringify(payload),
   });
 };
