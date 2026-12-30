@@ -1887,7 +1887,7 @@ class FinnResponsesFrontDoor:
             "selected does not establish which setup the trader meant. If several "
             "saved setups fit and the user needs advice on ONE unspecified plan, "
             "call get_saved_setup_inventory with answer_mode=choose for the requested "
-            "scope. A plan_choice_count of two or more means the app offers the "
+            "scope. A positive plan_choice_count means the app offers the "
             "matching plan buttons now. For a single unselected subject, ask one short "
             "question and wait; do not "
             "make any more calls or give plan-specific "

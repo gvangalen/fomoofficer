@@ -18,7 +18,7 @@ export function planChoicesFromRun(run: FinnRunEnvelope) {
   const response = run.response;
   if (run.status !== 'completed' || response?.mode !== 'READ' || response.proposal_id
     || response.confirmation_required || !Array.isArray(response.plan_choices)
-    || response.plan_choices.length < 2) return undefined;
+    || response.plan_choices.length === 0) return undefined;
   return response.plan_choices;
 }
 

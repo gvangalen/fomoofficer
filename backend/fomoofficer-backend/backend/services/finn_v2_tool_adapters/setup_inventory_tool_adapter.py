@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from backend.schemas.finn_v2_evidence_schema import SavedSetupInventoryData, InventoryReadCoverage
+from backend.schemas.finn_v2_evidence_schema import (
+    InventoryReadCoverage, SavedSetupInventoryData, VerifiedPlanCounts,
+)
 from backend.domain.saved_setup_market_condition import saved_setup_market_condition
 from backend.services.finn_v2_tool_adapters.setup_tool_adapter import _dca_day_name
 from backend.services.finn_v2_tool_adapters.setup_market_identity import (
@@ -38,6 +40,31 @@ def _child_pair_status(child: dict, parent: dict, *, kind: str) -> tuple[str, st
             or venue != str(parent.get("venue") or "").upper()):
         return "conflict", own_pair
     return "verified", own_pair
+
+
+def _verified_plan_counts(rows, unverified, coverage, *, complete):
+    """Count FK membership once per attested setup, before tool serialization.
+
+    A strategy is linked to its owner setup even when its own market cannot
+    be verified. That link says nothing about eligibility in the setup pair.
+    """
+    if coverage is None:
+        return None
+    ids = [row["setup_id"] for row in [*rows, *unverified]]
+    if (len(ids) > coverage.source_head_count
+            or any(type(key) is not int or key <= 0 for key in ids)
+            or len(set(ids)) != len(ids)):
+        return None
+    verified = [row for row in rows if row["pair_identity"] == "verified"]
+    linked = (sum(bool(row["linked_strategies"]) for row in verified)
+              if coverage.strategies_complete else None)
+    return VerifiedPlanCounts(
+        returned=len(verified),
+        with_saved_strategy=linked,
+        without_saved_strategy=len(verified) - linked if linked is not None else None,
+        unverified_pair_candidates=len(ids) - len(verified),
+        all_matches_known=bool(complete and len(verified) == len(rows) and not unverified),
+    )
 
 
 class SetupInventoryToolAdapter:
@@ -218,6 +245,8 @@ class SetupInventoryToolAdapter:
             legacy_complete = legacy_complete and pair_source_complete
         payload = SavedSetupInventoryData(
             setups=rows, setup_count=len(rows), asset_filter=asset_filter,
+            verified_plan_counts=_verified_plan_counts(
+                rows, unverified_rows, coverage, complete=legacy_complete),
             pair_unverified_setups=unverified_rows,
             pair_match_completeness=("unknown_marketless_owner_rows" if unverified_rows else
                                      "parent_identity_conflict" if parent_pair_conflict else
