@@ -1,0 +1,17 @@
+{
+  "phase": "WAITING_FOR_USER_NORMAL_ADMIN_SIGNIN",
+  "target_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+  "observed_at": "2026-12-30T19:08:04.566475+00:00",
+  "qa_operator_sha256": "4604528ae918ebddec0afba6bad21e3141665b55735ddf2378555a3a2ae0c075",
+  "qa_owned_pty_session": 66543,
+  "operator_event": "FRESH_HEADED_MANUAL_SIGNIN_READY",
+  "normal_login_path": "/login",
+  "fresh_empty_headed_context": true,
+  "service_workers_blocked": true,
+  "manual_phase_recording": "NONE",
+  "root_authenticated_ui_actions": false,
+  "authenticated_admin_matrix_started": false,
+  "admin_ui_accepted": false,
+  "user_action": "Sign in normally as an existing admin in the separate QA browser, then confirm readiness. Do not send credentials in chat.",
+  "next_step": "QA directly executes bounded matrix after user confirmation and exact live SHA/freeze recheck."
+}
