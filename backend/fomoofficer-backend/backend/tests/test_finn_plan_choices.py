@@ -400,3 +400,37 @@ def test_unfiltered_results_and_market_verified_set_have_separate_denominators()
     assert source.verified_plan_counts.returned == 2
     assert source.verified_plan_counts.unverified_pair_candidates == 1
     assert not source.verified_plan_counts.all_matches_known
+
+
+def test_unfiltered_complete_fetch_can_still_leave_one_verified_option_and_one_unknown():
+    source = asyncio.run(SetupInventoryToolAdapter().execute(
+        setups=[setups()[0], {"id": 67, "symbol": "SOL", "name": "Legacy", "timeframe": "4H"}],
+        strategies=[], bots=[],
+        coverage=InventoryReadCoverage(owner_user_id=7, run_id="first", read_at=datetime.now(timezone.utc),
+            filters=InventoryReadFilters(), query_limit=200, source_head_count=2,
+            heads_complete=True, strategies_complete=True, bots_complete=True)))["data"].model_dump(mode="json")
+    assert source["complete"] is True and source["setup_count"] == 2
+    assert source["verified_plan_counts"]["returned"] == 1
+    assert source["verified_plan_counts"]["all_matches_known"] is False
+    result = {"status": "completed", "results": [
+        {"scope": "read_saved_setup_inventory", "status": "completed", "data": source}]}
+    log = []
+    got = turn(INVENTORY, {"answer_mode": "choose", "selection_scope": "single_subject"},
+               ASK, log, message="Hoe staat mijn plan ervoor?", source=result)
+    trace = got.response.tool_trace
+    assert trace[0]["result"]["plan_choice_count"] == 1
+    assert log[1]["tool_choice"] == "none"
+    controls = offered_plans(trace, user_id=7, run_id="first")
+    assert len(controls) == 1
+    assert controls[0]["label"] == "Dagplan · SOL/EUR · 4H"
+    assert resolve(controls)["selected_plan"]["setup_id"] == 4
+    assert resolve(controls, rows=[{**setups()[0], "id": 67, "market_id": None}]) is None
+
+
+def test_missing_market_proof_does_not_make_an_existing_link_a_pair_match():
+    source = mixed()
+    result = source["results"][0]["data"]
+    result["pair_unverified_setups"][0]["name"] = result["setups"][0]["name"]
+    assert len(choices_for(source)) == 6
+    result["verified_plan_counts"]["unverified_pair_candidates"] = 0
+    assert not choices_for(source)

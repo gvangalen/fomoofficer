@@ -68,20 +68,24 @@ def inventory_choices(result, *, user_id, run_id):
                    for field in ("asset", "quote_currency", "timeframe"))
             or any(not isinstance(row, dict) for row in rows + pending)):
         return []
-    if data.get("complete") is False:
-        # Demand a scoped projection for partial sources. Its counts can veto
-        # inconsistent input, but can never prove a row's identity.
+    # A complete repository read can still include legacy plans without a
+    # proven market (unfiltered reads keep those rows in the main collection).
+    # Evidence can veto inconsistent input. It never proves an identity.
+    if type(data.get("complete")) is not bool:
+        return []
+    verified = sum(row.get("pair_identity") == "verified" for row in rows)
+    unresolved = len(rows) + len(pending) - verified
+    if data["complete"] and (pending or not proof.heads_complete):
+        return []
+    if not data["complete"] or unresolved:
         try:
             subset = VerifiedPlanCounts.model_validate(data.get("verified_plan_counts"))
         except ValueError:
             return []
-        verified = sum(row.get("pair_identity") == "verified" for row in rows)
         if (subset.all_matches_known or subset.returned != verified
-                or subset.unverified_pair_candidates != len(rows) + len(pending) - verified
+                or subset.unverified_pair_candidates != unresolved
                 or data.get("pair_match_completeness") == "parent_identity_conflict"):
             return []
-    elif data.get("complete") is not True or pending or not proof.heads_complete:
-        return []
     ids = Counter(row["setup_id"] for row in rows + pending if type(row.get("setup_id")) is int)
     choices = []
     for row in rows:
@@ -115,7 +119,7 @@ def inventory_choices(result, *, user_id, run_id):
     distinct = [choice for choice in choices if labels[choice["label"].casefold()] == 1]
     # A sole verified candidate in an open set still needs an explicit
     # choice. A complete singleton does not need a disambiguation control.
-    return distinct if len(distinct) >= 2 or pending or not proof.heads_complete else []
+    return distinct if len(distinct) >= 2 or unresolved or not proof.heads_complete else []
 
 
 async def resolve_plan_choice(session, *, run, preceding, runs, selection):
