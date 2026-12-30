@@ -1,4 +1,4 @@
-# CFO-quality production admin UI goal — WAITING_FOR_USER_NORMAL_ADMIN_SIGNIN
+# CFO-quality production admin UI goal — CLOSED_BOUNDED_FEATURE_ACCEPTED_WITH_LOGOUT_UNKNOWN
 
 Explicit user request: merge/deploy phases1–3 and independently inspect CFO-quality in admin. Target main0f45863f450199eedbe44e1e9cda4f9dce40abac, fulltreecdae7b5dc89707ba7e903d8b18e2b1a278ddae89, exacttestedcandidate57044. This commit text does not authorize starting before Root's later explicit READY handoff with successful finalmainCI/lastAutoDeploy/publicbackend+frontendcommonSHA/no laterpendingrun. READY measured: mainCI52816925320 and finaldefaultAutoDeploy52819125025SUCCESS; publicTLS19:05:07.448938Z bothHTTP200/exacttarget/backendproductionok/build19:03:05Z, remote main same. Root explicitly assigns the existing QA role to launch the reviewed own fresh browser; no authenticated dashboard acceptance yet. Normal manual admin sign-in and user readiness confirmation are required before QA matrix execution.
 
@@ -11,3 +11,5 @@ Bounded agreed matrix: AI-beheer route/qualitytab/keyboard; actualtechnicalcount
 Anonymous401maybemeasuredwithoutcredentials. Nonadminproduction403requiresanexistingseparatelypermittednormalsession; otherwiseNOT_TESTED, no user/accountcreation or rolechange. Productionerrorinjections notneeded; local503/403/stale-state tests stayseparate. No model calls, chat, plan/strategy/bot/order/feedback/settingswrites, protectedrunner, diagnosticgrant/capture/export/import.
 
 Complete agreed matrix subject to hard step/wall limits, report PASS/FAIL/UNKNOWN/N_A separately and one scoped independent verdict. No automatic repair/retest/nextcycle. End with own fresh browser closed and onlynormalown-sessionlogout observed (not allserverSIDsrevoked unless proven). QAgrade does not create new registrygrades or rewrite CFO answers.
+
+Terminal: independent feature ACCEPTED_BOUNDED_ADMIN_UI; normal UI logout UNKNOWN, ownbrowser/contextclosed/operator0. See independent-live-admin-ui-final.md and release-proof.json. No further live action/retest.

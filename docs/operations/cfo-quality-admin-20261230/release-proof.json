@@ -1,5 +1,5 @@
 {
-  "phase": "LIVE_USER_CONFIRMED_SIGNIN_INDEPENDENT_ADMIN_QA_RESUME_ASSIGNED",
+  "phase": "CLOSED_LIVE_FEATURE_ACCEPTED_BOUNDED_UI_WITH_UNVERIFIED_NORMAL_LOGOUT",
   "candidate_sha": "57044d1c6b85b26f8fcf097657209fa8686eed97",
   "application_sha": "b6fd4e12b0010d55431329d7bc697ed7b6adad0b",
   "base_main": "e6ca9391443198b9d1eef1a68607c241ae31de15",
@@ -51,7 +51,7 @@
     "write_blocked_remained": true,
     "product_or_production_guard_change": false,
     "no_sealed_holdout_lane": true,
-    "live_deployed_or_admin_ui_accepted": "LIVE_IDENTITY_VERIFIED;ADMIN_UI_QA_NOT_YET_EXECUTED",
+    "live_deployed_or_admin_ui_accepted": "LIVE_VERIFIED_AND_BOUNDED_FEATURE_ACCEPTED;NORMAL_LOGOUT_UNKNOWN",
     "no_capture_canary_or_production_import": true
   },
   "peer_chrome_window": "terminally released 18:26:43Z",
@@ -111,13 +111,13 @@
     "service_workers_blocked": true,
     "manual_phase_recording": "NONE",
     "root_authenticated_ui_actions": false,
-    "authenticated_admin_matrix_started": false,
-    "admin_ui_accepted": false,
+    "authenticated_admin_matrix_started": true,
+    "admin_ui_accepted": "bounded feature only",
     "user_action": "Sign in normally as an existing admin in the separate QA browser, then confirm readiness. Do not send credentials in chat.",
     "next_step": "QA directly executes bounded matrix after user confirmation and exact live SHA/freeze recheck.",
     "user_ready_confirmed": true,
     "resumed_target_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
-    "independent_verdict": "PENDING"
+    "independent_verdict": "ACCEPTED_BOUNDED_ADMIN_UI; normal logout UNKNOWN; own browser closed"
   },
   "public_pre_qa_resume": {
     "observed_at": "2026-12-30T19:10:37.089297+00:00",
@@ -145,5 +145,52 @@
       }
     ],
     "passed": true
-  }
+  },
+  "qa": {
+    "feature_verdict": "ACCEPTED_BOUNDED_ADMIN_UI",
+    "overall_qualified_verdict": "ACCEPTED_UI_WITH_UNVERIFIED_NORMAL_LOGOUT",
+    "feature_checks_pass": 8,
+    "feature_checks_not_applicable": 3,
+    "feature_checks_fail": 0,
+    "feature_checks_unknown": 0,
+    "historical_imports": "none observed; known historical rate/detail/release validations NOT_APPLICABLE",
+    "production_nonadmin_403": "NOT_TESTED",
+    "cleanup_normal_ui_logout": "UNKNOWN_NOT_PROVEN",
+    "own_browser_context_closed": true,
+    "own_operator_pty_exit": 0,
+    "all_server_session_revocation": "NOT_CLAIMED",
+    "mobile_screenshot": "RESTRICTED_LOCAL_ONLY_STICKY_HEADER_INITIAL_NOT_PUBLISHED",
+    "publicable_screenshots": "only two local desktop aggregate images; not copied to git",
+    "report_sha256": "7c6542d2287fabd8879211ec1c939cf9935c11c147e28105169a6552a96799b7",
+    "final_json_sha256": "6f998de958afae1a25379527b920fc0797296fe597dfc7e6e533d00052fe787c",
+    "raw_matrix_sha256": "c77ad866579db7503107c9f39aa01bdd4d39d1a46bef729dc28b929f6245e83b"
+  },
+  "public_post_qa": {
+    "observed_at": "2026-12-30T19:13:07.089490+00:00",
+    "expected_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+    "verified_tls": true,
+    "public_endpoints_only": true,
+    "rows": [
+      {
+        "service": "backend",
+        "url": "https://fomoofficer.com/api/health",
+        "http_status": 200,
+        "commit_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+        "build_time": "2026-12-30T19:03:05Z",
+        "status": "ok",
+        "app_env": "production"
+      },
+      {
+        "service": "frontend",
+        "url": "https://fomoofficer.com/build-info.json",
+        "http_status": 200,
+        "commit_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+        "build_time": "2026-12-30T19:03:05Z",
+        "status": null,
+        "app_env": null
+      }
+    ],
+    "passed": true
+  },
+  "terminal_at": "2026-12-30T19:14:19.496738+00:00"
 }

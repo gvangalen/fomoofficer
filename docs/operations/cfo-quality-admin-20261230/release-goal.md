@@ -1,4 +1,4 @@
-# Active release goal — CFO-kwaliteit phases 1–3
+# Closed release goal — CFO-kwaliteit phases 1–3
 
 The user now explicitly authorizes integration, merge, production deployment and independent admin UI QA. This supersedes the earlier local-only goal for release authorization; that earlier local evidence remains historical. Current definitive main baseline e6ca9391443198b9d1eef1a68607c241ae31de15; source integration b6fd4e12b0010d55431329d7bc697ed7b6adad0b. One candidate only, no peer WIP. Preserve all owner-bound plan-copy rights and existing trading/auth/model/source/action/confirmation controls. The peer holds only a temporary bounded Chrome-copy QA window on e6ca while our local gates run; no merge/cutover before its terminal handoff.
 
@@ -23,3 +23,5 @@ Bounded read-only matrix: AI-beheer entry and CFO-quality tab/keyboard; honest t
 Anonymous/nonadmin production authorization checks only via an already permitted independent session or a request without credentials. Never manufacture a nonadmin session or change roles for this matrix. If unavailable, state production403 not tested and preserve local actual401/403 evidence. Production fault injection is not required; local deterministic error states remain separately demonstrated.
 
 QA owns the complete agreed matrix and one evidence-backed scoped verdict. Unknown/unavailable coverage is not PASS. A failure does not authorize an automatic further repair/retest cycle. After terminal QA, close the goal with exact final main/live identity, CI/deploy, artifacts/hashes and explicit peer slot release. Preserve earlier local P2/harness negatives and historical broad coach verdicts. Do not deploy docs-only status updates to main after QA.
+
+Terminal: PR1842 live exact0f45863f450199eedbe44e1e9cda4f9dce40abac; bounded independent admin feature accepted, normal UI logout unverified and fresh browser closed. No general coaching/historicalnumerical/nonadmin403 acceptance. Canonical terminal record FINN_RELEASE_STATUS.md and release-proof.json. No automatic next cycle.

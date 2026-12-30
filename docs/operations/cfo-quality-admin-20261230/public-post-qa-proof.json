@@ -1,0 +1,27 @@
+{
+  "observed_at": "2026-12-30T19:13:07.089490+00:00",
+  "expected_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+  "verified_tls": true,
+  "public_endpoints_only": true,
+  "rows": [
+    {
+      "service": "backend",
+      "url": "https://fomoofficer.com/api/health",
+      "http_status": 200,
+      "commit_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+      "build_time": "2026-12-30T19:03:05Z",
+      "status": "ok",
+      "app_env": "production"
+    },
+    {
+      "service": "frontend",
+      "url": "https://fomoofficer.com/build-info.json",
+      "http_status": 200,
+      "commit_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+      "build_time": "2026-12-30T19:03:05Z",
+      "status": null,
+      "app_env": null
+    }
+  ],
+  "passed": true
+}

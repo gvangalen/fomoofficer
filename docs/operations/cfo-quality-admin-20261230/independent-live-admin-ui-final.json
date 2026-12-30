@@ -1,0 +1,129 @@
+{
+  "source_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+  "feature_verdict": "ACCEPTED_BOUNDED_ADMIN_UI",
+  "overall_verdict": "ACCEPTED_UI_WITH_UNVERIFIED_NORMAL_LOGOUT",
+  "raw_matrix_sha256": "c77ad866579db7503107c9f39aa01bdd4d39d1a46bef729dc28b929f6245e83b",
+  "matrix": {
+    "source_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+    "observed_at": "2026-12-30T19:10:56.963592+00:00",
+    "checks": [
+      {
+        "check": "ai_management_navigation",
+        "status": "PASS",
+        "reason": "NORMAL_LINK_PRESENT"
+      },
+      {
+        "check": "keyboard_quality_tab",
+        "status": "PASS"
+      },
+      {
+        "check": "runtime_technical_honest_unknown",
+        "status": "PASS",
+        "aggregate_metric_count": 4,
+        "content_grade": "UNASSESSED"
+      },
+      {
+        "check": "historical_case_detail",
+        "status": "NOT_APPLICABLE",
+        "reason": "NO_QA_ROWS_PRESENT"
+      },
+      {
+        "check": "qa_empty_or_historical_honesty",
+        "status": "PASS",
+        "rows_on_page": 0,
+        "reference_count_not_assumed": true
+      },
+      {
+        "check": "approved_historical_numerators",
+        "status": "NOT_APPLICABLE",
+        "reason": "NO_EXACT_MATCHING_PUBLISHED_BATCHES; LOCAL_EXHAUSTIVE_AND_23_OF_24_EVIDENCE_SEPARATE"
+      },
+      {
+        "check": "release_filter_values",
+        "status": "NOT_APPLICABLE",
+        "reason": "NO_RELEASE_OPTIONS"
+      },
+      {
+        "check": "filters_refresh_comparability",
+        "status": "PASS",
+        "periods": [
+          7,
+          30,
+          90
+        ],
+        "method_filter": true,
+        "release_values_present": false,
+        "stale_detail": "NOT_APPLICABLE_NO_OPEN_HISTORICAL_CASE"
+      },
+      {
+        "check": "mobile_390_containment",
+        "status": "PASS",
+        "viewport": 390,
+        "document_width": 390
+      },
+      {
+        "check": "anonymous_admin_endpoint",
+        "status": "PASS"
+      },
+      {
+        "check": "immutable_public_identity",
+        "status": "PASS"
+      }
+    ],
+    "production_403": "NOT_TESTED_NO_SEPARATE_PERMITTED_NONADMIN_SESSION",
+    "fault_injection": "NOT_PERFORMED_PRODUCTION; LOCAL_EVIDENCE_SEPARATE",
+    "user_cases": "NOT_INSPECTED",
+    "provider_or_content_acceptance": "NOT_CLAIMED",
+    "final_identity": {
+      "backend": {
+        "http": 200,
+        "sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac"
+      },
+      "frontend": {
+        "http": 200,
+        "sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac"
+      }
+    },
+    "verdict": "ACCEPTED_BOUNDED_ADMIN_UI",
+    "initial_identity": {
+      "backend": {
+        "http": 200,
+        "sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac"
+      },
+      "frontend": {
+        "http": 200,
+        "sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac"
+      }
+    }
+  },
+  "cleanup": {
+    "normal_UI_logout": "UNKNOWN_NOT_PROVEN",
+    "own_browser_context_closed": true,
+    "own_operator_exit_code": 0,
+    "all_server_session_revocation": "NOT_CLAIMED",
+    "no_alternative_auth_cleanup_or_retry": true
+  },
+  "evidence_bounds": {
+    "desktop_aggregate_screenshots": [
+      {
+        "file": "qa-live-quality-technical-aggregate.png",
+        "sha256": "4eee304d0ae8a7848275c4611a2540ead6e95d9cf4a9455d787bed5373bfd9e6"
+      },
+      {
+        "file": "qa-live-quality-qa-aggregate-desktop.png",
+        "sha256": "d3d6e0a9e3f92c71e78d7f5a20cd6fb180cf1e50a6d08f2ff6ae9627afce31a1"
+      }
+    ],
+    "mobile_DOM_dimensions": {
+      "viewport": 390,
+      "document_scroll_width": 390
+    },
+    "mobile_screenshot": "RESTRICTED_DO_NOT_PUBLISH_STICKY_HEADER_INITIAL_OVERLAP",
+    "production_historical_metrics": "NOT_APPLICABLE_NO_QA_IMPORTS",
+    "nonadmin_production403": "NOT_TESTED",
+    "ordinary_runtime_details": "NOT_INSPECTED",
+    "provider_or_coaching_acceptance": "NOT_CLAIMED",
+    "whole_business_database_zero_write_audit": "NOT_CLAIMED"
+  },
+  "operator_sha256": "4604528ae918ebddec0afba6bad21e3141665b55735ddf2378555a3a2ae0c075"
+}
