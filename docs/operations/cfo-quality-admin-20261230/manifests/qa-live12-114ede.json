@@ -1,0 +1,247 @@
+{
+  "schema_version": "cfo_quality.v1",
+  "rubric_version": "four_stage.v1",
+  "batch_id": "d5800768-96ce-55a1-8529-f70386130e93",
+  "revision": 1,
+  "supersedes_batch_id": null,
+  "dataset": "qa",
+  "method": "independent_qa",
+  "release_sha": "114ede0019f3234d90837d17362ffde9fec83fa9",
+  "observed_at": "2026-12-28T00:00:00Z",
+  "observed_precision": "day",
+  "selected_questions": 12,
+  "provenance": {
+    "report_sha256": "e998301380298531156cd216a4d465c601fb67bc8a08427b4854c4ddb7b912cb",
+    "evidence_commit_sha": "02dbbfb65dabedcd73c8bf35a67fa76a34fc9be5"
+  },
+  "cases": [
+    {
+      "case_key": "A1",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "A2",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "A3",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "B1",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "B2",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "B3",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "C1",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "C2",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "C3",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "D1",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "D2",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    },
+    {
+      "case_key": "D3",
+      "understanding": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "sources": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "coaching": {
+        "status": "PASS",
+        "reason_code": "verified"
+      },
+      "presentation": {
+        "status": "PASS",
+        "reason_code": "verified"
+      }
+    }
+  ]
+}

@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.infrastructure.models import FinnV2Run
+from backend.services.cfo_quality_contract import intake_metadata
 from backend.infrastructure.repositories.finn_v2_repository_transaction_mixin import FinnV2RepositoryTransactionMixin
 
 
@@ -45,7 +46,9 @@ class FinnV2RunRepository(FinnV2RepositoryTransactionMixin):
 
     async def create(self, **kwargs) -> FinnV2Run:
         now = datetime.now(timezone.utc)
+        kwargs.pop("quality_metadata_json", None)
         row = FinnV2Run(
+            quality_metadata_json=intake_metadata(),
             created_at=kwargs.pop("created_at", now),
             updated_at=kwargs.pop("updated_at", now),
             **kwargs,
@@ -114,3 +117,11 @@ class FinnV2RunRepository(FinnV2RepositoryTransactionMixin):
             await self.session.delete(row)
         await self._flush_with_rollback(operation="delete_traces", entity_type="FinnV2RunTrace")
         return len(rows)
+
+    async def redact_quality_metadata_older_than(self, cutoff: datetime) -> int:
+        from sqlalchemy import update
+        result = await self.session.execute(
+            update(FinnV2Run).where(FinnV2Run.created_at < cutoff,
+                FinnV2Run.quality_metadata_json.is_not(None)).values(quality_metadata_json=None)
+        )
+        return result.rowcount

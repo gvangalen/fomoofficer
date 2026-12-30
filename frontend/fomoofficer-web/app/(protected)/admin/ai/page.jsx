@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import CfoQualityDashboard from "@/components/admin/CfoQualityDashboard";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { fetchAdminAiStats, fetchAdminFinnV2Overview } from "@/lib/api/admin";
 import { 
@@ -96,6 +97,39 @@ function getFeaturePurposeLabel(purpose, copy) {
 }
 
 export default function AdminAiDashboard() {
+  const { t } = useTranslation();
+  const copy = t.adminCfoQuality;
+  const [tab, setTab] = useState("overview");
+  return (
+    <>
+      <div className="mx-auto max-w-[1700px] px-4 pt-6 sm:px-8">
+        <div role="tablist" aria-label={copy.tabsLabel} className="inline-flex max-w-full gap-1 rounded-xl border border-slate-200 bg-white p-1">
+          {["overview", "quality"].map((value) => (
+            <button key={value} id={`ai-tab-${value}`} role="tab" type="button"
+              aria-selected={tab === value} aria-controls={`ai-panel-${value}`}
+              tabIndex={tab === value ? 0 : -1}
+              onKeyDown={(event) => {
+                if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+                  event.preventDefault();
+                  const next = event.key === "Home" ? "overview" : event.key === "End" ? "quality" : tab === "overview" ? "quality" : "overview";
+                  setTab(next); document.getElementById(`ai-tab-${next}`)?.focus();
+                }
+              }}
+              onClick={() => setTab(value)}
+              className={`rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${tab === value ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-50"}`}>
+              {copy.tabs[value]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div id={`ai-panel-${tab}`} role="tabpanel" aria-labelledby={`ai-tab-${tab}`}>
+        {tab === "quality" ? <CfoQualityDashboard /> : <AdminAiOverview />}
+      </div>
+    </>
+  );
+}
+
+function AdminAiOverview() {
   const { t } = useTranslation();
   const copy = t.adminAiPage;
   const [stats, setStats] = useState(null);

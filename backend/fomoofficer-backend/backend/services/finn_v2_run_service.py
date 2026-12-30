@@ -10713,6 +10713,10 @@ class FinnV2RunService:
                 AND run.created_at < :cutoff
                 AND contract.state_json ? '_private_coach_audit'
         """), {"cutoff": max(message_cutoff, trace_cutoff)})
+        quality_cutoff = datetime.now(timezone.utc) - timedelta(days=90)
+        quality_redacted = await self.runs.redact_quality_metadata_older_than(quality_cutoff)
+        from backend.services.cfo_quality_retention import expire_quality_reviews
+        quality_reviews_expired = await expire_quality_reviews(self.session)
         redacted = await self.runs.redact_messages_older_than(message_cutoff)
         deleted = await self.runs.delete_traces_older_than(trace_cutoff)
         tool_retention = await self.tools.apply_retention()
@@ -10721,6 +10725,8 @@ class FinnV2RunService:
             extra={"message_redacted": redacted, "traces_deleted": deleted, **tool_retention},
         )
         return {"messages_redacted": redacted, "traces_deleted": deleted,
+                "quality_metadata_redacted": quality_redacted,
+                "quality_reviews_expired": quality_reviews_expired,
                 "private_coach_audits_redacted": private_audit_retention.rowcount,
                 "memory_candidates_expired": candidate_retention.rowcount,
                 "advice_snapshots_redacted": advice_retention.rowcount,

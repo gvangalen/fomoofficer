@@ -1,0 +1,12 @@
+{
+  "schema_version": "cfo_quality.v1",
+  "rubric_version": "four_stage.v1",
+  "filters": {"days":30,"release":null,"dataset":"runtime_technical","method":"all"},
+  "technical": {"total_runs":0,"metadata_present":0,"metadata_coverage_pct":null,"terminal_runs":0,"completed_runs":0,"failed_runs":0,"in_progress_runs":0,"average_latency_ms":null,"publication_parity":"UNKNOWN","client_receipt":"UNKNOWN","ui_observation":"UNKNOWN","configured_model_ids":[],"intake_release_shas":[]},
+  "reviews": {"selected_questions":0,"reviewed_questions":0,"fully_assessed_questions":0,"all_four_pass_questions":0,"all_four_pass_pct":null,"assessment_coverage_pct":null,"confirmed_success_pct":null,"steps":[{"stage":"understanding","PASS":0,"FAIL":0,"UNKNOWN":0,"NOT_APPLICABLE":0,"assessed":0,"pass_pct":null},{"stage":"sources","PASS":0,"FAIL":0,"UNKNOWN":0,"NOT_APPLICABLE":0,"assessed":0,"pass_pct":null},{"stage":"coaching","PASS":0,"FAIL":0,"UNKNOWN":0,"NOT_APPLICABLE":0,"assessed":0,"pass_pct":null},{"stage":"presentation","PASS":0,"FAIL":0,"UNKNOWN":0,"NOT_APPLICABLE":0,"assessed":0,"pass_pct":null}],"first_observed_failures":[]},
+  "options":{"datasets":["runtime_technical","qa","synthetic"],"methods":["all","independent_qa","human_review","synthetic_test"],"releases":[]},
+  "trends":[],
+  "releases":[],
+  "comparison":{"status":"INSUFFICIENT_COMPARABLE_DATA"},
+  "availability":{"technical":"available","reviews":"available"}
+}

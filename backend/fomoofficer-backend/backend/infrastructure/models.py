@@ -539,6 +539,7 @@ class FinnV2Run(Base):
     message = Column(String, nullable=False)
     workspace_hints_json = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     client_context_json = Column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    quality_metadata_json = Column(JSONB, nullable=True)
     policy_json = Column(JSONB, nullable=True)
     response_json = Column(JSONB, nullable=True)
     error_code = Column(String, nullable=True)
