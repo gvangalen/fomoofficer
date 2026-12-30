@@ -162,10 +162,11 @@ def test_private_audit_retention_uses_shorter_existing_policy(monkeypatch, messa
             return now
 
     monkeypatch.setattr(finn_v2_run_service, "datetime", FrozenDatetime)
-    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(rowcount=0)))
+    session = SimpleNamespace(execute=AsyncMock(return_value=SimpleNamespace(rowcount=0,all=lambda:[])))
     service = finn_v2_run_service.FinnV2RunService.__new__(finn_v2_run_service.FinnV2RunService)
     service.session = session
-    service.runs = SimpleNamespace(redact_messages_older_than=AsyncMock(return_value=0),
+    service.runs = SimpleNamespace(redact_quality_metadata_older_than=AsyncMock(return_value=0),
+        redact_messages_older_than=AsyncMock(return_value=0),
         delete_traces_older_than=AsyncMock(return_value=0))
     service.tools = SimpleNamespace(apply_retention=AsyncMock(return_value={}))
     result = asyncio.run(service.apply_retention(message_days=message_days, trace_days=trace_days))

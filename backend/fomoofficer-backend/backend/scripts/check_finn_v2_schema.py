@@ -36,6 +36,24 @@ class RequiredIndex:
 
 
 REQUIRED_FINN_V2_COLUMNS = (
+    RequiredColumn("cfo_quality_review_batches", "batch_id", "uuid", False),
+    RequiredColumn("cfo_quality_review_batches", "revision", "int4", False),
+    RequiredColumn("cfo_quality_review_batches", "supersedes_batch_id", "uuid", True),
+    RequiredColumn("cfo_quality_review_batches", "dataset", "text", False),
+    RequiredColumn("cfo_quality_review_batches", "method", "text", False),
+    RequiredColumn("cfo_quality_review_batches", "evaluation_set_sha256", "text", True),
+    RequiredColumn("cfo_quality_review_batches", "release_sha", "text", False),
+    RequiredColumn("cfo_quality_review_batches", "rubric_version", "text", False),
+    RequiredColumn("cfo_quality_review_batches", "observed_at", "timestamptz", False),
+    RequiredColumn("cfo_quality_review_batches", "observed_precision", "text", False),
+    RequiredColumn("cfo_quality_review_batches", "selected_questions", "int4", False),
+    RequiredColumn("cfo_quality_review_batches", "manifest_sha256", "text", False),
+    RequiredColumn("cfo_quality_review_batches", "report_sha256", "text", False),
+    RequiredColumn("cfo_quality_review_batches", "evidence_commit_sha", "text", False),
+    RequiredColumn("cfo_quality_review_batches", "cases_json", "jsonb", True),
+    RequiredColumn("cfo_quality_review_batches", "expired_at", "timestamptz", True),
+    RequiredColumn("cfo_quality_review_batches", "imported_at", "timestamptz", False),
+    RequiredColumn("finn_v2_runs", "quality_metadata_json", "jsonb", True),
     RequiredColumn("daily_reports", "score_source_snapshot", "jsonb", True),
     RequiredColumn("daily_scores", "calculated_at", "timestamptz", True),
     RequiredColumn("daily_scores", "indicator_evidence", "jsonb", True),
@@ -173,6 +191,9 @@ REQUIRED_FINN_V2_CONSTRAINTS = (
 )
 
 REQUIRED_FINN_V2_INDEXES = (
+    RequiredIndex("finn_v2_runs", "ix_finn_quality_created"),
+    RequiredIndex("finn_v2_runs", "ix_finn_quality_release_created"),
+    RequiredIndex("cfo_quality_review_batches", "ix_cfo_quality_batch_period"),
     RequiredIndex("finn_v2_runtime_contracts", "idx_finn_v2_runtime_contract_conversation"),
     RequiredIndex("finn_v2_runtime_contracts", "idx_finn_v2_runtime_contract_trace"),
     RequiredIndex("finn_v2_runtime_contracts", "idx_finn_v2_runtime_contract_user"),

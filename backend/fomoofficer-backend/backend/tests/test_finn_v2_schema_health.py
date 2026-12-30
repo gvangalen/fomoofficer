@@ -45,6 +45,29 @@ RUNTIME_CONTRACT_METADATA = {
 }
 
 
+# Explicit current quality contract fixture; old semantic-negative cases remain unchanged.
+RUNTIME_CONTRACT_METADATA.update({
+    ("finn_v2_runs", "quality_metadata_json"): ("jsonb", "jsonb", "YES", None),
+    ("cfo_quality_review_batches", "batch_id"): ("uuid", "uuid", "NO", None),
+    ("cfo_quality_review_batches", "revision"): ("int4", "int4", "NO", None),
+    ("cfo_quality_review_batches", "supersedes_batch_id"): ("uuid", "uuid", "YES", None),
+    ("cfo_quality_review_batches", "dataset"): ("text", "text", "NO", None),
+    ("cfo_quality_review_batches", "method"): ("text", "text", "NO", None),
+    ("cfo_quality_review_batches", "evaluation_set_sha256"): ("text", "text", "YES", None),
+    ("cfo_quality_review_batches", "release_sha"): ("text", "text", "NO", None),
+    ("cfo_quality_review_batches", "rubric_version"): ("text", "text", "NO", None),
+    ("cfo_quality_review_batches", "observed_at"): ("timestamptz", "timestamptz", "NO", None),
+    ("cfo_quality_review_batches", "observed_precision"): ("text", "text", "NO", None),
+    ("cfo_quality_review_batches", "selected_questions"): ("int4", "int4", "NO", None),
+    ("cfo_quality_review_batches", "manifest_sha256"): ("text", "text", "NO", None),
+    ("cfo_quality_review_batches", "report_sha256"): ("text", "text", "NO", None),
+    ("cfo_quality_review_batches", "evidence_commit_sha"): ("text", "text", "NO", None),
+    ("cfo_quality_review_batches", "cases_json"): ("jsonb", "jsonb", "YES", None),
+    ("cfo_quality_review_batches", "expired_at"): ("timestamptz", "timestamptz", "YES", None),
+    ("cfo_quality_review_batches", "imported_at"): ("timestamptz", "timestamptz", "NO", None),
+})
+
+
 def test_local_bootstrap_preserves_the_canonical_runtime_contract_identifier_types():
     source = (Path(__file__).resolve().parents[1] / "scripts" / "bootstrap_local_finn_schema.py").read_text(encoding="utf-8")
 
