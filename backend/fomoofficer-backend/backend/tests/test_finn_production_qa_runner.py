@@ -3619,7 +3619,7 @@ def test_public_copy_contract_preserves_routes_boundaries_and_negative_cases():
 
 def test_copy_ui_consent_is_single_owner_and_does_not_activate_runner_execution():
     contract = json.loads((REPO_ROOT / "docs/operations/plan-copy-qa-contract-20261230.json").read_text())
-    assert contract["schema_version"] == 2
+    assert contract["schema_version"] == 3
     auth = contract["goal_authorization"]
     assert auth["user_authorized"] is True
     assert auth["actual_live_activation"] is False
@@ -3675,6 +3675,24 @@ def test_copy_ui_budget_keeps_all_four_cells_without_replacement_retries():
     assert budget["cleanup_requires_private_run_ledger_and_current_owner_revision"] is True
     assert contract["live_scope_required"]["native_device_minimum"] == 1
     assert contract["live_scope_required"]["rn_web_is_native_acceptance"] is False
+
+
+def test_copy_ui_session_attestation_and_tombstone_do_not_expand_authority():
+    contract = json.loads((REPO_ROOT / "docs/operations/plan-copy-qa-contract-20261230.json").read_text())
+    session = contract["session_and_attestation"]
+    for key in ("normal_web_and_native_same_authorized_owner", "protected_runner_token_transfer_forbidden",
+                "no_session_or_app_action_before_ready", "no_new_protected_profile_or_auth_bypass",
+                "native_artifact_source_api_and_running_destination_required",
+                "secrets_or_raw_process_environment_export_forbidden"):
+        assert session[key] is True
+    assert session["missing_login"] == "user_normal_ui_login_only_after_handoff"
+    assert session["access_boolean_alone_proves_server_binding"] is False
+    assert session["unavailable_independent_server_evidence"] == "BLOCKED_no_fixture_writes"
+    cleanup = contract["cleanup_contract"]
+    assert cleanup["unconfirmed_discard"] == "owner_bound_idempotent_tombstone_document_cleared"
+    assert cleanup["confirmed_discard"] == "refused_never_whole_plan_delete"
+    assert cleanup["tombstone_replay"] == "store_and_confirm_refused"
+    assert cleanup["retained_tombstone_is_not_zero_rows_cleanup"] is True
 
 
 def test_public_registry_preflight_main_never_authenticates_or_calls_product(tmp_path, monkeypatch):

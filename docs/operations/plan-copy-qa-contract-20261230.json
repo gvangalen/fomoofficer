@@ -1,5 +1,5 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "contract_id": "one-plan-copy-independent-qa-20261230",
   "activation": "NOT_READY_TEST_MATERIAL_ONLY",
   "goal_authorization": {
@@ -27,11 +27,26 @@
     "cleanup_requires_private_run_ledger_and_current_owner_revision": true
   },
   "server_cohort_preflight_required": ["canonical_qa_owner_marker", "copy_cohort_exactly_canonical_owner", "authenticated_owner_matches_cohort", "api_worker_same_cohort", "manual_source_create_and_cleanup_effectively_allowed", "cfo_kill_switch_and_setup_strategy_flags_observed", "sanitized_booleans_only_no_identifiers"],
+  "session_and_attestation": {
+    "normal_web_and_native_same_authorized_owner": true,
+    "protected_runner_token_transfer_forbidden": true,
+    "missing_login": "user_normal_ui_login_only_after_handoff",
+    "no_session_or_app_action_before_ready": true,
+    "access_boolean_alone_proves_server_binding": false,
+    "no_new_protected_profile_or_auth_bypass": true,
+    "unavailable_independent_server_evidence": "BLOCKED_no_fixture_writes",
+    "native_artifact_source_api_and_running_destination_required": true,
+    "secrets_or_raw_process_environment_export_forbidden": true
+  },
   "cleanup_contract": {
     "never_delete_by_name_pattern_alone": true,
     "never_delete_existing_source": true,
     "never_use_build_or_manual_sql": true,
     "never_confirm_a_blocked_draft_just_to_delete_it": true,
+    "unconfirmed_discard": "owner_bound_idempotent_tombstone_document_cleared",
+    "confirmed_discard": "refused_never_whole_plan_delete",
+    "tombstone_replay": "store_and_confirm_refused",
+    "retained_tombstone_is_not_zero_rows_cleanup": true,
     "missing_discard_route": "retain_inert_record_and_report_cleanup_blocked",
     "unexpected_owner_revision_bot_or_history": "stop_and_quarantine_no_delete",
     "confirmed_draft_and_curve_retention_must_be_accounted_for": true

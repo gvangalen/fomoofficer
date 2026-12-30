@@ -322,6 +322,50 @@ def test_finn_policy_gate_covers_every_scaled_worker_and_release_sha(tmp_path: P
         result = subprocess.run(["node", str(checker)], env=env, capture_output=True, text=True)
         assert result.returncode == 0, result.stdout
         if topology == "scaled":
+            # Dispatch binds exactly the protected owner. Verify the effective
+            # API and worker replicas without publishing their private values.
+            pilot = dict(env, PLAN_COPY_WRITERS="qa_only", PLAN_COPY_REVIEW_OWNER="29944461")
+            cohort = json.loads(subprocess.run(
+                ["node", "-e", script, str(ecosystem), SHA], env=pilot,
+                check=True, capture_output=True, text=True,
+            ).stdout)
+            for app in cohort:
+                app["pm2_env"]["status"] = "online"
+                app["pid"] = 101
+                values = app["pm2_env"]["env"]
+                if app["name"] == "frontend":
+                    assert not values["PLAN_COPY_REVIEW_OWNER"]
+                    assert not values["PLAN_COPY_WRITERS"]
+                if app["name"] == "backend" or app["name"].startswith("celery-worker-"):
+                    assert values["PLAN_COPY_REVIEW_OWNER"] == "29944461"
+                    assert values["PLAN_COPY_WRITERS"] == "qa_only"
+            payload_path.write_text(json.dumps(cohort), encoding="utf-8")
+            attestation = subprocess.run(["node", str(checker)], env=pilot, capture_output=True, text=True)
+            assert attestation.returncode == 0 and json.loads(attestation.stdout)["plan_copy_qa_only"]
+            assert "29944461" not in attestation.stdout + attestation.stderr
+            # A normal deployment cannot retain the previous pilot. Also
+            # reject a single stale worker despite another replica matching.
+            assert subprocess.run(["node", str(checker)], env=env, capture_output=True).returncode == 1
+            worker = next(app for app in cohort if app["name"] == "celery-worker-finn-interactive")
+            # A matching last replica must not mask any older one.
+            duplicate = json.loads(json.dumps(worker))
+            duplicate["pid"] = 102
+            for key, wrong, evidence_key in (
+                ("FINN_V2_LIVE_ACTIONS_ENABLED", "true", "live_actions_disabled"),
+                ("FINN_V2_EXECUTE_SETUP_CHANGES", "false", "safe_action_policy_ready"),
+                ("TRADAMIND_BUILD_COMMIT_SHA", "0" * 40, "release_sha_parity"),
+                ("FINN_V2_ACTION_KILL_SWITCH", "false", "plan_copy_kill_switch_on"),
+            ):
+                duplicate["pm2_env"]["env"] = dict(worker["pm2_env"]["env"], **{key: wrong})
+                payload_path.write_text(json.dumps([duplicate, *cohort]), encoding="utf-8")
+                audit = subprocess.run(["node", str(checker)], env=pilot, capture_output=True, text=True)
+                assert not json.loads(audit.stdout)[evidence_key]
+                assert audit.returncode == 1
+            worker["pm2_env"]["env"]["PLAN_COPY_REVIEW_OWNER"] = "29944462"
+            payload_path.write_text(json.dumps(cohort), encoding="utf-8")
+            refused = subprocess.run(["node", str(checker)], env=pilot, capture_output=True, text=True)
+            assert refused.returncode == 1 and not json.loads(refused.stdout)["plan_copy_binding_matches"]
+            assert "2994446" not in refused.stdout + refused.stderr
             target = next(app for app in apps if app["name"] == "celery-worker-execution-critical")
             target["pm2_env"]["env"]["FINN_V2_WRITE_BLOCKED"] = "false"
             payload_path.write_text(json.dumps(apps), encoding="utf-8")

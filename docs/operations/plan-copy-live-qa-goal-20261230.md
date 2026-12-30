@@ -9,7 +9,7 @@ User authorization is limited to the existing protected test account: create
 temporary test plan/concept data, verify manual and CFO copying, and clean up
 only exact newly created test copies. No ordinary accounts, changes to existing
 plans or trading objects, broker writes, orders, Live activation or server edits.
-The structured [QA contract](plan-copy-qa-contract-20261230.json) version2 records
+The structured [QA contract](plan-copy-qa-contract-20261230.json) version3 records
 these boundaries. It does not activate a workflow or replace the canonical
 server identity binding.
 
@@ -25,7 +25,10 @@ Before any question or fixture write after READY, independent QA verifies:
    No account selected by name/email/role heuristic; no second identity,
    protected-runner bearer used as browser/native login, password reset or
    credential extraction. Missing normal login requires the user's ordinary UI
-   login, not an auth workaround.
+   login, not an auth workaround. The user's ordinary authorized session remains
+   QA-only: Build does not receive credentials, cookies, tokens or private app
+   files. No session/app action occurs before READY. Installation, launch and
+   login readiness are distinct; a present artifact proves none of them.
 3. Independent server-side metadata proves the canonical marked QA owner is
    the only new-copy cohort member. Identity must derive from the existing
    server binding, not a client claim, query/body field, public ID or Build-set
@@ -50,6 +53,18 @@ Current source has request-time copy and independent draft/edit guards. A new
 its presence alone is not deployed-cohort evidence or independent approval of
 that implementation. Reviewed effective API/worker binding and attestation are
 still required. This document does not implement or authorize a server edit.
+
+After the explicit dispatch and SHA handoff, use only the already authorized
+independent read-only metadata route to attest canonical marked owner, exact
+singleton binding, effective API/worker cohort and actual CFO flags. Verify
+source revision plus effective runtime, not merely workflow inputs or a shell
+receipt. The authenticated `/api/plans/copies/access` boolean and `can_copy` on
+inventory are client entitlement evidence, not proof of the server identity
+derivation or worker configuration. No raw environment dump, cohort identifier
+or credentials may be exported. If the existing safe route cannot attest these
+facts, record BLOCKED and perform no fixture writes; do not invent a protected
+profile, transfer runner auth, inspect private storage or ask Build to perform
+manual protected writes. Dispatch alone never activates QA.
 
 ## Matrix And Caps
 
@@ -104,10 +119,17 @@ New temporary source plans are retained by default. Their deletion requires an
 explicit source-cleanup entry at the SHA handoff; the permission to remove test
 copies does not silently authorize removal of a source plan.
 
-Unconfirmed stored copy drafts currently have no discard endpoint in the
-inspected API. A failed/blocked draft must stay inert and be reported as retained
-with cleanup BLOCKED, unless a reviewed supported discard route exists by READY.
-Never confirm it merely to obtain a deletable plan. A plan DELETE response alone
+The inspected source now supports `DELETE /api/plans/copies/{draft_ref}` and
+Concept weggooien on both clients. For this run's exact unconfirmed draft,
+exercise cancel first (no write), then confirm discard through its normal UI.
+Verify the owner-bound tombstone clears the document, removes pending visibility,
+is idempotent and prevents store/confirm replay. It retains a replay key; report
+that retention rather than claiming zero database rows. Confirmed drafts must
+be refused by discard and never turn into whole-plan deletion. Destructive or
+foreign-identity fault injection stays offline. A missing deployed migration or
+route, failed readback or unavailable permitted discard causes inert retention
+and cleanup BLOCKED. Never confirm merely to obtain a deletable plan.
+A plan DELETE response alone
 does not prove removal of the confirmed draft record or personal curve; account
 for retained audit metadata/curves separately and verify final readback. Any
 unexpected link or revision causes stop/quarantine, not wider cleanup. No manual
@@ -125,10 +147,17 @@ protected writes from Build or QA server SQL are permitted by this goal.
   simulator; preview-device supports native device/APK with the production API
   explicitly configured. The simulator preview lacks that explicit API setting,
   so artifact API-target proof is required, not assumed.
-- Read-only simulator inventory shows booted QA iPhone simulators. The current
-  controlled UI inventory has no Simulator window; no candidate native artifact
-  or logged-in native test session was inspected. Before READY provide an
-  interactable simulator/native client for the exact build and this test owner.
+- A local Release iPhoneSimulator artifact is now available. Offline inspection
+  found package `com.fomoofficer.app`, version1.0.0/build9, arm64 requirement,
+  minimum iOS15.1 and SDK27.2. The copied mobile/src matches the inspected
+  worktree; the bundle contains the public API literal. These do not alone prove
+  the build inputs, active API destination or running source revision. Supply a
+  source/dependency/build receipt and artifact digest at handoff; QA binds the
+  interactable client and actual destination before any permitted write.
+  No installation, app launch, session or production inspection was performed.
+  Prior read-only inventory showed booted QA simulators but no controlled
+  Simulator window. Before READY provide an interactable simulator/native client
+  for the exact build and this test owner, using normal UI login if required.
   Do not use the user's personal iPhone. Android is untested unless an agreed
   native device/emulator is actually available. RN Web never substitutes for
   native acceptance.
