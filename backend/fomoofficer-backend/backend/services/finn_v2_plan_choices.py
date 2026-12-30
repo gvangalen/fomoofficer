@@ -1,5 +1,6 @@
 """One-turn, read-only plan selection. Never infer a selection from prose."""
 from collections import Counter
+from collections.abc import Mapping
 from hashlib import sha256
 import json
 import unicodedata
@@ -144,7 +145,8 @@ async def resolve_plan_choice(session, *, run, preceding, runs, selection):
         return None
     rows = await SetupRepository(session).get_user_setups(run.user_id)
     for row in rows:
-        if not isinstance(row, dict) or type(row.get("id")) is not int:
+        # Repository reads yield immutable SQLAlchemy RowMapping records.
+        if not isinstance(row, Mapping) or type(row.get("id")) is not int:
             continue
         identity = _identity({**row, "setup_id": row["id"], "pair": attested_saved_setup_pair(row)})
         if (type(row.get("id")) is int and row["id"] > 0 and identity["pair"]

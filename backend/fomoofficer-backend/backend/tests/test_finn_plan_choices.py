@@ -105,6 +105,20 @@ def resolve(choices, *, rows=None, other=None, key=None):
         return result
 
 
+def test_click_rechecks_repository_mapping_rows_for_an_open_pair():
+    from types import MappingProxyType
+    data = asyncio.run(inventory(legacy=[dict(id=13, name="Legacy", symbol="SOL")]))
+    trace = [{"name": INVENTORY, "status": "completed", "result": data,
+              "arguments": {"answer_mode": "choose"}}]
+    options = offered_plans(trace, user_id=7, run_id="first")
+    # SetupRepository returns SQLAlchemy RowMapping objects, not mutable dicts.
+    rows = [MappingProxyType({**row, "user_id": 7}) for row in setups()]
+    assert len(options) == 2
+    assert resolve(options, rows=rows)["selected_plan"]["setup_id"] == 12
+    for changed in ({"user_id": 8}, {"market_active": False}, {"timeframe": "1D"}):
+        assert resolve(options, rows=[MappingProxyType({**rows[1], **changed})]) is None
+
+
 def test_reject_stale_foreign_or_relabelled_selection():
     result = asyncio.run(inventory())
     trace = [{"name": INVENTORY, "status": "completed", "result": result,
