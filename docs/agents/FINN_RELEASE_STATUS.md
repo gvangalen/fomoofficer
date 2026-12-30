@@ -1,3 +1,9 @@
+# Active task: fixed historical CFO-quality import
+
+See [active goal](../operations/cfo-quality-history-import-20261230/goal.md). Baseline0f458; implementation only, no production import/release yet. Prior CFO-quality feature is already live; its historical draft status below is retained verbatim and is not the active authority.
+
+---
+
 # Active CFO-quality admin release — draft CI; runtime gates blocked in preparation
 
 Only [CFO quality release](../operations/cfo-quality-admin-20261230/release-goal.md) is active for this batch. Definitive production baseline e6ca9391443198b9d1eef1a68607c241ae31de15; integrated application b6fd4e12b0010d55431329d7bc697ed7b6adad0b. Product code is frozen, no peer WIP. One draft PR may run exact-head CI in parallel; no merge/deployment or production quality QA before the remaining required gates pass and the peer's temporary Chrome-copy window is terminally closed.
