@@ -63,6 +63,7 @@ _MODEL_TOOL_INPUT_TYPES: dict[str, tuple[tuple[str, str], ...]] = {
     "select_asset": (("asset", "string"),),
     "watchlist_add": (("asset", "string"), ("quote_currency", "string")),
     "watchlist_remove": (("asset", "string"), ("quote_currency", "string"), ("legacy_market_only", "boolean")),
+    "copy_plan": (("source_plan", "string"), ("destination", "string")),
     "create_manual_trade_plan": (
         ("asset", "string"), ("quote_currency", "string"),
         ("direction", "string"), ("entry_type", "string"),
@@ -866,6 +867,17 @@ _OPERATION_SELECTION_METADATA: Mapping[str, dict] = {
             "Ich moechte jede Woche 150 Euro in BTC investieren; welche Angaben fehlen noch?",
         ),
     },
+    "copy_plan": {
+        "semantic_description": "Copy one explicitly named saved plan to another asset as an independent inactive draft. Use the user's exact plan name or #ID and destination (including crypto quote). Never infer a source from the current screen or reuse prices or funds. The amount is reviewed separately in My Plan. No bot, order, activation, shared limit or source edit.",
+        "any_entities": ("plan_copy",),
+        "required_discourse_acts": ("operation_request",),
+        "allowed_action_polarities": ("create",),
+        "selection_priority": 95,
+        "selection_focus_entities": ("plan",),
+        "positive_examples": ("Kopieer plan #42 naar ETH/EUR.", "Copy plan 'Weekend' to MSFT.",
+                              "Kopiere Plan #12 nach SOL/EUR."),
+        "negative_examples": ("Maak een nieuwe strategie.", "Verplaats de bot naar ETH."),
+    },
     "create_manual_trade_plan": {
         "semantic_description": "Prepare a standalone, non-executable manual trade plan with one exact instrument, long or short direction, limit entry, quantity, stop loss and targets. Ask for any missing user-selected financial term. Confirmation saves only the plan and never places an order, creates a bot, setup or strategy.",
         "any_entities": ("manual_trade_plan",),
@@ -1151,6 +1163,13 @@ _CONTRACTS: tuple[OperationContract, ...] = (
     # Score and market-condition details are useful trusted inputs, but must
     # not be invented by FINN.
     OperationContract("create_setup", FinnV2OperationRegistry.VERSION, "setup", "CREATE_PROPOSAL", ("maak setup", "create setup", "setup voor"), action_polarity=ActionPolarity.CREATE, required_inputs=("setup_type", "timeframe", "name", "symbol"), optional_inputs=("quote_currency", "plan_scope", "min_investment", "min_benchmark_score", "max_benchmark_score", "entry_signal", "execution_mode", "entry", "stop_loss", "targets", "risk_profile", "price_currency", "benchmark_zone_percents"), input_allowed_values=(("plan_scope", ("setup_only", "setup_and_strategy")), ("dca_frequency", ("daily", "weekly", "monthly")), ("dca_amount_mode", ("fixed", "score_bands")), ("dca_trigger_mode", ("calendar", "benchmark")), ("score_source", ("benchmark_score",))), conditional_required_inputs=(("dca_frequency", "setup_type", "dca"), ("dca_amount_mode", "setup_type", "dca"), ("base_amount", "setup_type", "dca"), ("dca_trigger_mode", "dca_amount_mode", "score_bands"), ("dca_day", "dca_frequency", "weekly"), ("dca_month_day", "dca_frequency", "monthly"), ("score_source", "dca_amount_mode", "score_bands"), ("low_threshold", "dca_amount_mode", "score_bands"), ("high_threshold", "dca_amount_mode", "score_bands"), ("low_score_percent", "dca_amount_mode", "score_bands"), ("mid_score_percent", "dca_amount_mode", "score_bands"), ("high_score_percent", "dca_amount_mode", "score_bands")), required_scopes=("profile", "active_asset", "portfolio"), optional_scopes=("preferences", "indicator_configuration", "active_setup", "linked_strategy"), model_policy="optional", response_strategy="proposal_draft", policy_class="proposal", proposal_type="create_setup", confirmation_required=True, execution_adapter="create_setup", idempotency_rule="proposal_payload_hash", postcondition="setup_created;strategy_created_only_when_included"),
+    OperationContract("copy_plan", FinnV2OperationRegistry.VERSION, "setup", "CREATE_PROPOSAL",
+                      ("kopieer plan", "kopieer mijn plan", "copy plan", "kopiere plan"),
+                      action_polarity=ActionPolarity.CREATE, required_inputs=("source_plan", "destination"),
+                      required_scopes=("profile",), model_policy="optional", response_strategy="proposal_draft",
+                      policy_class="proposal", proposal_type="copy_plan", confirmation_required=True,
+                      execution_adapter="copy_plan", idempotency_rule="proposal_payload_hash",
+                      postcondition="independent_plan_draft_saved_without_bot"),
     OperationContract("create_manual_trade_plan", FinnV2OperationRegistry.VERSION, "manual_trade_plan", "CREATE_PROPOSAL", ("handmatig tradevoorstel", "handmatig tradeplan", "manual trade plan", "manueller tradeplan"), action_polarity=ActionPolarity.CREATE, required_inputs=("asset", "quote_currency", "direction", "entry_type", "entry_price", "quantity", "stop_loss", "targets"), optional_inputs=("proposal_mode", "risk_budget_quote", "setup_id", "level_source", "source_evidence"), server_resolved_inputs=("level_source", "source_evidence"), input_allowed_values=(("direction", ("long", "short")), ("entry_type", ("limit",)), ("proposal_mode", ("user_stated", "market_suggested"))), required_scopes=("active_asset",), optional_scopes=("market_snapshot", "portfolio"), model_policy="optional", response_strategy="proposal_draft", policy_class="proposal", proposal_type="create_manual_trade_plan", confirmation_required=True, execution_adapter="create_manual_trade_plan", idempotency_rule="proposal_payload_hash", postcondition="manual_trade_plan_saved_without_order"),
     OperationContract("update_setup", FinnV2OperationRegistry.VERSION, "setup", "CREATE_PROPOSAL", ("wijzig setup", "update setup", "setup andern"), action_polarity=ActionPolarity.UPDATE, required_inputs=("setup_id", "changed_fields"), contextual_reference_inputs=("setup_id",), required_scopes=("active_asset", "active_setup"), proposal_type="update_setup", confirmation_required=True, execution_adapter="update_setup", idempotency_rule="proposal_payload_hash", postcondition="setup_updated_for_user", response_strategy="proposal_draft", policy_class="proposal"),
     OperationContract("delete_setup", FinnV2OperationRegistry.VERSION, "setup", "CREATE_PROPOSAL", ("verwijder setup", "delete setup", "lösche setup"), action_polarity=ActionPolarity.DELETE, required_inputs=("setup_id",), contextual_reference_inputs=("setup_id",), required_scopes=("active_asset", "active_setup"), proposal_type="delete_setup", confirmation_required=True, execution_adapter="delete_setup", idempotency_rule="proposal_payload_hash", postcondition="setup_deleted_for_user", response_strategy="proposal_draft", policy_class="proposal"),

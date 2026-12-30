@@ -67,7 +67,7 @@ class StrategyService:
     # proposal pass arbitrary JSON through to storage.
     UPDATE_ALLOWED_FIELDS = frozenset({
         "name", "symbol", "timeframe", "execution_mode", "base_amount", "decision_curve",
-        "decision_curve_name", "decision_curve_id", "entry", "entry_type",
+        "decision_curve_name", "entry", "entry_type",
         "trade_execution_mode", "targets", "stop_loss", "price_currency", "entry_signal", "explanation",
         "ai_explanation", "risk_profile", "automation", "tags", "favorite",
     })
@@ -238,6 +238,8 @@ class StrategyService:
         commit: bool = True,
     ):
         raw_data = self.normalize_strategy_payload(raw_data)
+        if raw_data.pop("decision_curve_id", None) is not None:
+            raise HTTPException(422, "Kies de inhoud van de nieuwe bedragscurve.")
         price_currency_explicit = "price_currency" in raw_data
         raw_data["price_currency"] = self._validated_price_currency(raw_data.get("price_currency", "EUR"))
         raw_data["price_currency_confirmed"] = price_currency_explicit
@@ -251,6 +253,13 @@ class StrategyService:
         setup_row = await self.repository.get_setup_for_verification(payload.setup_id, user_id)
         if not setup_row:
             raise HTTPException(403, "Setup niet van gebruiker of beantwoordt niet")
+
+        for field in ("symbol", "timeframe", "setup_type"):
+            supplied = str(raw_data.get(field) or "").strip().casefold()
+            if supplied and supplied != str(setup_row.get(field) or "").strip().casefold():
+                raise HTTPException(422, "Markt, interval en type van het plan moeten overeenkomen.")
+        if raw_data.get("market_id") is not None and raw_data["market_id"] != setup_row.get("market_id"):
+            raise HTTPException(422, "De markt hoort niet bij dit plan.")
 
         # The setup fixes the traded market. A strategy may configure EUR
         # investment size, but all saved entry/stop/target price levels must
@@ -308,6 +317,10 @@ class StrategyService:
         if market_id is not None and strategy_symbol != str(setup_row.get("symbol") or "").upper():
             raise HTTPException(422, "De strategie moet hetzelfde handelspaar als de setup gebruiken.")
 
+        if await self.repository.plan_has_strategy(payload.setup_id, user_id):
+            raise HTTPException(409, "Dit plan heeft al een strategie. Bewerk het plan of maak een nieuw plan.")
+        from backend.services.plan_guard import require_unused_plan
+        await require_unused_plan(self.session, payload.setup_id, None)
         curve_id = None
         if execution_mode == "custom":
             curve_name = raw_data.get("decision_curve_name") or f"Curve {datetime.utcnow():%Y%m%d-%H%M}"
@@ -404,17 +417,24 @@ class StrategyService:
             return [self.format_strategy_for_mobile(s) for s in formatted if s]
         return formatted
 
-    async def update_strategy(self, strategy_id: int, raw_data: dict, user_id: int):
+    async def update_strategy(self, strategy_id: int, raw_data: dict, user_id: int, *, commit: bool = True):
         raw_data = self.normalize_strategy_payload(raw_data)
+        if raw_data.get("decision_curve_id") is None:
+            raw_data.pop("decision_curve_id", None)
         if "price_currency" in raw_data:
             raw_data["price_currency"] = self._validated_price_currency(raw_data["price_currency"])
         unknown_fields = set(raw_data).difference(self.UPDATE_ALLOWED_FIELDS)
         if unknown_fields:
             raise HTTPException(400, f"Niet-toegestane strategievelden: {', '.join(sorted(unknown_fields))}")
 
-        existing = await self.repository.get_raw_strategy_with_setup(strategy_id, user_id)
+        existing = await self.repository.get_raw_strategy_with_setup(strategy_id, user_id, for_update=True)
         if not existing:
             raise HTTPException(404, "Niet gevonden")
+        if (existing.get("plan_in_use") or existing.get("ambiguous_plan")
+                or existing.get("plan_on_hold") is True):
+            raise HTTPException(409, "De botkoppeling of oude planvarianten blokkeren deze wijziging.")
+        from backend.services.plan_guard import require_unused_plan
+        await require_unused_plan(self.session, int(existing["setup_id"]), strategy_id)
         existing_data = self.normalize_strategy_payload(existing.get("data") if isinstance(existing.get("data"), dict) else json.loads(existing.get("data") or "{}"))
         merged_data = {
             **existing_data,
@@ -425,7 +445,14 @@ class StrategyService:
             },
             **raw_data,
         }
+        # A preset is input data only. Keep the saved link server-owned, and
+        # create a personal curve on a content change instead of editing a preset.
+        merged_data["decision_curve_id"] = existing.get("decision_curve_id")
         merged_data["price_currency"] = self._validated_price_currency(merged_data.get("price_currency", "EUR"))
+        for field in ("symbol", "timeframe"):
+            parent = existing.get("setup_" + field)
+            if parent and str(merged_data.get(field) or parent).strip().upper() != str(parent).strip().upper():
+                raise HTTPException(422, "Markt en interval horen bij de setup van dit plan.")
         if existing.get("setup_market_id") is not None:
             expected_quote = str(existing.get("market_quote_currency") or "").upper()
             if not expected_quote or merged_data["price_currency"] != expected_quote:
@@ -474,14 +501,31 @@ class StrategyService:
         merged_data["timeframe"] = normalize_string(merged_data.get("timeframe")) or normalize_string(existing.get("timeframe")) or normalize_string(existing.get("setup_timeframe"))
         if not merged_data["symbol"] or not merged_data["timeframe"]:
             raise HTTPException(400, "symbol en timeframe ontbreken voor deze strategie")
-        if setup_type in {"trade", "position"} and merged_data.get("execution_ready") is not False:
-            self._validate_trade_strategy(merged_data)
+        if setup_type in {"trade", "position"}:
+            has_levels = any(k in raw_data for k in ("entry", "stop_loss", "targets"))
+            if has_levels or merged_data.get("execution_ready") is not False:
+                self._validate_trade_strategy(merged_data)
+                merged_data.pop("draft_reason", None)
+                merged_data.pop("execution_ready", None)
 
+        if merged_data.get("execution_mode") not in {"fixed", "custom"}:
+            raise HTTPException(422, "Kies een vaste of variabele uitvoering.")
+        if merged_data.get("execution_mode") == "custom" and not merged_data.get("decision_curve"):
+            raise HTTPException(422, "Vul de eigen bedragscurve in.")
+        if merged_data.get("execution_mode") == "fixed":
+            merged_data["decision_curve_id"] = None
+            merged_data["decision_curve"] = None
+        elif "decision_curve" in raw_data and raw_data["decision_curve"] != existing.get("decision_curve"):
+            merged_data["decision_curve_id"] = await self.repository.create_indicator_curve(
+                user_id, json.dumps(raw_data["decision_curve"]),
+                raw_data.get("decision_curve_name") or merged_data["name"],
+            )
         updated_count = await self.repository.update_strategy(strategy_id, user_id, merged_data, setup_type, merged_data)
         if updated_count == 0:
             raise HTTPException(403, "Update gefaald")
             
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
         return {
             "id": strategy_id,
             "strategy_id": strategy_id,
@@ -492,10 +536,10 @@ class StrategyService:
             "message": "✅ Strategie bijgewerkt",
         }
 
-    async def delete_strategy(self, strategy_id: int, user_id: int) -> dict:
+    async def delete_strategy(self, strategy_id: int, user_id: int, *, inside_plan: bool = False) -> dict:
         dependents = await self.session.execute(
             text("""
-                SELECT name
+                SELECT COALESCE(NULLIF(trim(name), ''), 'Bot')
                 FROM bot_configs
                 WHERE strategy_id = :strategy_id AND user_id = :user_id
                 ORDER BY created_at ASC, id ASC
@@ -510,18 +554,12 @@ class StrategyService:
                 f"Deze strategie is nog gekoppeld aan paper-bot {names}. Verwijder eerst de gekoppelde paper-bot.",
             )
 
-        existing = await self.repository.get_raw_strategy_with_setup(strategy_id, user_id)
+        if not inside_plan:
+            raise HTTPException(409, "De strategie hoort bij het plan. Verwijder het volledige plan via Mijn Plan.")
         deleted = await self.repository.delete_strategy(strategy_id, user_id)
-        if deleted == 0:
+        if deleted != 1:
             raise HTTPException(404, "Strategie niet gevonden")
-        await self.session.commit()
-        if existing:
-            from backend.services.setup_service import SetupService
-            SetupService._notify_coach_feed(
-                user_id, str(existing.get("setup_symbol") or existing.get("symbol") or ""),
-                existing.get("setup_market_id"),
-            )
-        return {"message": "🗑 Verwijderd"}
+        return {"strategy_id": strategy_id}
 
     async def get_strategy_by_setup(self, setup_id: int, user_id: int, format_type: Optional[str] = None) -> Optional[dict]:
         row = await self.repository.get_strategy_by_setup(setup_id, user_id)

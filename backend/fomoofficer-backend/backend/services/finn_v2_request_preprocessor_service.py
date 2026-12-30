@@ -121,6 +121,7 @@ class FinnV2RequestPreprocessorService:
         "auswirkung", "auswirkungen", "folge", "folgen", "konsequenz",
     )
     _ENTITY_TERMS = {
+        "plan_copy": ("kopieer plan", "copy plan", "kopiere plan"),
         "manual_trade_plan": (
             "handmatig tradevoorstel", "handmatig tradeplan",
             "manual trade plan", "manual trade proposal", "manueller tradeplan",

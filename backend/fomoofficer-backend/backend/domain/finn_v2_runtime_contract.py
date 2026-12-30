@@ -639,6 +639,7 @@ def record_guided_draft(state: Dict[str, Any], *, guided_state: Dict[str, Any]) 
         "update_strategy",
         "delete_strategy",
         "create_bot",
+        "copy_plan",
         "create_manual_trade_plan",
         "update_bot",
         "deactivate_bot",

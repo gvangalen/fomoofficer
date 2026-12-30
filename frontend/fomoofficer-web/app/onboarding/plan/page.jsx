@@ -8,11 +8,12 @@ import { ArrowRight, CheckCircle2, Lock, Sparkles } from "lucide-react";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import OnboardingBanner from "@/components/onboarding/OnboardingBanner";
 import { useOnboarding } from "@/hooks/useOnboarding";
-import { fetchLastSetup, fetchSetups, saveNewSetup, updateSetup } from "@/lib/api/setups";
+import { savePlan, fetchPlans } from "@/lib/api/plans";
+import { updateSetup } from "@/lib/api/setups";
 import { fetchTradingMarkets } from "@/lib/api/assets";
 import MarketConditionPicker from "@/components/setup/MarketConditionPicker";
 import { MARKET_CONDITIONS, marketConditionChoiceFromSetup, marketConditionPayload } from "@/lib/setup/scoreConditions.mjs";
-import { createStrategy, fetchLastStrategy, fetchStrategies, fetchStrategyBySetup, updateStrategy } from "@/lib/api/strategy";
+import { createStrategy, updateStrategy } from "@/lib/api/strategy";
 import { fetchBotConfigs } from "@/lib/api/botApi";
 import { resolveOnboardingStrategyDetails, resolveSavedOnboardingPlan, setupPatchForOnboarding, strategyPatchForOnboarding } from "@/lib/onboarding/planEdits.mjs";
 import {
@@ -139,7 +140,7 @@ const inputClassName =
 export default function OnboardingPlanPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { status, completeStep } = useOnboarding();
   const strategySectionRef = useRef(null);
   const completionSectionRef = useRef(null);
@@ -164,6 +165,7 @@ export default function OnboardingPlanPage() {
   const [conditionChoice, setConditionChoice] = useState("off");
   const [strategy, setStrategy] = useState(DEFAULT_STRATEGY);
   const [savedSetup, setSavedSetup] = useState(null);
+  const [planRevision, setPlanRevision] = useState(null);
   const [savedStrategy, setSavedStrategy] = useState(null);
   const [marketChoices, setMarketChoices] = useState([]);
   const [marketChoiceStatus, setMarketChoiceStatus] = useState("loading");
@@ -215,20 +217,18 @@ export default function OnboardingPlanPage() {
         setEditingStrategy(false);
         setReviewingStrategy(false);
 
-        const [lastSetup, savedSetups, lastStrategy, botConfigs, savedStrategies] = await Promise.all([
-          fetchLastSetup().catch(() => null),
-          fetchSetups(),
-          fetchLastStrategy().catch(() => null),
-          fetchBotConfigs().catch(() => null),
-          fetchStrategies(symbol),
+        const [entries, botConfigs] = await Promise.all([
+          fetchPlans(), fetchBotConfigs().catch(() => null),
         ]);
-
+        const visible = entries.filter(row => row.state !== "conflict");
+        const savedSetups = visible.map(row => row.setup);
+        const savedStrategies = visible.flatMap(row => row.strategy ? [row.strategy] : []);
         if (cancelled) return;
         setBots(botConfigs);
 
         const selected = resolveSavedOnboardingPlan({
           symbol, setups: savedSetups, strategies: savedStrategies,
-          fallbackSetup: findSavedSetupForAsset(symbol, lastSetup, savedSetups),
+          fallbackSetup: findSavedSetupForAsset(symbol, null, savedSetups),
           setupId: requestedSetupId, strategyId: requestedStrategyId,
         });
         if (selected.invalid) {
@@ -245,9 +245,10 @@ export default function OnboardingPlanPage() {
           setSavedSetup(setupCandidate);
           setSetup(setupDraftFromSaved(setupCandidate, symbol));
 
-          const bySetup = exactStrategy || (setupId ? await fetchStrategyBySetup(setupId) : null);
-          const candidateStrategy = bySetup || (Number(lastStrategy?.strategy?.setup_id) === Number(setupId)
-            ? lastStrategy.strategy : null);
+          const chosen = visible.find(item => item.plan_id === Number(setupId));
+          if (!chosen) throw new Error("Open je plan opnieuw.");
+          setPlanRevision(chosen.revision);
+          const candidateStrategy = exactStrategy || chosen.strategy;
           const resolvedStrategy = resolveOnboardingStrategyDetails(candidateStrategy, savedStrategies, setupId);
           if (cancelled) return;
           if (resolvedStrategy.invalid) {
@@ -278,7 +279,13 @@ export default function OnboardingPlanPage() {
     };
   }, [copy.loadError, copy.planSelectionError, requestedSetupId, requestedStrategyId, symbol]);
 
-  const { setupDone, strategyDone } = getPlanCompletionForAsset(symbol, savedSetup, savedStrategy);
+  const { setupDone: storedSetup, strategyDone } = getPlanCompletionForAsset(symbol, savedSetup, savedStrategy);
+  const localDraft = savedSetup?.isLocalDraft === true;
+  const setupDone = storedSetup || localDraft;
+  const planLabels = {
+    nl: ["Verder naar strategie", "Plan opslaan", "Vul de strategie aan om het plan op te slaan.", "Concept"],
+    de: ["Weiter zur Strategie", "Plan speichern", "Ergänze die Strategie, um den Plan zu speichern.", "Entwurf"],
+  }[locale] || ["Continue to strategy", "Save plan", "Complete the strategy to save your plan.", "Draft"];
   const isTrade = String(setup.setupType || "").toLowerCase() === "trade";
 
   const setupValid = Boolean(
@@ -307,7 +314,7 @@ export default function OnboardingPlanPage() {
       Number(strategy.baseAmount) > 0 &&
       (!isTrade || (strategy.entry.trim() && strategy.targets.trim() && strategy.stopLoss.trim())),
   );
-  const setupPatch = setupDone ? setupPatchForOnboarding(savedSetup, setup, conditionChoice, setupScoreTouched) : {};
+  const setupPatch = storedSetup ? setupPatchForOnboarding(savedSetup, setup, conditionChoice, setupScoreTouched) : {};
   const strategyPatch = strategyDone ? strategyPatchForOnboarding(savedStrategy, strategy, isTrade) : {};
   const linkedBots = Array.isArray(bots)
     ? bots.filter((bot) => Number(bot.strategy_id ?? bot.strategy?.id) === Number(savedStrategy?.strategy_id ?? savedStrategy?.id))
@@ -345,7 +352,8 @@ export default function OnboardingPlanPage() {
     try {
       setSavingSetup(true);
       setError(null);
-      const response = await updateSetup(getSetupId(savedSetup), setupPatch, { silent: true });
+      const response = await updateSetup(getSetupId(savedSetup), setupPatch, { silent: true, revision: planRevision });
+      setPlanRevision(response.revision);
       const updated = response?.setup || { ...savedSetup, ...setupPatch };
       setSavedSetup(updated);
       setSetup(setupDraftFromSaved(updated, symbol));
@@ -367,7 +375,8 @@ export default function OnboardingPlanPage() {
     try {
       setSavingStrategy(true);
       setError(null);
-      await updateStrategy(strategyId, strategyPatch);
+      const response = await updateStrategy(strategyId, strategyPatch, planRevision);
+      setPlanRevision(response.revision);
       const updated = { ...savedStrategy, ...strategyPatch };
       setSavedStrategy(updated);
       setStrategy(strategyDraftFromSaved(updated, symbol));
@@ -391,7 +400,7 @@ export default function OnboardingPlanPage() {
       setSavingSetup(true);
       setError(null);
 
-      const response = await saveNewSetup({
+      const fields = {
         name: setup.name.trim(),
         symbol,
         ...(quoteCurrency ? { quote_currency: quoteCurrency } : {}),
@@ -406,20 +415,12 @@ export default function OnboardingPlanPage() {
           dca_day: setup.dcaFrequency === "weekly" ? setup.dcaDay : null,
           dca_month_day: setup.dcaFrequency === "monthly" ? Number(setup.dcaMonthDay) : null,
         }),
-      });
-
-      const nextSetup = normalizeSetupSaveResponse(response);
-      if (!nextSetup) {
-        throw new Error("setup-save-response-missing-id");
-      }
-      setSavedSetup({ ...nextSetup, symbol });
-
-      if (!status?.has_setup) {
-        await completeStep("setup");
-      }
-
+      };
+      // Keep the first half in the editor until the user confirms both.
+      setSavedSetup({ ...fields, symbol, isLocalDraft: true });
+      setStrategy((prev) => ({ ...prev, name: prev.name || fields.name }));
       window.setTimeout(() => {
-        completionSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        strategySectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 150);
     } catch (err) {
       console.error("Failed to save onboarding setup", err);
@@ -446,9 +447,10 @@ export default function OnboardingPlanPage() {
 
       const payload = {
         name: strategy.name.trim(),
-        setup_id: getSetupId(savedSetup),
+        ...(!localDraft ? { setup_id: getSetupId(savedSetup) } : {}),
         base_amount: Number(strategy.baseAmount),
         execution_mode: strategy.executionMode,
+        ...(setup.setupType === "dca" && strategy.executionMode === "fixed" ? { dca_amount_semantics: "planned_exact" } : {}),
         setup_type: setup.setupType,
       };
 
@@ -461,8 +463,22 @@ export default function OnboardingPlanPage() {
         payload.stop_loss = Number(strategy.stopLoss);
       }
 
-      const response = await createStrategy(payload);
-      setSavedStrategy({ ...payload, ...(response?.strategy ?? response ?? {}) });
+      let response;
+      if (localDraft) {
+        const { isLocalDraft, ...fields } = savedSetup;
+        response = await savePlan(fields, payload);
+        setPlanRevision(response.revision);
+        const parent = normalizeSetupSaveResponse(response);
+        setSavedSetup(parent);
+        payload.setup_id = getSetupId(parent);
+        setSavedStrategy({ ...payload, ...response.strategy });
+        if (!status?.has_setup) await completeStep("setup");
+      } else {
+        response = await createStrategy(payload);
+        const paired = (await fetchPlans()).find(plan => plan.strategy_id === response.strategy_id);
+        setPlanRevision(paired?.revision);
+        setSavedStrategy({ ...payload, ...(response?.strategy ?? response ?? {}) });
+      }
 
       if (!status?.has_strategy) {
         await completeStep("strategy");
@@ -477,11 +493,12 @@ export default function OnboardingPlanPage() {
 
   const handleContinue = () => {
     if (editingSetup || editingStrategy || savingSetup || savingStrategy) return;
+    if (!strategyDone) return;
     setContinuing(true);
     router.push(`/onboarding/complete?symbol=${encodeURIComponent(symbol)}`);
   };
 
-  const reviewReady = setupDone;
+  const reviewReady = setupDone && strategyDone;
   const savedCondition = MARKET_CONDITIONS.find(({ id }) => id === conditionChoice);
   const savedLegacyRanges = [
     ["market", savedSetup?.min_market_score, savedSetup?.max_market_score],
@@ -516,7 +533,7 @@ export default function OnboardingPlanPage() {
 
   return (
     <div className="mx-auto max-w-5xl py-8">
-      <OnboardingBanner step="setup" phaseStatusOverrides={{ plan: setupDone }} />
+      <OnboardingBanner step="setup" phaseStatusOverrides={{ plan: reviewReady }} />
 
       <div className="mb-10 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
@@ -549,7 +566,7 @@ export default function OnboardingPlanPage() {
           <SummaryRow label={copy.assetLabel || "Asset"} value={symbol} />
           <SummaryRow
             label={copy.setupProgressLabel || "Setup progress"}
-            value={setupDone ? copy.savedLabel || "Saved" : copy.pendingLabel || "Pending"}
+            value={localDraft ? planLabels[3] : storedSetup ? copy.savedLabel || "Saved" : copy.pendingLabel || "Pending"}
           />
           <SummaryRow
             label={copy.strategyProgressLabel || "Strategy progress"}
@@ -570,7 +587,7 @@ export default function OnboardingPlanPage() {
         <ProgressStep
           index="2"
           title={copy.strategyTitle || "2. Strategy"}
-          subtitle={copy.strategySubtitle || "Link one strategy to the setup you just saved."}
+          subtitle={planLabels[2]}
           active={setupDone && !strategyDone}
           complete={strategyDone}
           locked={!setupDone}
@@ -695,7 +712,7 @@ export default function OnboardingPlanPage() {
                 disabled={!setupValid || savingSetup || loading}
                 className="inline-flex items-center justify-center rounded-2xl bg-blue-600 px-5 py-3 text-[11px] font-black uppercase tracking-[0.18em] text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {savingSetup ? copy.setupSaving || "Saving setup…" : copy.setupSave || "Save setup"}
+                {planLabels[0]}
               </button>
             </div>
           ) : editingSetup ? (
@@ -746,7 +763,7 @@ export default function OnboardingPlanPage() {
                 />
               ) : null}
               <SummaryRow label={copy.scoreConditionLabel || "Score condition"} value={conditionLabel} />
-              <button type="button" onClick={() => { setError(null); setEditingSetup(true); }} className="text-left text-sm font-semibold text-blue-700 underline-offset-2 hover:underline md:col-span-3">
+              <button type="button" onClick={() => { setError(null); if (localDraft) { setSavedSetup(null); return; } setEditingSetup(true); }} className="text-left text-sm font-semibold text-blue-700 underline-offset-2 hover:underline md:col-span-3">
                 {copy.editSavedSetup || "Edit this setup"}
               </button>
             </div>
@@ -756,7 +773,7 @@ export default function OnboardingPlanPage() {
         <div ref={strategySectionRef}>
           <Section
             title={copy.strategyTitle || "2. Strategy"}
-            subtitle={copy.strategySubtitle || "Link one strategy to the setup you just saved."}
+            subtitle={planLabels[2]}
             status={strategyDone}
             savedLabel={copy.savedLabel}
           >
@@ -858,7 +875,7 @@ export default function OnboardingPlanPage() {
                       disabled={!setupDone || !strategyValid || savingStrategy || loading}
                       className="inline-flex items-center justify-center rounded-2xl bg-blue-600 px-5 py-3 text-[11px] font-black uppercase tracking-[0.18em] text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {savingStrategy ? copy.strategySaving || "Saving strategy…" : copy.strategySave || "Save strategy"}
+                      {savingStrategy ? copy.strategySaving : planLabels[1]}
                     </button>
                   </div>
                 ) : editingStrategy ? (
@@ -917,7 +934,7 @@ export default function OnboardingPlanPage() {
         </div>
       ) : null}
 
-      {setupDone ? (
+      {reviewReady ? (
         <section ref={completionSectionRef} className="mt-6 rounded-[28px] border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
           <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div className="min-w-0">
@@ -926,10 +943,10 @@ export default function OnboardingPlanPage() {
                 {copy.successEyebrow || "Plan ready"}
               </div>
               <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-900">
-                {strategyDone ? copy.successTitle || "Your setup and strategy are saved" : copy.optionalPlanTitle || "Je setup is opgeslagen"}
+                {copy.successTitle || "Your plan is saved"}
               </h2>
               <p className="mt-2 text-sm font-semibold leading-relaxed text-slate-600">
-                {strategyDone ? copy.successMessage || "Review your plan, then continue when you are ready." : copy.optionalPlanBody || "Je kunt nu afronden. Een strategie en bot toevoegen kan later."}
+                {copy.successMessage || "Review your plan, then continue when you are ready."}
               </p>
             </div>
 
@@ -951,11 +968,6 @@ export default function OnboardingPlanPage() {
             />
             <SummaryRow label={copy.strategyTitle || "2. Strategy"} value={strategyDone ? savedStrategy?.name || strategy.name.trim() : copy.optionalLater || "Later toevoegen"} />
           </div>
-          {!strategyDone ? (
-            <button type="button" onClick={() => strategySectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className="mt-4 block text-sm font-bold text-blue-700 underline-offset-2 hover:underline">
-              {copy.optionalStrategyLink || "Optioneel: strategie toevoegen"}
-            </button>
-          ) : null}
           {strategyDone ? (
             <Link href={`/onboarding/automation?symbol=${encodeURIComponent(symbol)}&strategy_id=${encodeURIComponent(savedStrategy?.strategy_id ?? savedStrategy?.id ?? "")}`} className="mt-4 inline-block text-sm font-bold text-blue-700 underline-offset-2 hover:underline">
               {copy.optionalAutomationLink || "Optioneel: Paper-bot instellen"}
@@ -972,7 +984,7 @@ export default function OnboardingPlanPage() {
                 {copy.nextStepLabel || "Next step"}
               </div>
               <p className="mt-2 text-sm font-semibold text-slate-700">
-                {copy.nextStepSetup || "Save your setup to finish onboarding. You can add a strategy later."}
+                {planLabels[2]}
               </p>
             </div>
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-[11px] font-black uppercase tracking-[0.18em] text-slate-700">

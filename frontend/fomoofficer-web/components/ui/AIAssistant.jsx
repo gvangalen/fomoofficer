@@ -1,4 +1,6 @@
 "use client";
+
+import { CopySummary } from "@/components/workflows/PlanCopy";
 import { useForegroundSync } from "@/hooks/useForegroundSync";
 import { appendConversationSuffix, hasUnseenConversationReview } from "@/lib/conversationSync.mjs";
 
@@ -1379,7 +1381,7 @@ function AIAssistantContent({
       const setupDraft = finnProjectionDraft(projection?.setup_draft, "create_setup");
       const draftOperations = [
         "create_strategy", "create_bot",
-        "create_manual_trade_plan",
+        "copy_plan", "create_manual_trade_plan",
         "watchlist_add", "watchlist_remove",
         "create_indicator_configuration", "update_indicator_configuration", "delete_indicator_configuration",
       ];
@@ -2120,13 +2122,13 @@ function AIAssistantContent({
           return;
         }
         const reviewedName = action.display_context?.review_target_name;
-        if (action.display_context?.operation_id === "create_manual_trade_plan" && (
+        if (["create_manual_trade_plan", "copy_plan"].includes(action.display_context?.operation_id) && (
           !action.display_context.reviewed_payload_hash
           || latestProposal.payload_hash !== action.display_context.reviewed_payload_hash
           || JSON.stringify(latestProposal.requested_state || {}) !== JSON.stringify(action.display_context.requested_state || {})
         )) {
           retireProposalCards(new Set([action.proposal_id]));
-          showSnackbar("Dit handmatige tradeplan is gewijzigd. Bekijk eerst een nieuw voorstel.", "info");
+          showSnackbar("Het voorstel is gewijzigd. Bekijk eerst een nieuw voorbeeld.", "info");
           return;
         }
         if (reviewedName && latestProposal.review_target_name !== reviewedName) {
@@ -2195,6 +2197,8 @@ function AIAssistantContent({
           ? at("draftCards.traderProfileSaved", "Je traderprofiel is opgeslagen.")
           : operationId.startsWith("watchlist_")
           ? `${watchlistName} is ${operationId === "watchlist_remove" ? "uit je watchlist verwijderd" : "aan je watchlist toegevoegd"}.`
+          : operationId === "copy_plan"
+            ? "Concept bewaard zonder bot. Ga naar Mijn Plan om het afzonderlijk te bevestigen."
           : operationId === "create_manual_trade_plan"
             ? at("draftCards.manualTradeSaved", "Tradeplan {asset}/{quote} opgeslagen (plan {id}). Instap {entry}, hoeveelheid {quantity}, stop {stop}, doelen {targets}. Gepland verlies bij stop: {loss} {quote}. Er is geen order geplaatst of bot geactiveerd.", {
                 asset: savedTradePlan.asset || "–", quote: savedTradePlan.quote_currency || "–",
@@ -2206,6 +2210,9 @@ function AIAssistantContent({
           : operationId.includes("indicator_configuration")
             ? `${indicatorDisplayName(suppliedInputs.indicator || execution.action_result?.canonical_name)} is ${operationId.startsWith("delete_") ? "verwijderd uit" : operationId.startsWith("update_") ? "bijgewerkt in" : "toegevoegd aan"} ${categoryLabel || "je analyse"}${suppliedInputs.asset ? ` voor ${suppliedInputs.asset}` : ""}.`
             : null;
+        if (operationId === "copy_plan" && ["succeeded", "already_executed"].includes(execution.status)) {
+          window.dispatchEvent(new Event("plan-copy-saved"));
+        }
         const terminalText = analysisResultText || (execution.status === "already_executed"
           ? `${operationLabel} ‘${resultName}’ was al ${resultVerb}.`
           : `${operationLabel} ‘${resultName}’ is ${resultVerb}.`);
@@ -2729,6 +2736,22 @@ function AIAssistantContent({
           </div>
         </div>
       );
+    }
+    if (operationId === "copy_plan") {
+      const doc = displayContext.requested_state;
+      const ready = doc?.executable === false && doc.source?.plan_id && doc.destination && doc.setup?.name
+        && doc.strategy && Array.isArray(doc.existing) && Array.isArray(doc.missing);
+      return <section className="mt-3 space-y-3 rounded-2xl border border-blue-200 p-4 dark:border-blue-900">
+        <h3 className="font-bold">{at("draftCards.copyTitle", "Kopie als concept · Mijn Plan")}</h3>
+        {ready ? <CopySummary doc={doc} /> : <p>{at("draftCards.copyAgain", "Vraag een nieuw voorbeeld aan.")}</p>}
+        {ready && doc.existing.length > 0 && <a className="block text-sm font-bold text-blue-700 dark:text-blue-300" href="/setup">{"Bekijk bestaande plannen en concepten"}</a>}
+        {ready && !message.confirmationSuspended && <button type="button" className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white"
+          disabled={loading || executingAction} onClick={() => void handleExecuteAction(actionOnly[0])}>
+          {doc.existing.length ? "Bewaar als aparte variant" : "Bewaar als concept"}
+        </button>}
+        <button type="button" className="ml-2 text-sm font-bold" disabled={executingAction}
+          onClick={() => void handleCancelDraft(messages.indexOf(message))}>Annuleer</button>
+      </section>;
     }
     if (operationId === "create_manual_trade_plan") {
       const plan = displayContext.requested_state || {};

@@ -302,11 +302,57 @@ strategy, watchlist, key, bot activity or trade. It cannot delete an active
 or still-running child.
 
 `action_contract_acceptance` is the strict registry-wide profile. Before any
-product request it requires exactly one independent case for every active
-registry contract, all 16 safe write contracts, all nine declared natural
-lineage dependencies, and the complete acceptance evidence schema. Write
+product request it requires exactly one independent case for each of the 51
+active registry contracts, all 17 confirmation/execution contracts, all nine
+declared natural lineage dependencies, and the complete acceptance evidence schema. Write
 cases capture owner-scoped database snapshots before confirmation, after
 confirmation, after execution, and after idempotency replay.
+
+The 2026-12-30 one-plan contract distinguishes positive effects from two
+expected safe refusals: a standalone `delete_strategy` must not remove its
+parent plan, and `delete_setup` aimed at the same linked plan must also refuse
+to sever it. Both cases retain their execution/replay coverage and require the
+specific component-bound refusal plus unchanged target AND broad owner-state
+fingerprints. A generic failed execution, a successful deletion or a changed
+owner snapshot is a failure, never an accepted refusal. A whole-plan delete
+needs its own explicit UI request/confirmation; the runner never substitutes
+one after a component request.
+
+`copy_plan` is registered as **proposal-only**: it must follow construction of
+the source's complete setup/strategy in this matrix, present the exact expected
+source name, destination, setup type and inert review, and retain zero domain
+writes through publication. The runner also privately verifies that the exact
+source setup/strategy is a unique current pair owned by the QA fixture, with
+matching name and both row revisions. Its owner fingerprint includes curves,
+decisions and orders; these contents/IDs are not exported. DCA review includes
+the server's 64-hex rule hash. Product support does not itself authorize this
+QA profile. The runner rejects copy confirmation/execution even if the product
+safe-execution allowlist contains it or the action helper is called directly; a proposal PASS
+therefore does not prove a saved copy. Fixture-action permission is still
+required, and fixture identities never leave the host. A later execution route
+requires separate product/Security review and active-goal authorization, not a
+QA-runner allowlist workaround.
+
+The public [plan-copy QA contract](plan-copy-qa-contract-20261230.json) records
+the additional offline and live-UI dimensions for manual/CFO routes on web and
+mobile. It is not a protected manifest or live activation. The public unit
+preflight builds synthetic registry records and proves zero product requests;
+`--dry-preflight` also accepts the current fomoofficer.com origin without
+authenticating or relaxing its live profile allowlist. That origin's actual
+`action_contract_acceptance` runtime remains unsupported until separately
+reviewed; an offline preflight PASS is not a live workflow permission.
+the actual QA-owned manifest must be separately versioned before an approved
+official run. Historical sealed manifests/hashes remain unchanged and block
+when they do not satisfy the current registry/expectations.
+
+Static manifests may not contain `client_context.journey_reply` or
+`workspace_hints.journey_reply`. The signed post-save answer must come from
+the actual displayed current-owner card and its server response, never from a
+saved test key or by signing a bare `ja`. Test the card click and an unsigned
+typed `ja` separately; the existing manifest runner does not attest physical
+button interaction. Native Expo bundles and RN Web likewise do not attest a
+physical iOS/Android run. Missing native/login/fixture authority is UNTESTED or
+BLOCKED, not substituted with another account or surface.
 
 ## Security Boundary
 

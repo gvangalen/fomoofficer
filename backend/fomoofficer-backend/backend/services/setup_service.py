@@ -402,10 +402,32 @@ class SetupService:
         return [match for match in matches
                 if str(match.get("symbol") or "").upper() == str(symbol).upper()]
 
-    async def update_setup(self, setup_id: int, raw_payload: dict, user_id: int) -> dict:
+    async def update_setup(self, setup_id: int, raw_payload: dict, user_id: int, *, commit: bool = True) -> dict:
+        if raw_payload:
+            # Serialize all edits of the same pair including legacy callers.
+            lock = await self.session.execute(text(
+                """SELECT CASE WHEN EXISTS (
+                       SELECT FROM plan_link_review r WHERE r.setup_id=:id AND r.user_id=:uid
+                   ) THEN -1 ELSE id END FROM setups WHERE id=:id AND user_id=:uid FOR UPDATE"""
+            ), {"id": setup_id, "uid": user_id})
+            if lock.scalar_one_or_none() == -1:
+                raise HTTPException(409, "Deze historische koppeling moet eerst worden beoordeeld.")
         row = await self.repository.get_setup_by_id(setup_id, user_id)
         if not row:
             raise HTTPException(403, "Geen toegang tot setup")
+
+        if raw_payload:
+            links = (await self.session.execute(text("""
+                SELECT s.id, EXISTS (SELECT 1 FROM bot_configs b WHERE b.strategy_id=s.id) AS bound
+                FROM strategies s WHERE s.setup_id=:id AND s.user_id=:uid FOR UPDATE OF s
+            """), {"id": setup_id, "uid": user_id})).mappings().all()
+            if len(links) > 1 or any(link["bound"] for link in links):
+                raise HTTPException(409, "Een gekoppelde bot of oude variant blokkeert de wijziging van dit plan.")
+            from backend.services.plan_guard import require_unused_plan
+            await require_unused_plan(self.session, setup_id, links[0]["id"] if links else None)
+            if links and any(str(raw_payload[k]).strip().lower() != str(row.get(k)).strip().lower()
+                             for k in ("symbol", "timeframe", "setup_type") if k in raw_payload):
+                raise HTTPException(409, "Maak voor een andere markt, interval of aanpak een nieuw plan.")
 
         unknown_fields = set(raw_payload).difference(self.UPDATE_ALLOWED_FIELDS)
         if unknown_fields:
@@ -458,18 +480,19 @@ class SetupService:
         if updated_count == 0:
             raise HTTPException(404, "Kon setup niet updaten")
             
-        await self.session.commit()
-        await self._mark_setup_step_completed_best_effort(user_id)
-        self._notify_coach_feed(user_id, str(row.get("symbol") or ""), row.get("market_id"))
-        if raw_payload.get("symbol") and raw_payload["symbol"] != row.get("symbol"):
+        if commit:
+            await self.session.commit()
+            await self._mark_setup_step_completed_best_effort(user_id)
+            self._notify_coach_feed(user_id, str(row.get("symbol") or ""), row.get("market_id"))
+        if commit and raw_payload.get("symbol") and raw_payload["symbol"] != row.get("symbol"):
             self._notify_coach_feed(user_id, raw_payload["symbol"], raw_payload.get("market_id"))
         updated = await self.repository.get_setup_by_id(setup_id, user_id)
         return {"message": "Setup bijgewerkt", "setup": self._format_setup(updated)}
 
-    async def delete_setup(self, setup_id: int, user_id: int) -> dict:
+    async def delete_setup(self, setup_id: int, user_id: int, *, commit: bool = True) -> dict:
         dependents = await self.session.execute(
             text("""
-                SELECT s.name
+                SELECT COALESCE(NULLIF(trim(s.name), ''), 'Strategie')
                 FROM strategies s
                 WHERE s.setup_id = :setup_id AND s.user_id = :user_id
                 ORDER BY s.created_at ASC, s.id ASC
@@ -481,19 +504,22 @@ class SetupService:
             names = ", ".join(f"‘{name}’" for name in dependent_names)
             raise HTTPException(
                 409,
-                f"Deze setup is nog gekoppeld aan strategie {names}. Verwijder eerst de gekoppelde strategie.",
+                f"Deze setup is nog gekoppeld aan strategie {names}. Verwijder het volledige plan via Mijn Plan.",
             )
 
         owned = await self.repository.get_setup_by_id(setup_id, user_id)
         if owned is None:
             raise HTTPException(404, "Niet gevonden of geen toegang")
 
+        from backend.services.plan_guard import require_unused_plan
+        await require_unused_plan(self.session, setup_id, None)
         deleted = await self.repository.delete_setup(setup_id, user_id)
         if deleted == 0:
             raise HTTPException(404, "Niet gevonden of geen toegang")
-        await self.session.commit()
-        await self._mark_setup_step_completed_best_effort(user_id)
-        self._notify_coach_feed(user_id, str(owned.get("symbol") or ""), owned.get("market_id"))
+        if commit:
+            await self.session.commit()
+            await self._mark_setup_step_completed_best_effort(user_id)
+            self._notify_coach_feed(user_id, str(owned.get("symbol") or ""), owned.get("market_id"))
         return {"message": "Setup verwijderd"}
 
     @staticmethod

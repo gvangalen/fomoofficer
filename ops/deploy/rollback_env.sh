@@ -63,6 +63,8 @@ export FRONTEND_PORT
 # environment or an existing PM2 process still contains an earlier binding.
 export FINN_READ_COACH_CANARY_ENABLED=0
 export FINN_READ_COACH_CANARY_OWNER_IDS=""
+export PLAN_COPY_WRITERS=""
+export PLAN_COPY_REVIEW_OWNER=""
 export FINN_QA_USER_ID=""
 export FINN_LIVE_DIAGNOSTIC_ENABLED=0
 export FINN_LIVE_DIAGNOSTIC_QA_PUBLIC_KEY=""

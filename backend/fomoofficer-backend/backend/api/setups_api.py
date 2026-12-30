@@ -5,10 +5,94 @@ from typing import Optional, List
 
 from backend.infrastructure.database import get_db
 from backend.utils.auth_utils import get_current_user
-from backend.schemas.trading_schema import SetupCreateSchema
 from backend.services.setup_service import SetupService
 
+from pydantic import BaseModel, PositiveInt
+from backend.services.trading_plan_service import TradingPlanService
+
+
+class NewPlan(BaseModel):
+    setup: dict
+    strategy: dict
+
+    class Config:
+        extra = "forbid"
+
+
+class PlanEdit(NewPlan):
+    strategy_id: Optional[PositiveInt] = None
+    revision: str
+
+
 router = APIRouter()
+
+
+@router.get("/plans")
+async def get_plans(current_user: dict = Depends(get_current_user),
+                    db: AsyncSession = Depends(get_db)):
+    return await TradingPlanService(db).inventory(current_user["id"])
+
+
+@router.post("/plans", status_code=201)
+async def create_plan(body: NewPlan, current_user: dict = Depends(get_current_user),
+                      db: AsyncSession = Depends(get_db)):
+    return await TradingPlanService(db).create(current_user["id"], body.setup, body.strategy)
+
+
+from uuid import UUID
+from backend.services.plan_copy_service import CopyApproval, CopyConfirmation, CopyIntent, PlanCopyService
+
+
+@router.get("/plans/copies/access")
+async def copy_access(current_user: dict = Depends(get_current_user)):
+    """Never expose a cohort ID, entitlement source, or another owner's status."""
+    from backend.services.plan_guard import may_copy_plan
+    return {"copy_plans": may_copy_plan(current_user["id"])}
+
+
+@router.get("/plans/copies")
+async def copies(current_user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    return await PlanCopyService(db).pending(current_user["id"])
+
+
+@router.post("/plans/copies/preview")
+async def preview_copy(body: CopyIntent, current_user: dict = Depends(get_current_user),
+                       db: AsyncSession = Depends(get_db)):
+    return await PlanCopyService(db).preview(current_user["id"], body)
+
+
+@router.post("/plans/copies")
+async def save_copy(body: CopyApproval, current_user: dict = Depends(get_current_user),
+                    db: AsyncSession = Depends(get_db)):
+    result = await PlanCopyService(db).store(current_user["id"], body)
+    await db.commit()
+    return result
+
+
+@router.delete("/plans/copies/{draft_ref}")
+async def discard_copy(draft_ref: UUID, current_user: dict = Depends(get_current_user),
+                       db: AsyncSession = Depends(get_db)):
+    return await PlanCopyService(db).discard(current_user["id"], draft_ref)
+
+
+@router.post("/plans/copies/{draft_ref}/confirm")
+async def confirm_copy(draft_ref: UUID, body: CopyConfirmation, current_user: dict = Depends(get_current_user),
+                       db: AsyncSession = Depends(get_db)):
+    return await PlanCopyService(db).confirm(current_user["id"], draft_ref, body)
+
+
+@router.patch("/plans/{setup_id}")
+async def edit_plan(setup_id: int, body: PlanEdit, current_user: dict = Depends(get_current_user),
+                    db: AsyncSession = Depends(get_db)):
+    return await TradingPlanService(db).change(
+        current_user["id"], setup_id, body.strategy_id, body.setup, body.strategy, revision=body.revision,
+    )
+
+
+@router.delete("/plans/{setup_id}")
+async def delete_plan(setup_id: int, revision: str, strategy_id: Optional[int] = Query(None, gt=0),
+                      current_user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    return await TradingPlanService(db).remove(current_user["id"], setup_id, strategy_id, revision=revision)
 logger = logging.getLogger(__name__)
 
 async def get_setup_service(db: AsyncSession = Depends(get_db)):
@@ -25,16 +109,9 @@ async def save_setup(
 ):
     user_id = current_user["id"]
     raw_data = await request.json()
-    
-    # Valideer verplichte Pydantic velden expliciet
-    try:
-        payload = SetupCreateSchema(**raw_data)
-    except Exception as e:
-        logger.error(f"❌ Validatiefout in setup payload: {e}")
-        raise HTTPException(422, detail=f"Validatie mislukt: {str(e)}")
+    # Compatibility with older clients: an incomplete setup is only a draft.
+    return await TradingPlanService(service.session, setups=service).draft(user_id, raw_data)
 
-    # Rest van logica in service (hybride permissief)
-    return await service.save_setup(payload, raw_data, user_id)
 
 # ============================================================
 # 🔟 Laatste setup
@@ -95,7 +172,9 @@ async def update_setup(
 ):
     user_id = current_user["id"]
     raw_data = await request.json()
-    return await service.update_setup(setup_id, raw_data, user_id)
+    return await TradingPlanService(service.session).edit_part(
+        user_id, setup_id=setup_id, fields=raw_data, revision=request.headers.get("If-Match"),
+    )
 
 # ============================================================
 # 5️⃣ Setup verwijderen

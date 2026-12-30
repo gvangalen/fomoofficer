@@ -41,6 +41,7 @@ ACTION_SPECS = (
     ("delete_setup", "Verwijder de setup Matrix Delete Setup.", "Verwijder een setup.", "Verwijder de setup Matrix Delete Setup."),
     ("create_strategy", "Maak voor Matrix Strategy Parent een strategie met de naam Matrix Nieuwe Strategie, vaste uitvoering van 100 euro, entry 76000 EUR, stop-loss 72000 EUR, targets 83000 en 87000 EUR en gebalanceerd risico.", "Maak een strategie voor Matrix Strategy Parent.", "Maak voor Matrix Strategy Parent een strategie met de naam Matrix Nieuwe Strategie, vaste uitvoering van 100 euro, entry 76000 EUR, stop-loss 72000 EUR, targets 83000 en 87000 EUR en gebalanceerd risico."),
     ("update_strategy", "Werk Matrix Update Strategie bij en zet de basisinleg naar 120 euro.", "Werk een strategie bij.", "Werk Matrix Update Strategie bij en zet de basisinleg naar 120 euro."),
+    ("copy_plan", "Kopieer plan #{copy_parent} naar AAPL.", "Kopieer mijn plan.", "Kopieer plan #{copy_parent} naar AAPL."),
     ("delete_strategy", "Verwijder de strategie Matrix Delete Strategie.", "Verwijder een strategie.", "Verwijder de strategie Matrix Delete Strategie."),
     ("create_bot", "Maak een handmatige Paper-botconfiguratie met naam Matrix Nieuwe Bot voor mijn bestaande strategie Matrix Bot Parent. Totaalbudget 10 euro en Paper-startkapitaal 0 euro. Toon eerst een voorstel; plaats geen order en activeer geen live trading.", "Maak een bot.", "Maak een paper bot voor Matrix Bot Parent met de naam Matrix Nieuwe Bot."),
     ("update_bot", "Werk Matrix Update Bot bij en zet de cadence naar weekly.", "Werk een bot bij.", "Werk Matrix Update Bot bij en zet de cadence naar weekly."),
@@ -82,6 +83,7 @@ GUIDED_SLOT_ANSWERS = {
         "risk_profile": "Gebalanceerd risico.",
     },
     "update_strategy": ("Matrix Update Strategie.", "Zet de basisinleg op 120 euro."),
+    "copy_plan": ("Kopieer plan #{copy_parent} naar AAPL.",),
     "delete_strategy": ("Matrix Delete Strategie.",),
     "create_bot": ("Matrix Bot Parent.", "Noem hem Matrix Nieuwe Bot."),
     "update_bot": ("Matrix Update Bot.", "Zet de cadence op weekly."),
@@ -306,6 +308,12 @@ def _seed_fixtures(user_id: int) -> dict[str, int]:
             "paper_activation_setup": _insert_setup(connection, user_id, "Matrix Paper Activation Parent"),
         }
         fixtures["strategy_update"] = _insert_strategy(connection, user_id, fixtures["strategy_update_setup"], "Matrix Update Strategie")
+        fixtures["copy_parent"] = _insert_setup(connection, user_id, "Matrix Plan Copy Parent")
+        fixtures["copy_source"] = _insert_strategy(connection, user_id, fixtures["copy_parent"], "Matrix Source")
+        connection.execute(text("""
+            UPDATE strategies s SET symbol=p.symbol,timeframe=p.timeframe,market_id=p.market_id
+            FROM setups p WHERE p.id=:parent AND s.id=:child AND p.id=s.setup_id AND p.user_id=s.user_id
+        """), {"parent": fixtures["copy_parent"], "child": fixtures["copy_source"]})
         fixtures["strategy_delete"] = _insert_strategy(connection, user_id, fixtures["strategy_delete_setup"], "Matrix Delete Strategie")
         fixtures["bot_create_strategy"] = _insert_strategy(connection, user_id, fixtures["bot_create_setup"], "Matrix Bot Parent")
         bot_update_strategy = _insert_strategy(connection, user_id, fixtures["bot_update_setup"], "Matrix Update Bot Strategie")
@@ -735,6 +743,54 @@ def _run_contract(
             "polling_sse_parity": observed["polling_sse_contract_projection"],
             "elapsed_ms": observed["elapsed_ms"],
         })
+        if operation_id == "delete_strategy":
+            # A request to detach rules is strictly denied. Exercise both real routes, verify the
+            # exact policy decision, no proposal and both persisted identities.
+            follow = _run_follow_up(base_url, follow_up_token, spec, follow_up_fields)
+            result["incomplete_follow_up"] = follow
+            result["expected_contract_outcome"] = "denied_before_proposal_both_components_preserved"
+            def guarded(turn, owner, seeded):
+                reread = _runtime_record(turn)
+                with sync_engine.connect() as db:
+                    decision = db.execute(text("""
+                        SELECT allowed, proposal_allowed, decision_json->'blocking_codes',
+                               confirmation_required, execution_allowed
+                        FROM finn_v2_policy_decisions
+                        WHERE user_id=:owner AND run_id=:turn AND operation_type='delete_strategy'
+                    """), {"owner": owner, "turn": turn}).one()
+                    still_paired = db.execute(text("""
+                        SELECT count(*) FROM strategies s JOIN setups p
+                        ON s.setup_id=p.id AND p.user_id=s.user_id
+                        WHERE p.user_id=:owner AND p.id=:parent AND s.id=:child
+                    """), {"owner": owner, "parent": seeded["strategy_delete_setup"],
+                             "child": seeded["strategy_delete"]}).scalar_one()
+                return all((
+                    decision[0] is False, decision[1] is False,
+                    "plan_component_delete_forbidden" in decision[2],
+                    decision[3] is False and decision[4] is False,
+                    not reread["proposal"], not reread["terminal_projection"].get("proposal_lifecycle"),
+                    not reread["terminal_projection"].get("action_result"),
+                    not (reread["terminal_projection"].get("action_draft") or {}).get("open_proposal_id"),
+                    still_paired == 1,
+                ))
+            result["component_protected"] = guarded(observed["run_id"], user_id, fields)
+            result["followup_protected"] = guarded(
+                follow["follow_up_run_id"], int(follow_up_user["id"]), follow_up_fields,
+            )
+            if all((result["selector_result"]["final_operation_id"] == operation_id,
+                    result["selector_result"]["initial_operation_id"] == operation_id,
+                    (result["supplied_inputs"].get("strategy_id") == fields["strategy_delete"]),
+                    not result["missing_inputs"], result["runtime_contract_id"],
+                    result["dispatch_count"] == 1, result["attempt_count"] == 1,
+                    result["polling_sse_parity"], result["terminal_status"] == "completed",
+                    result["component_protected"], result["followup_protected"],
+                    follow["initial_operation_id"] == operation_id,
+                    "strategy_id" in follow["initial_missing_inputs"],
+                    follow["follow_up_operation_id"] == operation_id, follow["conversation_reused"],
+                    follow["follow_up_supplied_inputs"].get("strategy_id") == follow_up_fields["strategy_delete"],
+                    not follow["follow_up_missing_inputs"], not follow["proposal_after_follow_up"])):
+                result["status"] = "PASS"
+            return result
         reply = {}
         if proposal:
             lifecycle = _proposal_lifecycle(
@@ -746,6 +802,16 @@ def _run_contract(
                 mutation_pace_seconds=mutation_pace_seconds,
             )
             result.update(lifecycle)
+            if operation_id == "copy_plan":
+                with sync_engine.connect() as db:
+                    result["inert_copy_proven"] = bool(db.execute(text("""
+                        SELECT count(*)=1 AND bool_and(confirmed_plan_id IS NULL
+                            AND confirmed_strategy_id IS NULL AND document->'executable'='false'::jsonb
+                            AND document->'setup'->>'symbol'='AAPL')
+                            AND (SELECT count(*) FROM setups WHERE user_id=:uid AND symbol='AAPL')=0
+                            AND (SELECT count(*) FROM bot_configs WHERE user_id=:uid AND symbol='AAPL')=0
+                        FROM plan_copy_drafts WHERE user_id=:uid
+                    """), {"uid": user_id}).scalar_one())
         if operation_id == "create_setup":
             result["journey_unbound_safe"] = _plain_reply_check(
                 base_url, other_token, message, mutation_pace_seconds)
@@ -974,6 +1040,7 @@ def _run_contract(
             result.get("attempt_count") == 1,
             observed["polling_sse_contract_projection"],
             lifecycle_ok,
+            operation_id != "copy_plan" or result.get("inert_copy_proven"),
             (operation_id != "save_trader_profile" or result.get("trader_profile_safe")),
             (operation_id != "save_trader_profile" or result.get("profile_discovery_save_safe")),
             (operation_id != "create_manual_trade_plan" or result.get("manual_trade_plan_safe")),

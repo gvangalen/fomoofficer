@@ -193,6 +193,7 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
     """Use the production SQL projections with local rows, never a fake owner filter."""
     _, engine, _ = two_accounts
     with engine.begin() as conn:
+        conn.execute(text("""CREATE TABLE plan_link_review (user_id INTEGER NOT NULL, strategy_id INTEGER PRIMARY KEY)"""))
         conn.execute(text("""CREATE TABLE bot_configs (
             id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, is_active BOOLEAN, is_live BOOLEAN,
             mode TEXT, cadence TEXT, risk_profile TEXT, budget_total_eur NUMERIC,
@@ -223,8 +224,14 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
         conn.execute(text("""CREATE TABLE daily_reports (
             id INTEGER, user_id INTEGER, report_date DATE, report_text TEXT)"""))
         for owner in (1, 2):
+            conn.execute(text("INSERT INTO plan_link_review (user_id,strategy_id) VALUES (:owner,:strategy)"),
+                         {"owner": owner, "strategy": owner * 1000})
+            # Config 10 has its own disputed link. Config 20 must not inherit
+            # that hold even if a link from another principal is supplied.
             conn.execute(text("INSERT INTO bot_configs (id,user_id,name,is_live,is_active,broker_connection_id,broker_credential_version) VALUES (:id,:owner,:name,TRUE,FALSE,:account,1)"),
                          {"id": owner * 10, "owner": owner, "name": f"bot-{owner}", "account": owner * 1000})
+            conn.execute(text("UPDATE bot_configs SET strategy_id=1000 WHERE id=:id AND user_id=:owner"),
+                         {"id": owner * 10, "owner": owner})
             conn.execute(text("""INSERT INTO bot_orders
                 (id,user_id,bot_id,idempotency_key,symbol,side,status,execution_environment,exchange_name,broker_connection_id,broker_credential_version,broker_credential_id,broker_region)
                 VALUES (:id,:owner,:bot,:key,'BTC','buy','filled','live','bitvavo',:account,1,:credential,'eu')"""),
@@ -248,6 +255,8 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
                 assert [row["id"] for row in rows] == [owner * 10]
                 assert rows[0]["broker_connection_id"] == owner * 1000
                 assert await bots.get_bot_config(owner, foreign * 10) is None
+                own = await bots.get_bot_config(owner, owner * 10)
+                assert bool(own["plan_on_hold"]) is (owner == 1)
                 assert await bots.get_manual_order_by_idempotency_key(owner, f"key-{foreign}") is None
                 assert (await bots.get_manual_order_by_idempotency_key(owner, f"key-{owner}"))["id"] == owner * 100
                 assert (await reports.get_latest_report(owner, "daily_reports"))["report_text"] == f"report-{owner}"

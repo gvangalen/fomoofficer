@@ -168,13 +168,22 @@ def test_watchlist_remove_can_target_explicit_legacy_base_row():
     assert session.calls[1][1] == {"row_id": 11, "user_id": 390}
 
 
+@pytest.fixture(autouse=True)
+def synthetic_plan_owner(monkeypatch):
+    # Local synthetic actors only; the copy tests also exercise a closed rollout.
+    monkeypatch.setenv("APP_ENV", "test")
+    monkeypatch.setenv("PLAN_DRAFT_WRITERS", "all")
+    monkeypatch.setenv("PLAN_EDIT_WRITERS", "all")
+
+
 def test_confirmed_dca_creates_setup_and_strategy_in_one_transaction(monkeypatch):
     monkeypatch.setattr("backend.infrastructure.repositories.onboarding_repository.OnboardingRepository.mark_step_completed", AsyncMock())
     @asynccontextmanager
     async def savepoint():
         yield
 
-    session = SimpleNamespace(commit=AsyncMock(), begin_nested=savepoint)
+    session = SimpleNamespace(commit=AsyncMock(), begin_nested=savepoint,
+                              execute=AsyncMock(return_value=SimpleNamespace(all=lambda: [(91, 92, "5", "5")])))
     registry = FinnV2ActionAdapterRegistry(session)
     registry.flags.execute_setup_changes_enabled = lambda: True
     registry.setups.save_setup = AsyncMock(return_value={"setup_id": 91, "name": "BTC Smart"})
@@ -208,7 +217,8 @@ def test_confirmed_inverse_smart_dca_saves_score_trigger_without_weekday(monkeyp
     async def savepoint():
         yield
 
-    session = SimpleNamespace(commit=AsyncMock(), begin_nested=savepoint)
+    session = SimpleNamespace(commit=AsyncMock(), begin_nested=savepoint,
+                              execute=AsyncMock(return_value=SimpleNamespace(all=lambda: [(91, 92, "5", "5")])))
     registry = FinnV2ActionAdapterRegistry(session)
     registry.flags.execute_setup_changes_enabled = lambda: True
     registry.setups.save_setup = AsyncMock(return_value={"setup_id": 91, "name": "BTC inverse"})
@@ -240,7 +250,8 @@ def test_confirmed_sma_trade_plan_saves_exact_pair_and_rule_atomically(monkeypat
     async def savepoint():
         yield
 
-    session = SimpleNamespace(commit=AsyncMock(), begin_nested=savepoint)
+    session = SimpleNamespace(commit=AsyncMock(), begin_nested=savepoint,
+                              execute=AsyncMock(return_value=SimpleNamespace(all=lambda: [(91, 92, "5", "5")])))
     registry = FinnV2ActionAdapterRegistry(session)
     registry.flags.execute_setup_changes_enabled = lambda: True
     registry.setups.save_setup = AsyncMock(return_value={"setup_id": 91, "name": "BTC SMA50"})
@@ -314,7 +325,8 @@ def test_failed_dca_strategy_write_rolls_back_the_setup():
             events.append("rollback_to_savepoint")
             raise
 
-    session = SimpleNamespace(commit=AsyncMock(), begin_nested=savepoint)
+    session = SimpleNamespace(commit=AsyncMock(), begin_nested=savepoint,
+                              execute=AsyncMock(return_value=SimpleNamespace(all=lambda: [(91, 92, "5", "5")])))
     registry = FinnV2ActionAdapterRegistry(session)
     registry.flags.execute_setup_changes_enabled = lambda: True
     registry.setups.save_setup = AsyncMock(return_value={"setup_id": 91})
@@ -541,19 +553,30 @@ def test_create_strategy_adapter_delegates_to_existing_strategy_service():
     assert result["allow_incomplete_trade_draft"] is False
 
 
-def test_update_strategy_normalizes_natural_execution_mode_before_persistence():
+def test_update_strategy_normalizes_natural_execution_mode_before_persistence(monkeypatch):
+    from backend.services.trading_plan_service import TradingPlanService
+    from unittest.mock import AsyncMock, MagicMock
+
     class _Strategies:
-        async def update_strategy(self, strategy_id, fields, user_id):
+        async def update_strategy(self, strategy_id, fields, user_id, *, commit):
+            assert not commit
             return {"strategy_id": strategy_id, "fields": fields, "user_id": user_id}
 
-    registry = FinnV2ActionAdapterRegistry(session=object())
+    db = MagicMock()
+    db.commit = AsyncMock()
+    registry = FinnV2ActionAdapterRegistry(session=db)
     registry.flags.execute_strategy_changes_enabled = lambda: True
     registry.strategies = _Strategies()
-
+    monkeypatch.setattr(TradingPlanService, "binding", AsyncMock(return_value=(6, 12, "71.72")))
+    lock = AsyncMock()
+    monkeypatch.setattr(TradingPlanService, "_lock", lock)
     result = asyncio.run(registry._update_strategy(
         390,
-        {"change": {"strategy_id": 12, "changed_fields": {"execution_mode": "automatisch"}}},
+        {"change": {"strategy_id": 12, "plan_revision": "71.72",
+                    "changed_fields": {"execution_mode": "automatisch"}}},
     ))
+    lock.assert_awaited_once_with(390, 6, 12, "71.72")
+    db.commit.assert_awaited_once()
 
     assert result["fields"] == {"execution_mode": "fixed"}
 

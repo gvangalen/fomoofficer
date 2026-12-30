@@ -1065,6 +1065,9 @@ def _explicit_create_operation_request(message: str) -> str | None:
     """
     if FinnV2OperationClassificationService._explicit_denied_creation_request(message):
         return None
+    from backend.domain.plan_copy_request import copy_requested
+    if copy_requested(message):
+        return "copy_plan"
     manual_plan_request = bool(re.search(
         r"\b(?:handmatig(?:e)?|manual|manuell(?:e|er|es)?)\b"
         r"[^.!?\n]{0,90}\b(?:trade(?:voorstel|plan)?|trading[ -]?plan|orderplan)\b",

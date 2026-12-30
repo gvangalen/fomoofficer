@@ -3328,19 +3328,33 @@ def _acceptance_cases(module):
         })
     non_lineage = [case for case in cases if not case["lineage_dependency"]]
     by_operation = {case["expected_operation_id"]: case for case in cases}
-    return non_lineage + [by_operation[operation] for operation in module.NATURAL_LINEAGE_SEQUENCE]
+    copy_case = by_operation["copy_plan"]
+    copy_case.update(fixture_action="proposal", idempotency_replay=False, expected_copy_plan={
+        "source_name": "QA Source {{qa_run_namespace}}", "destination": "SOL/EUR", "setup_type": "dca",
+    })
+    for operation, refusal in module.COMPONENT_REFUSALS.items():
+        by_operation[operation]["expected_execution_refusal"] = refusal
+    ordered = [case for case in non_lineage if case is not copy_case]
+    for operation in module.NATURAL_LINEAGE_SEQUENCE:
+        ordered.append(by_operation[operation])
+        if operation == "create_strategy":
+            ordered.append(copy_case)
+    return ordered
 
 
-def test_action_contract_acceptance_dry_preflight_requires_50_17_and_9():
+def test_action_contract_acceptance_dry_preflight_requires_51_17_and_9():
     module = _module()
     result = module.action_contract_acceptance_preflight(
         _acceptance_cases(module), fixture_namespace="qa-acceptance-a1b2c3d4",
     )
 
-    assert result["active_contracts_recognized"] == 50
-    assert result["contract_cases_recognized"] == 50
+    assert result["active_contracts_recognized"] == 51
+    assert result["contract_cases_recognized"] == 51
     assert result["write_contracts_recognized"] == 17
     assert result["lineage_dependencies_recognized"] == 9
+    assert result["proposal_only_contracts_recognized"] == 1
+    assert result["expected_safe_refusals_recognized"] == 2
+    assert result["copy_plan_execution_supported"] is False
     assert result["product_calls_executed"] == 0
     assert result["workflow_dispatch_available"] is True
     assert set(result["acceptance_evidence_fields_supported"]) == module.ACCEPTANCE_EXPECTATION_FIELDS
@@ -3353,6 +3367,466 @@ def test_action_contract_acceptance_rejects_incomplete_registry_coverage():
         module.action_contract_acceptance_preflight(
             _acceptance_cases(module)[:-1], fixture_namespace="qa-acceptance-a1b2c3d4",
         )
+
+
+@pytest.mark.parametrize("mode", ["read_only", "confirmation", "safe_execution"])
+def test_acceptance_cannot_misreport_copy_execution_or_omit_review(mode):
+    module = _module()
+    cases = _acceptance_cases(module)
+    next(case for case in cases if case["expected_operation_id"] == "copy_plan")["fixture_action"] = mode
+    with pytest.raises(ValueError, match="acceptance_copy_plan_proposal_coverage_invalid"):
+        module.action_contract_acceptance_preflight(cases, fixture_namespace="qa-public-preflight")
+
+
+@pytest.mark.parametrize("operation", ["delete_strategy", "delete_setup"])
+def test_acceptance_component_removal_requires_explicit_safe_refusal(operation):
+    module = _module()
+    cases = _acceptance_cases(module)
+    next(case for case in cases if case["expected_operation_id"] == operation).pop("expected_execution_refusal")
+    with pytest.raises(ValueError, match="acceptance_strategy_refusal_coverage_invalid"):
+        module.action_contract_acceptance_preflight(cases, fixture_namespace="qa-public-preflight")
+
+
+def test_copy_source_must_precede_copy_in_registry_acceptance():
+    module = _module()
+    cases = _acceptance_cases(module)
+    copy_case = next(case for case in cases if case["expected_operation_id"] == "copy_plan")
+    cases.remove(copy_case)
+    cases.insert(0, copy_case)
+    with pytest.raises(ValueError, match="acceptance_copy_plan_source_order_invalid"):
+        module.action_contract_acceptance_preflight(cases, fixture_namespace="qa-public-preflight")
+
+
+def _copy_qa_case():
+    return {"case_id": "public-copy", "message": "Kopieer mijn volledige eigen bronplan naar SOL/EUR.",
+            "expected_operation_id": "copy_plan", "fixture_action": "proposal",
+            "expected_copy_plan": {"source_name": "QA Source", "destination": "SOL/EUR", "setup_type": "dca"},
+            "client_context": {"fixture_namespace": "qa-public-preflight"}}
+
+
+def _copy_qa_document():
+    return {"executable": False, "source": {"plan_id": 71, "strategy_id": 81, "revision": "10.20", "name": "QA Source", "bots": []},
+            "setup": {"name": "QA Copy", "setup_type": "dca"},
+            "strategy": {"execution_mode": "fixed"}, "destination": "SOL/EUR",
+            "existing": [], "missing": ["Bedrag"], "exact_amount_review": True, "rule_hash": "a" * 64}
+
+
+def _qa_owner_snapshot():
+    return {"owner_scoped": True, "row_count": 1, "state_sha256": "stable-target",
+            "owner_domain_state_sha256": "stable-owner", "broker_order_count": 0, "live_bot_count": 0}
+
+
+def test_copy_manifest_is_proposal_only_and_requires_fixture_permission(tmp_path, monkeypatch):
+    module = _module()
+    (tmp_path / "public.json").write_text(json.dumps({"cases": [_copy_qa_case()]}))
+    monkeypatch.delenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", raising=False)
+    with pytest.raises(ValueError, match="fixture_actions_not_authorized"):
+        module.load_manifest(manifest_root=tmp_path, manifest_id="public", fixture_namespace="qa-public-preflight")
+    monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", "1")
+    cases = module.load_manifest(manifest_root=tmp_path, manifest_id="public", fixture_namespace="qa-public-preflight")
+    assert cases[0]["fixture_action"] == "proposal"
+    # Product support must not silently expand this profile's QA permissions.
+    from backend.services import finn_v2_execution_gate_service as gate
+    monkeypatch.setattr(gate, "SAFE_FIXTURE_EXECUTION_OPERATION_TYPES",
+                        gate.SAFE_FIXTURE_EXECUTION_OPERATION_TYPES | {"copy_plan"})
+    case = {**_copy_qa_case(), "fixture_action": "safe_execution"}
+    (tmp_path / "public.json").write_text(json.dumps({"cases": [case]}))
+    with pytest.raises(ValueError, match="copy_plan_fixture_execution_forbidden"):
+        module.load_manifest(manifest_root=tmp_path, manifest_id="public", fixture_namespace="qa-public-preflight")
+
+
+@pytest.mark.parametrize("mode", ["confirmation", "safe_execution"])
+def test_copy_action_cannot_escalate_even_if_called_without_manifest(mode, monkeypatch):
+    module = _module()
+    monkeypatch.setattr(module, "request_json", lambda **kwargs: pytest.fail("product call"))
+    result = module._run_fixture_action(base_url="https://example.test", token="mock",
+        case={**_copy_qa_case(), "fixture_action": mode}, terminal={})
+    assert result["error_category"] == "copy_plan_fixture_execution_forbidden"
+    assert result["execute_status"] is None
+
+
+def test_copy_review_reads_and_publishes_but_never_confirms_or_executes(monkeypatch):
+    module = _module()
+    calls = []
+    def request(**kwargs):
+        calls.append(kwargs)
+        if kwargs["url"].endswith("/publish"):
+            return 200, {"confirmation_token": "private-test-only", "payload_hash": "hash"}, 1.0, None
+        return 200, {"operation_type": "copy_plan", "requested_state": _copy_qa_document()}, 1.0, None
+    monkeypatch.setattr(module, "request_json", request)
+    monkeypatch.setattr(module, "owner_scoped_database_snapshot", lambda **kwargs: _qa_owner_snapshot())
+    monkeypatch.setattr(module, "copy_plan_source_evidence", lambda document: {"passed": True})
+    result = module._run_fixture_action(base_url="https://example.test", token="mock", case=_copy_qa_case(),
+        terminal={"response": {"proposal_id": "mock-proposal"}}, database_before_run=_qa_owner_snapshot())
+    assert result["copy_plan_proposal_evidence"]["passed"] is True
+    assert result["no_write_during_proposal"] is True
+    assert result["no_write_after_publish"] is True
+    assert len(calls) == 2
+    assert not any(call["url"].endswith(("/confirm", "/execute")) for call in calls)
+    assert result["confirm_status"] is result["execute_status"] is None
+    assert "private-test-only" not in json.dumps(result)
+
+
+@pytest.mark.parametrize("change", [
+    {"executable": True}, {"destination": "ETH/EUR"}, {"rule_hash": None},
+    {"rule_hash": "not-a-hash"}, {"source": {"plan_id": True, "name": "QA Source", "bots": []}},
+    {"source": {"plan_id": 71, "name": "Other Source", "bots": []}},
+])
+def test_copy_mismatched_review_is_never_published(change, monkeypatch):
+    module = _module()
+    calls = []
+    def request(**kwargs):
+        calls.append(kwargs)
+        return 200, {"operation_type": "copy_plan", "requested_state": {**_copy_qa_document(), **change}}, 1, None
+    monkeypatch.setattr(module, "request_json", request)
+    monkeypatch.setattr(module, "owner_scoped_database_snapshot", lambda **kwargs: _qa_owner_snapshot())
+    result = module._run_fixture_action(base_url="https://example.test", token="mock", case=_copy_qa_case(),
+        terminal={"response": {"proposal_id": "mock-proposal"}}, database_before_run=_qa_owner_snapshot())
+    assert result["error_category"] == "copy_plan_proposal_invalid"
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("row", [None,
+    {"name": "QA Source", "setup_version": "10", "strategy_version": "20", "child_count": 1},
+    {"name": "QA Source", "setup_version": "10", "strategy_version": "21", "child_count": 1},
+    {"name": "Other Source", "setup_version": "10", "strategy_version": "20", "child_count": 1},
+    {"name": "QA Source", "setup_version": "10", "strategy_version": "20", "child_count": 2},
+])
+def test_copy_source_requires_current_unique_owner_pair(row, monkeypatch):
+    module = _module()
+    class Result:
+        def mappings(self):
+            return self
+        def one_or_none(self):
+            return row
+    class Session:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            pass
+        async def execute(self, statement, params):
+            assert params == {"owner": 90001, "parent": 71, "strategy": 81}
+            query = str(statement)
+            assert "su.user_id=:owner" in query and "st.user_id=su.user_id" in query
+            assert "st.setup_id=su.id" in query and "st.id=:strategy" in query
+            assert "child.setup_id=su.id" in query
+            return Result()
+    monkeypatch.setenv("FINN_QA_USER_ID", "90001")
+    monkeypatch.setitem(sys.modules, "backend.infrastructure.database", types.SimpleNamespace(async_session_factory=Session))
+    result = asyncio.run(module._load_copy_plan_source_evidence(_copy_qa_document()))
+    expected = row == {"name": "QA Source", "setup_version": "10", "strategy_version": "20", "child_count": 1}
+    assert result["passed"] is expected
+    assert "QA Source" not in json.dumps(result)
+    assert "90001" not in json.dumps(result)
+
+
+def test_copy_unproved_owner_source_stops_before_publish(monkeypatch):
+    module = _module()
+    calls = []
+    def request(**kwargs):
+        calls.append(kwargs)
+        return 200, {"operation_type": "copy_plan", "requested_state": _copy_qa_document()}, 1, None
+    monkeypatch.setattr(module, "request_json", request)
+    monkeypatch.setattr(module, "owner_scoped_database_snapshot", lambda **kwargs: _qa_owner_snapshot())
+    monkeypatch.setattr(module, "copy_plan_source_evidence", lambda document: {"passed": False})
+    result = module._run_fixture_action(base_url="https://example.test", token="mock", case=_copy_qa_case(),
+        terminal={"response": {"proposal_id": "mock-proposal"}}, database_before_run=_qa_owner_snapshot())
+    assert result["error_category"] == "copy_plan_source_not_proven"
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("operation", ["delete_strategy", "delete_setup"])
+@pytest.mark.parametrize("fault", [None, "wrong_error", "succeeded", "changed_owner", "wrong_operation", "replay_changed"])
+def test_component_refusal_requires_exact_failed_result_and_unchanged_owner(operation, fault, monkeypatch):
+    module = _module()
+    calls = []
+    error = (module.STRATEGY_COMPONENT_REFUSAL_ERROR if operation == "delete_strategy" else
+             "409: Deze setup is nog gekoppeld aan strategie ‘QA Strategy’. Verwijder het volledige plan via Mijn Plan.")
+    execution = {"operation_type": operation, "status": "failed", "error_codes": [error]}
+    if fault == "wrong_error":
+        execution["error_codes"] = ["database unavailable"]
+    if fault == "succeeded":
+        execution["status"] = "succeeded"
+    if fault == "wrong_operation":
+        execution["operation_type"] = "delete_bot"
+    def request(**kwargs):
+        calls.append(kwargs)
+        if kwargs["url"].endswith("/publish"):
+            return 200, {"confirmation_token": "test-only", "payload_hash": "hash"}, 1, None
+        if kwargs["url"].endswith("/confirm"):
+            return 200, {}, 1, None
+        if kwargs["url"].endswith("/execute"):
+            if fault == "replay_changed" and sum(c["url"].endswith("/execute") for c in calls) == 2:
+                return 200, {**execution, "status": "succeeded"}, 1, None
+            return 200, execution, 1, None
+        return 200, {"operation_type": operation}, 1, None
+    def snapshot(**kwargs):
+        assert kwargs["operation_id"] == operation
+        if fault == "changed_owner" and any(c["url"].endswith("/execute") for c in calls):
+            return {**_qa_owner_snapshot(), "owner_domain_state_sha256": "plan-was-deleted"}
+        return _qa_owner_snapshot()
+    monkeypatch.setattr(module, "request_json", request)
+    monkeypatch.setattr(module, "owner_scoped_database_snapshot", snapshot)
+    result = module._run_fixture_action(base_url="https://example.test", token="mock",
+        case={"fixture_action": "safe_execution", "expected_operation_id": operation,
+              "expected_execution_refusal": module.COMPONENT_REFUSALS[operation], "idempotency_replay": True,
+              "client_context": {"fixture_namespace": "qa-public-preflight"}},
+        terminal={"response": {"proposal_id": "mock-proposal"}}, database_before_run=_qa_owner_snapshot())
+    assert result["expected_refusal_evidence"]["passed"] is (fault is None)
+    assert result["outcome"] == ("refused" if fault is None else "refusal_evidence_failed")
+    assert (result.get("error_category") is None) is (fault is None)
+    assert "error_codes" not in result["execution"]
+    assert all("/api/assistant/v2/proposals/" in call["url"] for call in calls)
+
+
+def test_static_journey_key_is_forbidden_in_manifest(tmp_path):
+    module = _module()
+    case = {"case_id": "unbound-yes", "message": "ja", "client_context": {
+        "journey_reply": {"answer": "ja", "step": "strategy", "key": "a" * 64}}}
+    (tmp_path / "public.json").write_text(json.dumps({"cases": [case]}))
+    with pytest.raises(ValueError, match="manifest_journey_reply_literal_forbidden"):
+        module.load_manifest(manifest_root=tmp_path, manifest_id="public")
+
+
+def test_public_copy_contract_preserves_routes_boundaries_and_negative_cases():
+    contract = json.loads((REPO_ROOT / "docs/operations/plan-copy-qa-contract-20261230.json").read_text())
+    assert contract["activation"] == "NOT_READY_TEST_MATERIAL_ONLY"
+    preflight = contract["registry_preflight"]
+    assert preflight["contracts"] == 51
+    assert preflight["execution_contracts"] == 17
+    assert preflight["natural_lineage_dependencies"] == 9
+    assert preflight["proposal_only"] == ["copy_plan"]
+    assert preflight["expected_safe_refusals"] == ["delete_strategy", "delete_setup"]
+    assert preflight["copy_execution_authorized"] is False
+    assert preflight["product_calls"] == 0
+    scope = contract["live_scope_required"]
+    assert scope["routes"] == ["manual", "cfo"]
+    assert scope["rn_web_is_native_acceptance"] is False
+    assert scope["protected_runner_token_is_browser_login"] is False
+    assert scope["fixture_writes_require_goal_specific_permission"] is True
+    cases = {case["id"]: case for case in contract["cases"]}
+    assert len(cases) == len(contract["cases"]) == 12
+    assert set(cases) == {
+        "copy-preview-cancel", "copy-draft-resume", "copy-existing-variant", "copy-dca-fixed",
+        "copy-dca-variable", "copy-trade-market", "copy-source-history", "copy-stale-owner-negative",
+        "copy-replay-atomicity", "component-delete-refusal", "journey-card-bound", "journey-bare-yes",
+    }
+    assert "return-to-30-still-unchecked" in cases["copy-dca-fixed"]["expect"]
+    assert "no-automatic-whole-plan-delete" in cases["component-delete-refusal"]["expect"]
+    assert "fresh-server-journey-reply" in cases["journey-card-bound"]["expect"]
+    assert "no-synthetic-journey-key" in cases["journey-bare-yes"]["expect"]
+
+
+def test_copy_ui_consent_is_single_owner_and_does_not_activate_runner_execution():
+    contract = json.loads((REPO_ROOT / "docs/operations/plan-copy-qa-contract-20261230.json").read_text())
+    assert contract["schema_version"] == 3
+    auth = contract["goal_authorization"]
+    assert auth["user_authorized"] is True
+    assert auth["actual_live_activation"] is False
+    assert auth["scope"] == "existing_protected_test_owner_only"
+    assert auth["server_cohort_required"] is True
+    assert auth["principal_from_authenticated_session"] is True
+    assert auth["cohort_binding"] == "canonical_server_qa_owner_no_client_override"
+    assert contract["registry_preflight"]["authorization_scope"] == "legacy_registry_profile_not_goal_specific_ui"
+    assert contract["registry_preflight"]["copy_execution_authorized"] is False
+
+
+def test_copy_ui_consent_never_overrides_cfo_flags_or_existing_object_boundaries():
+    contract = json.loads((REPO_ROOT / "docs/operations/plan-copy-qa-contract-20261230.json").read_text())
+    auth = contract["goal_authorization"]
+    assert auth["never_change_feature_flags"] is True
+    assert auth["automatic_manual_fallback"] is False
+    assert auth["on_cfo_blocked"] == "proposal_only_if_permitted_then_separate_user_manual_review"
+    assert set(auth["forbidden_existing_mutations"]) == {
+        "plans", "strategies", "curves", "bots", "orders", "decisions", "history",
+        "broker_credentials", "profile", "watchlist",
+    }
+    assert set(contract["server_cohort_preflight_required"]) == {
+        "canonical_qa_owner_marker", "copy_cohort_exactly_canonical_owner",
+        "authenticated_owner_matches_cohort", "api_worker_same_cohort",
+        "manual_source_create_and_cleanup_effectively_allowed",
+        "cfo_kill_switch_and_setup_strategy_flags_observed", "sanitized_booleans_only_no_identifiers",
+    }
+
+
+def test_copy_ui_cleanup_requires_exact_new_objects_and_never_forces_confirmation():
+    contract = json.loads((REPO_ROOT / "docs/operations/plan-copy-qa-contract-20261230.json").read_text())
+    auth = contract["goal_authorization"]
+    assert auth["allowed_cleanup"] == ["exact_new_copy_draft", "exact_new_copy_plan"]
+    assert auth["cleanup_temporary_source_requires_explicit_goal_entry"] is True
+    cleanup = contract["cleanup_contract"]
+    for key in ("never_delete_by_name_pattern_alone", "never_delete_existing_source",
+                "never_use_build_or_manual_sql", "never_confirm_a_blocked_draft_just_to_delete_it",
+                "confirmed_draft_and_curve_retention_must_be_accounted_for"):
+        assert cleanup[key] is True
+    assert cleanup["missing_discard_route"] == "retain_inert_record_and_report_cleanup_blocked"
+    assert cleanup["unexpected_owner_revision_bot_or_history"] == "stop_and_quarantine_no_delete"
+
+
+def test_copy_ui_budget_keeps_all_four_cells_without_replacement_retries():
+    contract = json.loads((REPO_ROOT / "docs/operations/plan-copy-qa-contract-20261230.json").read_text())
+    budget = contract["bounded_ui_budget"]
+    assert budget["route_surface_cells"] == ["web_manual", "web_cfo", "native_manual", "native_cfo"]
+    assert budget["plan_shapes"] == ["dca_fixed", "dca_variable", "trade"]
+    assert budget["maximum_new_temporary_sources"] == 3
+    assert budget["maximum_new_copy_drafts"] == 20
+    assert budget["maximum_new_confirmed_copy_plans"] == 16
+    assert budget["retries_to_replace_failed_evidence"] is False
+    assert budget["cleanup_requires_private_run_ledger_and_current_owner_revision"] is True
+    assert contract["live_scope_required"]["native_device_minimum"] == 1
+    assert contract["live_scope_required"]["rn_web_is_native_acceptance"] is False
+
+
+def test_copy_ui_session_attestation_and_tombstone_do_not_expand_authority():
+    contract = json.loads((REPO_ROOT / "docs/operations/plan-copy-qa-contract-20261230.json").read_text())
+    session = contract["session_and_attestation"]
+    for key in ("normal_web_and_native_same_authorized_owner", "protected_runner_token_transfer_forbidden",
+                "no_session_or_app_action_before_ready", "no_new_protected_profile_or_auth_bypass",
+                "native_artifact_source_api_and_running_destination_required",
+                "secrets_or_raw_process_environment_export_forbidden"):
+        assert session[key] is True
+    assert session["missing_login"] == "user_normal_ui_login_only_after_handoff"
+    assert session["access_boolean_alone_proves_server_binding"] is False
+    assert session["unavailable_independent_server_evidence"] == "BLOCKED_no_fixture_writes"
+    cleanup = contract["cleanup_contract"]
+    assert cleanup["unconfirmed_discard"] == "owner_bound_idempotent_tombstone_document_cleared"
+    assert cleanup["confirmed_discard"] == "refused_never_whole_plan_delete"
+    assert cleanup["tombstone_replay"] == "store_and_confirm_refused"
+    assert cleanup["retained_tombstone_is_not_zero_rows_cleanup"] is True
+
+
+def test_public_registry_preflight_main_never_authenticates_or_calls_product(tmp_path, monkeypatch):
+    module = _module()
+    manifest = tmp_path / "public.json"
+    manifest.write_text(json.dumps({"cases": _acceptance_cases(module)}))
+    report = tmp_path / "public-report.json"
+    monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_ACTIONS", "1")
+    monkeypatch.setenv("FINN_QA_ALLOW_FIXTURE_EXECUTION", "1")
+    monkeypatch.setattr(module, "parse_args", lambda: types.SimpleNamespace(
+        release_sha="a" * 40, profile="action_contract_acceptance", manifest_id="public",
+        run_label="public-local-preflight", base_url="https://fomoofficer.com", checkout=str(tmp_path),
+        release_marker=str(tmp_path / "unused-marker"), manifest_root=str(tmp_path),
+        manifest_bundle_path=None, manifest_private_key_path=str(tmp_path / "unused-key"),
+        manifest_crypto_script=None, report_path=str(report), workflow_run_id="public-local",
+        fixture_namespace="qa-public-preflight", dry_preflight=True))
+    def forbidden(**kwargs):
+        pytest.fail("dry preflight attempted authentication or a product call")
+    monkeypatch.setattr(module, "request_json", forbidden)
+    monkeypatch.setattr(module, "release_identity", forbidden)
+    monkeypatch.setattr(module, "fixture_session_auth_preflight", forbidden)
+    assert module.main() == 0
+    result = json.loads(report.read_text())
+    assert result["qa_status"] == "PRECONDITION_PASSED"
+    assert result["planned_count"] == 51
+    assert result["product_calls_executed"] == 0
+    assert result["cases"] == []
+    assert result["safety"]["confirmation_calls"] == 0
+    assert result["safety"]["execution_calls"] == 0
+    assert result["copy_plan_execution_supported"] is False
+
+
+def test_dry_preflight_origin_support_does_not_enable_live_registry_profile(monkeypatch):
+    module = _module()
+    monkeypatch.setattr(module, "parse_args", lambda: types.SimpleNamespace(
+        base_url="https://fomoofficer.com", profile="action_contract_acceptance", dry_preflight=False))
+    monkeypatch.setattr(module, "request_json", lambda **kwargs: pytest.fail("product call"))
+    with pytest.raises(SystemExit, match="qa_new_origin_profile_unsupported"):
+        module.main()
+
+
+def test_acceptance_summary_separates_refusals_and_copy_review_from_written_effects():
+    module = _module()
+    cases = _acceptance_cases(module)
+    rows = []
+    for case in cases:
+        action = {"mode": case["fixture_action"]}
+        if case.get("expected_execution_refusal"):
+            action.update(outcome="refused", expected_refusal_evidence={"passed": True})
+        rows.append({"case_id": case["case_id"], "create_http_status": 200,
+                     "terminal": {"status": "completed"}, "polling_sse_equal": True,
+                     "fixture_action": action})
+    summary = module.action_contract_acceptance_summary(cases=rows, manifest_cases_list=cases)
+    assert summary["writes"]["total"] == 17
+    assert summary["writes"]["positive_effects_expected"] == 15
+    assert summary["writes"]["safe_refusals_expected"] == 2
+    assert len(summary["proposal_only_results"]) == 1
+    assert summary["proposal_only_results"][0]["operation_id"] == "copy_plan"
+    assert summary["proposal_only_results"][0]["execution_proven"] is False
+    refused = next(row for row in rows if row["fixture_action"].get("outcome") == "refused")
+    refused["fixture_action"]["expected_refusal_evidence"]["passed"] = False
+    assert module.classify_case_failure(refused) == "product"
+
+
+def test_unsigned_yes_keeps_its_own_empty_context_in_same_conversation(monkeypatch):
+    module = _module()
+    calls = []
+    def terminal(run_id):
+        return {"run_id": run_id, "conversation_id": "public-conversation", "status": "completed",
+                "mode": "READ", "response": {}, "runtime_trace": {"initial_operation_id": "clarify_request"}}
+    run_number = 0
+    def request(**kwargs):
+        nonlocal run_number
+        calls.append(kwargs)
+        if kwargs.get("method") == "POST":
+            run_number += 1
+            return 200, {**terminal(f"public-run-{run_number}"), "status": "pending"}, 1, None
+        return 200, terminal(f"public-run-{run_number}"), 1, None
+    monkeypatch.setattr(module, "request_json", request)
+    monkeypatch.setattr(module, "request_sse_terminal", lambda **kwargs: (terminal(f"public-run-{run_number}"), None))
+    monkeypatch.setattr(module.time, "sleep", lambda seconds: None)
+    module.run_cases(base_url="https://example.test", token="mock", cases=[
+        {"case_id": "prior", "message": "Mijn plan is opgeslagen.", "conversation_key": "public",
+         "client_context": {"page": "setup"}},
+        {"case_id": "unsigned-yes", "message": "ja", "conversation_key": "public"},
+    ])
+    creates = [call["payload"] for call in calls if call.get("method") == "POST"]
+    assert len(creates) == 2
+    assert creates[1]["message"] == "ja"
+    assert creates[1]["conversation_id"] == "public-conversation"
+    assert creates[1]["client_context"] == {}
+    assert "journey_reply" not in json.dumps(creates[1])
+
+
+def test_copy_draft_snapshot_uses_real_owner_key_and_exports_no_draft_identity(monkeypatch):
+    module = _module()
+    statements = []
+    class Rows:
+        def __init__(self, rows=(), scalar=None):
+            self.rows, self.scalar = rows, scalar
+        def mappings(self):
+            return self
+        def all(self):
+            return self.rows
+        def scalar_one(self):
+            return self.scalar
+        def scalar_one_or_none(self):
+            return self.scalar
+    class Session:
+        async def __aenter__(self):
+            return self
+        async def __aexit__(self, *args):
+            pass
+        async def execute(self, statement, params):
+            query = str(statement)
+            statements.append((query, params))
+            assert params["user_id"] == 90001
+            if "FROM plan_copy_drafts AS t" in query:
+                assert "draft_ref::text AS id" in query and "ORDER BY draft_ref" in query
+                return Rows([{"id": "00000000-0000-0000-0000-000000000001", "state": {"document": {"source": "private-test-only"}}}])
+            if "UNION ALL" in query:
+                for domain in ("indicator_curves", "bot_decisions", "bot_orders"):
+                    assert f"FROM {domain} AS t WHERE user_id = :user_id" in query
+            return Rows(scalar=0)
+    monkeypatch.setenv("FINN_QA_USER_ID", "90001")
+    monkeypatch.setitem(sys.modules, "backend.infrastructure.database", types.SimpleNamespace(async_session_factory=Session))
+    result = asyncio.run(module._load_owner_scoped_database_snapshot(
+        operation_id="copy_plan", fixture_namespace="qa-public-preflight"))
+    assert result["scope"] == "plan_copy_draft"
+    assert result["owner_scoped"] is True and result["row_count"] == 1
+    assert result["entity_ids"] == []
+    assert "private-test-only" not in json.dumps(result)
+    assert "00000000-0000-0000-0000-000000000001" not in json.dumps(result)
+    assert statements
 
 
 def test_contract_expectations_are_scored_from_persisted_projection():

@@ -3,7 +3,7 @@ import type { FinnV2ProposalSummary } from './tradamindApi';
 const mobileChatOperations = new Set([
   'save_trader_profile', 'select_asset', 'save_trade_plan',
   'create_setup', 'update_setup', 'delete_setup', 'create_strategy', 'update_strategy', 'delete_strategy',
-  'create_bot', 'update_bot', 'delete_bot', 'deactivate_bot', 'activate_paper_bot', 'create_manual_trade_plan',
+  'create_bot', 'update_bot', 'delete_bot', 'deactivate_bot', 'activate_paper_bot', 'create_manual_trade_plan', 'copy_plan',
   'watchlist_add', 'watchlist_remove', 'create_indicator_configuration', 'update_indicator_configuration', 'delete_indicator_configuration',
 ]);
 export function mobileChatProposalAllowed(proposal: FinnV2ProposalSummary) {
@@ -30,6 +30,12 @@ export function proposalHasConfirmableReview(proposal: FinnV2ProposalSummary): b
       && ['market', 'limit'].includes(String(state.order_type))
       && (state.quantity != null || state.notional != null)
       && (state.order_type !== 'limit' || state.limit_price != null);
+  }
+  if (proposal.operation_type === 'copy_plan') {
+    const doc = state as unknown as import('./mobilePlanApi').PlanCopyDocument;
+    return doc.executable === false && Number.isSafeInteger(doc.source?.plan_id)
+      && Boolean(doc.source?.name && doc.setup?.name && doc.destination && doc.strategy?.execution_mode)
+      && Array.isArray(doc.source.bots) && Array.isArray(doc.existing) && Array.isArray(doc.missing);
   }
   if (proposal.operation_type === 'create_manual_trade_plan') {
     const positive = (value: unknown) => typeof value === 'string' && Number.isFinite(Number(value)) && Number(value) > 0;

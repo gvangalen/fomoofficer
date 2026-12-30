@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useModal } from "@/components/modal/ModalProvider";
 import { assistantChat } from "@/lib/api/ai";
-import { deleteStrategy, toggleFavoriteStrategy } from "@/lib/api/strategy";
+import { toggleFavoriteStrategy } from "@/lib/api/strategy";
 import { useMarketData } from "@/hooks/useMarketData";
 import {
   ArrowRight, 
@@ -15,7 +15,6 @@ import {
   Search,
   Star,
   StarOff,
-  Trash,
   Clock,
   Euro,
   Tags,
@@ -33,7 +32,7 @@ export default function StrategyCard({ strategy, onRefresh, onEdit, bots = [] })
   const copy = t?.strategies?.card || {};
   const marketLabel = marketPairLabel(strategy);
 
-  const { openConfirm, showSnackbar } = useModal();
+  const { showSnackbar } = useModal();
   const { btcLive } = useMarketData(strategy.symbol, {
     mode: "live", marketId: strategy.market_id, quoteCurrency: strategy.quote_currency,
   });
@@ -134,25 +133,6 @@ export default function StrategyCard({ strategy, onRefresh, onEdit, bots = [] })
     } catch (err) {
       showSnackbar(copy.favoriteFailed, "danger");
     }
-  }
-
-  function openDel() {
-    openConfirm({
-      title: copy.deleteTitle,
-      statusLabel: copy.deleteStatus,
-      context: <p>{strategyName} · {marketLabel} · {timeframe}</p>,
-      impact: <p>{copy.deleteImpact}</p>,
-      safety: <p>{copy.deleteSafety}</p>,
-      consequence: <p>{copy.deleteConsequence}</p>,
-      icon: <Trash />,
-      tone: "danger",
-      confirmText: copy.deleteConfirm,
-      onConfirm: async () => {
-        await deleteStrategy(id);
-        onRefresh?.();
-        showSnackbar(copy.deleteSuccess, "success");
-      },
-    });
   }
 
   /* ==========================================================
@@ -395,9 +375,6 @@ export default function StrategyCard({ strategy, onRefresh, onEdit, bots = [] })
          </div>
          
          <div className="flex items-center gap-3">
-            <button onClick={openDel} className="p-2 text-slate-300 hover:text-red-500 transition-colors">
-               <Trash size={14} />
-            </button>
             <button onClick={() => onEdit?.(strategy)} className="bg-slate-800 text-white px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-black transition-all">
                {copy.manage}
             </button>

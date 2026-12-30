@@ -85,6 +85,7 @@ class TraderProfileChange(BaseModel):
 
 
 class SetupChange(BaseModel):
+    plan_revision: Optional[str] = None
     setup_id: int
     changed_fields: Dict[str, Any]
     before: Optional[Dict[str, Any]] = None
@@ -99,6 +100,7 @@ class SetupChange(BaseModel):
 
 class SetupDeleteChange(BaseModel):
     setup_id: int
+    plan_revision: Optional[str] = None
 
     class Config:
         extra = "forbid"
@@ -121,6 +123,7 @@ class StrategyCreateChange(BaseModel):
 
 
 class StrategyChange(BaseModel):
+    plan_revision: Optional[str] = None
     strategy_id: int
     changed_fields: Dict[str, Any]
     before: Optional[Dict[str, Any]] = None
@@ -263,7 +266,26 @@ class ManualOrderChange(BaseModel):
         extra = "forbid"
 
 
+from pydantic import StrictStr
+
+
+class CopyPlanChange(BaseModel):
+    copy_inputs: Dict[str, StrictStr]
+    copy_review: Optional[Dict[str, Any]] = None
+
+    @validator("copy_inputs")
+    def check_inputs(cls, value):
+        if (set(value) != {"source_plan", "destination"} or
+                any(not v.strip() or len(v) > 85 for v in value.values())):
+            raise ValueError("invalid_plan_copy_inputs")
+        return value
+
+    class Config:
+        extra = "forbid"
+
+
 ProposalChangeUnion = Union[
+    CopyPlanChange,
     TraderProfileChange,
     AssetSelectionChange,
     IndicatorConfigurationChange,
@@ -322,6 +344,7 @@ class ValidatedProposalInput(BaseModel):
             "watchlist_add": WatchlistChange,
             "watchlist_remove": WatchlistChange,
             "save_trade_plan": TradePlanChange,
+            "copy_plan": CopyPlanChange,
             "create_manual_trade_plan": ManualTradePlanChange,
             "activate_paper_bot": BotActivationChange,
             "activate_live_bot": BotActivationChange,

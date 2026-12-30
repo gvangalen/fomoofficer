@@ -14,7 +14,6 @@ from backend.infrastructure.repositories.indicator_config_repository import Indi
 from backend.infrastructure.repositories.user_repository import UserRepository
 from backend.infrastructure.models import TradingMarket, UserIndicatorConfig
 from backend.schemas.bot_schema import BotConfigCreateSchema, BotConfigUpdateSchema, TradePlanUpsertSchema, BOT_BROKER_BINDING_FIELDS
-from backend.schemas.trading_schema import SetupCreateSchema, StrategyCreateSchema
 from backend.services.bot_service import BotService
 from backend.services.indicator_config_service import IndicatorConfigService
 from backend.services.pair_indicator_config_service import PairIndicatorConfigService
@@ -25,6 +24,7 @@ from backend.services.macro_data_service import MacroDataService
 from backend.services.market_data_service import MarketDataService
 from backend.services.market_data_ingestion_service import MarketDataIngestionService
 from backend.services.setup_service import SetupService
+from backend.services.trading_plan_service import TradingPlanService
 from backend.services.strategy_service import StrategyService
 from backend.services.technical_data_service import TechnicalDataService
 from backend.services.finn_v2_flag_service import FinnV2FlagService
@@ -70,6 +70,7 @@ class FinnV2ActionAdapterRegistry:
             "watchlist_add": self._watchlist_add,
             "watchlist_remove": self._watchlist_remove,
             "save_trade_plan": self._save_trade_plan,
+            "copy_plan": self._copy_plan,
             "create_manual_trade_plan": self._create_manual_trade_plan,
             "activate_paper_bot": self._activate_paper_bot,
             "activate_live_bot": self._activate_live_bot,
@@ -109,7 +110,18 @@ class FinnV2ActionAdapterRegistry:
 
     async def postcondition_hash(self, operation_type: str, *, user_id: int, payload: dict) -> str:
         observed: dict[str, Any] = {"operation_type": operation_type}
-        if operation_type == "save_trader_profile":
+        if operation_type == "copy_plan":
+            from backend.services.plan_copy_service import PlanCopyService, digest
+            from uuid import UUID
+
+            ref = UUID(payload["draft_ref"])
+            saved = await PlanCopyService(self.session)._draft(user_id, ref)
+            if (not saved or saved["confirmed_plan_id"] is not None
+                    or saved["document"].get("executable") is not False
+                    or digest(saved["document"]) != payload.get("document_hash")):
+                raise ValueError("plan_copy_postcondition_failed")
+            observed.update(payload)
+        elif operation_type == "save_trader_profile":
             user = await self.users.get_by_id(user_id)
             if user is None:
                 raise ValueError("profile_postcondition_failed")
@@ -417,12 +429,20 @@ class FinnV2ActionAdapterRegistry:
         if not self.flags.execute_setup_changes_enabled():
             raise ValueError("execution_adapter_unavailable")
         change = payload["change"]
-        return await self.setups.update_setup(int(change["setup_id"]), dict(change.get("changed_fields") or {}), user_id)
+        from backend.services.trading_plan_service import TradingPlanService
+        return await TradingPlanService(self.session, setups=self.setups).edit_part(
+            user_id, setup_id=int(change["setup_id"]), fields=dict(change.get("changed_fields") or {}),
+            revision=change.get("plan_revision"),
+        )
 
     async def _delete_setup(self, user_id: int, payload: dict) -> dict:
         if not self.flags.execute_setup_changes_enabled():
             raise ValueError("execution_adapter_unavailable")
-        return await self.setups.delete_setup(int(payload["change"]["setup_id"]), user_id)
+        from backend.services.trading_plan_service import TradingPlanService
+        change = payload["change"]
+        return await TradingPlanService(self.session, setups=self.setups).remove(
+            user_id, int(change["setup_id"]), None, revision=change.get("plan_revision"),
+        )
 
     async def _create_setup(self, user_id: int, payload: dict) -> dict:
         if not self.flags.execute_setup_changes_enabled():
@@ -435,60 +455,21 @@ class FinnV2ActionAdapterRegistry:
                 from backend.domain.finn_dca_plan_contract import validate_dca_setup_only
 
                 validate_dca_setup_only(raw_payload)
-                return await self.setups.save_setup(
-                    SetupCreateSchema.parse_obj(raw_payload), raw_payload, user_id,
-                )
+                return await TradingPlanService(self.session, setups=self.setups).draft(user_id, raw_payload)
             from backend.domain.finn_dca_plan_contract import split_confirmed_dca_plan
 
             setup_fields, strategy_fields = split_confirmed_dca_plan(raw_payload)
-            # Keep the execution lifecycle row alive if either domain write
-            # fails. A full session rollback here expires the proposal and
-            # execution objects owned by FinnV2ExecutionService.
-            async with self.session.begin_nested():
-                setup_result = await self.setups.save_setup(
-                    SetupCreateSchema.parse_obj(setup_fields), setup_fields, user_id,
-                    commit=False,
-                )
-                strategy_fields["setup_id"] = setup_result["setup_id"]
-                strategy_result = await self.strategies.save_strategy(
-                    StrategyCreateSchema.parse_obj(strategy_fields), strategy_fields,
-                    user_id, commit=False,
-                )
-            await self.session.commit()
-            await self.setups._mark_setup_step_completed_best_effort(user_id)
-            try:
-                from backend.infrastructure.repositories.onboarding_repository import OnboardingRepository
-                await OnboardingRepository(self.session).mark_step_completed(user_id, "default", "strategy")
-            except Exception:
-                logger.warning("DCA plan saved, but strategy onboarding step was not updated")
-            setup_result["strategy_id"] = strategy_result["strategy_id"]
-            setup_result["strategy"] = strategy_result
-            return setup_result
+            return await TradingPlanService(
+                self.session, setups=self.setups, strategies=self.strategies,
+            ).create(user_id, setup_fields, strategy_fields)
         if raw_payload.get("entry_signal") is not None:
             from backend.domain.finn_trade_plan_contract import split_confirmed_trade_plan
 
             trade_fields = {**raw_payload, "plan_scope": plan_scope}
             setup_fields, strategy_fields = split_confirmed_trade_plan(trade_fields)
-            async with self.session.begin_nested():
-                setup_result = await self.setups.save_setup(
-                    SetupCreateSchema.parse_obj(setup_fields), setup_fields, user_id,
-                    commit=False,
-                )
-                strategy_fields["setup_id"] = setup_result["setup_id"]
-                strategy_result = await self.strategies.save_strategy(
-                    StrategyCreateSchema.parse_obj(strategy_fields), strategy_fields,
-                    user_id, commit=False,
-                )
-            await self.session.commit()
-            await self.setups._mark_setup_step_completed_best_effort(user_id)
-            try:
-                from backend.infrastructure.repositories.onboarding_repository import OnboardingRepository
-                await OnboardingRepository(self.session).mark_step_completed(user_id, "default", "strategy")
-            except Exception:
-                logger.warning("Trade plan saved, but strategy onboarding step was not updated")
-            setup_result["strategy_id"] = strategy_result["strategy_id"]
-            setup_result["strategy"] = strategy_result
-            return setup_result
+            return await TradingPlanService(
+                self.session, setups=self.setups, strategies=self.strategies,
+            ).create(user_id, setup_fields, strategy_fields)
         # FINN's typed contract accepts a user's trading style (for example
         # "swing") while SetupService persists its established execution
         # categories. Keep the original style in the persisted setup category
@@ -498,14 +479,13 @@ class FinnV2ActionAdapterRegistry:
         if service_setup_type != setup_type:
             raw_payload.setdefault("category", setup_type)
             raw_payload["setup_type"] = service_setup_type
-        setup_payload = SetupCreateSchema.parse_obj(raw_payload)
-        return await self.setups.save_setup(setup_payload, raw_payload, user_id)
+        return await TradingPlanService(self.session, setups=self.setups).draft(user_id, raw_payload)
 
     async def _create_strategy(self, user_id: int, payload: dict) -> dict:
-        """Persist the confirmed V2 strategy draft through StrategyService.
+        """Complete a draft after explicit confirmation via the normal plan boundary.
 
         The service owns the existing schema, setup ownership validation and
-        owner/setup/canonical-name uniqueness invariant. FINN only submits a confirmed
+        one strategy per owner plan. This operation only completes a draft. FINN only submits a confirmed
         contract payload; it never invokes the legacy asynchronous generator.
         """
         if not self.flags.execute_strategy_changes_enabled():
@@ -514,20 +494,20 @@ class FinnV2ActionAdapterRegistry:
         raw_payload = StrategyService.normalize_strategy_payload(
             dict(change.get("strategy_fields") or {})
         )
-        strategy_payload = StrategyCreateSchema.parse_obj(raw_payload)
-        return await self.strategies.save_strategy(
-            strategy_payload,
-            raw_payload,
-            user_id,
-            allow_incomplete_trade_draft=False,
-        )
+        return await TradingPlanService(
+            self.session, strategies=self.strategies,
+        ).complete(user_id, raw_payload)
 
     async def _update_strategy(self, user_id: int, payload: dict) -> dict:
         if not self.flags.execute_strategy_changes_enabled():
             raise ValueError("execution_adapter_unavailable")
         change = payload["change"]
         fields = StrategyService.normalize_strategy_payload(dict(change.get("changed_fields") or {}))
-        return await self.strategies.update_strategy(int(change["strategy_id"]), fields, user_id)
+        from backend.services.trading_plan_service import TradingPlanService
+        return await TradingPlanService(self.session, strategies=self.strategies).edit_part(
+            user_id, strategy_id=int(change["strategy_id"]), fields=fields,
+            revision=change.get("plan_revision"),
+        )
 
     async def _delete_strategy(self, user_id: int, payload: dict) -> dict:
         if not self.flags.execute_strategy_changes_enabled():
@@ -686,6 +666,22 @@ class FinnV2ActionAdapterRegistry:
         change = payload["change"]
         trade_plan = TradePlanUpsertSchema.parse_obj(change.get("changed_fields") or change)
         return await self.bots.save_trade_plan(int(change.get("plan_id") or payload.get("target", {}).get("target_id") or 0), trade_plan, user_id)
+
+    async def _copy_plan(self, user_id: int, payload: dict) -> dict:
+        from backend.services.plan_copy_service import CopyApproval, PlanCopyService, digest
+
+        if (payload.get("operation_type") != "copy_plan" or not payload.get("source_run_id")
+                or not self.flags.execute_setup_changes_enabled()
+                or not self.flags.execute_strategy_changes_enabled() or self.flags.is_action_kill_switch_enabled()):
+            raise ValueError("execution_adapter_unavailable")
+        review = payload["change"]["copy_review"]
+        approval = CopyApproval(**{key: review[key] for key in ("draft_ref", "proof", "intent")},
+                                separate=bool(review["document"]["existing"]))
+        saved = await PlanCopyService(self.session).store(user_id, approval)
+        if saved["document"] != review["document"]:
+            raise ValueError("plan_copy_review_changed")
+        return {"draft_ref": saved["draft_ref"], "document_hash": digest(saved["document"]),
+                "operation": "copy_plan", "executable": False}
 
     async def _create_manual_trade_plan(self, user_id: int, payload: dict) -> dict:
         from backend.services.finn_manual_trade_plan_service import save_manual_trade_plan

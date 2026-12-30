@@ -986,9 +986,11 @@ def _get_active_bots(
 
             FROM bot_configs b
             JOIN users u ON u.id = b.user_id AND u.is_active = TRUE
-            JOIN strategies s ON s.id = b.strategy_id
-            JOIN setups st    ON st.id = s.setup_id
-            WHERE b.user_id = %s
+            JOIN strategies s ON s.id = b.strategy_id AND s.user_id=b.user_id
+            JOIN setups st    ON st.id = s.setup_id AND st.user_id=b.user_id
+            WHERE NOT EXISTS (SELECT FROM plan_link_review h
+                              WHERE h.user_id=b.user_id AND h.strategy_id=b.strategy_id)
+              AND b.user_id = %s
               """ + ("" if include_paused_selected else " AND b.is_active = TRUE") + """
             """ + (" AND b.id = %s" if selected_bot_id is not None else "") + """
             ORDER BY b.id ASC
@@ -3551,6 +3553,8 @@ def _auto_execute_decision(
                    budget_min_order_eur, budget_max_order_eur, market_id
             FROM bot_configs
             WHERE id=%s AND user_id=%s
+              AND NOT EXISTS (SELECT FROM plan_link_review h
+                              WHERE h.user_id=bot_configs.user_id AND h.strategy_id=bot_configs.strategy_id)
             FOR UPDATE
             """,
             (bot_id, user_id),
@@ -3784,7 +3788,10 @@ def execute_manual_decision(
             """SELECT is_live, is_active, max_asset_exposure_pct,
                       budget_total_eur, budget_daily_limit_eur,
                       budget_min_order_eur, budget_max_order_eur, market_id
-               FROM bot_configs WHERE id=%s AND user_id=%s FOR UPDATE""",
+               FROM bot_configs WHERE id=%s AND user_id=%s
+                 AND NOT EXISTS (SELECT FROM plan_link_review h
+                                 WHERE h.user_id=bot_configs.user_id AND h.strategy_id=bot_configs.strategy_id)
+               FOR UPDATE""",
             (bot_id, user_id),
         )
         bot_row = cur.fetchone()

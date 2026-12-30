@@ -761,6 +761,10 @@ class FinnV2OperationClassificationService:
         text = str(message or "").casefold()
         if FinnV2OperationClassificationService._explicit_denied_creation_request(message):
             return None
+        from backend.domain.plan_copy_request import copy_requested
+        if copy_requested(message):
+            return "copy_plan"
+
         def target_negated(target: str) -> bool:
             return bool(re.search(
                 rf"\b(?:geen|niet|zonder|no|not|without|ohne|kein(?:e|en|er|es)?)\s+"

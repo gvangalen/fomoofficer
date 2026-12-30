@@ -36,9 +36,20 @@ class FinnV2ExecutionService:
         self.gates = FinnV2ExecutionGateService(session, flag_service=self.flags)
         self.adapters = FinnV2ActionAdapterRegistry(session, flag_service=self.flags)
 
+    async def _validate_replay(self, execution, proposal_id, user_id, expected_hash):
+        if execution.user_id != user_id or execution.proposal_id != proposal_id:
+            raise ValueError("proposal_payload_hash_mismatch")
+        if getattr(execution, "operation_type", None) == "copy_plan":
+            reviewed = await self.proposals.get_by_id_for_user(proposal_id=proposal_id, user_id=user_id)
+            if (not reviewed or reviewed.operation_type != execution.operation_type
+                    or reviewed.payload_hash != expected_hash
+                    or self.gates._payload_hash(reviewed.payload_json) != expected_hash):
+                raise ValueError("proposal_payload_hash_mismatch")
+
     async def execute(self, *, proposal_id: str, user_id: int, idempotency_key: str, expected_payload_hash: str, expected_review_target_name: str | None = None, step_up_proof: StepUpProof | None = None) -> ExecutionResult:
         existing = await self.repo.get_by_idempotency_key_for_user(idempotency_key=idempotency_key, user_id=user_id)
         if existing is not None:
+            await self._validate_replay(existing, proposal_id, user_id, expected_payload_hash)
             conversation_id = await self._conversation_id_for_run(getattr(existing, "run_id", None))
             next_step = (await self._task_continuation(conversation_id, user_id, execution_id=existing.id)
                          if existing.status == "succeeded" else None)
@@ -66,6 +77,7 @@ class FinnV2ExecutionService:
             )
         existing_for_proposal = await self.repo.get_for_proposal(proposal_id=proposal_id, user_id=user_id)
         if existing_for_proposal is not None:
+            await self._validate_replay(existing_for_proposal, proposal_id, user_id, expected_payload_hash)
             conversation_id = await self._conversation_id_for_run(getattr(existing_for_proposal, "run_id", None))
             next_step = (await self._task_continuation(
                 conversation_id, user_id, execution_id=existing_for_proposal.id,
@@ -173,14 +185,12 @@ class FinnV2ExecutionService:
             event="execution_started",
             execution_id=execution.id,
         )
-        # Profile preferences must share the terminal execution transaction.
-        # Their owner-locked repository update flushes without committing; a
-        # savepoint lets the failure record commit without that failed write.
-        profile_savepoint = (
+        # Both profile and copy writes must roll back if a postcondition fails.
+        domain_savepoint = (
             await self.session.begin_nested()
-            if proposal.operation_type == "save_trader_profile" else None
+            if proposal.operation_type in {"save_trader_profile", "copy_plan"} else None
         )
-        profile_write_released = False
+        domain_write_released = False
         terminal_committed = False
         try:
             prior_entity = await self._owned_entity_reference(proposal=proposal)
@@ -243,9 +253,9 @@ class FinnV2ExecutionService:
                     saved_note=str(((proposal.payload_json or {}).get("change") or {}).get("profile_fields", {}).get("trader_context") or ""),
                     context_update_mode=str(((proposal.payload_json or {}).get("change") or {}).get("context_update_mode") or ""),
                 )
-            if profile_savepoint is not None:
-                await profile_savepoint.commit()
-                profile_write_released = True
+            if domain_savepoint is not None:
+                await domain_savepoint.commit()
+                domain_write_released = True
             # The execute endpoint can return before FastAPI closes its
             # request-scoped session. Commit the execution, action result and
             # terminal lifecycle together here so an immediate replay observes
@@ -319,12 +329,12 @@ class FinnV2ExecutionService:
                 continuation_run_id=continuation_run_id,
             )
         except Exception as exc:
-            if terminal_committed or profile_write_released:
+            if terminal_committed or domain_write_released:
                 # A post-commit delivery failure cannot undo the confirmed
                 # profile write or turn its durable success into a failed run.
                 raise
-            if profile_savepoint is not None and profile_savepoint.is_active:
-                await profile_savepoint.rollback()
+            if domain_savepoint is not None and domain_savepoint.is_active:
+                await domain_savepoint.rollback()
                 await self.session.refresh(execution)
                 await self.session.refresh(proposal)
             execution.status = "failed"
@@ -623,6 +633,9 @@ class FinnV2ExecutionService:
         if entity_type is None or not hasattr(self.session, "execute"):
             return {}
         change = dict((proposal.payload_json or {}).get("change") or {})
+        if operation in {"update_setup", "update_strategy", "delete_setup"}:
+            from backend.services.trading_plan_service import TradingPlanService
+            await TradingPlanService(self.session).check_review(proposal.user_id, operation, change)
         entity_id = change.get(f"{entity_type}_id") or (proposal.payload_json or {}).get("target", {}).get("target_id")
         if entity_id is None:
             return {}

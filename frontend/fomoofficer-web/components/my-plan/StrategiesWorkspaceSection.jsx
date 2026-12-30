@@ -20,15 +20,16 @@ import Drawer from "@/components/ui/Drawer";
 import DashboardErrorBoundary from "@/components/ui/DashboardErrorBoundary";
 import { useStrategyData } from "@/hooks/useStrategyData";
 import { useOnboarding } from "@/hooks/useOnboarding";
-import { createStrategy, deleteStrategy, updateStrategy } from "@/lib/api/strategy";
-import { getSetupId } from "@/lib/setup/activeSetup";
+import { updateStrategy } from "@/lib/api/strategy";
+import { fetchPlans } from "@/lib/api/plans";
 import { useTranslation } from "@/app/providers/I18nProvider";
 
 export default function StrategiesWorkspaceSection() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showSnackbar } = useModal();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const planLink = { nl: "Nieuw plan in Mijn Plan", de: "Neuer Plan unter Mein Plan" }[locale] || "Create a plan in My Plan";
   const { status, completeStep } = useOnboarding();
   const copy = t?.strategyPage || {};
   const strategyGuideCopy = copy.onboardingGuide || {};
@@ -71,45 +72,24 @@ export default function StrategiesWorkspaceSection() {
     setTimeout(() => setRefreshKey((current) => current + 1), 30);
   };
 
-  const handleDeleteStrategy = async (id) => {
+  const openRules = async (record) => {
     try {
-      await deleteStrategy(id);
-      showSnackbar(feedback.deleted || "Strategy removed.", "success");
-      refreshEverything();
+      const row = (await fetchPlans()).find(plan => plan.strategy_id === record.id && plan.plan_id === record.setup_id);
+      if (!row?.strategy) throw new Error("Open je plan opnieuw.");
+      setEditingStrategy(row.strategy);
     } catch {
-      showSnackbar(feedback.deleteFailed || "Deleting the strategy failed.", "danger");
+      showSnackbar(copy.loadError || "Open Mijn Plan opnieuw.", "danger");
     }
   };
 
   const handleUpdateStrategy = async (id, data) => {
     try {
-      await updateStrategy(id, data);
+      await updateStrategy(id, data, editingStrategy.plan_revision);
       showSnackbar(feedback.updated || "Strategy updated.", "success");
       setEditingStrategy(null);
       refreshEverything();
     } catch {
       showSnackbar(feedback.updateFailed || "Updating the strategy failed.", "danger");
-    }
-  };
-
-  const handleStrategySubmit = async (strategy) => {
-    try {
-      const setup = safeSetups.find((item) => String(getSetupId(item)) === String(strategy.setup_id));
-      if (!setup) {
-        showSnackbar(feedback.invalidSetup || "Choose a valid setup first.", "danger");
-        return;
-      }
-
-      await createStrategy({
-        ...strategy,
-        setup_id: getSetupId(setup),
-        setup_type: setup.setup_type,
-      });
-
-      showSnackbar(feedback.saved || "Strategy saved.", "success");
-      refreshEverything();
-    } catch {
-      showSnackbar(feedback.saveFailed || "Saving the strategy failed.", "danger");
     }
   };
 
@@ -173,40 +153,17 @@ export default function StrategiesWorkspaceSection() {
             strategies={safeStrategies}
             searchTerm={search}
             onRefresh={refreshEverything}
-            onDelete={handleDeleteStrategy}
             onUpdate={handleUpdateStrategy}
-            onEdit={setEditingStrategy}
+            onEdit={openRules}
             loading={strategyLoading}
             key={refreshKey}
           />
         </DashboardErrorBoundary>
       </section>
 
-      <section
-        id="strategy-new"
-        className="scroll-mt-32 rounded-[28px] border border-slate-200/80 bg-white shadow-[0_18px_50px_-40px_rgba(15,23,42,0.28)] dark:border-slate-800 dark:bg-[#0f172a]"
-      >
-        <div className="border-b border-slate-100 p-6 dark:border-slate-800">
-          <div className="flex items-center gap-3 text-slate-900 dark:text-white">
-            <PlusCircle size={16} className="text-blue-600" />
-            <span className="text-sm font-black uppercase tracking-[0.22em]">{copy.newTitle}</span>
-          </div>
-        </div>
-
-        <div className="p-8">
-          {showOnboardingGuide ? (
-            <div className="mb-6 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm font-semibold leading-relaxed text-slate-700">
-              {strategyGuideCopy.guidedConfigHint}
-            </div>
-          ) : null}
-
-          <p className="mb-6 border-b border-slate-50 pb-4 text-[11px] font-black uppercase tracking-widest text-slate-400 dark:border-slate-800/50 dark:text-slate-500">
-            {copy.newDescription}
-          </p>
-
-          <StrategyForm key={refreshKey} onSubmit={handleStrategySubmit} setups={safeSetups} />
-        </div>
-      </section>
+      <a id="strategy-new" className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-3 font-semibold text-white" href="/setup">
+        <PlusCircle size={16} /> {planLink}
+      </a>
 
       <Drawer
         isOpen={!!editingStrategy}
@@ -218,8 +175,8 @@ export default function StrategiesWorkspaceSection() {
         {editingStrategy ? (
           <StrategyForm
             ref={strategyFormRef}
+            planSetup={safeSetups.find((row) => Number(row.id ?? row.setup_id) === Number(editingStrategy.setup_id))}
             strategy={editingStrategy}
-            setups={safeSetups}
             onSubmit={(data) => handleUpdateStrategy(editingStrategy.id, data)}
             isEdit
           />

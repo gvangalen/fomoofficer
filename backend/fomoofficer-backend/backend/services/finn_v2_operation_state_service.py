@@ -227,7 +227,10 @@ class FinnV2OperationStateService:
         # projection cannot silently overwrite a user-supplied slot.
         is_slot_turn = existing is not None and bool(requested_slot)
         is_correction = is_slot_turn and self._is_explicit_correction(message)
-        if is_slot_turn and requested_slot == "name" and self._name_input_from_text(message):
+        if is_slot_turn and contract.operation_id == "copy_plan":
+            from backend.domain.plan_copy_request import copy_slots
+            explicit = copy_slots(message, requested_slot)
+        elif is_slot_turn and requested_slot == "name" and self._name_input_from_text(message):
             # A name may itself contain a word such as "Correctie". That is
             # still the answer to the pending name slot, not an instruction
             # to discard the slot in favor of a field-correction parser.
@@ -326,7 +329,7 @@ class FinnV2OperationStateService:
                 )
                 if contract.operation_id in {
                     "create_setup", "create_strategy", "create_indicator_configuration",
-                    "update_indicator_configuration", "create_manual_trade_plan",
+                    "update_indicator_configuration", "create_manual_trade_plan", "copy_plan",
                 } or not model_tool_inputs
                 else {}
             )
@@ -531,6 +534,12 @@ class FinnV2OperationStateService:
                 and (not contract.allowed_values_for(key) or canonical in contract.allowed_values_for(key))
             }
         model_inputs = dict(supplied_inputs or {})
+        if contract.operation_id == "copy_plan":
+            # Never use the active chart or a model-selected fallback as consent.
+            model_inputs.clear()
+            for field in ("source_plan", "destination"):
+                if field in explicit:
+                    collected.pop(field, None)
         structured_profile_slot = (
             is_slot_turn and contract.operation_id == "save_trader_profile"
             and requested_slot == "profile_fields"
@@ -1378,6 +1387,9 @@ class FinnV2OperationStateService:
         lowered = text.casefold()
         values: dict[str, object] = {}
         accepted_inputs = set(contract.input_fields)
+        if contract.operation_id == "copy_plan":
+            from backend.domain.plan_copy_request import copy_slots
+            return copy_slots(text, requested_slot)
         if "environment" in accepted_inputs:
             has_live = bool(re.search(r"\b(?:live|echte?\s+(?:broker|rekening|portfolio))\b", lowered))
             has_paper = bool(re.search(r"\b(?:paper|virtuele?\s+portfolio)\b", lowered))

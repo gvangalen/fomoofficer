@@ -1,6 +1,8 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { theme } from '../../constants/theme';
+import { CopySummary } from '../plans/CopyPlanPanel';
+import type { PlanCopyDocument } from '../../services/mobilePlanApi';
 import { triggerHaptic } from '../../utils/haptics';
 import { AppButton } from '../buttons/AppButton';
 import { StatusChip } from '../layout/StatusChip';
@@ -76,7 +78,9 @@ export function FinnV2ProposalReviewSheetContent({
   const manualSourceEvidence = manualPlan?.source_evidence as { source_observed_at?: string; max_loss_quote?: string; owner_context?: { recommendation?: string; setup_name?: string; benchmark_score?: string } } | undefined;
   const namedTargetAction = ['delete_setup', 'delete_strategy', 'delete_bot', 'deactivate_bot', 'activate_paper_bot', 'activate_live_bot']
     .includes(proposal.operation_type);
-  const visibleFields = manualPlan || namedTargetAction ? []
+  const copyPlan = proposal.operation_type === 'copy_plan'
+    ? proposal.requested_state as unknown as PlanCopyDocument : null;
+  const visibleFields = copyPlan || manualPlan || namedTargetAction ? []
     : proposal.operation_type === 'manual_order'
       ? fields.filter(([key]) => ['asset', 'side', 'order_type', 'quantity', 'notional', 'limit_price'].includes(key))
       : fields;
@@ -96,6 +100,11 @@ export function FinnV2ProposalReviewSheetContent({
     <View style={scopedStyles.block}>
       <StatusChip compact label={translate(language, 'finn.proposalReview')} tone="warning" />
       <Text style={scopedStyles.title}>{String(name)}</Text>
+      {copyPlan && reviewReady ? <>
+        <Text style={scopedStyles.title}>Kopie als concept · Mijn Plan</Text>
+        <CopySummary doc={copyPlan} />
+        {copyPlan.existing.length ? <Text style={scopedStyles.body}>Met akkoord kies je bewust een aparte variant.</Text> : null}
+      </> : null}
       {manualPlan ? <>
         <Text style={scopedStyles.body}>{manualPlan.level_source === 'market_derived'
           ? translate(language, 'finn.manualTradeMarketSource', { time: manualSourceEvidence?.source_observed_at || '–' })

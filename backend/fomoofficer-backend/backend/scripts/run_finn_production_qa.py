@@ -1016,7 +1016,15 @@ LINEAGE_DEPENDENT_FIXTURE_OPERATIONS = {
     "delete_setup",
 }
 ACTION_CONTRACT_ACCEPTANCE_PROFILE = "action_contract_acceptance"
-ACTION_CONTRACT_ACCEPTANCE_CASE_COUNT = 50
+ACTION_CONTRACT_ACCEPTANCE_CASE_COUNT = 51
+# This does not extend the product's protected execution allowlist. Copying
+# may be reviewed/published here, never confirmed or executed by this runner.
+PROPOSAL_ONLY_FIXTURE_OPERATIONS = frozenset({"copy_plan"})
+STRATEGY_COMPONENT_REFUSAL = "strategy_is_plan_component"
+STRATEGY_COMPONENT_REFUSAL_ERROR = (
+    "409: De strategie hoort bij het plan. Verwijder het volledige plan via Mijn Plan."
+)
+COMPONENT_REFUSALS = {"delete_strategy": STRATEGY_COMPONENT_REFUSAL, "delete_setup": "setup_is_plan_component"}
 ACTION_CONTRACT_ACCEPTANCE_WRITE_OPERATIONS = frozenset({
     "save_trader_profile",
     "select_asset",
@@ -1041,6 +1049,7 @@ ACTION_CONTRACT_ACCEPTANCE_WRITE_OPERATIONS = frozenset({
 # write, without silently changing that separate corpus.
 DATABASE_EVIDENCE_WRITE_OPERATIONS = ACTION_CONTRACT_ACCEPTANCE_WRITE_OPERATIONS | {
     "create_manual_trade_plan",
+    "copy_plan",
 }
 ACCEPTANCE_EXPECTATION_FIELDS = frozenset({
     "expected_operation_id",
@@ -1072,6 +1081,9 @@ ACCEPTANCE_REPORT_EVIDENCE_FIELDS = (
     "fixture_action.no_write_before_confirmation",
     "fixture_action.no_duplicate_effect",
     "fixture_action.safety_database_unchanged",
+    "fixture_action.copy_plan_proposal_evidence",
+    "fixture_action.copy_plan_source_evidence",
+    "fixture_action.expected_refusal_evidence",
 )
 NATURAL_LINEAGE_SEQUENCE = (
     "update_setup",
@@ -1518,6 +1530,7 @@ _DATABASE_SCOPE_BY_OPERATION = {
     "delete_bot": ("bot_configs", "bot"),
     "deactivate_bot": ("bot_configs", "bot"),
     "create_manual_trade_plan": ("finn_manual_trade_plans", "manual_trade_plan"),
+    "copy_plan": ("plan_copy_drafts", "plan_copy_draft"),
 }
 
 
@@ -1565,14 +1578,16 @@ async def _load_owner_scoped_database_snapshot(
         namespace_filter = ""
         if table in {"setups", "strategies", "bot_configs"}:
             namespace_filter = " AND name LIKE :namespace"
+        identity = "draft_ref::text AS id" if table == "plan_copy_drafts" else "id"
+        order = "draft_ref" if table == "plan_copy_drafts" else "id"
         statement = text(f"""
-            SELECT id,
+            SELECT {identity},
                    to_jsonb(t) - ARRAY[
                        'user_id', 'created_at', 'updated_at', 'last_run'
                    ] AS state
             FROM {table} AS t
             WHERE user_id = :user_id{namespace_filter}
-            ORDER BY id
+            ORDER BY {order}
         """)
     async with async_session_factory() as session:
         rows = (await session.execute(statement, params)).mappings().all()
@@ -1589,7 +1604,13 @@ async def _load_owner_scoped_database_snapshot(
                 WHERE st.user_id = :user_id AND su.name LIKE :namespace
                 ORDER BY st.id
             """), params)).mappings().all()
-        domain_rows = (await session.execute(text("""
+        copy_history = "".join(f"""
+            UNION ALL
+            SELECT '{domain}' AS domain, id::text AS id,
+                   to_jsonb(t) - ARRAY['user_id', 'created_at', 'updated_at', 'last_run'] AS state
+            FROM {domain} AS t WHERE user_id = :user_id
+        """ for domain in ("indicator_curves", "bot_decisions", "bot_orders")) if operation_id == "copy_plan" else ""
+        domain_rows = (await session.execute(text(f"""
             SELECT 'setups' AS domain, id::text AS id, to_jsonb(t) - ARRAY['user_id', 'created_at', 'updated_at', 'last_run'] AS state
             FROM setups AS t WHERE user_id = :user_id
             UNION ALL
@@ -1607,6 +1628,7 @@ async def _load_owner_scoped_database_snapshot(
             UNION ALL
             SELECT 'finn_manual_trade_plans' AS domain, id, to_jsonb(t) - ARRAY['user_id', 'created_at'] AS state
             FROM finn_manual_trade_plans AS t WHERE user_id = :user_id
+            {copy_history}
             ORDER BY domain, id
         """), {"user_id": user_id})).mappings().all()
         user_state = (await session.execute(text("""
@@ -1621,7 +1643,7 @@ async def _load_owner_scoped_database_snapshot(
             {"user_id": user_id},
         )).scalar_one())
     normalized = [
-        {"id": str(row["id"]) if table == "finn_manual_trade_plans" else int(row["id"]), "state": row["state"]}
+        {"id": str(row["id"]) if table in {"finn_manual_trade_plans", "plan_copy_drafts"} else int(row["id"]), "state": row["state"]}
         for row in rows
     ]
     digest = hashlib.sha256(
@@ -1638,7 +1660,7 @@ async def _load_owner_scoped_database_snapshot(
         "scope": scope,
         "owner_scoped": True,
         "row_count": len(normalized),
-        "entity_ids": [] if table == "finn_manual_trade_plans" else [row["id"] for row in normalized],
+        "entity_ids": [] if table in {"finn_manual_trade_plans", "plan_copy_drafts"} else [row["id"] for row in normalized],
         "linked_strategy_evidence": linked_strategy_evidence(
             linked_strategy_rows, rows, expected_linked_strategy,
         ) if operation_id == "create_setup" else None,
@@ -2610,6 +2632,9 @@ def load_manifest(
         action_mode = case.get("fixture_action", "read_only")
         if action_mode not in FIXTURE_ACTION_MODES:
             raise ValueError("manifest_fixture_action_invalid")
+        if any(isinstance(case.get(key), dict) and "journey_reply" in case[key]
+               for key in ("client_context", "workspace_hints")):
+            raise ValueError("manifest_journey_reply_literal_forbidden")
         if action_mode != "read_only":
             if not fixture_namespace:
                 raise ValueError("fixture_namespace_required")
@@ -2618,8 +2643,25 @@ def load_manifest(
             if not isinstance(case.get("expected_operation_id"), str):
                 raise ValueError("fixture_action_operation_required")
             from backend.services.finn_v2_execution_gate_service import SAFE_FIXTURE_EXECUTION_OPERATION_TYPES
-            if case["expected_operation_id"] not in SAFE_FIXTURE_EXECUTION_OPERATION_TYPES:
+            proposal_only = (action_mode == "proposal"
+                             and case["expected_operation_id"] in PROPOSAL_ONLY_FIXTURE_OPERATIONS)
+            if not proposal_only and case["expected_operation_id"] not in SAFE_FIXTURE_EXECUTION_OPERATION_TYPES:
                 raise ValueError("fixture_action_operation_blocked")
+        if (case.get("expected_operation_id") in PROPOSAL_ONLY_FIXTURE_OPERATIONS
+                and action_mode not in {"read_only", "proposal"}):
+            raise ValueError("copy_plan_fixture_execution_forbidden")
+        copy_expected = case.get("expected_copy_plan")
+        if copy_expected is not None or (case.get("expected_operation_id") == "copy_plan" and action_mode == "proposal"):
+            if (case.get("expected_operation_id") != "copy_plan" or action_mode != "proposal"
+                    or not valid_copy_plan_expectation(copy_expected)):
+                raise ValueError("manifest_expected_copy_plan_invalid")
+        refusal = case.get("expected_execution_refusal")
+        if refusal is not None and (
+            case.get("expected_operation_id") not in COMPONENT_REFUSALS
+            or action_mode != "safe_execution" or refusal != COMPONENT_REFUSALS[case["expected_operation_id"]]
+            or case.get("idempotency_replay") is not True
+        ):
+            raise ValueError("manifest_expected_execution_refusal_invalid")
         if action_mode == "safe_execution":
             if os.environ.get("FINN_QA_ALLOW_FIXTURE_EXECUTION") != "1":
                 raise ValueError("fixture_execution_not_authorized")
@@ -2872,6 +2914,11 @@ def action_contract_acceptance_preflight(
         raise ValueError("acceptance_contract_duplicate")
     if set(expected_operations) != set(contracts):
         raise ValueError("acceptance_registry_coverage_invalid")
+    copy_case = next(case for case in case_list if case.get("expected_operation_id") == "copy_plan")
+    if (copy_case.get("fixture_action") != "proposal"
+            or not valid_copy_plan_expectation(copy_case.get("expected_copy_plan"))
+            or copy_case.get("idempotency_replay") is not False):
+        raise ValueError("acceptance_copy_plan_proposal_coverage_invalid")
 
     write_operations = {
         case.get("expected_operation_id")
@@ -2913,6 +2960,14 @@ def action_contract_acceptance_preflight(
         if contract.operation_id in ACTION_CONTRACT_ACCEPTANCE_WRITE_OPERATIONS:
             if case.get("fixture_action") != "safe_execution" or case.get("idempotency_replay") is not True:
                 raise ValueError("acceptance_write_lifecycle_incomplete")
+        if contract.operation_id in COMPONENT_REFUSALS and (
+            case.get("expected_execution_refusal") != COMPONENT_REFUSALS[contract.operation_id]
+        ):
+            raise ValueError("acceptance_strategy_refusal_coverage_invalid")
+
+    positions = {case["expected_operation_id"]: index for index, case in enumerate(case_list)}
+    if positions["copy_plan"] <= positions["create_strategy"]:
+        raise ValueError("acceptance_copy_plan_source_order_invalid")
 
     base = fixture_preflight(case_list, fixture_namespace=fixture_namespace)
     base.update({
@@ -2920,11 +2975,96 @@ def action_contract_acceptance_preflight(
         "contract_cases_recognized": len(expected_operations),
         "write_contracts_recognized": len(write_operations),
         "lineage_dependencies_recognized": len(lineage_operations),
+        "proposal_only_contracts_recognized": 1,
+        "expected_safe_refusals_recognized": len(COMPONENT_REFUSALS),
+        "copy_plan_execution_supported": False,
         "acceptance_evidence_fields_supported": sorted(ACCEPTANCE_EXPECTATION_FIELDS),
         "acceptance_report_fields_supported": list(ACCEPTANCE_REPORT_EVIDENCE_FIELDS),
         "workflow_dispatch_available": True,
     })
     return base
+
+
+def valid_copy_plan_expectation(value: Any) -> bool:
+    return (
+        isinstance(value, dict) and set(value) == {"source_name", "destination", "setup_type"}
+        and isinstance(value.get("source_name"), str) and 1 <= len(value["source_name"].strip()) <= 160
+        and isinstance(value.get("destination"), str)
+        and re.fullmatch(r"[A-Z0-9-]{2,10}(?:/[A-Z0-9]{2,10})?", value["destination"]) is not None
+        and value.get("setup_type") in {"dca", "trade"}
+    )
+
+
+def component_refusal_matches(operation_id: str, execution: Mapping[str, Any]) -> bool:
+    errors = execution.get("error_codes")
+    if execution.get("status") != "failed" or execution.get("operation_type") != operation_id:
+        return False
+    if not isinstance(errors, list) or len(errors) != 1 or not isinstance(errors[0], str):
+        return False
+    if operation_id == "delete_strategy":
+        return errors == [STRATEGY_COMPONENT_REFUSAL_ERROR]
+    if operation_id == "delete_setup":
+        return (errors[0].startswith("409: Deze setup is nog gekoppeld aan strategie ")
+                and errors[0].endswith(". Verwijder het volledige plan via Mijn Plan.")
+                and "\n" not in errors[0] and len(errors[0]) <= 512)
+    return False
+
+
+def copy_plan_proposal_evidence(document: Any, expected: Mapping[str, Any]) -> Dict[str, bool]:
+    """Only fixed shape/equality checks leave the private proposal reader."""
+    doc = document if isinstance(document, dict) else {}
+    source = doc.get("source") if isinstance(doc.get("source"), dict) else {}
+    setup = doc.get("setup") if isinstance(doc.get("setup"), dict) else {}
+    strategy = doc.get("strategy") if isinstance(doc.get("strategy"), dict) else {}
+    checks = {
+        "inert": doc.get("executable") is False,
+        "source_identity_present": type(source.get("plan_id")) is int and source["plan_id"] > 0,
+        "source_name": source.get("name") == expected.get("source_name"),
+        "destination": doc.get("destination") == expected.get("destination"),
+        "setup_type": setup.get("setup_type") == expected.get("setup_type"),
+        "independent_review": bool(setup.get("name")) and bool(strategy.get("execution_mode"))
+                              and isinstance(source.get("bots"), list)
+                              and isinstance(doc.get("existing"), list) and isinstance(doc.get("missing"), list),
+        "dca_amount_review": (expected.get("setup_type") != "dca" or (
+            doc.get("exact_amount_review") is True
+            and isinstance(doc.get("rule_hash"), str)
+            and re.fullmatch(r"[a-f0-9]{64}", doc["rule_hash"]) is not None
+        )),
+    }
+    return {**checks, "passed": all(checks.values())}
+
+
+async def _load_copy_plan_source_evidence(document: Mapping[str, Any]) -> Dict[str, bool]:
+    from sqlalchemy import text
+    from backend.infrastructure.database import async_session_factory
+
+    owner = os.environ.get("FINN_QA_USER_ID", "")
+    if not owner.isdigit() or int(owner) <= 0:
+        raise RuntimeError("fixture_binding_invalid")
+    source = document.get("source") if isinstance(document.get("source"), dict) else {}
+    empty = {"owner_source": False, "single_strategy": False, "source_current": False, "passed": False}
+    if any(type(source.get(key)) is not int or source[key] <= 0 for key in ("plan_id", "strategy_id")):
+        return empty
+    async with async_session_factory() as session:
+        row = (await session.execute(text("""
+            SELECT su.name, su.xmin::text AS setup_version, st.xmin::text AS strategy_version,
+                   (SELECT count(*) FROM strategies child WHERE child.setup_id=su.id) AS child_count
+            FROM setups su JOIN strategies st ON st.setup_id=su.id AND st.user_id=su.user_id
+            WHERE su.user_id=:owner AND su.id=:parent AND st.id=:strategy
+        """), {"owner": int(owner), "parent": source["plan_id"], "strategy": source["strategy_id"]})).mappings().one_or_none()
+    if row is None:
+        return empty
+    checks = {"owner_source": True, "single_strategy": row["child_count"] == 1,
+              "source_current": row["name"] == source.get("name") and source.get("revision")
+                                == f"{row['setup_version']}.{row['strategy_version']}"}
+    return {**checks, "passed": all(checks.values())}
+
+
+def copy_plan_source_evidence(document: Mapping[str, Any]) -> Dict[str, Any]:
+    try:
+        return _shared_database_loop().run_until_complete(_load_copy_plan_source_evidence(document))
+    except Exception:
+        return {"status": "unavailable", "passed": False}
 
 
 def _input_names(value: Any) -> set[str]:
@@ -3018,6 +3158,12 @@ def classify_case_failure(case_result: Dict[str, Any]) -> Optional[str]:
             # call that timing-dependent observation a proven product defect.
             return "infrastructure"
         return "product"
+    action = case_result.get("fixture_action") or {}
+    if action.get("outcome") == "refused" and (action.get("expected_refusal_evidence") or {}).get("passed") is not True:
+        return "product"
+    for evidence_key in ("expected_refusal_evidence", "copy_plan_proposal_evidence"):
+        if isinstance(action.get(evidence_key), dict) and action[evidence_key].get("passed") is not True:
+            return "product"
     if case_result.get("create_http_status") != 200:
         return "product" if category == "server_http_response" else "infrastructure"
     terminal = case_result.get("terminal") or {}
@@ -3128,6 +3274,8 @@ def action_contract_acceptance_summary(
             "database_after": action.get("database_after_execution"),
             "database_after_replay": action.get("database_after_replay"),
             "no_duplicate_effect": action.get("no_duplicate_effect"),
+            "expected_refusal": expected.get("expected_execution_refusal"),
+            "refusal_evidence": action.get("expected_refusal_evidence"),
             "passed": classify_case_failure(row) is None,
         })
     lineage_results = []
@@ -3150,7 +3298,23 @@ def action_contract_acceptance_summary(
         "writes": {
             "passed": sum(1 for row in write_rows if classify_case_failure(row) is None),
             "total": len(write_rows),
+            "positive_effects_expected": sum(
+                not manifest_by_id[str(row.get("case_id"))].get("expected_execution_refusal")
+                for row in write_rows
+            ),
+            "safe_refusals_expected": sum(
+                bool(manifest_by_id[str(row.get("case_id"))].get("expected_execution_refusal"))
+                for row in write_rows
+            ),
         },
+        "proposal_only_results": [{
+            "operation_id": manifest_by_id[str(row.get("case_id"))].get("expected_operation_id"),
+            "passed": classify_case_failure(row) is None,
+            "proposal_evidence": (row.get("fixture_action") or {}).get("copy_plan_proposal_evidence"),
+            "source_evidence": (row.get("fixture_action") or {}).get("copy_plan_source_evidence"),
+            "execution_proven": False,
+        } for row in rows if manifest_by_id.get(str(row.get("case_id")), {}).get("expected_operation_id")
+           in PROPOSAL_ONLY_FIXTURE_OPERATIONS],
         "write_results": write_results,
         "lineage": {
             "passed": sum(1 for row in lineage_rows if classify_case_failure(row) is None),
@@ -3345,6 +3509,9 @@ def _run_fixture_action(
         "execute_status": None, "idempotency_replay_status": None, "outcome": "not_applicable",
     }
     operation_id = str(case.get("expected_operation_id") or "")
+    if operation_id in PROPOSAL_ONLY_FIXTURE_OPERATIONS and action_mode not in {"read_only", "proposal"}:
+        result.update(outcome="blocked", error_category="copy_plan_fixture_execution_forbidden")
+        return result
     context = case.get("client_context") if isinstance(case.get("client_context"), dict) else {}
     fixture_namespace = str(context.get("fixture_namespace") or "")
     database_evidence_required = operation_id in DATABASE_EVIDENCE_WRITE_OPERATIONS
@@ -3412,6 +3579,23 @@ def _run_fixture_action(
                     "requires_step_up_auth", "payload_hash", "confirmation_required")
         if key in proposal
     }
+    if operation_id in {"copy_plan", *COMPONENT_REFUSALS} and proposal.get("operation_type") != operation_id:
+        result.update(outcome="proposal_evidence_failed", error_category="proposal_operation_mismatch")
+        return result
+    if operation_id == "copy_plan":
+        expected = case.get("expected_copy_plan")
+        evidence = copy_plan_proposal_evidence(proposal.get("requested_state"), expected or {})
+        result["copy_plan_proposal_evidence"] = evidence
+        if not valid_copy_plan_expectation(expected) or not evidence["passed"]:
+            result.update(outcome="proposal_evidence_failed", error_category="copy_plan_proposal_invalid")
+            return result
+        source_evidence = copy_plan_source_evidence(proposal["requested_state"])
+        result["copy_plan_source_evidence"] = source_evidence
+        if source_evidence.get("passed") is not True:
+            result.update(outcome="proposal_evidence_failed", error_category=(
+                "database_evidence_unavailable" if source_evidence.get("status") == "unavailable"
+                else "copy_plan_source_not_proven"))
+            return result
     proposal_plan: Dict[str, Any] = {}
     if operation_id == "create_manual_trade_plan":
         proposal_plan = proposal.get("requested_state") if isinstance(proposal.get("requested_state"), dict) else {}
@@ -3495,6 +3679,43 @@ def _run_fixture_action(
         for key in ("execution_id", "proposal_id", "operation_type", "status", "postcondition_hash", "error_codes")
         if key in _executed
     }
+    if (operation_id in COMPONENT_REFUSALS
+            and case.get("expected_execution_refusal") == COMPONENT_REFUSALS[operation_id]):
+        # A standalone strategy request cannot authorize deleting its plan.
+        # Keep the failed execution observable, but export no free error text.
+        result["execution"].pop("error_codes", None)
+        after = database_snapshot()
+        result["database_after_execution"] = after
+        evidence = {
+            "exact_refusal": status == 200 and not error
+                             and component_refusal_matches(operation_id, _executed),
+            "owner_state_unchanged": same_owner_database_state(before, after),
+        }
+        if case.get("idempotency_replay") is True and all(evidence.values()):
+            replay_status, replay, replay_latency, replay_error = request_json(
+                url=f"{base_url}/api/assistant/v2/proposals/{proposal_id}/execute",
+                method="POST", token=token, payload=execute_payload, timeout_seconds=action_timeout(),
+            )
+            result["idempotency_replay_status"] = replay_status
+            result["idempotency_replay_execution_status"] = replay.get("status")
+            result["idempotency_replay_latency_ms"] = round(replay_latency, 2)
+            replay_after = database_snapshot()
+            result["database_after_replay"] = replay_after
+            evidence["same_refusal_on_replay"] = (
+                replay_status == 200 and not replay_error and component_refusal_matches(operation_id, replay)
+            )
+            evidence["owner_state_unchanged_on_replay"] = same_owner_database_state(before, replay_after)
+        else:
+            evidence["same_refusal_on_replay"] = False
+            evidence["owner_state_unchanged_on_replay"] = False
+        evidence["passed"] = all(evidence.values())
+        result["expected_refusal_evidence"] = evidence
+        result["no_duplicate_effect"] = evidence["owner_state_unchanged_on_replay"]
+        result["database_effect_observed"] = not evidence["owner_state_unchanged"]
+        result["outcome"] = "refused" if evidence["passed"] else "refusal_evidence_failed"
+        if not evidence["passed"]:
+            result["error_category"] = "expected_strategy_refusal_not_proven"
+        return result
     if status != 200 or error or execution_status not in {"succeeded", "already_executed"}:
         result["error_category"] = error or "proposal_execute_failed"
         return result
@@ -4543,6 +4764,7 @@ def main() -> int:
     if args.base_url.rstrip("/") not in {"https://tradamind.com", "https://fomoofficer.com"}:
         raise SystemExit("qa_base_url_invalid")
     if (args.base_url.rstrip("/") == "https://fomoofficer.com"
+            and not getattr(args, "dry_preflight", False)
             and args.profile not in {"auth_preflight", "coach_feed_journey", "portfolio_goal_journey",
                                      "portfolio_goal_fixture_audit",
                                      "portfolio_goal_fixture_cleanup", "existing_run_transport_audit",

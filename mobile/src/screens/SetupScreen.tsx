@@ -2,7 +2,8 @@ import { useWorkspaceLayout } from '../hooks/useWorkspaceLayout';
 import { ResourceStatus } from '../components/layout/ResourceStatus';
 import { DesktopPlanHelp, DesktopPlanIntro } from '../components/workspace/DesktopPlanIntro';
 import { LinkedStrategyEditor } from '../components/plans/LinkedStrategyEditor';
-import { mobilePlanApi, type SavedPlanRecord } from '../services/mobilePlanApi';
+import { mobilePlanApi, type SavedPlan, type SavedPlanRecord } from '../services/mobilePlanApi';
+import { CopyPlanPanel } from '../components/plans/CopyPlanPanel';
 import { SavedPlanEditor } from '../components/plans/SavedPlanEditor';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
@@ -90,13 +91,15 @@ type BotActionMeta = {
 };
 
 type PlanListItem = SetupSummary & {
+  revision?: string;
   hasStrategy: boolean;
+  canCopy?: boolean;
   isActive: boolean;
   strategyId?: number;
   strategyLine: string;
   strategyName?: string;
   strategyUnavailable?: boolean;
-  strategies?: SavedPlanRecord[];
+  rules?: SavedPlanRecord;
 };
 
 type PlanDetailState = {
@@ -107,6 +110,7 @@ type PlanDetailState = {
 export function SetupScreen() {
   const route = useRoute<RouteProp<MainTabParamList, 'Setup'>>();
   const navigation = useNavigation<any>();
+  const [copyFrom, setCopyFrom] = useState<PlanListItem | undefined>();
   const [strategyEditPlan, setStrategyEditPlan] = useState<{ plan: PlanListItem; strategyId?: number } | null>(null);
   const [strategySaving, setStrategySaving] = useState(false);
   const [setupSaving, setSetupSaving] = useState(false);
@@ -194,30 +198,12 @@ export function SetupScreen() {
     [activeOverviewAsset, activeSetupResource.data],
   );
   const strategySource = useMemo(() => extractStrategy(strategyResource.data), [strategyResource.data]);
-  const hasLinkedStrategy = useMemo(
-    () =>
-      Boolean(
-        strategySource &&
-          (
-            readString(strategySource, ['symbol', 'asset']) ||
-            readString(strategySource, ['name', 'strategy_name', 'setup_name']) ||
-            readString(strategySource, ['entry_zone', 'entry', 'entry_price'])
-          ),
-      ),
-    [strategySource],
-  );
-  const activeStrategyName = useMemo(
-    () =>
-      readString(strategySource, ['name', 'strategy_name', 'setup_name'], '') ||
-      (strategySource ? 'Active strategy' : 'Add strategy'),
-    [strategySource],
-  );
   const strategy = useMemo(
     () => mapStrategy(strategySource, activeSetupResource.data),
     [activeSetupResource.data, strategySource],
   );
-  const fetchPlanStrategies = useCallback(() => mobilePlanApi.strategies(), []);
-  const planStrategiesResource = useApiResource<SavedPlanRecord[]>({
+  const fetchPlanStrategies = useCallback(() => mobilePlanApi.plans(), []);
+  const planStrategiesResource = useApiResource<SavedPlan[]>({
     fallbackData: [],
     fetcher: fetchPlanStrategies,
   });
@@ -226,27 +212,25 @@ export function SetupScreen() {
   const botMeta = useMemo(() => mapBotActionMeta(botResource.data, botDecisionSource), [botDecisionSource, botResource.data]);
   const topSetups = useMemo(() => mapTopSetups(topSetupsResource.data), [topSetupsResource.data]);
   const planItems = useMemo(() => {
-    const merged = [setup, ...topSetups].filter((item) => typeof item.id === 'number');
-    const seen = new Set<string>();
-    return merged
-      .filter((item) => {
-        const key = String(item.id);
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .map((item) => {
-        const isActivePlan = item.id === setup.id;
-        const linkedStrategies = planStrategiesResource.data.filter(row => row.setup_id === item.id);
-        const planStrategy = linkedStrategies[0];
-        const strategyUnavailable = Boolean(planStrategiesResource.loading || planStrategiesResource.error);
-        const hasStrategy = linkedStrategies.length > 0;
+    const scores = new Map(topSetups.map(row => [row.id, row]));
+    return planStrategiesResource.data.map((plan) => {
+        const saved = mapTopSetups([plan.setup])[0];
+        const current = scores.get(plan.plan_id);
+        const isActivePlan = plan.plan_id === setup.id;
+        const item = { ...(current || {}), ...saved, id: plan.plan_id,
+          score: current?.score ?? saved.score, scoreAvailable: current?.scoreAvailable ?? saved.scoreAvailable };
+
+        const strategyUnavailable = Boolean(planStrategiesResource.loading || planStrategiesResource.error || plan.state === 'conflict');
+        const planStrategy = plan.state !== 'conflict' ? plan.strategy : null;
+        const hasStrategy = Boolean(planStrategy);
         return {
           ...item,
+          revision: plan.revision,
+          canCopy: plan.can_copy === true && plan.state === 'paired',
           hasStrategy,
           isActive: isActivePlan,
           strategyId: typeof planStrategy?.id === 'number' ? planStrategy.id : undefined,
-          strategies: linkedStrategies,
+          rules: planStrategy ?? undefined,
           strategyUnavailable,
           strategyName: typeof planStrategy?.name === 'string' ? planStrategy.name : undefined,
           strategyLine: hasStrategy
@@ -255,18 +239,15 @@ export function SetupScreen() {
         };
       });
   }, [language, planStrategiesResource.data, setup, planStrategiesResource.loading, planStrategiesResource.error, topSetups]);
-  const activePlanItem = useMemo(
-    () =>
-      planItems.find((item) => item.isActive) ?? {
-        ...setup,
-        hasStrategy: hasLinkedStrategy,
-        isActive: true,
-        strategyId: readOptionalNumber(strategySource, ['id', 'strategy_id']),
-        strategyName: activeStrategyName,
-        strategyLine: translate(language, hasLinkedStrategy ? 'myPlan.strategyComplete' : 'myPlan.strategyMissing'),
-      },
-    [activeStrategyName, hasLinkedStrategy, language, planItems, setup, strategySource],
-  );
+  const activePlanItem: PlanListItem = planItems.find((item) => item.isActive) ?? {
+    ...setup,
+    hasStrategy: false,
+    isActive: true,
+    strategyUnavailable: true,
+    strategyLine: translate(language, 'myPlan.strategyMissing'),
+  };
+  const hasLinkedStrategy = activePlanItem.hasStrategy;
+  const activeStrategyName = activePlanItem.strategyName || translate(language, 'myPlan.strategyMissing');
   const decisionState = useMemo(
     () => mapDecisionState(activeOverviewAsset, setup, botDecision.action),
     [activeOverviewAsset, botDecision.action, setup],
@@ -350,16 +331,7 @@ export function SetupScreen() {
     setPlanDetailLoading(true);
     setSheet('plan-detail');
     try {
-      let nextStrategy: StrategyResponse | undefined;
-      if (plan.isActive) {
-        nextStrategy = strategyResource.data;
-      } else if (plan.id) {
-        try {
-          nextStrategy = await intelligenceApi.getStrategyBySetup(plan.id);
-        } catch {
-          nextStrategy = undefined;
-        }
-      }
+      const nextStrategy: StrategyResponse | undefined = plan.rules;
       setPlanDetail({ plan, strategy: nextStrategy });
     } finally {
       setPlanDetailLoading(false);
@@ -374,16 +346,8 @@ export function SetupScreen() {
   async function editPlanItem(plan: PlanListItem) {
     setPlanActionItem(null);
     await triggerHaptic('selection');
-    let nextStrategy: StrategyResponse | undefined;
-    if (plan.isActive) {
-      nextStrategy = strategyResource.data;
-    } else if (plan.id) {
-      try {
-        nextStrategy = await intelligenceApi.getStrategyBySetup(plan.id);
-      } catch {
-        nextStrategy = undefined;
-      }
-    }
+    if (plan.strategyUnavailable) return;
+    const nextStrategy: StrategyResponse | undefined = plan.rules;
     setPlanEditItem({ plan, strategy: nextStrategy });
   }
 
@@ -394,17 +358,9 @@ export function SetupScreen() {
 
   async function confirmPlanRemove() {
     if (!planRemoveItem?.id) return;
-    const currentLinks = (await mobilePlanApi.strategies()).filter(row => row.setup_id === planRemoveItem.id);
-    if (currentLinks.length > 1) throw new Error('Dit plan heeft meerdere strategieën. Verwijder die eerst via strategiebeheer voordat je de setup verwijdert.');
-    const currentId = currentLinks[0]?.id;
-    if (currentId !== planRemoveItem.strategyId || (currentId !== undefined && (!Number.isSafeInteger(currentId) || Number(currentId) < 1))) {
-      throw new Error('De strategiekoppeling is gewijzigd. Vernieuw eerst je plannen en bevestig opnieuw.');
-    }
-
-    if (planRemoveItem.strategyId) {
-      await intelligenceApi.deleteStrategy(planRemoveItem.strategyId);
-    }
-    await intelligenceApi.deleteSetup(planRemoveItem.id);
+    if (planRemoveItem.strategyUnavailable) throw new Error('Controleer eerst de koppeling van dit plan.');
+    if (!planRemoveItem.revision) throw new Error('Vernieuw eerst je plannen.');
+    await mobilePlanApi.removePlan(planRemoveItem.id, planRemoveItem.revision, planRemoveItem.strategyId);
     setPlanRemoveItem(null);
 
     await Promise.all([
@@ -471,7 +427,14 @@ export function SetupScreen() {
             strategy={strategy}
             strategyName={activeStrategyName}
           /> : null}
+          {planStrategiesResource.data.some(p => p.can_copy) ? <CopyPlanPanel source={copyFrom?.id ? { id: copyFrom.id, name: copyFrom.name } : undefined} close={() => setCopyFrom(undefined)}
+            refresh={() => planStrategiesResource.refresh()}
+            openPlan={id => {
+              const row = planItems.find(p => p.id === id);
+              if (row) void openPlanItem(row);
+            }} /> : null}
           <AllPlansListCard
+            onCopyPlan={setCopyFrom}
             onCreatePlan={() => setManualSetupId(null)}
             onDeletePlan={promptPlanRemove}
             onEditPlan={editPlanItem}
@@ -484,7 +447,7 @@ export function SetupScreen() {
         </>
       )}
 
-      <BottomSheet visible={manualSetupId !== undefined} title={manualSetupId ? 'Voorwaarden en planning' : 'Nieuwe setup'} onClose={() => { if (!setupSaving) setManualSetupId(undefined); }}>
+      <BottomSheet visible={manualSetupId !== undefined} title={manualSetupId ? 'Voorwaarden en planning' : 'Nieuw plan'} onClose={() => { if (!setupSaving) setManualSetupId(undefined); }}>
         {manualSetupId !== undefined ? <SavedPlanEditor onSavingChange={setSetupSaving} kind="setup" symbol={activeAsset} quote={activeAsset === context.asset ? context.quoteCurrency : null} setupId={manualSetupId || undefined} onClose={() => setManualSetupId(undefined)} onSaved={() => { setManualSetupId(undefined); void activeSetupResource.refresh(); void topSetupsResource.refresh(); void overviewResource.refresh(); void strategyResource.refresh(); void planStrategiesResource.refresh(); }} /> : null}
       </BottomSheet>
       <BottomSheet visible={Boolean(strategyEditPlan)} title={strategyEditPlan?.strategyId ? 'Strategie bewerken' : 'Strategie toevoegen'} onClose={() => { if (!strategySaving) setStrategyEditPlan(null); }}>
@@ -707,6 +670,7 @@ function ActivePlanWorkspaceCard({
 }
 
 function AllPlansListCard({
+  onCopyPlan,
   onCreatePlan,
   onDeletePlan,
   onEditPlan,
@@ -716,6 +680,7 @@ function AllPlansListCard({
   onOpenPlan,
   plans,
 }: {
+  onCopyPlan: (item: PlanListItem) => void;
   onCreatePlan: () => void;
   onDeletePlan: (plan: PlanListItem) => void;
   onEditSetup: (plan: PlanListItem) => void;
@@ -779,10 +744,9 @@ function AllPlansListCard({
                 <View style={{ flexDirection: columns ? 'row' : 'column', flexWrap: columns ? 'wrap' : 'nowrap', gap: 16 }}>
                 {([
                   { label: 'Setup', name: plan.name, icon: 'layers' as const, edit: () => onEditSetup(plan), action: 'Setup bewerken' },
-                  ...(plan.strategies || []).map(linked => ({ label: 'Strategie', name: String(linked.name || 'Strategie'), icon: 'target' as const, edit: () => onEditStrategy(plan, Number(linked.id)), action: 'Strategie bewerken', id: String(linked.id) })),
+                  ...(plan.strategyId ? [{ label: 'Strategie', name: plan.strategyName || 'Strategie', icon: 'target' as const, edit: () => onEditStrategy(plan, plan.strategyId), action: 'Strategie bewerken', id: String(plan.strategyId) }] : []),
                 ]).map((part, partIndex) => (
                   <View key={'id' in part ? String(part.id) : part.label} style={{ minWidth: 0, flexGrow: columns ? 1 : undefined, flexBasis: columns ? '44%' : undefined, width: columns ? undefined : '100%' }}>
-                  {partIndex === 1 ? <View style={styles.linkedStrategiesHeading}><Feather name="link" size={14} color={colors.accent}/><Text style={{ flex: 1, minWidth: 0, color: colors.textDim, fontSize: 12, fontWeight: '600' }}>{language === 'nl' ? 'Gekoppelde strategieën' : language === 'de' ? 'Verknüpfte Strategien' : 'Linked strategies'}</Text></View> : null}
                   <Pressable disabled={'id' in part && !(Number.isSafeInteger(Number(part.id)) && Number(part.id) > 0)} accessibilityRole="button" accessibilityLabel={`${part.action}: ${part.name}`} onPress={part.edit} style={[styles.savedPlanPart, 'id' in part && { borderLeftWidth: 2, borderLeftColor: colors.borderStrong, marginLeft: 9, paddingLeft: 12 }]}>
                     <Feather color={colors.accent} name={part.icon} size={20} />
                     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
@@ -794,8 +758,18 @@ function AllPlansListCard({
                   </Pressable>
                   </View>
                 ))}</View>
-                {plan.strategyUnavailable ? <Text style={{ color: colors.textMuted }}>Strategieën niet beschikbaar. Vernieuw de plannen om opnieuw te laden.</Text> : <Pressable accessibilityRole="button" accessibilityLabel={`Strategie toevoegen aan ${plan.name}`} onPress={() => onEditStrategy(plan)} style={{ minHeight: 44, justifyContent: 'center' }}><Text style={{ color: colors.accent }}>+ Strategie toevoegen</Text></Pressable>}
-
+                {plan.strategyUnavailable ? <Text style={{ color: colors.textMuted }}>Controleer de koppeling voordat je dit plan wijzigt.</Text> : !plan.hasStrategy ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Plan afronden: ${plan.name}`} onPress={() => onEditStrategy(plan)} style={{ minHeight: 44, justifyContent: 'center' }}>
+                    <Text style={{ color: colors.accent }}>Concept afronden</Text>
+                  </Pressable>
+                ) : null}
+                {plan.canCopy && plan.hasStrategy && !plan.strategyUnavailable ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Kopieer ${plan.name} naar andere asset`}
+                    onPress={() => onCopyPlan(plan)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Feather name="copy" size={16} color={colors.accent} />
+                    <Text style={{ color: colors.accent }}>Kopieer naar andere asset</Text>
+                  </Pressable>
+                ) : null}
               </View>
             </SwipeActionRow>
           );
@@ -1515,12 +1489,12 @@ function PlanEditSheet({
     setSaving(true);
     setError(null);
     try {
-      await intelligenceApi.updateSetup(plan.id, {
+      const setupPatch = {
         name: trimmedName,
         symbol: plan.symbol,
         timeframe,
         setup_type: setupType,
-      });
+      };
 
       const strategyId = readOptionalNumber(strategySource, ['id', 'strategy_id']);
       if (strategyId && hasStrategy) {
@@ -1539,7 +1513,13 @@ function PlanEditSheet({
           strategyPayload.targets = parsedTargets;
         }
 
-        await intelligenceApi.updateStrategy(strategyId, strategyPayload);
+        if (!plan.revision || strategyId !== plan.strategyId) throw new Error('Vernieuw eerst je plan.');
+        await mobilePlanApi.changePlan(plan.id, strategyId, plan.revision, setupPatch, strategyPayload);
+      } else if (hasStrategy) {
+        throw new Error('Controleer eerst welk plan je bewerkt.');
+      } else {
+        if (!plan.revision || plan.strategyId || plan.strategyUnavailable) throw new Error('Controleer eerst de koppeling.');
+        await mobilePlanApi.saveSetup(setupPatch, plan.id, plan.revision);
       }
 
       await triggerHaptic('success');
@@ -1990,7 +1970,7 @@ function mapSetupSummary(source?: SetupResponse, overviewAsset?: MobileOverviewR
   };
 }
 
-function mapTopSetups(source?: SetupResponse): SetupSummary[] {
+function mapTopSetups(source?: SetupResponse | SavedPlanRecord[]): SetupSummary[] {
   return asArray(source).map((item) => {
     const rawScore = readOptionalNumber(item, ['score', 'match_score', 'setup_score']);
     const scoreAvailable = typeof rawScore === 'number' && Number.isFinite(rawScore);
@@ -2600,12 +2580,6 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 10,
     minHeight: 60,
-  },
-  linkedStrategiesHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 6,
   },
   planListCompactHeader: {
     alignItems: 'baseline',

@@ -13,7 +13,8 @@ import React, {
 } from "react";
 import { Settings, Save, Rocket, Target } from "lucide-react";
 
-import { saveNewSetup, updateSetup } from "@/lib/api/setups";
+import { editPlan } from "@/lib/api/plans";
+import { updateSetup } from "@/lib/api/setups";
 import { fetchTradingMarkets } from "@/lib/api/assets";
 import { useModal } from "@/components/modal/ModalProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
@@ -23,10 +24,10 @@ import { initialSetupFormState } from "@/lib/setup/setupFormState.mjs";
 import { editedCustomScorePayload, hasSetupScoreConditions, marketConditionChoiceFromSetup, marketConditionPayload, mayKeepUnfilteredTrade, setupScoreOriginKey } from "@/lib/setup/scoreConditions.mjs";
 import MarketConditionPicker from "@/components/setup/MarketConditionPicker";
 
-const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initialData = null }, ref) {
+const SetupForm = forwardRef(function SetupForm({ onSaved, onContinue, mode = "new", initialData = null }, ref) {
   const isEdit = mode === "edit";
   const legacyUnfilteredTrade = mayKeepUnfilteredTrade(isEdit, initialData);
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const copy = t?.setups?.form || {};
   const { showSnackbar } = useModal();
   const { selectedAsset, availableAssets } = useAsset();
@@ -52,7 +53,7 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
   // The selected plan must be correct on the first paint. Loading it only in
   // an effect briefly showed the default Monday for existing Friday plans.
   const [formData, setFormData] = useState(() =>
-    initialSetupFormState(isEdit ? initialData : null)
+    initialSetupFormState(initialData)
   );
   const [benchmarkScore, setBenchmarkScore] = useState(() => [
     isEdit ? initialData?.min_benchmark_score ?? 46 : 46,
@@ -74,7 +75,7 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
   }, [conditionChoice, formData.setupType, legacyUnfilteredTrade]);
 
   useEffect(() => {
-    if (isEdit) return;
+    if (isEdit || initialData?.symbol) return;
     const normalized = String(selectedAsset || "").trim().toUpperCase();
     if (!normalized) return;
     setFormData((current) => {
@@ -85,7 +86,7 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
         quoteCurrency: "",
       };
     });
-  }, [isEdit, selectedAsset]);
+  }, [isEdit, selectedAsset, initialData?.symbol]);
 
   // ----------------------------------------------------
   // LOAD FOR EDIT
@@ -211,21 +212,15 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
     };
 
     try {
-      let savedSetup = null;
-      if (isEdit) {
-        savedSetup = await updateSetup(initialData.id, payload);
-        showSnackbar(copy.updatedSuccess, "success");
-      } else {
-        savedSetup = await saveNewSetup(payload);
-        showSnackbar(copy.savedSuccess, "success");
-        setFormData({
-          ...initialSetupFormState(),
-          symbol: selectedAsset || "BTC",
-        });
-        setBenchmarkScore([46, 60]);
-        setConditionChoice("off");
-        setScoreConditionsTouched(false);
+      if (!isEdit && onContinue) {
+        onContinue(payload);
+        return { ok: true, draft: true };
       }
+      if (!isEdit) throw new Error("Open Mijn Plan om je setup en strategie samen op te slaan.");
+      const savedSetup = initialData.linkedStrategyId
+        ? await editPlan(initialData.id, initialData.linkedStrategyId, initialData.planRevision, payload, {})
+        : await updateSetup(initialData.id, payload, { revision: initialData.planRevision });
+      showSnackbar(copy.updatedSuccess, "success");
 
       const normalizedSetup = normalizeSetupSaveResponse(savedSetup);
       onSaved?.(normalizedSetup);
@@ -250,6 +245,7 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
     loading,
     benchmarkScore,
     onSaved,
+    onContinue,
     selectedAsset,
     showSnackbar,
     conditionChoice,
@@ -373,6 +369,7 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <button
             type="button"
+            disabled={Boolean(isEdit && initialData?.linkedStrategyId)}
             onClick={() => {
               setFormData(p => ({ ...p, setupType: 'dca' }));
               if (!conditionChoice) setConditionChoice("off");
@@ -395,6 +392,7 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
 
           <button
             type="button"
+            disabled={Boolean(isEdit && initialData?.linkedStrategyId)}
             onClick={() => setFormData(p => ({ ...p, setupType: 'trade' }))}
             className={`
               flex items-start gap-4 p-5 rounded-2xl border-2 transition-all text-left
@@ -420,7 +418,7 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
               name="symbol"
               value={formData.symbol}
               onChange={handleChange}
-              disabled={isEdit && Boolean(initialData?.market_id)}
+              disabled={isEdit && Boolean(initialData?.market_id || initialData?.linkedStrategyId)}
               className={fieldClass}
             >
               {assetOptions.map((symbol) => (
@@ -459,6 +457,7 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
             <label className="text-[10px] font-black uppercase text-[var(--text-light)] ml-1">{copy.timeframeLabel}</label>
             <select
               name="timeframe"
+              disabled={Boolean(isEdit && initialData?.linkedStrategyId)}
               value={formData.timeframe}
               onChange={handleChange}
               className={fieldClass}
@@ -554,7 +553,9 @@ const SetupForm = forwardRef(function SetupForm({ onSaved, mode = "new", initial
         className="w-full flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white px-8 py-5 rounded-2xl text-[12px] font-black uppercase tracking-widest transition-all active:scale-95 border-b-4 border-blue-800 active:border-b-0 disabled:cursor-not-allowed disabled:opacity-70"
       >
         <Save size={20} />
-        {loading ? copy.savingButton : copy.saveButton}
+        {loading ? copy.savingButton : onContinue && !isEdit
+          ? ({ nl: "Verder naar strategie", de: "Weiter zur Strategie" }[locale] || "Continue to strategy")
+          : copy.saveButton}
       </button>
     </form>
   );

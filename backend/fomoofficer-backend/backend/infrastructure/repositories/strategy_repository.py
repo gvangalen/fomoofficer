@@ -18,10 +18,22 @@ class StrategyRepository:
             FROM setups s LEFT JOIN trading_markets tm ON tm.id = s.market_id
             LEFT JOIN asset_catalog ac ON ac.symbol = tm.asset_symbol
             WHERE s.id = :setup_id AND s.user_id = :user_id
+              AND NOT EXISTS (SELECT FROM plan_link_review h WHERE h.setup_id=s.id AND h.user_id=s.user_id)
+            FOR UPDATE OF s
         """)
         result = await self.session.execute(query, {"setup_id": setup_id, "user_id": user_id})
         row = result.fetchone()
         return dict(row._mapping) if row else None
+
+    async def plan_has_strategy(self, setup_id: int, user_id: int) -> bool:
+        # A separate statement after locking the parent sees a concurrent
+        # completion even when the previous SELECT had to wait for its commit.
+        result = await self.session.execute(text("""
+            SELECT EXISTS (
+                SELECT 1 FROM strategies WHERE setup_id=:setup_id
+            )
+        """), {"setup_id": setup_id, "user_id": user_id})
+        return bool(result.scalar_one())
 
     async def check_strategy_name_exists(
         self,
@@ -122,10 +134,13 @@ class StrategyRepository:
         row = result.fetchone()
         return row[0] if row else None
 
-    async def get_raw_strategy_with_setup(self, strategy_id: int, user_id: int) -> Optional[dict]:
+    async def get_raw_strategy_with_setup(self, strategy_id: int, user_id: int, *, for_update: bool = False) -> Optional[dict]:
         query = text("""
             SELECT
                 s.*,
+                EXISTS (SELECT 1 FROM bot_configs b WHERE b.strategy_id=s.id) AS plan_in_use,
+                EXISTS (SELECT 1 FROM strategies alt WHERE alt.setup_id=s.setup_id AND alt.id<>s.id) AS ambiguous_plan,
+                EXISTS (SELECT FROM plan_link_review h WHERE h.strategy_id=s.id AND h.user_id=s.user_id) AS plan_on_hold,
                 st.symbol AS setup_symbol,
                 st.timeframe AS setup_timeframe,
                 st.name AS setup_name,
@@ -144,7 +159,7 @@ class StrategyRepository:
             LEFT JOIN trading_markets tm ON tm.id = st.market_id
             LEFT JOIN trading_markets stm ON stm.id = s.market_id
             WHERE s.id = :strategy_id AND s.user_id = :user_id
-        """)
+        """ + (" FOR UPDATE OF s" if for_update else ""))
         result = await self.session.execute(query, {"strategy_id": strategy_id, "user_id": user_id})
         row = result.fetchone()
         return dict(row._mapping) if row else None
@@ -270,9 +285,9 @@ class StrategyRepository:
                 s.symbol,
                 s.timeframe,
                 s.user_id,
-                COALESCE(sn.entry::text, s.entry::text) as entry,
-                COALESCE(sn.targets, array_to_string(s.targets, ',')) as targets,
-                COALESCE(sn.stop_loss::text, s.stop_loss::text) as stop_loss,
+                s.entry::text as entry,
+                array_to_string(s.targets, ',') as targets,
+                s.stop_loss::text as stop_loss,
                 s.risk_profile,
                 s.explanation,
                 s.setup_type,
@@ -285,20 +300,17 @@ class StrategyRepository:
                 st.timeframe AS setup_timeframe,
                 st.name AS setup_name
             FROM strategies s
-            LEFT JOIN setups st ON st.id = s.setup_id
-            LEFT JOIN (
-                SELECT DISTINCT ON (strategy_id) strategy_id, entry::text as entry, targets::text as targets, stop_loss::text as stop_loss 
-                FROM active_strategy_snapshot 
-                ORDER BY strategy_id, snapshot_date DESC
-            ) sn ON sn.strategy_id = s.id
+            JOIN setups st ON st.id = s.setup_id AND st.user_id = s.user_id
             WHERE s.setup_id = :setup_id AND s.user_id = :user_id
-            ORDER BY s.created_at DESC
-            LIMIT 1
+            LIMIT 2
         """)
         result = await self.session.execute(query, {"setup_id": setup_id, "user_id": user_id})
-        row = result.fetchone()
-        return dict(row._mapping) if row else None
-        
+        rows = result.mappings().all()
+        if len(rows) > 1:
+            from fastapi import HTTPException
+            raise HTTPException(409, "Dit oude plan heeft meerdere strategieën. Kies geen variant automatisch.")
+        return dict(rows[0]) if rows else None
+
     async def get_latest_snapshot_for_setup(self, setup_id: int, user_id: int) -> Optional[dict]:
         # Directe toegang tot de snapshot (backup)
         query = text("""

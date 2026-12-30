@@ -180,6 +180,39 @@ before any product cases.
 
 ## Fixture Safety
 
+### One-Plan Copy Coverage (2026-12-30)
+
+The public [copy QA contract](plan-copy-qa-contract-20261230.json) is test
+material only. It grants no new fixture/session, ordinary-account writes,
+protected copy execution or live activation. A future exact-SHA goal must
+name the existing authorized owner, permitted routes and bounded copy writes,
+and record cleanup/quarantine and unavailable surfaces before executing them.
+The user's subsequent protected-owner-only consent is recorded in the bounded
+[UI goal](plan-copy-live-qa-goal-20261230.md). It authorizes intent, not activation:
+that goal still requires exact-SHA handoff, independent server cohort evidence,
+normal web/native sessions and supported cleanup. Legacy registry profiles
+remain copy-proposal-only; no runner execution rights are expanded by UI consent.
+
+Manual creation and CFO completion must produce one setup and exactly one
+own strategy atomically. A copy first saves an inert independent draft;
+confirming that draft is a separate step. Preserve the source revision,
+strategy/curve ownership, bots, orders, decisions and historical links. Never
+reuse the source's bot or invent a historical link. DCA confirmation must bind
+`reviewed_amount.amount_eur` and the server-issued `rule_hash`; changing the
+amount, even away and back, requires new acknowledgement. Trade copies need
+new market-specific currency and levels.
+
+Standalone strategy removal must be safely refused, not upgraded into deletion
+of its complete plan. Expected component refusals still require unchanged
+owner snapshots and replay evidence. Explicit complete-plan deletion, if ever
+in scope, needs its own request and confirmation. A genuinely clicked current
+`journey_reply` and an unsigned typed `ja` are separate cases, never interchangeable.
+
+No existing protected fixture is reset or rewritten by this test-set update.
+Historical QA manifests and results are retained. The official runner can
+review/publish `copy_plan` only; copying through actual web/native UI requires
+the later authorized UI goal, not protected-token reuse as a browser login.
+
 Before and after a runtime or QA run, take read-only snapshots of the approved
 fixture records needed to prove no unexpected execution, trade, live-bot
 activation, or business write occurred. The separately authorized automatic

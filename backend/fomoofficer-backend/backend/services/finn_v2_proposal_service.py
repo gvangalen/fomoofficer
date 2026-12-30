@@ -82,6 +82,8 @@ class FinnV2ProposalService:
                 user_id=user_id,
                 proposal_input=proposal_input,
             )
+        if proposal_input.operation_type == "copy_plan" and not proposal_input.change.copy_review:
+            raise ValueError("missing_copy_review")
         proposal_input = self._reseal_hydrated_action_envelope(proposal_input)
 
         current_run = None
@@ -211,6 +213,15 @@ class FinnV2ProposalService:
         """
         operation = proposal_input.operation_type
         change = proposal_input.change
+        if operation == "copy_plan":
+            from backend.services.plan_copy_service import PlanCopyService
+
+            if change.copy_review is not None:
+                raise ValueError("untrusted_copy_review")
+            preview = await PlanCopyService(self.session).from_chat(
+                user_id, change.copy_inputs, proposal_input.source_run_id,
+            )
+            return proposal_input.copy(update={"change": change.copy(update={"copy_review": preview})})
         if operation == "create_setup" and str((change.setup_fields or {}).get("setup_type") or "").lower() == "dca":
             from backend.domain.finn_dca_plan_contract import split_confirmed_dca_plan, validate_dca_setup_only
 
@@ -240,6 +251,9 @@ class FinnV2ProposalService:
                 asset=proposal_input.target.asset,
             )
             setup = dict(resolved["setup"] or {})
+            from backend.infrastructure.repositories.strategy_repository import StrategyRepository
+            if await StrategyRepository(self.session).plan_has_strategy(int(setup["id"]), user_id):
+                raise ValueError("plan_already_has_strategy")
             if strategy_fields.get("entry_signal") is not None and (
                 str(setup.get("setup_type") or "").lower() != "trade"
                 or setup.get("market_id") is None
@@ -275,6 +289,15 @@ class FinnV2ProposalService:
             return proposal_input.copy(
                 update={"change": change.copy(update={"strategy_fields": strategy_fields})}
             )
+        if operation == "delete_setup":
+            from backend.services.trading_plan_service import TradingPlanService
+            from backend.services.plan_guard import PlanWrite, require_plan_write, require_unused_plan
+            require_plan_write(PlanWrite.EDIT, user_id)
+            _, child, revision = await TradingPlanService(self.session).binding(user_id, setup_id=change.setup_id)
+            if child is not None:
+                raise ValueError("plan_component_delete_forbidden")
+            await require_unused_plan(self.session, change.setup_id, None)
+            return proposal_input.copy(update={"change": change.copy(update={"plan_revision": revision})})
         if operation == "update_setup":
             unknown = set(change.changed_fields).difference(SetupService.UPDATE_ALLOWED_FIELDS)
             if unknown or not change.changed_fields:
@@ -285,7 +308,10 @@ class FinnV2ProposalService:
                 asset=proposal_input.target.asset,
             )
             before = self._snapshot_changed_fields(resolved["setup"], change.changed_fields)
+            from backend.services.trading_plan_service import TradingPlanService
+            _, _, plan_revision = await TradingPlanService(self.session).binding(user_id, setup_id=change.setup_id)
             return proposal_input.copy(update={"change": change.copy(update={
+                "plan_revision": plan_revision,
                 "before": before,
                 "before_state": before,
                 "requested_state": dict(change.changed_fields),
@@ -302,7 +328,10 @@ class FinnV2ProposalService:
                 setup=None,
             )
             before = self._snapshot_changed_fields(resolved["strategy"], change.changed_fields)
+            from backend.services.trading_plan_service import TradingPlanService
+            _, _, plan_revision = await TradingPlanService(self.session).binding(user_id, strategy_id=change.strategy_id)
             return proposal_input.copy(update={"change": change.copy(update={
+                "plan_revision": plan_revision,
                 "before": before,
                 "before_state": before,
                 "requested_state": dict(change.changed_fields),

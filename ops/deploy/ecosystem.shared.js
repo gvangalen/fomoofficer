@@ -174,6 +174,8 @@ const SHARED_RUNTIME_ENV = pickRuntimeEnv([
 // A protected value in SHARED_RUNTIME_ENV always takes precedence.
 const FINN_RUNTIME_DEFAULT_ENV = {
   // Default off on deploy/rollback; PM2 --update-env otherwise retains stale grants.
+  PLAN_COPY_WRITERS: "",
+  PLAN_COPY_REVIEW_OWNER: "",
   FINN_READ_COACH_CANARY_ENABLED: "0",
   FINN_READ_COACH_CANARY_OWNER_IDS: "",
   FINN_LIVE_DIAGNOSTIC_ENABLED: "0",
@@ -239,8 +241,10 @@ function createEcosystem(environmentName) {
     "FINN_LIVE_DIAGNOSTIC_UNTIL_UTC", "FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS",
     "FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS",
   ]);
+  const copyReview = process.env.PLAN_COPY_WRITERS === "qa_only"
+    ? pickRuntimeEnv(["PLAN_COPY_WRITERS", "PLAN_COPY_REVIEW_OWNER"]) : {};
   const backendRuntimeEnv = environmentName === "production"
-    ? { ...SHARED_RUNTIME_ENV, ...canaryEnv,
+    ? { ...SHARED_RUNTIME_ENV, ...canaryEnv, ...copyReview,
         FINN_TRADE_REVIEW_ROLLOUT: "all", FINN_TRADE_REVIEW_USER_IDS: "" }
     : { ...SHARED_RUNTIME_ENV, ...canaryEnv };
 

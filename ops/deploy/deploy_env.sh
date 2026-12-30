@@ -5,6 +5,7 @@ set -euo pipefail
 ENVIRONMENT="${1:-}"
 BRANCH="${2:-}"
 COMMIT_MSG="${3:-Deploy ${ENVIRONMENT}}"
+PLAN_COPY_QA_REQUEST="${PLAN_COPY_QA_REQUEST:-0}"
 READ_COACH_QA_CANARY_REQUEST="${READ_COACH_QA_CANARY_REQUEST:-0}"
 LIVE_DIAGNOSTIC_REQUEST="${LIVE_DIAGNOSTIC_REQUEST:-0}"
 LIVE_DIAGNOSTIC_QA_PUBLIC_KEY="${LIVE_DIAGNOSTIC_QA_PUBLIC_KEY:-}"
@@ -12,6 +13,13 @@ LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS="${LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS-3
 
 if [ -z "$ENVIRONMENT" ] || [ -z "$BRANCH" ]; then
   echo "Usage: $0 <environment> <branch> [commit message]" >&2
+  exit 1
+fi
+if [[ "$PLAN_COPY_QA_REQUEST" != 0 && "$PLAN_COPY_QA_REQUEST" != 1 ]] || {
+    [[ "$PLAN_COPY_QA_REQUEST" == 1 ]] &&
+    [[ "$ENVIRONMENT" != production || "$READ_COACH_QA_CANARY_REQUEST" != 0 || "$LIVE_DIAGNOSTIC_REQUEST" != 0 ]]
+}; then
+  echo "Plan copy review requires an isolated production request." >&2
   exit 1
 fi
 if [[ "$READ_COACH_QA_CANARY_REQUEST" != 0 && "$READ_COACH_QA_CANARY_REQUEST" != 1 ]]; then
@@ -417,6 +425,19 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
     # First layout cutover: keep chunks requested by tabs opened on the old export.
     cp -R frontend/trading-tool-frontend/out/_next/static/. \"\$PREVIOUS_FRONTEND_STATIC/\"
   fi
+  # Read the verified candidate guard BEFORE stopping the previous writers.
+  # Use the running revision's locked Python environment, no checkout or writes.
+  # Keep the existing remote_preflight status contract; no writers stopped yet.
+  echo 'plan_links_read_only_preflight'
+  (
+    digest=\$(sha256sum 'backend/fomoofficer-backend/backend/requirements.txt' | cut -c1-16)
+    runtime=\"\$PWD/.venvs/backend-$ENVIRONMENT-\$digest/bin/python\"
+    test -x \"\$runtime\"
+    git show '$TARGET_COMMIT_FULL:backend/fomoofficer-backend/backend/scripts/migrations/2026_12_30_single_strategy_plan.py' | (
+      cd 'backend/fomoofficer-backend'
+      PYTHONPATH=. \"\$runtime\" -B -
+    )
+  )
   # Stop old Python writers before checkout as well as schema mutation. Lazy
   # imports must never mix new modules with the legacy schema.
   advance_deploy_step 'broker_identity_writer_quiesce'
@@ -485,6 +506,9 @@ PYBROKER
   export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
   export LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS='$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS'
   source ./ops/deploy/bind_live_diagnostic.sh
+  # Only the protected deploy shell may derive a temporary, owner-only pilot.
+  # Ordinary deploys always close it (including stale PM2 settings).
+  source ./ops/deploy/bind_plan_copy_review.sh '$PLAN_COPY_QA_REQUEST'
   source ./ops/deploy/bind_read_coach_qa_canary.sh \"\$READ_COACH_QA_CANARY_REQUEST\"
   write_release_metadata() {
     local metadata_path="ops/deploy/.release_metadata.env"
@@ -622,6 +646,8 @@ PYBROKER
   timeout --foreground \"\${MIGRATION_COMMAND_TIMEOUT_SECONDS}s\" \
     python3 -m backend.scripts.broker_account_cutover_preflight
   run_migration backend/scripts/migrations/2026_12_26_broker_account_identity.py
+  run_migration backend/scripts/migrations/2026_12_30_single_strategy_plan.py
+  run_migration backend/scripts/migrations/2026_12_30_plan_copy_drafts.py
   broker_schema_state=\"\$(python3 -m backend.scripts.broker_account_migration_state | tail -n 1)\"
   if [ \"\$broker_schema_state\" != current ]; then
     echo \"Broker identity schema is not complete; old writers remain stopped.\" >&2

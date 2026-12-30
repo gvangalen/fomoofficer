@@ -249,8 +249,7 @@ async def _verified_feed_strategy_affirmative_message(
     authorizes a proposal or a write.
     """
     context.pop("verified_feed_strategy_affirmative", None)
-    if not re.fullmatch(r"(?:ja|ja graag|graag|yes|yes please|sure|ok|okay|ja bitte)",
-                        str(message or "").strip(), re.IGNORECASE):
+    if not _is_standalone_assent(message):
         return None
     selected = context.get("feed_event") or {}
     if (not isinstance(selected, dict)
@@ -314,13 +313,28 @@ async def _verified_feed_strategy_affirmative_message(
             "Vraag naar ontbrekende keuzes en toon een voorstel voor afzonderlijke bevestiging. Sla nog niets op.")
 
 
+def _is_standalone_assent(message: str) -> bool:
+    """An answer without its own proposed operation, subject or change."""
+    return bool(re.fullmatch(r"(?:ja|ja graag|graag|yes|yes please|sure|ok|okay|ja bitte)",
+                            str(message or "").strip(), re.IGNORECASE))
+
+
+def _unbound_action_reply(context: dict, message: str, next_step: dict | None) -> bool:
+    """A completed operation is not an open draft or proof that a CTA was visible."""
+    if (next_step or context.get("active_guided_operation") or context.get("proposal_revision")
+            or context.get("open_proposal_id") or not _is_standalone_assent(message)):
+        return False
+    last = context.get("immediate_previous_action_result")
+    return (context.get("strict_immediate_action_lineage") is True
+            and isinstance(last, dict) and last.get("result_status") == "succeeded")
+
+
 async def _verified_journey_affirmative_message(
     session: AsyncSession, *, context: dict, message: str, user_id: int,
 ) -> str | None:
     """Expand an immediate yes only from this conversation's confirmed action."""
     context.pop("verified_journey_affirmative", None)
-    if not re.fullmatch(r"(?:ja|ja graag|graag|yes|yes please|sure|ok|okay|ja bitte)",
-                        str(message or "").strip(), re.IGNORECASE):
+    if not _is_standalone_assent(message):
         return None
     if not context.get("strict_immediate_action_lineage"):
         return None
@@ -7814,7 +7828,8 @@ class FinnV2RunService:
             workspace_context=workspace_navigation_hint(workspace_hints),
             confirmed_strategy_reference=confirmed_strategy_reference,
             confirmed_action_next_step=confirmed_action_next_step,
-            proposal_capability=proposal_capability and verified_choice is None,
+            proposal_capability=(proposal_capability and verified_choice is None
+                                 and not _unbound_action_reply(context, message, confirmed_action_next_step)),
             verified_plan_choice=verified_choice,
             locale=locale,
         )

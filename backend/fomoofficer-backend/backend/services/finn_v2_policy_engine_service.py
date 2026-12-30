@@ -38,6 +38,7 @@ class FinnV2PolicyEngineService:
         "watchlist_add": ("proposal", ["identity_context"]),
         "watchlist_remove": ("proposal", ["identity_context"]),
         "save_trade_plan": ("proposal", ["identity_context", "plan_context"]),
+        "copy_plan": ("proposal", ["identity_context"]),
         "create_manual_trade_plan": ("proposal", ["identity_context"]),
         "activate_paper_bot": ("paper_action", ["plan_context", "automation_context"]),
         "activate_live_bot": ("high_risk_action", ["identity_context", "market_context", "plan_context", "automation_context"]),
@@ -164,6 +165,17 @@ class FinnV2PolicyEngineService:
         else:
             policy_class = "unsupported_action"
             blocks.append("orchestrator_not_ready")
+
+        # A strategy is a component of its owner plan. A legacy delete request
+        # never gives consent to remove the setup, nor to detach its rules.
+        if operation_type == "delete_strategy":
+            blocks.append("plan_component_delete_forbidden")
+            allowed = proposal_allowed = proposal_input_required = confirmation_required = False
+        elif operation_type == "copy_plan":
+            from backend.services.plan_guard import may_copy_plan
+            if not may_copy_plan(user_id):
+                blocks.append("copy_cohort_closed")
+                allowed = proposal_allowed = proposal_input_required = confirmation_required = False
 
         if mode in {"CREATE_PROPOSAL", "ACTION_PROPOSAL"} and not self.flags.is_proposals_enabled():
             # A disabled proposal feature is an expected policy boundary, not

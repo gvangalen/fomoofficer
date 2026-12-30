@@ -897,6 +897,7 @@ class BotService:
                 LEFT JOIN setups st ON st.id = s.setup_id
                 LEFT JOIN LATERAL (SELECT s.data::jsonb AS data) raw ON TRUE
                 WHERE s.id = :strategy_id AND s.user_id = :user_id
+                  AND NOT EXISTS (SELECT FROM plan_link_review h WHERE h.strategy_id=s.id AND h.user_id=s.user_id)
             """)
             res_strat = await self.session.execute(strategy_query, {"strategy_id": strategy_id, "user_id": user_id})
             strategy_row = res_strat.fetchone()
@@ -2516,6 +2517,8 @@ class BotService:
         This endpoint never executes or persists an order.
         """
         bot = await self.repository.get_bot_config(user_id, payload.bot_id)
+        if bot and bot.get("plan_on_hold") is True:
+            raise HTTPException(409, "Deze historische plankoppeling moet eerst worden beoordeeld.")
         if not bot:
             raise HTTPException(404, "Bot niet gevonden.")
         if not bot.get("is_active", True):
@@ -2721,6 +2724,8 @@ class BotService:
         await self.repository.lock_bot_config(user_id, payload.bot_id)
         # Read the current configuration under the same lock as deletion.
         bot = await self.repository.get_bot_config(user_id, payload.bot_id)
+        if bot and bot.get("plan_on_hold") is True:
+            raise HTTPException(409, "Deze historische plankoppeling moet eerst worden beoordeeld.")
         if not bot:
             raise HTTPException(404, "Bot niet gevonden")
         # A committed exact Live intent is a historical read, even if its bot
@@ -3181,6 +3186,8 @@ class BotService:
     async def preflight_manual_order(self, payload: BotManualOrderSchema, user_id: int, trace_id: Optional[str] = None) -> dict:
         self._validate_manual_order_payload(payload)
         bot = await self.repository.get_bot_config(user_id, payload.bot_id)
+        if bot and bot.get("plan_on_hold") is True:
+            raise HTTPException(409, "Deze historische plankoppeling moet eerst worden beoordeeld.")
         if not bot:
             raise HTTPException(404, "Bot niet gevonden")
         if not bot.get("is_active", True):
@@ -3542,6 +3549,8 @@ class BotService:
         )
         if paper_only:
             bot = await self.repository.get_bot_config(user_id, bot_id)
+            if bot and bot.get("plan_on_hold") is True:
+                raise HTTPException(409, "Deze historische plankoppeling moet eerst worden beoordeeld.")
             if not bot or bool(bot.get("is_live")) or not bool(bot.get("is_active")):
                 raise HTTPException(409, "Paper-bot is niet meer actief als Paper")
 
