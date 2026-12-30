@@ -1,3 +1,13 @@
+# READY · bounded independent CFO web and native plan-copy preflight only · 0f45863f450199eedbe44e1e9cda4f9dce40abac
+
+User requests QA copy a plan via CFO to another asset, save and verify setup and strategy on web and native. This is a separate task, no delete or bot actions. Earlier limited manual Chrome copy tests remain separate. Existing test Chrome session previously user-designated. No protected workflow activation, no session or configuration change, no global permission changes or deployment. Active server execution gates apply, no official write authorization inferred. No protected-owner assumption for Chrome.
+
+Current main 0f45863f450199eedbe44e1e9cda4f9dce40abac, tree cdae7b5dc89707ba7e903d8b18e2b1a278ddae89. PR1842 mainCI 52816925320 5/5, Auto Deploy 52819125025 job 163500058044 success. Backend production 200 and frontend 200 exact refreshed 19:42:31Z build 19:03:05Z. Policy output plan_copy_all_owners true but plan_copy_execution_flags_ready false and plan_copy_kill_switch_on true. No competing release reported.
+
+QA independently verify exact latest deployment, runtime policy, public identity, source and system eligibility on both routes, assess native available proof and authorized normal session readiness. Read AGENTS, qa, release process, frozen plan-copy goal and contract. Determine whether review or save can legitimately proceed, with precise source refs and observable UI limits. Read-only preflight only for this candidate: no production provider question/submit, proposals, drafts, confirmation, write, session changes, runner, access to credentials, inspection of private data, native launch/install or interaction with personal device. Preserve existing source, bot, flags and earlier evidence. Do not retry or bypass an unavailable route. Give one bounded terminal verdict per surface and minimal safe next step. 8 min cap.
+
+Historical release status below, unchanged.
+
 # Active CFO-quality admin release — draft CI; runtime gates blocked in preparation
 
 Only [CFO quality release](../operations/cfo-quality-admin-20261230/release-goal.md) is active for this batch. Definitive production baseline e6ca9391443198b9d1eef1a68607c241ae31de15; integrated application b6fd4e12b0010d55431329d7bc697ed7b6adad0b. Product code is frozen, no peer WIP. One draft PR may run exact-head CI in parallel; no merge/deployment or production quality QA before the remaining required gates pass and the peer's temporary Chrome-copy window is terminally closed.
