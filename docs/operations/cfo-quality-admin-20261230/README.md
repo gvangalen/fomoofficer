@@ -1,6 +1,6 @@
 # CFO-kwaliteit — phases 1–3
 
-Local implementation only; no production activation, merge or deployment authorized by this build-and-test task. The peer holds the production release slot. Source baseline79a60e6eb; future releases must consciously integrate the final definitive main.
+The initial build-and-test task was local only. The user has now explicitly authorized merge, production deployment and independent admin UI QA in the [active release goal](release-goal.md). Current integration uses definitive main e6ca9391443198b9d1eef1a68607c241ae31de15; its existing plan-copy rights and safety controls are retained. Historical local evidence below is not a production verdict.
 
 ## What the admin sees
 
