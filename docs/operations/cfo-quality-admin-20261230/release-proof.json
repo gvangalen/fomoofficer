@@ -1,0 +1,58 @@
+{
+  "phase": "LOCAL_GATES_ACCEPTED_EXACT_PR_CI_GREEN_PENDING_MERGE",
+  "candidate_sha": "57044d1c6b85b26f8fcf097657209fa8686eed97",
+  "application_sha": "b6fd4e12b0010d55431329d7bc697ed7b6adad0b",
+  "base_main": "e6ca9391443198b9d1eef1a68607c241ae31de15",
+  "candidate_tree": "cdae7b5dc89707ba7e903d8b18e2b1a278ddae89",
+  "runtime_components": {
+    "backend": "65d00f75ac114e96e1e552d080509d5087b5cfe9",
+    "frontend": "496ac97ca85994a3485df9a290ef3e9e0c9435f9",
+    "mobile": "0a4e639aba2cb0bb8ffdfe09f45fe77abde8a06d",
+    "ops": "0c3d8bb4d5b7c6e6253b29d3413863d67a5f67a6"
+  },
+  "pr": 1842,
+  "exact_pr_ci": {
+    "run": 52811806098,
+    "all_five_success": true,
+    "backend_first_attempt_success": true,
+    "backend_retry": "skipped"
+  },
+  "local": {
+    "backend_pass": 11739,
+    "backend_skip": 105,
+    "backend_fail": 0,
+    "backend_seconds": 530.53,
+    "owning_actual_pg_pass": 102,
+    "web_gates_pass": 7,
+    "fresh_whole_action_matrix": "19/19",
+    "metadata_envelopes": "84/84",
+    "sessions_revoked_reuse401": "59/59",
+    "retained_provider_development": "20/20",
+    "retained_provider_regression": "109/109",
+    "selector_suites_executed_in_positive_run": false
+  },
+  "independent": {
+    "source_security_architecture": "NO_BLOCKER_SOURCE_SCOPED",
+    "runtime_qa": "ACCEPTED_LOCAL_RUNTIME_SCOPED",
+    "positive_qa_audit_sha256": "3ba546502de915ada9cc196f89865e004ab96d49bc90dbf97ac64f74ec6ca742",
+    "selector_qa_audit_sha256": "28bfcd49df90f0df86dc30ec0ecc79591aaa5f4d349def8b5ad608abdf5ac1f5"
+  },
+  "runtime_evidence": {
+    "terminal_sha256": "538c6412428352c82535c914f73931ef9e3401c054d94f7a82fecff7d471e145",
+    "matrix_sha256": "a1f33915ac457091c2e4813ddc5628a164b0ada9506686cac431088c8663b890",
+    "cleanup_sha256": "71c328e5cee97d41866ce9fdf7880006b0dee6715a77188ee8e88c0344911a67"
+  },
+  "limits": {
+    "own_api_worker_pg_redis_stopped": true,
+    "interactive_unacked": 0,
+    "unexecuted_own_scoring_jobs_retained_in_stopped_redis": 12,
+    "old_18_of_19_guard_negative_retained": true,
+    "positive_lab_action_kill_switch": false,
+    "write_blocked_remained": true,
+    "product_or_production_guard_change": false,
+    "no_sealed_holdout_lane": true,
+    "live_deployed_or_admin_ui_accepted": false,
+    "no_capture_canary_or_production_import": true
+  },
+  "peer_chrome_window": "terminally released 18:26:43Z"
+}
