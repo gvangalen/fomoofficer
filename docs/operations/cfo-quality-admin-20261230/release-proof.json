@@ -1,5 +1,5 @@
 {
-  "phase": "LIVE_VERIFIED_ADMIN_UI_QA_WAITING_USER_NORMAL_SIGNIN",
+  "phase": "LIVE_USER_CONFIRMED_SIGNIN_INDEPENDENT_ADMIN_QA_RESUME_ASSIGNED",
   "candidate_sha": "57044d1c6b85b26f8fcf097657209fa8686eed97",
   "application_sha": "b6fd4e12b0010d55431329d7bc697ed7b6adad0b",
   "base_main": "e6ca9391443198b9d1eef1a68607c241ae31de15",
@@ -114,6 +114,36 @@
     "authenticated_admin_matrix_started": false,
     "admin_ui_accepted": false,
     "user_action": "Sign in normally as an existing admin in the separate QA browser, then confirm readiness. Do not send credentials in chat.",
-    "next_step": "QA directly executes bounded matrix after user confirmation and exact live SHA/freeze recheck."
+    "next_step": "QA directly executes bounded matrix after user confirmation and exact live SHA/freeze recheck.",
+    "user_ready_confirmed": true,
+    "resumed_target_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+    "independent_verdict": "PENDING"
+  },
+  "public_pre_qa_resume": {
+    "observed_at": "2026-12-30T19:10:37.089297+00:00",
+    "expected_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+    "verified_tls": true,
+    "public_endpoints_only": true,
+    "rows": [
+      {
+        "service": "backend",
+        "url": "https://fomoofficer.com/api/health",
+        "http_status": 200,
+        "commit_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+        "build_time": "2026-12-30T19:03:05Z",
+        "status": "ok",
+        "app_env": "production"
+      },
+      {
+        "service": "frontend",
+        "url": "https://fomoofficer.com/build-info.json",
+        "http_status": 200,
+        "commit_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+        "build_time": "2026-12-30T19:03:05Z",
+        "status": null,
+        "app_env": null
+      }
+    ],
+    "passed": true
   }
 }
