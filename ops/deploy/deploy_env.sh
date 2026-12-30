@@ -5,7 +5,6 @@ set -euo pipefail
 ENVIRONMENT="${1:-}"
 BRANCH="${2:-}"
 COMMIT_MSG="${3:-Deploy ${ENVIRONMENT}}"
-PLAN_COPY_QA_REQUEST="${PLAN_COPY_QA_REQUEST:-0}"
 READ_COACH_QA_CANARY_REQUEST="${READ_COACH_QA_CANARY_REQUEST:-0}"
 LIVE_DIAGNOSTIC_REQUEST="${LIVE_DIAGNOSTIC_REQUEST:-0}"
 LIVE_DIAGNOSTIC_QA_PUBLIC_KEY="${LIVE_DIAGNOSTIC_QA_PUBLIC_KEY:-}"
@@ -13,13 +12,6 @@ LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS="${LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS-3
 
 if [ -z "$ENVIRONMENT" ] || [ -z "$BRANCH" ]; then
   echo "Usage: $0 <environment> <branch> [commit message]" >&2
-  exit 1
-fi
-if [[ "$PLAN_COPY_QA_REQUEST" != 0 && "$PLAN_COPY_QA_REQUEST" != 1 ]] || {
-    [[ "$PLAN_COPY_QA_REQUEST" == 1 ]] &&
-    [[ "$ENVIRONMENT" != production || "$READ_COACH_QA_CANARY_REQUEST" != 0 || "$LIVE_DIAGNOSTIC_REQUEST" != 0 ]]
-}; then
-  echo "Plan copy review requires an isolated production request." >&2
   exit 1
 fi
 if [[ "$READ_COACH_QA_CANARY_REQUEST" != 0 && "$READ_COACH_QA_CANARY_REQUEST" != 1 ]]; then
@@ -497,8 +489,6 @@ PYBROKER
   git cat-file -e '$TARGET_COMMIT_FULL^{commit}'
   git reset --hard '$TARGET_COMMIT_FULL'
   test \"\$(git rev-parse HEAD)\" = '$TARGET_COMMIT_FULL'
-  # Carry only a 0/1 request over SSH. Resolve the protected owner in this
-  # remote shell after the trusted revision is checked out.
   source ./ops/deploy/private_pm2_state.sh
   init_private_pm2_probes
   # Resolve protected exclusions before the canary binder consumes its owner.
@@ -506,9 +496,6 @@ PYBROKER
   export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
   export LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS='$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS'
   source ./ops/deploy/bind_live_diagnostic.sh
-  # Only the protected deploy shell may derive a temporary, owner-only pilot.
-  # Ordinary deploys always close it (including stale PM2 settings).
-  source ./ops/deploy/bind_plan_copy_review.sh '$PLAN_COPY_QA_REQUEST'
   source ./ops/deploy/bind_read_coach_qa_canary.sh \"\$READ_COACH_QA_CANARY_REQUEST\"
   write_release_metadata() {
     local metadata_path="ops/deploy/.release_metadata.env"
