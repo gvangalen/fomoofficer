@@ -357,6 +357,11 @@ def test_finn_policy_gate_covers_every_scaled_worker_and_release_sha(tmp_path: P
                 audit = subprocess.run(["node", str(checker)], env=stale, capture_output=True, text=True)
                 assert not json.loads(audit.stdout)[evidence_key]
                 assert audit.returncode == 1
+            duplicate["pm2_env"]["env"] = dict(worker["pm2_env"]["env"])
+            duplicate["pm2_env"]["status"] = "stopped"
+            payload_path.write_text(json.dumps([duplicate, *cohort]), encoding="utf-8")
+            offline = subprocess.run(["node", str(checker)], env=env, capture_output=True, text=True)
+            assert offline.returncode == 1 and not json.loads(offline.stdout)["plan_copy_binding_matches"]
             worker["pm2_env"]["env"]["PLAN_COPY_REVIEW_OWNER"] = "29944462"
             payload_path.write_text(json.dumps(cohort), encoding="utf-8")
             refused = subprocess.run(["node", str(checker)], env=stale, capture_output=True, text=True)

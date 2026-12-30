@@ -61,7 +61,7 @@ def test_effective_pm2_pilot_cannot_survive_no_order_release(tmp_path,value):
  payload=tmp_path/'pm2.json';sha='a'*40
  env={**os.environ,'APP_ENV':'production','TRADAMIND_WORKER_TOPOLOGY':'compact','TRADAMIND_BUILD_COMMIT_SHA':sha,'PM2_BIN':str(fake),'FAKE_PM2_PAYLOAD':str(payload)}
  env.pop('FOMO_EXACT_LIVE_MANUAL_ORDER_PILOT',None)
- script="const apps=require(process.argv[1]).createEcosystem('production').apps;process.stdout.write(JSON.stringify(apps.map(app=>({name:app.name,pm2_env:{env:{...app.env,TRADAMIND_BUILD_COMMIT_SHA:process.argv[2]}}}))));"
+ script="const apps=require(process.argv[1]).createEcosystem('production').apps;process.stdout.write(JSON.stringify(apps.map(app=>({name:app.name,pid:101,pm2_env:{status:'online',env:{...app.env,TRADAMIND_BUILD_COMMIT_SHA:process.argv[2]}}}))));"
  apps=json.loads(subprocess.run(['node','-e',script,str(ROOT/'ops/deploy/ecosystem.shared.js'),sha],env=env,check=True,capture_output=True,text=True).stdout)
  payload.write_text(json.dumps(apps));checker=ROOT/'ops/deploy/check_finn_runtime_policy.js'
  assert subprocess.run(['node',str(checker)],env=env,capture_output=True).returncode==0
