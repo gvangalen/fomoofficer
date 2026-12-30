@@ -1,0 +1,13 @@
+# Historical CFO-quality import — terminal
+
+PR #1843 is live on exact main/backend/frontend `9c5934237a895e175b33dd64c22f8f185961a285`; its full tree equals tested candidatef55a. Application services, API, schemas, infrastructure, frontend, mobile and deploy-policy bytes are unchanged from0f458. Only the fixed Ops/workflow, owning tests and documentation were added.
+
+Both exact CI runs are5/5SUCCESS; backend11772PASS/127skips on first attempts, retries skipped. Standard AutoDeploy52832882866 and one fixed import52833215220/attempt1 are SUCCESS. No manual capture/canary/auth/fixture activation or model question was used.
+
+The actual closed production receipt verifies **2 newly imported batches,24selected questions,24cases,24fully assessed,23all-four PASS**,95PASS/1FAIL stage cells and0UNKNOWN/0NOT_APPLICABLE. The original997A1coaching FAIL and exact cases/provenance are preserved by both the published-table audit and the importer's checked precommit/postcommit readback. The four stage denominators are24; coaching23/24, other stages24/24. Whole-question quality is23/24=95.8333%, not95/96. These are the two historical QA rounds, not representative current-user quality. Missing evaluation-set fingerprints preclude causal release comparison.
+
+Independent QA: **ACCEPTED_PERSISTED_HISTORICAL_IMPORT_SCOPED**. It independently audited the actual receipt, GitHub run/job/artifact identity and reviewed source hashes against the published cases and its real local AdminCfoQualityService projection. Actual authenticated production dashboard/DOM after import was **NOT_TESTED**. Earlier admin UI acceptance and the new local projector checks remain separate evidence, not a new live UI claim. Security/Architecture: NO_BLOCKER_ACTUAL_IMPORT_EVIDENCE_SCOPED.
+
+Open **AI-beheer → CFO-kwaliteit**, select dataset **QA** (default is technical runtime), and refresh if already open. The two rounds remain separately filterable by historical release. No report body, private conversation or private capture was imported. Reports were ephemeral digest inputs; the successful workflow also completed exact temporary-bundle/key cleanup. The import is append-only/idempotent; later unchanged plan markers cause no action. No automatic retry or further import cycle is active.
+
+Own local PG57721 is stopped, test schemas cleaned, data retained; no other services were touched. Main/deploy/QA reservation is released after final metadata/public-identity check. Evidence is docs-only on a separate branch, without another runtime deployment. Exact IDs, report digests and limited public-health proof are in release-proof.json.

@@ -1,6 +1,6 @@
-# Active task: fixed historical CFO-quality import
+# Historical CFO-quality import — CLOSED
 
-See [active goal](../operations/cfo-quality-history-import-20261230/goal.md). Baseline0f458; implementation only, no production import/release yet. Prior CFO-quality feature is already live; its historical draft status below is retained verbatim and is not the active authority.
+PR1843 live main/backend/frontend9c5934237a895e175b33dd64c22f8f185961a285. Exact PR/main CI5/5SUCCESS; defaultDeploy52832882866 and fixed import52833215220 SUCCESS. Independent QA accepted actual persisted two-batch24question/23wholePASS import; original FAIL retained. Historical QA only, no current-user/model-quality claim. Actual postimport DOM NOT_TESTED. No active QA or automatic next cycle. See [terminal report](../operations/cfo-quality-history-import-20261230/terminal-verdict.md). Main/deploy slot released after terminal metadata/public proof. This evidence branch changes docs only; no new runtime deployment.
 
 ---
 

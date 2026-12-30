@@ -1,6 +1,6 @@
 # CFO-quality historical QA import
 
-Status: ACTIVE — implementation, no production import yet.
+Status: CLOSED — ACCEPTED_PERSISTED_HISTORICAL_IMPORT_SCOPED. See terminal-verdict.md and release-proof.json.
 
 User requests importing existing QA assessments into CFO-quality. Baseline main/live: `0f45863f450199eedbe44e1e9cda4f9dce40abac`.
 

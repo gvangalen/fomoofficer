@@ -1,0 +1,115 @@
+{
+  "status": "CLOSED_ACCEPTED_PERSISTED_HISTORICAL_IMPORT_SCOPED",
+  "main_live_sha": "9c5934237a895e175b33dd64c22f8f185961a285",
+  "tested_candidate": "f55a49507fb749d6748058064726f6a1aee961a6",
+  "full_tree": "c3a45b9b0f66b12d44d1c0beffb6813c3f5aee7e",
+  "application_clients_unchanged_from": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+  "pr": 1843,
+  "pr_ci": 52828820828,
+  "main_ci": 52830821737,
+  "ci_all_five_success": true,
+  "backend_first_attempt_passed": 11772,
+  "backend_skipped": 127,
+  "pr_backend_seconds": 586.54,
+  "main_backend_seconds": 663.31,
+  "ci_retries": "skipped",
+  "default_auto_deploy": 52832882866,
+  "default_auto_deploy_conclusion": "success",
+  "import_run": 52833215220,
+  "import_job": 163547912895,
+  "import_attempt": 1,
+  "import_conclusion": "success",
+  "artifact_id": 18273004764,
+  "artifact_sha256": "a6e7c1b0bf16491754c6a271543a6298f98ec46b8ef9fdf846b787c65ae49186",
+  "receipt_sha256": "edb105bc426a86a798f696205dab55c111cc38a0371e0820907ac1a2a8a1a6c0",
+  "receipt": {
+    "aggregate": {
+      "all_four_pass_questions": 23,
+      "batches": 2,
+      "cases": 24,
+      "fully_assessed_questions": 24,
+      "questions": 24,
+      "stage_fail": 1,
+      "stage_not_applicable": 0,
+      "stage_pass": 95,
+      "stage_unknown": 0
+    },
+    "already_imported": 0,
+    "commit_verified": true,
+    "expected_release": "9c5934237a895e175b33dd64c22f8f185961a285",
+    "imported": 2,
+    "mode": "import",
+    "schema_version": "cfo_quality_published_import_receipt.v1",
+    "validated_batches": 2
+  },
+  "independent_qa": "ACCEPTED_PERSISTED_HISTORICAL_IMPORT_SCOPED",
+  "independent_qa_report_sha256": "636f56e5fa6c3ee245a55e1a94aab74fc184d6dab3a5d07b055d98ac9372a43c",
+  "independent_qa_audit_sha256": "a91f6ad083c9fe8b6a96ec0a08019d6e1716778acaa57e907821e7eb30655d14",
+  "security_architecture": "NO_BLOCKER_ACTUAL_IMPORT_EVIDENCE_SCOPED",
+  "security_terminal_report_sha256": "cac0c46cbd8af3100c05e52b6ba4226eed370a43ce535c07158177d28352a62b",
+  "postimport_dom": "NOT_TESTED",
+  "historical_qa_only": true,
+  "representative_current_user_quality": "NOT_ESTABLISHED",
+  "causal_release_comparison": "INSUFFICIENT_COMPARABLE_DATA",
+  "new_provider_model_questions": 0,
+  "browser_account_actions": 0,
+  "business_mutation_route_added": false,
+  "own_local_pg57721_stopped": true,
+  "active_qa": false,
+  "automatic_followup": false,
+  "public_identity_proof": {
+    "observed_at": "2026-12-30T20:26:19.235812+00:00",
+    "expected_sha": "9c5934237a895e175b33dd64c22f8f185961a285",
+    "verified_tls": true,
+    "public_endpoints_only": true,
+    "rows": [
+      {
+        "service": "backend",
+        "url": "https://fomoofficer.com/api/health",
+        "http_status": 200,
+        "commit_sha": "9c5934237a895e175b33dd64c22f8f185961a285",
+        "build_time": "2026-12-30T20:23:48Z",
+        "status": "ok",
+        "app_env": "production"
+      },
+      {
+        "service": "frontend",
+        "url": "https://fomoofficer.com/build-info.json",
+        "http_status": 200,
+        "commit_sha": "9c5934237a895e175b33dd64c22f8f185961a285",
+        "build_time": "2026-12-30T20:23:48Z",
+        "status": null,
+        "app_env": null
+      }
+    ],
+    "passed": true
+  },
+  "final_public_identity_proof": {
+    "observed_at": "2026-12-30T20:29:31.195997+00:00",
+    "expected_sha": "9c5934237a895e175b33dd64c22f8f185961a285",
+    "verified_tls": true,
+    "public_endpoints_only": true,
+    "rows": [
+      {
+        "service": "backend",
+        "url": "https://fomoofficer.com/api/health",
+        "http_status": 200,
+        "commit_sha": "9c5934237a895e175b33dd64c22f8f185961a285",
+        "build_time": "2026-12-30T20:23:48Z",
+        "status": "ok",
+        "app_env": "production"
+      },
+      {
+        "service": "frontend",
+        "url": "https://fomoofficer.com/build-info.json",
+        "http_status": 200,
+        "commit_sha": "9c5934237a895e175b33dd64c22f8f185961a285",
+        "build_time": "2026-12-30T20:23:48Z",
+        "status": null,
+        "app_env": null
+      }
+    ],
+    "passed": true
+  },
+  "final_remote_main_exact": true
+}
