@@ -1,3 +1,10 @@
+# TERMINAL · CFO plan copy web/native · BLOCKED_FOR_CFO_PERSISTENCE
+
+Independent QA goal 4dd7fb85b0cb0b7ad291b9c85a24644a19e4227c, production 0f45863f450199eedbe44e1e9cda4f9dce40abac. Independent public identities, main, latest successful deployment job 163500058044 and runtime booleans matched. Owner copy permission and server execution are distinct. plan_copy_kill_switch_on=true and plan_copy_execution_flags_ready=false. Both clients require the same guarded copy_plan draft write; a separate My Plan confirmation creates the pair. Proposal review supported in source only. No chat, session, write, native launch or operational change. Native runtime identity and test owner unverified. No saved CFO copy or live readback accepted. No pending slot. QA report SHA256 5829072dd09c9430c929721a2cd47ce101b3749ab2c0ecf274053eef08dd4651. Separate offline contracts 53 passed on same code after including required deploy files in export (first narrow export 26 pass/1 missing deploy file). No production flag changes.
+
+# Historical preflight (closed)
+Independent read-only goal 4dd7fb85b0cb0b7ad291b9c85a24644a19e4227c, no runner grants.
+
 # Active CFO-quality admin release — draft CI; runtime gates blocked in preparation
 
 Only [CFO quality release](../operations/cfo-quality-admin-20261230/release-goal.md) is active for this batch. Definitive production baseline e6ca9391443198b9d1eef1a68607c241ae31de15; integrated application b6fd4e12b0010d55431329d7bc697ed7b6adad0b. Product code is frozen, no peer WIP. One draft PR may run exact-head CI in parallel; no merge/deployment or production quality QA before the remaining required gates pass and the peer's temporary Chrome-copy window is terminally closed.
