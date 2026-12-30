@@ -1,7 +1,6 @@
 """Shared write protection. Call after locking the owner and linked rules."""
 import os
 from enum import Enum
-from typing import NamedTuple
 
 from fastapi import HTTPException
 from sqlalchemy import text
@@ -13,43 +12,25 @@ class PlanWrite(str, Enum):
     COPY = "COPY"
 
 
-class PlanCopyAccess(NamedTuple):
-    allowed: bool
-    session_matches: bool | None = None
-
-
-def plan_copy_access(user_id: int) -> PlanCopyAccess:
-    """Compare only the authenticated principal with the active server binding."""
+def may_copy_plan(user_id: int) -> bool:
+    """Feature access only. Source, draft and destination remain owner-scoped."""
     if type(user_id) is not int or user_id < 1:
-        return PlanCopyAccess(False)
+        return False
     env = os.getenv("APP_ENV", "").strip().casefold()
     selection = os.getenv("PLAN_COPY_WRITERS", "").strip()
     if env in {"local_finn", "test", "development"}:
-        allowed = os.getenv("PLAN_COPY_WRITERS", "all").strip().lower() == "all" or str(user_id) in {
+        return os.getenv("PLAN_COPY_WRITERS", "all").strip().lower() == "all" or str(user_id) in {
             part.strip() for part in selection.split(",") if part.strip().isdigit()
         }
-        return PlanCopyAccess(allowed)
-    if env != "production" or selection != "qa_only":
-        return PlanCopyAccess(False)
-    owner = os.getenv("PLAN_COPY_REVIEW_OWNER", "").strip()
-    if not (1 <= len(owner) <= 10 and owner.isascii() and owner.isdecimal()
-            and owner[0] != "0" and int(owner) <= 2147483647):
-        return PlanCopyAccess(False)
-
-    match = owner == str(user_id)
-    return PlanCopyAccess(allowed=match, session_matches=match)
-
-
-def may_copy_plan(user_id: int) -> bool:
-    """Only the current authenticated owner can enter the bounded copy rollout."""
-    return plan_copy_access(user_id).allowed
+    # Never interpret a stale pilot ID, a comma list or an unknown environment as a grant.
+    return env == "production" and selection == "owners" and not os.getenv("PLAN_COPY_REVIEW_OWNER")
 
 
 def require_plan_write(operation: PlanWrite, user_id: int):
     """The rollout can restrict writes without breaking reads or replay.
 
     An owner is always the authenticated principal, never taken from the body.
-    New copies require an explicit cohort in release environments.
+    Copying is separate from edit, execution and broker permissions.
     Existing draft/edit permissions can be restricted independently.
     """
     if operation == PlanWrite.COPY:

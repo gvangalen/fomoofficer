@@ -250,11 +250,9 @@ def test_copy_rollout_is_independent_and_owner_bound(monkeypatch):
         monkeypatch.delenv("PLAN_COPY_REVIEW_OWNER", raising=False)
         with pytest.raises(HTTPException):
             require_plan_write(PlanWrite.COPY, 44)
-    monkeypatch.setenv("PLAN_COPY_WRITERS", "qa_only")
-    monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", "44")
-    require_plan_write(PlanWrite.COPY, 44)
-    with pytest.raises(HTTPException):
-        require_plan_write(PlanWrite.COPY, 45)
+    monkeypatch.setenv("PLAN_COPY_WRITERS", "owners")
+    for uid in (44, 45):
+        require_plan_write(PlanWrite.COPY, uid)
     for op in (PlanWrite.DRAFT, PlanWrite.EDIT):
         require_plan_write(op, 44)
         monkeypatch.setenv(f"PLAN_{op.value}_WRITERS", "")
@@ -302,17 +300,62 @@ def test_discard_is_owner_bound_and_does_not_remove_a_confirmed_plan(monkeypatch
 
 
 @pytest.mark.parametrize("env", ["", "production", "staging"])
-def test_independent_ops_binding_is_exact_and_fail_closed(monkeypatch, env):
+def test_only_the_production_owner_policy_opens_copying(monkeypatch, env):
     from backend.services.plan_guard import may_copy_plan
 
     monkeypatch.setenv("APP_ENV", env)
-    monkeypatch.setenv("PLAN_COPY_WRITERS", "qa_only")
-    for value in ("", "None", "-1", "044", "44,45", "44.0", "44;45", "all"):
-        monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", value)
-        assert not may_copy_plan(44)
     monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", "44")
-    assert may_copy_plan(44) is (env == "production")
-    assert not any(may_copy_plan(other) for other in (0, 45, 44.0, False, "44", None))
+    for selection in ("qa_only", "owners", "all", "44", ""):
+        monkeypatch.setenv("PLAN_COPY_WRITERS", selection)
+        assert not may_copy_plan(44)
+    monkeypatch.delenv("PLAN_COPY_REVIEW_OWNER")
+    monkeypatch.setenv("PLAN_COPY_WRITERS", "owners")
+    for uid in (44, 45):
+        assert may_copy_plan(uid) is (env == "production")
+    assert not any(may_copy_plan(other) for other in (0, -1, 44.0, False, True, "44", None))
+
+
+@pytest.mark.parametrize("live", [False, True], ids=["paper", "live"])
+def test_production_preview_uses_only_own_plan_and_leaves_bot_behind(monkeypatch, live):
+    async def verify():
+        svc = fixture_service(monkeypatch)
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("PLAN_COPY_WRITERS", "owners")
+        monkeypatch.delenv("PLAN_COPY_REVIEW_OWNER", raising=False)
+        own = source()
+        own["setup"]["is_live"] = live
+        svc.plans.inventory.side_effect = lambda uid: [own] if uid == 44 else []
+        intent = CopyIntent(source_plan_id=42, destination="ETH/EUR")
+        with pytest.raises(HTTPException) as exc:
+            await svc.preview(45, intent)
+        assert exc.value.status_code == 409
+        svc.plans.inventory.assert_awaited_once_with(45)
+        review = await svc.preview(44, intent)
+        doc = review["document"]
+        assert doc["executable"] is False
+        for part in (doc["setup"], doc["strategy"]):
+            assert not {"is_live", "is_active", "bot_id", "broker_id", "user_id", "setup_id"} & part.keys()
+        assert own["setup"]["is_live"] is live and own["strategy"]["bot_id"] == 9
+        assert all("SELECT" in str(call.args[0]) for call in svc.db.execute.await_args_list)
+
+    asyncio.run(verify())
+
+
+def test_production_copy_still_requires_draft_permission_to_confirm(monkeypatch):
+    async def verify():
+        svc = fixture_service(monkeypatch)
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("PLAN_COPY_WRITERS", "owners")
+        monkeypatch.delenv("PLAN_COPY_REVIEW_OWNER", raising=False)
+        monkeypatch.setenv("PLAN_DRAFT_WRITERS", "88")
+        ref = uuid4()
+        svc._draft.return_value = {"confirmed_plan_id": None, "discarded_at": None}
+        with pytest.raises(HTTPException) as exc:
+            await svc.confirm(44, ref, CopyConfirmation(amount_eur=40.0))
+        assert exc.value.status_code == 403
+        svc._draft.assert_awaited_once_with(44, ref, lock=True)
+        assert not any("INSERT" in str(call.args[0]) for call in svc.db.execute.await_args_list)
+    asyncio.run(verify())
 
 
 def test_copy_access_checks_only_the_authenticated_session_and_never_grants_access(monkeypatch):
@@ -326,31 +369,20 @@ def test_copy_access_checks_only_the_authenticated_session_and_never_grants_acce
     app.include_router(setups_api.router, prefix="/api")
     path = "/api/plans/copies/access"
     monkeypatch.setenv("APP_ENV", "production")
-    monkeypatch.setenv("PLAN_COPY_WRITERS", "qa_only")
-    monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", "44")
+    monkeypatch.setenv("PLAN_COPY_WRITERS", "owners")
+    monkeypatch.delenv("PLAN_COPY_REVIEW_OWNER", raising=False)
     with TestClient(app) as client:
         assert client.get(path).status_code == 401
-        app.dependency_overrides[setups_api.get_current_user] = lambda: {"id": 45, "role": "admin"}
-        denied = client.get(path, params={"user_id": 44, "owner": 44})
-        assert denied.status_code == 200
-        assert denied.json() == {"copy_plans": False, "current_session_matches": False}
-        assert denied.headers["cache-control"] == "private, no-store"
-        with pytest.raises(HTTPException) as no_grant:
-            require_plan_write(PlanWrite.COPY, 45)
-        assert no_grant.value.status_code == 403
-        app.dependency_overrides[setups_api.get_current_user] = lambda: {"id": 44}
-        allowed = client.get(path)
-        assert allowed.status_code == 200
-        assert allowed.json() == {"copy_plans": True, "current_session_matches": True}
-        assert allowed.headers["cache-control"] == "private, no-store"
-        require_plan_write(PlanWrite.COPY, 44)
+        for uid in (44, 45):
+            app.dependency_overrides[setups_api.get_current_user] = lambda: {"id": uid}
+            result = client.get(path, params={"user_id": 88, "owner": 88})
+            assert result.status_code == 200
+            assert result.json() == {"copy_plans": True}
+            assert result.headers["cache-control"] == "private, no-store"
+            require_plan_write(PlanWrite.COPY, uid)
 
-        for invalid in ("", "044", "-1", "44,45", "all", "2147483648", "4" * 100):
-            monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", invalid)
-            assert client.get(path).json() == {"copy_plans": False}
-        monkeypatch.setenv("PLAN_COPY_REVIEW_OWNER", "44")
         monkeypatch.setenv("PLAN_COPY_WRITERS", "")
-        assert client.get(path).json() == {"copy_plans": False}
-        monkeypatch.setenv("APP_ENV", "test")
-        monkeypatch.setenv("PLAN_COPY_WRITERS", "all")
-        assert client.get(path).json() == {"copy_plans": True}
+        assert client.get(path, params={"copy_plans": True}).json() == {"copy_plans": False}
+        with pytest.raises(HTTPException) as denied:
+            require_plan_write(PlanWrite.COPY, 45)
+        assert denied.value.status_code == 403
