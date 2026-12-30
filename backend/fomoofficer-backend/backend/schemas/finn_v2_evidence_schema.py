@@ -277,6 +277,18 @@ class InventoryReadCoverage(BaseModel):
         extra = "forbid"
 
 
+class VerifiedPlanCounts(BaseModel):
+    """Distinct returned parents. A saved link is not proof of trading readiness."""
+    returned: StrictInt = Field(ge=0)
+    with_saved_strategy: Optional[StrictInt] = Field(default=None, ge=0)
+    without_saved_strategy: Optional[StrictInt] = Field(default=None, ge=0)
+    unverified_pair_candidates: StrictInt = Field(ge=0)
+    all_matches_known: StrictBool
+
+    class Config:
+        extra = "forbid"
+
+
 class SavedSetupInventoryData(BaseModel):
     """Complete owner-scoped setup list; never an active-setup selection."""
     setups: List[Dict[str, object]] = Field(default_factory=list)
@@ -291,6 +303,7 @@ class SavedSetupInventoryData(BaseModel):
     timeframe_filter: Optional[str] = None
     complete: bool = False
     coverage: Optional[InventoryReadCoverage] = None
+    verified_plan_counts: Optional[VerifiedPlanCounts] = None
     confirmation_rule_field_available: bool = False
 
 

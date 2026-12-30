@@ -1,7 +1,10 @@
 """One-turn, read-only plan selection. Never infer a selection from prose."""
+from collections import Counter
 from hashlib import sha256
 import json
 import unicodedata
+
+from backend.schemas.finn_v2_evidence_schema import InventoryReadCoverage, VerifiedPlanCounts
 
 from backend.services.finn_v2_tool_adapters.setup_market_identity import attested_saved_setup_pair
 
@@ -37,44 +40,80 @@ def offered_plans(trace, *, user_id, run_id):
 
 
 def inventory_choices(result, *, user_id, run_id):
-    sources = [item for item in result.get("results", [])
-               if item.get("scope") == "read_saved_setup_inventory" and item.get("status") == "completed"]
-    if result.get("status") != "completed" or len(sources) != 1:
+    if not isinstance(result, dict) or not isinstance(result.get("results"), list):
         return []
-    data = sources[0].get("data") or {}
+    sources = [item for item in result["results"]
+               if isinstance(item, dict) and item.get("scope") == "read_saved_setup_inventory"]
+    if (result.get("status") != "completed" or len(sources) != 1
+            or sources[0].get("status") != "completed"):
+        return []
+    data = sources[0].get("data")
+    if not isinstance(data, dict):
+        return []
     coverage = data.get("coverage") or {}
     rows = data.get("setups") or []
-    if (data.get("complete") is not True or coverage.get("owner_user_id") != user_id
-            or coverage.get("run_id") != run_id or coverage.get("heads_complete") is not True
-            or (coverage.get("filters") or {}).get("setup_ids") is not None
-            or data.get("pair_unverified_setups") or not 2 <= len(rows) <= 200
-            or data.get("setup_count") != len(rows)):
+    # Exhaustiveness establishes a total, not the identity of a particular
+    # returned parent. Never promote these controls into a coverage certificate.
+    try:
+        proof = InventoryReadCoverage.model_validate(coverage)
+    except ValueError:
         return []
+    pending = data.get("pair_unverified_setups", [])
+    if (type(user_id) is not int or proof.owner_user_id != user_id or proof.run_id != run_id
+            or proof.filters.setup_ids is not None or not isinstance(rows, list)
+            or not isinstance(pending, list) or type(data.get("setup_count")) is not int
+            or data["setup_count"] != len(rows) or not 2 <= len(rows) <= 200
+            or len(rows) + len(pending) > min(proof.source_head_count, proof.query_limit)
+            or any(data.get(field + "_filter") != getattr(proof.filters, field)
+                   for field in ("asset", "quote_currency", "timeframe"))
+            or any(not isinstance(row, dict) for row in rows + pending)):
+        return []
+    if data.get("complete") is False:
+        # Demand a scoped projection for partial sources. Its counts can veto
+        # inconsistent input, but can never prove a row's identity.
+        try:
+            subset = VerifiedPlanCounts.model_validate(data.get("verified_plan_counts"))
+        except ValueError:
+            return []
+        verified = sum(row.get("pair_identity") == "verified" for row in rows)
+        if (subset.all_matches_known or subset.returned != verified
+                or subset.unverified_pair_candidates != len(rows) + len(pending) - verified
+                or data.get("pair_match_completeness") == "parent_identity_conflict"):
+            return []
+    elif data.get("complete") is not True or pending or not proof.heads_complete:
+        return []
+    ids = Counter(row["setup_id"] for row in rows + pending if type(row.get("setup_id")) is int)
     choices = []
-    ids = set()
     for row in rows:
         identity = _identity(row)
         key = identity["setup_id"]
-        if (type(key) is not int or key <= 0 or key in ids or row.get("pair_identity") != "verified"
+        if (type(key) is not int or key <= 0 or ids[key] != 1 or row.get("pair_identity") != "verified"
+                or any(row.get(k) is not None and (type(row[k]) is not int or row[k] != user_id)
+                       for k in ("user_id", "owner_id", "owner_user_id"))
                 or type(identity["market_id"]) is not int or identity["market_id"] <= 0
                 or not isinstance(identity["pair"], str) or identity["pair"].count("/") != 1
                 or not all(identity["pair"].split("/"))):
-            return []
-        ids.add(key)
+            continue
+        asset, quote = identity["pair"].split("/")
+        if (row.get("symbol") != asset or row.get("quote_currency") != quote
+                or (proof.filters.asset and asset != proof.filters.asset)
+                or (proof.filters.quote_currency and quote != proof.filters.quote_currency)
+                or (proof.filters.timeframe and str(identity["timeframe"] or "").upper() != proof.filters.timeframe)):
+            continue
         parts = [identity["name"], identity["pair"]]
         if identity["timeframe"]:
             parts.append(identity["timeframe"])
         if any(not isinstance(part, str) or not part.strip()
                or any(unicodedata.category(c).startswith("C") for c in part) for part in parts):
-            return []
+            continue
         label = " · ".join(part.strip() for part in parts)
         if len(label) > 240:
-            return []
+            continue
         choices.append({"label": label, "key": _key(run_id, identity)})
     # Do not present indistinguishable controls as an informed choice.
-    if len({c["label"].casefold() for c in choices}) != len(choices):
-        return []
-    return choices
+    labels = Counter(c["label"].casefold() for c in choices)
+    distinct = [choice for choice in choices if labels[choice["label"].casefold()] == 1]
+    return distinct if len(distinct) >= 2 else []
 
 
 async def resolve_plan_choice(session, *, run, preceding, runs, selection):
@@ -100,7 +139,10 @@ async def resolve_plan_choice(session, *, run, preceding, runs, selection):
     rows = await SetupRepository(session).get_user_setups(run.user_id)
     for row in rows:
         identity = _identity({**row, "setup_id": row["id"], "pair": attested_saved_setup_pair(row)})
-        if _key(prior.id, identity) == selection["key"]:
+        if (type(row.get("id")) is int and row["id"] > 0 and identity["pair"]
+                and all(row.get(k) is None or (type(row[k]) is int and row[k] == run.user_id)
+                        for k in ("user_id", "owner_id", "owner_user_id"))
+                and _key(prior.id, identity) == selection["key"]):
             return {"original_question": prior.message, "selected_plan": identity}
     return None
 

@@ -23,17 +23,20 @@ def setups():
             for i, name in [(4, "Dagplan"), (12, "Swingplan")]]
 
 
-async def inventory():
+async def inventory(*, verified=None, legacy=None, strategies=(), strategy_coverage=True, truncated=False):
+    verified = setups() if verified is None else verified
     coverage = InventoryReadCoverage(owner_user_id=7, run_id="first", read_at=datetime.now(timezone.utc),
         filters=InventoryReadFilters(asset="SOL", quote_currency="EUR"), query_limit=200,
-        source_head_count=2, heads_complete=True, strategies_complete=True, bots_complete=True)
+        source_head_count=200 if truncated else len(verified) + len(legacy or []),
+        heads_complete=not truncated, strategies_complete=strategy_coverage, bots_complete=True)
     data = (await SetupInventoryToolAdapter().execute(
-        setups=setups(), strategies=[], bots=[], coverage=coverage))["data"].model_dump(mode="json")
+        setups=verified, pair_unverified_setups=legacy,
+        strategies=list(strategies) if strategies is not None else None, bots=[], coverage=coverage))["data"].model_dump(mode="json")
     return {"status": "completed", "results": [
         {"scope": "read_saved_setup_inventory", "status": "completed", "data": data}]}
 
 
-def turn(name, args, answer, record, **kwargs):
+def turn(name, args, answer, record, *, source=None, **kwargs):
     responses = [NS(id="tool", status="completed", output_text="", output=[
         NS(type="function_call", call_id="read", name=name, arguments=json.dumps(args))]),
         NS(id="answer", status="completed", output_text=answer, output=[])]
@@ -44,7 +47,7 @@ def turn(name, args, answer, record, **kwargs):
                                   user_id=7, run_id="first", model_led_coach=True)
     async def read(call):
         if call.name == INVENTORY:
-            return await inventory()
+            return source if source is not None else await inventory()
         record.append(call.inputs)
         return {"status": "completed", "results": []}
     door.reads = read
@@ -235,3 +238,134 @@ def test_discovery_does_not_promise_buttons_before_model_finishes(arguments):
     assert "plan_choice_count" not in str(log[1]["input"])
     assert offered_plans(trace, user_id=7, run_id="first")
     assert not offered_plans([*trace, {"name": "get_saved_setup"}], user_id=7, run_id="first")
+
+
+def mixed():
+    plans = setups() + [dict(setups()[0], id=i, name=f"Plan {i}") for i in range(13, 17)]
+    # More strategies than distinct parents; missing child market must not
+    # erase a verified parent or be evidence that these strategies can trade.
+    strategies = [dict(id=i, name=f"Rule {i}", setup_id=parent, user_id=7)
+                  for i, parent in enumerate((4, 4, 12, 14), 20)]
+    legacy = [{"id": 18, "name": "Onbekende quote", "symbol": "SOL", "timeframe": "4H"}]
+    return asyncio.run(inventory(verified=plans, legacy=legacy, strategies=strategies))
+
+
+def choices_for(result):
+    return offered_plans([{"name": INVENTORY, "status": "completed", "result": result,
+                           "arguments": {"answer_mode": "choose"}}], user_id=7, run_id="first")
+
+
+def test_partial_inventory_is_navigable_without_claiming_completeness_or_rewriting_main():
+    result = mixed()
+    data = result["results"][0]["data"]
+    assert data["complete"] is False
+    assert data["pair_match_completeness"] == "unknown_marketless_owner_rows"
+    assert data["setup_count"] == 6 and len(data["pair_unverified_setups"]) == 1
+    counts = data["verified_plan_counts"]
+    assert counts == {"returned": 6, "with_saved_strategy": 3, "without_saved_strategy": 3,
+                      "unverified_pair_candidates": 1, "all_matches_known": False}
+    log = []
+    original = "Welke van de geverifieerde plannen bedoel je? Mogelijk is er nog een ander plan."
+    result_turn = turn(INVENTORY, {"asset": "SOL", "quote_currency": "EUR", "answer_mode": "choose"},
+                       original, log, message=QUESTION, source=result)
+    assert result_turn.response.text == original
+    trace = result_turn.response.tool_trace
+    assert trace[0]["result"]["plan_choice_count"] == 6
+    assert log[1]["tool_choice"] == "none"
+    content = [item["output"] for item in log[1]["input"] if item.get("type") == "function_call_output"]
+    assert len(content) == 1
+    projected = json.loads(content[0])
+    assert projected["results"][0]["data"]["verified_plan_counts"] == counts
+    assert projected["plan_choice_count"] == 6
+    choices = offered_plans(trace, user_id=7, run_id="first")
+    assert len(choices) == 6 and all("Onbekende quote" not in o["label"] for o in choices)
+    assert resolve(choices)["selected_plan"]["setup_id"] == 12
+    assert resolve([choices[1], choices[0]])["selected_plan"]["setup_id"] == 4
+    assert resolve(choices, rows=[{**setups()[1], "market_active": False}]) is None
+    assert resolve(choices, rows=[{**setups()[1], "quote_currency": "USD"}]) is None
+
+
+@pytest.mark.parametrize("kind", ["unfetched", "duplicate", "orphan", "truncated"])
+def test_proven_parents_do_not_certify_the_completeness_of_a_list_or_absence_of_links(kind):
+    links = {"unfetched": None, "duplicate": [{"id": 1, "setup_id": 4}]*2,
+             "orphan": [{"id": 2, "setup_id": 404}], "truncated": []}[kind]
+    result = asyncio.run(inventory(strategies=links, truncated=kind == "truncated"))
+    data = result["results"][0]["data"]
+    counts = data["verified_plan_counts"]
+    assert not data["complete"] and not counts["all_matches_known"]
+    assert counts["returned"] == 2 and len(choices_for(result)) == 2
+    assert counts["with_saved_strategy"] == (0 if kind == "truncated" else None)
+    assert counts["without_saved_strategy"] == (2 if kind == "truncated" else None)
+
+
+def test_partial_evidence_never_grants_a_selection_beyond_scope():
+    from copy import deepcopy
+    one = asyncio.run(inventory(verified=setups()[:1], legacy=[dict(id=30, name="Legacy")]))
+    assert not choices_for(one)
+    for change in ({"owner_user_id": 9}, {"run_id": "old"}, {"source_head_count": 6},
+                   {"filters": {"asset": "SOL", "quote_currency": "EUR", "setup_ids": []}},
+                   {"filters": {"asset": "SOL", "quote_currency": "USD"}}):
+        result = mixed()
+        result["results"][0]["data"]["coverage"].update(change)
+        assert not choices_for(result)
+    result = mixed()
+    result["results"].append(deepcopy(result["results"][0]))
+    result["results"][-1]["status"] = "unavailable"
+    assert not choices_for(result)
+
+
+def test_bad_row_and_all_label_collisions_are_excluded_together():
+    result = mixed()
+    data = result["results"][0]["data"]
+    rows = data["setups"]
+    rows[2]["name"] = rows[3]["name"].upper()
+    rows[4]["pair"] = "SOL/USD"
+    rows[5]["name"] = " "
+    assert [c["label"] for c in choices_for(result)] == ["Dagplan · SOL/EUR · 4H", "Swingplan · SOL/EUR · 4H"]
+    rows[0]["setup_id"] = data["pair_unverified_setups"][0]["setup_id"]
+    assert not choices_for(result)
+
+
+def test_verified_returned_counts_are_separate_from_strategy_totals_and_navigable_labels():
+    third = dict(setups()[0], name="Dagplan", id=45)
+    source = asyncio.run(inventory(verified=[*setups(), third, dict(third, id=48, name="Kern")],
+                                   strategies=[dict(id=i, setup_id=4) for i in (12, 14)]))
+    data = source["results"][0]["data"]
+    assert len(choices_for(source)) == 2  # indistinguishable labels excluded as a set
+    assert data["verified_plan_counts"]["returned"] == 4
+    assert data["verified_plan_counts"]["with_saved_strategy"] == 1
+    assert data["verified_plan_counts"]["without_saved_strategy"] == 3
+    assert not data["complete"]  # linked market identity missing
+
+
+def test_counts_for_verified_empty_is_not_the_count_for_unknown_candidates():
+    result = asyncio.run(inventory(verified=[], legacy=[dict(id=99, symbol="SOL")]))
+    data = result["results"][0]["data"]
+    assert data["verified_plan_counts"]["returned"] == 0
+    assert data["verified_plan_counts"]["all_matches_known"] is False
+    assert len(data["pair_unverified_setups"]) == 1
+    assert choices_for(result) == []
+
+
+@pytest.mark.parametrize("change", [{"owner_id": 8}, {"user_id": True}, {"timeframe": "1D"},
+                                    {"symbol": "DOGE"}, {"quote_currency": "USD"}])
+def test_untrusted_or_changed_rows_cannot_ride_on_valid_neighbours(change):
+    source = mixed()
+    data = source["results"][0]["data"]
+    data["setups"][0].update(change)
+    if "timeframe" in change:
+        data["coverage"]["filters"]["timeframe"] = data["timeframe_filter"] = "4H"
+    buttons = choices_for(source)
+    assert len(buttons) == 5
+    assert all(not row["label"].startswith("Dagplan") for row in buttons)
+    assert resolve(buttons, rows=[{**setups()[1], "user_id": 99}]) is None
+
+
+def test_partial_summary_is_not_a_credential_or_a_substitute_for_owner_contract():
+    for field in ("all_matches_known", "returned", "unverified_pair_candidates"):
+        result = mixed()
+        result["results"][0]["data"]["verified_plan_counts"][field] = True
+        assert not choices_for(result)
+    data = mixed()
+    data["results"][0]["data"]["coverage"]["filters"]["setup_ids"] = [4, 12]
+    assert not choices_for(data)
