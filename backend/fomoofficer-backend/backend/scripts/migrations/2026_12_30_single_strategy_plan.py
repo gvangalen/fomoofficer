@@ -3,7 +3,7 @@
 # The fingerprint covers only the reviewed IDs, owner relations, reasons and
 # row versions. A new conflict must be investigated, never enrolled by cron.
 # No owner, plan, position, order or credential values leave the server.
-REVIEWED = "5e6437e8020898b14cfd8637b170755ab8915c097e2b43e17c5e6d9b283998ea"
+REVIEWED = "1140adcebaa2af50b2b90f3021977a059664aad0adbcce71a1cfe8b8a4ea6a42"
 
 CANDIDATES = """
 WITH candidates AS (
