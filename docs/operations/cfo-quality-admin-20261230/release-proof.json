@@ -1,5 +1,5 @@
 {
-  "phase": "LOCAL_GATES_ACCEPTED_EXACT_PR_CI_GREEN_PENDING_MERGE",
+  "phase": "MERGED_MAIN_CI_RUNNING_NOT_YET_LIVE",
   "candidate_sha": "57044d1c6b85b26f8fcf097657209fa8686eed97",
   "application_sha": "b6fd4e12b0010d55431329d7bc697ed7b6adad0b",
   "base_main": "e6ca9391443198b9d1eef1a68607c241ae31de15",
@@ -54,5 +54,13 @@
     "live_deployed_or_admin_ui_accepted": false,
     "no_capture_canary_or_production_import": true
   },
-  "peer_chrome_window": "terminally released 18:26:43Z"
+  "peer_chrome_window": "terminally released 18:26:43Z",
+  "main_sha": "0f45863f450199eedbe44e1e9cda4f9dce40abac",
+  "main_tree": "cdae7b5dc89707ba7e903d8b18e2b1a278ddae89",
+  "main_tree_exact_tested_candidate": true,
+  "main_ci": {
+    "run": 52816925320,
+    "last_observed": "4SUCCESS_backend_in_progress"
+  },
+  "measured_at": "2026-12-30T18:52:34.928730+00:00"
 }
