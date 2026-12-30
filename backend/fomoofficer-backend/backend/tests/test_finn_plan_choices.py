@@ -89,7 +89,7 @@ def test_model_question_and_owner_buttons_then_read_only_resume():
 
 
 def resolve(choices, *, rows=None, other=None, key=None):
-    run = NS(id="now", user_id=7, conversation_id="a", message=choices[1]["label"])
+    run = NS(id="now", user_id=7, conversation_id="a", message=choices[-1]["label"])
     prior = NS(id="first", user_id=7, conversation_id="a", message=QUESTION, status="completed",
                response_json={"mode": "READ", "plan_choices": choices})
     preceding = NS(run_id="first", user_id=7, conversation_id="a")
@@ -99,7 +99,7 @@ def resolve(choices, *, rows=None, other=None, key=None):
     with patch("backend.infrastructure.repositories.setup_repository.SetupRepository.get_user_setups",
                new=AsyncMock(return_value=rows if rows is not None else setups())) as read:
         result = asyncio.run(resolve_plan_choice(None, run=run, preceding=preceding, runs=runs,
-                              selection={"run_id": "first", "key": key or choices[1]["key"]}))
+                              selection={"run_id": "first", "key": key or choices[-1]["key"]}))
         if read.called:
             read.assert_awaited_once_with(7)
         return result
@@ -279,7 +279,7 @@ def test_partial_inventory_is_navigable_without_claiming_completeness_or_rewriti
     assert projected["plan_choice_count"] == 6
     choices = offered_plans(trace, user_id=7, run_id="first")
     assert len(choices) == 6 and all("Onbekende quote" not in o["label"] for o in choices)
-    assert resolve(choices)["selected_plan"]["setup_id"] == 12
+    assert resolve([choices[0], choices[1]])["selected_plan"]["setup_id"] == 12
     assert resolve([choices[1], choices[0]])["selected_plan"]["setup_id"] == 4
     assert resolve(choices, rows=[{**setups()[1], "market_active": False}]) is None
     assert resolve(choices, rows=[{**setups()[1], "quote_currency": "USD"}]) is None
@@ -301,7 +301,10 @@ def test_proven_parents_do_not_certify_the_completeness_of_a_list_or_absence_of_
 def test_partial_evidence_never_grants_a_selection_beyond_scope():
     from copy import deepcopy
     one = asyncio.run(inventory(verified=setups()[:1], legacy=[dict(id=30, name="Legacy")]))
-    assert not choices_for(one)
+    options = choices_for(one)
+    assert len(options) == 1
+    assert resolve([options[0], options[0]]) is None  # duplicate presented key
+    assert not choices_for(asyncio.run(inventory(verified=setups()[:1])))
     for change in ({"owner_user_id": 9}, {"run_id": "old"}, {"source_head_count": 6},
                    {"filters": {"asset": "SOL", "quote_currency": "EUR", "setup_ids": []}},
                    {"filters": {"asset": "SOL", "quote_currency": "USD"}}):
@@ -323,7 +326,8 @@ def test_bad_row_and_all_label_collisions_are_excluded_together():
     rows[5]["name"] = " "
     assert [c["label"] for c in choices_for(result)] == ["Dagplan · SOL/EUR · 4H", "Swingplan · SOL/EUR · 4H"]
     rows[0]["setup_id"] = data["pair_unverified_setups"][0]["setup_id"]
-    assert not choices_for(result)
+    assert len(choices_for(result)) == 1
+    assert "Swingplan" in choices_for(result)[0]["label"]
 
 
 def test_verified_returned_counts_are_separate_from_strategy_totals_and_navigable_labels():
@@ -369,3 +373,30 @@ def test_partial_summary_is_not_a_credential_or_a_substitute_for_owner_contract(
     data = mixed()
     data["results"][0]["data"]["coverage"]["filters"]["setup_ids"] = [4, 12]
     assert not choices_for(data)
+
+
+def test_single_attested_parent_and_unresolved_sibling_still_require_a_real_click():
+    source = asyncio.run(inventory(verified=setups()[:1], legacy=[dict(id=67, symbol="SOL")]))
+    log = []
+    text = "Bedoel je dit geverifieerde plan of een ander?"
+    result = turn(INVENTORY, {"asset": "SOL", "quote_currency": "EUR", "answer_mode": "choose"},
+                  text, log, message=QUESTION, source=source)
+    assert result.response.text == text
+    assert log[1]["tools"] == []
+    trace = result.response.tool_trace
+    assert trace[0]["result"]["plan_choice_count"] == 1
+    buttons = offered_plans(trace, user_id=7, run_id="first")
+    assert len(buttons) == 1
+    assert resolve(buttons)["selected_plan"]["setup_id"] == 4
+
+
+def test_unfiltered_results_and_market_verified_set_have_separate_denominators():
+    source = asyncio.run(SetupInventoryToolAdapter().execute(
+        setups=[*setups(), {"id": 67, "symbol": "SOL"}], strategies=[], bots=[],
+        coverage=InventoryReadCoverage(owner_user_id=7, run_id="first", read_at=datetime.now(timezone.utc),
+            filters=InventoryReadFilters(), query_limit=200, source_head_count=3,
+            heads_complete=True, strategies_complete=True, bots_complete=True)))["data"]
+    assert source.complete is True and source.setup_count == 3
+    assert source.verified_plan_counts.returned == 2
+    assert source.verified_plan_counts.unverified_pair_candidates == 1
+    assert not source.verified_plan_counts.all_matches_known

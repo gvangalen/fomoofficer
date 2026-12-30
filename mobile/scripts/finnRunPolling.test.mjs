@@ -61,6 +61,9 @@ test('a read-only choice has no proposal action and requires the completed run',
   const plan_choices = ['Day', 'Swing'].map((label, index) => ({ key: String(index).repeat(64), label }));
   const run = { run_id: 'current', status: 'completed', response: { mode: 'READ', plan_choices } };
   assert.deepEqual(planChoicesFromRun(run), plan_choices);
+  const partial = { ...run, response: { ...run.response, plan_choices: [plan_choices[0]] } };
+  assert.deepEqual(planChoicesFromRun(partial), [plan_choices[0]]);
+  assert.equal(proposalActionFromRun(partial), null);
   assert.equal(proposalActionFromRun(run), null);
   assert.equal(planChoicesFromRun({ ...run, status: 'running' }), undefined);
   for (const change of [{ mode: 'PROPOSE' }, { proposal_id: 'pending' },

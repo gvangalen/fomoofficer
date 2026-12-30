@@ -1215,7 +1215,7 @@ class FinnResponsesLoop:
             if (trace and trace[-1]["name"] == "get_saved_setup_inventory"
                     and trace[-1]["status"] == "completed"
                     and (trace[-1].get("arguments") or {}).get("answer_mode") == "choose"
-                    and trace[-1]["result"].get("plan_choice_count", 0) >= 2):
+                    and trace[-1]["result"].get("plan_choice_count", 0) > 0):
                 kwargs["tool_choice"] = "none"
             if kwargs.get("tool_choice") == "none":
                 kwargs["tools"] = []

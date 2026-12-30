@@ -62,7 +62,7 @@ def inventory_choices(result, *, user_id, run_id):
     if (type(user_id) is not int or proof.owner_user_id != user_id or proof.run_id != run_id
             or proof.filters.setup_ids is not None or not isinstance(rows, list)
             or not isinstance(pending, list) or type(data.get("setup_count")) is not int
-            or data["setup_count"] != len(rows) or not 2 <= len(rows) <= 200
+            or data["setup_count"] != len(rows) or not 1 <= len(rows) <= 200
             or len(rows) + len(pending) > min(proof.source_head_count, proof.query_limit)
             or any(data.get(field + "_filter") != getattr(proof.filters, field)
                    for field in ("asset", "quote_currency", "timeframe"))
@@ -113,7 +113,9 @@ def inventory_choices(result, *, user_id, run_id):
     # Do not present indistinguishable controls as an informed choice.
     labels = Counter(c["label"].casefold() for c in choices)
     distinct = [choice for choice in choices if labels[choice["label"].casefold()] == 1]
-    return distinct if len(distinct) >= 2 else []
+    # A sole verified candidate in an open set still needs an explicit
+    # choice. A complete singleton does not need a disambiguation control.
+    return distinct if len(distinct) >= 2 or pending or not proof.heads_complete else []
 
 
 async def resolve_plan_choice(session, *, run, preceding, runs, selection):
@@ -138,6 +140,8 @@ async def resolve_plan_choice(session, *, run, preceding, runs, selection):
         return None
     rows = await SetupRepository(session).get_user_setups(run.user_id)
     for row in rows:
+        if not isinstance(row, dict) or type(row.get("id")) is not int:
+            continue
         identity = _identity({**row, "setup_id": row["id"], "pair": attested_saved_setup_pair(row)})
         if (type(row.get("id")) is int and row["id"] > 0 and identity["pair"]
                 and all(row.get(k) is None or (type(row[k]) is int and row[k] == run.user_id)

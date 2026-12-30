@@ -465,7 +465,7 @@ class FinnResponsesToolCatalog:
                 description += (
                     " Use answer_mode=choose to ask which ONE saved setup the user means. "
                     "Filter only by user-provided market/timeframe; leave names null. When "
-                    "plan_choice_count >= 2, finish with your own short choice question. "
+                    "plan_choice_count > 0, finish with your own short choice question. "
                     "The UI displays those buttons. If the inventory is partial, offer the "
                     "verified options as a subset and leave room for another plan. "
                     "Without buttons, ask in text without assuming an identity. "
@@ -479,7 +479,8 @@ class FinnResponsesToolCatalog:
                     "with_saved_strategy counts distinct plans with a saved strategy link, "
                     "not strategies, active rules or buttons. Use source counts when needed; "
                     "null is unknown. Unverified candidates are not proven matches. "
-                    "Only claim an exhaustive total when complete is true. "
+                    "Only all_matches_known=true proves these counts exhaustive. "
+                    "One confirmed match in a partial list still needs the user's choice. "
                     "Use for all setup names, counts and comparisons, including a follow-up about "
                     "'those three' after listing setups. For a comparison of exactly two "
                     "user-selected setups, the server also reads each linked strategy and reports "
