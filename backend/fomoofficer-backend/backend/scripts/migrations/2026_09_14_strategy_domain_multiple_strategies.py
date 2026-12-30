@@ -24,7 +24,14 @@ SET
         setup.timeframe
     )
 FROM setups AS setup
-WHERE setup.id = strategy.setup_id;
+WHERE setup.id = strategy.setup_id
+  -- Deploy replays this backfill. UPDATE even with identical values changes
+  -- xmin, invalidates a reviewed plan and trips the historical write lock.
+  AND (strategy.canonical_name IS NULL
+       OR (strategy.symbol IS NULL AND
+           COALESCE(NULLIF(strategy.data->>'symbol', ''), setup.symbol) IS NOT NULL)
+       OR (strategy.timeframe IS NULL AND
+           COALESCE(NULLIF(strategy.data->>'timeframe', ''), setup.timeframe) IS NOT NULL));
 
 CREATE UNIQUE INDEX IF NOT EXISTS strategies_owner_setup_canonical_name_uq
     ON strategies (user_id, setup_id, canonical_name)
