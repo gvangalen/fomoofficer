@@ -423,14 +423,88 @@ class BotRepository:
         result = await self.session.execute(query, {"user_id": user_id, "start": start_date, "end": end_date})
         return [dict(r._mapping) for r in result.fetchall()]
 
+    async def get_plan_execution_observation(
+        self, *, user_id: int, bot_id: int, setup_id: int, strategy_id: int,
+        market_id: int, live: bool,
+    ) -> Optional[dict]:
+        """One owner snapshot. The ledger records a booking, not a broker clock.
+
+        Evaluate the last recorded execution separately from the latest decision.
+        A later HOLD never hides a previous fill. Never scan back past a broken
+        order or switch between a simulation and a connected account.
+        """
+        result = await self.session.execute(text("""
+            SELECT statement_timestamp() AS observed_at, b.is_active, b.last_run,
+                   b.mode, b.cadence, b.risk_profile,
+                   f.side, f.recorded_at, f.fill_state
+            FROM bot_configs b
+            JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
+            JOIN setups st ON st.id=s.setup_id AND st.user_id=s.user_id
+            LEFT JOIN LATERAL (
+                SELECT o.side, l.ts AS recorded_at,
+                       CASE WHEN d.id IS NOT NULL AND LOWER(d.action)=o.side
+                                 AND ((b.is_live AND d.decision_kind IN ('assessment','live_manual_assessment'))
+                                   OR (NOT b.is_live AND d.decision_kind IN ('assessment','paper_exit')))
+                                 AND o.market_id=b.market_id AND e.filled_qty > 0
+                                 AND o.execution_environment=CASE WHEN b.is_live THEN 'live' ELSE 'paper' END
+                                 AND e.status IN ('filled','partial')
+                                 AND (o.status=e.status OR (o.status='sent' AND e.status='partial'))
+                                 AND o.executed_qty=e.filled_qty AND l.ts IS NOT NULL
+                                 AND l.market_id=o.market_id
+                                 -- Paper books the order without a decision on
+                                 -- the posting. The exact owner/order FK is mandatory.
+                                 AND (l.decision_id=d.id OR (NOT b.is_live AND l.decision_id IS NULL))
+                                 AND ((o.side='buy' AND l.qty_delta>0)
+                                   OR (o.side='sell' AND l.qty_delta<0))
+                                 AND (NOT b.is_live OR (
+                                      o.broker_connection_id=b.broker_connection_id
+                                      AND o.broker_credential_version=b.broker_credential_version
+                                      AND NULLIF(BTRIM(o.exchange_order_id),'') IS NOT NULL
+                                      AND EXISTS (
+                                        SELECT 1 FROM broker_accounts a
+                                        JOIN exchange_keys k ON k.user_id=a.user_id
+                                             AND k.broker_connection_id=a.id
+                                        WHERE a.id=b.broker_connection_id AND a.user_id=b.user_id
+                                          AND a.region=o.broker_region AND a.broker_name=o.exchange_name
+                                          AND k.id=o.broker_credential_id
+                                          AND k.credential_version=b.broker_credential_version
+                                      )))
+                            THEN e.status ELSE 'unverified' END AS fill_state
+                FROM bot_ledger l
+                LEFT JOIN bot_orders o ON o.id=l.order_id AND o.user_id=l.user_id
+                                  AND o.bot_id=l.bot_id
+                LEFT JOIN bot_executions e ON e.bot_order_id=o.id AND e.user_id=o.user_id
+                LEFT JOIN bot_decisions d ON d.id=o.decision_id AND d.user_id=o.user_id
+                    AND d.bot_id=b.id AND d.strategy_id=s.id AND d.setup_id=st.id
+                    AND d.market_id=b.market_id
+                WHERE l.user_id=b.user_id AND l.bot_id=b.id AND l.entry_type='execute'
+                ORDER BY l.ts DESC NULLS FIRST, l.id DESC
+                LIMIT 1
+            ) f ON TRUE
+            WHERE b.id=:bot_id AND b.user_id=:user_id AND b.strategy_id=:strategy_id
+              AND st.id=:setup_id AND b.is_live=:live
+              AND b.market_id=:market_id AND st.market_id=b.market_id AND s.market_id=b.market_id
+        """), {"user_id": user_id, "bot_id": bot_id, "strategy_id": strategy_id,
+               "setup_id": setup_id, "market_id": market_id, "live": live})
+        row = result.mappings().one_or_none()
+        return dict(row) if row is not None else None
+
     async def get_latest_bot_decision(self, user_id: int, bot_id: int) -> Optional[dict]:
         """Read the same persisted decision fields used by the bot screen."""
         result = await self.session.execute(text("""
             SELECT id, bot_id, setup_id, strategy_id, market_id, decision_kind,
-                   action, status, decision_ts, scores_json, reason_json
-            FROM bot_decisions
+                   action, status, decision_ts, scores_json, reason_json,
+                   (SELECT CASE WHEN COUNT(*)=0 THEN NULL
+                                WHEN COUNT(*)=COUNT(o.execution_environment)
+                                  AND MIN(o.execution_environment)=MAX(o.execution_environment)
+                                  AND MIN(o.execution_environment) IN ('paper','live')
+                                THEN MIN(o.execution_environment) ELSE 'conflict' END
+                    FROM bot_orders o
+                    WHERE o.decision_id=d.id AND o.user_id=d.user_id
+                      AND o.bot_id=d.bot_id AND o.market_id=d.market_id) AS saved_environment
+            FROM bot_decisions d
             WHERE user_id=:user_id AND bot_id=:bot_id
-            ORDER BY decision_ts DESC, id DESC
+            ORDER BY decision_ts DESC NULLS LAST, id DESC
             LIMIT 1
         """), {"user_id": user_id, "bot_id": bot_id})
         row = result.fetchone()

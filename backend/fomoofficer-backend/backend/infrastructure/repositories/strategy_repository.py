@@ -153,7 +153,12 @@ class StrategyRepository:
                 stm.asset_symbol AS strategy_market_asset_symbol,
                 stm.quote_currency AS strategy_market_quote_currency,
                 stm.venue AS strategy_market_venue,
-                stm.is_active AS strategy_market_active
+                stm.is_active AS strategy_market_active,
+                (SELECT c.name FROM indicator_curves c
+                 WHERE c.id = s.decision_curve_id AND c.user_id = s.user_id
+                   AND c.domain = 'execution' AND c.indicator = 'position_size'
+                   AND CAST(c.curve AS jsonb) = CAST(s.decision_curve AS jsonb)
+                ) AS linked_curve_name
             FROM strategies s
             JOIN setups st ON st.id = s.setup_id AND st.user_id = s.user_id
             LEFT JOIN trading_markets tm ON tm.id = st.market_id
@@ -198,7 +203,12 @@ class StrategyRepository:
                 stm.asset_symbol AS strategy_market_asset_symbol,
                 stm.quote_currency AS strategy_market_quote_currency,
                 stm.venue AS strategy_market_venue,
-                stm.is_active AS strategy_market_active
+                stm.is_active AS strategy_market_active,
+                (SELECT c.name FROM indicator_curves c
+                 WHERE c.id = s.decision_curve_id AND c.user_id = s.user_id
+                   AND c.domain = 'execution' AND c.indicator = 'position_size'
+                   AND CAST(c.curve AS jsonb) = CAST(s.decision_curve AS jsonb)
+                ) AS linked_curve_name
             FROM strategies s
             LEFT JOIN setups st ON st.id = s.setup_id AND st.user_id = s.user_id
             LEFT JOIN trading_markets tm ON tm.id = st.market_id

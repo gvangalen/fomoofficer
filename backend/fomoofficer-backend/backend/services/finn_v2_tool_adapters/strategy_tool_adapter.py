@@ -2,13 +2,87 @@ from __future__ import annotations
 from decimal import Decimal
 
 import json
+import math
 from typing import Any
+
+from backend.domain.finn_dca_plan_contract import is_confirmed_dca_amount_rule
+from backend.engine.decision_validator import DecisionCurveError, validate_decision_curve
 
 from backend.schemas.finn_v2_evidence_schema import LinkedStrategyData
 from backend.engine.curve_engine import calculate_position_size
 from backend.domain.entry_signal import validate_entry_signal
 from backend.services.finn_v2_tool_adapters.setup_market_identity import (
     attested_saved_setup_pair, saved_symbol_matches_market)
+
+
+def saved_amount_curve(strategy: dict, raw_data: dict) -> dict | None:
+    """Describe the stored sizing rule, never a screen preset, new order or actual fill."""
+    if (strategy.get("execution_mode") != "custom"
+            or strategy.get("plan_on_hold") or strategy.get("ambiguous_plan")):
+        return None
+    # The engine uses the strategy snapshot. A template may have changed.
+    curve = strategy.get("decision_curve")
+    if curve is None and strategy.get("decision_curve_id") is None:
+        curve = raw_data.get("decision_curve")
+    if isinstance(curve, str):
+        try:
+            curve = json.loads(curve)
+        except ValueError:
+            curve = None
+    if not isinstance(curve, dict):
+        return {"name": None, "source": "saved_strategy", "rule_status": "unverified"}
+    # A linked ID must be corroborated by the owner/content join. Older inline
+    # strategies have no catalogue row; only their own saved label is evidence.
+    label = strategy.get("linked_curve_name") if strategy.get("decision_curve_id") is not None else (
+        raw_data.get("decision_curve_name") or curve.get("name"))
+    if not isinstance(label, str) or not 1 <= len(label.strip()) <= 120 or not label.isprintable():
+        label = None
+    evidence = {"name": label.strip() if label else None, "source": "saved_strategy",
+                "rule_status": "unverified"}
+    points = curve.get("points")
+    if not isinstance(points, list) or not 2 <= len(points) <= 64 or not all(
+        isinstance(point, dict) and all(type(point.get(k)) in (int, float, Decimal, str)
+                                        for k in ("x", "y")) for point in points
+    ):
+        return evidence
+    interpolation = curve.get("interpolation", "linear")
+    if interpolation not in ("linear", "step"):
+        return evidence
+    try:
+        if (curve.get("input") == "benchmark_score" and curve.get("weights_policy") not in
+                ("current_user_preferences", "current_market_benchmark_weights")):
+            return evidence
+        if not isinstance(curve.get("input"), str):
+            return evidence
+        # Canonical five-zone step policies start at zero but have no
+        # artificial endpoint at 100. Only the exact engine contract may
+        # attest these stored rules, not a user-provided JSON marker alone.
+        if raw_data.get("dca_amount_semantics") == "planned_exact":
+            if not is_confirmed_dca_amount_rule({
+                # Split DCA strategy rows can omit the parent's type.
+                # Compare the sizing rule only; never populate setup_type from this.
+                "setup_type": strategy.get("existing_setup_type") or strategy.get("setup_type") or "dca",
+                "execution_mode": strategy["execution_mode"], "base_amount": strategy.get("base_amount"),
+                "decision_curve": curve, "dca_amount_semantics": "planned_exact",
+            }):
+                return evidence
+        else:
+            validate_decision_curve(curve)
+        lower = float(curve.get("min_multiplier", 0.1))
+        upper = float(curve.get("max_multiplier", 3.0))
+        if (not all(math.isfinite(float(p["x"])) and math.isfinite(float(p["y"])) for p in points)
+                or not (math.isfinite(lower) and math.isfinite(upper) and 0 <= lower <= upper)):
+            return evidence
+        ordered = sorted(points, key=lambda p: float(p["x"]))
+        rules = [{"score": float(p["x"]), "multiplier": float(p["y"])} for p in ordered]
+    except (DecisionCurveError, TypeError, ValueError, OverflowError):
+        return evidence
+    return {
+        **evidence, "rule_status": "saved_before_limits_not_execution",
+        "score_input": curve["input"], "interpolation": interpolation,
+        "weights_policy": curve.get("weights_policy") if curve["input"] == "benchmark_score" else None,
+        "min_multiplier": lower, "max_multiplier": upper, "points": rules,
+    }
 
 
 class StrategyToolAdapter:
@@ -30,7 +104,9 @@ class StrategyToolAdapter:
             targets = [item.strip() for item in targets.split(",") if item.strip()]
         elif not isinstance(targets, list):
             targets = []
-        dca_rule = self._dca_amount_rule(strategy, raw_data)
+        saved_curve = saved_amount_curve(strategy, raw_data)
+        dca_rule = ({} if saved_curve and saved_curve["rule_status"] == "unverified"
+                    else self._dca_amount_rule(strategy, raw_data))
         # Old strategies received an implicit EUR default. Only an explicitly
         # confirmed saved quote can be presented as the unit of trade levels.
         confirmed = raw_data.get("price_currency_confirmed") is True
@@ -77,6 +153,7 @@ class StrategyToolAdapter:
             currency="EUR" if strategy.get("base_amount") is not None else None,
             setup_name=strategy.get("setup_name"),
             setup_type=strategy.get("existing_setup_type") or strategy.get("setup_type"),
+            saved_amount_curve=saved_curve,
             **dca_rule,
         )
         return {

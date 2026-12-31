@@ -5,6 +5,7 @@ from collections.abc import Mapping
 from backend.schemas.finn_v2_evidence_schema import (
     InventoryReadCoverage, SavedSetupInventoryData, VerifiedPlanCounts,
 )
+from backend.services.finn_v2_tool_adapters.strategy_tool_adapter import saved_amount_curve
 from backend.domain.saved_setup_market_condition import saved_setup_market_condition
 from backend.services.finn_v2_tool_adapters.setup_tool_adapter import _dca_day_name
 from backend.services.finn_v2_tool_adapters.setup_market_identity import (
@@ -110,7 +111,10 @@ class SetupInventoryToolAdapter:
             strategy_pair_status[strategy_id] = pair_status
             if quote_currency_filter:
                 child_pair_statuses.append(pair_status)
+            saved = strategy.get("data")
+            rule = saved_amount_curve(strategy, saved if isinstance(saved, dict) else {})
             linked_strategies.setdefault(setup_id, []).append({
+                **({"saved_amount_curve": rule} if rule else {}),
                 "strategy_id": strategy_id, "name": strategy.get("name"),
                 "market_id": strategy.get("market_id"),
                 "pair_identity": pair_status, "own_market_pair": own_pair,

@@ -6279,6 +6279,26 @@ def test_why_followup_can_quote_prior_user_amount_without_treating_it_as_saved()
     assert prior_context["data"]["terminal_status"] == "unavailable"
 
 
+def test_known_change_without_target_uses_collector_without_supplying_identity():
+    catalog = FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True)
+    tools = {item["name"]: item for item in catalog.definitions(include_handoff=True)}
+    assert "missing target" in tools["begin_existing_proposal"]["description"]
+    assert "missing target" in tools["ask_for_clarification"]["description"]
+    for operation, target in (("delete_strategy", "strategy_id"), ("delete_setup", "setup_id")):
+        args = {"operation_id": operation, "reference_source": "user_request"}
+        handoff = catalog.validate("begin_existing_proposal", args)
+        assert handoff.operation_id == operation and handoff.inputs == {}
+        assert target in handoff.required_inputs
+        with pytest.raises(FinnResponsesToolError, match="proposal_handoff_operation_invalid"):
+            catalog.validate("begin_existing_proposal", {**args, target: 4})
+        name = catalog.proposal_tool_for_operation(operation)
+        assert "missing target" in tools[name]["description"]
+        call = catalog.validate(name, {"payload": {
+            "operation_id": operation, "draft_intent": "new", "inputs": {},
+        }})
+        assert call.inputs == {} and target in call.missing_inputs
+
+
 def test_clarification_tool_accepts_one_natural_question_not_internal_fields():
     catalog = FinnResponsesToolCatalog()
     assert catalog.validate("ask_for_clarification", {
