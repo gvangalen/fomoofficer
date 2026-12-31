@@ -4454,6 +4454,8 @@ class FinnResponsesFrontDoor:
         if (prior_read_asset_context is not None and named_assets
                 and named_assets != {prior_read_asset_context["symbol"]}):
             prior_read_asset_context = None
+
+
         if hasattr(self.reads, "named_personal_asset"):
             self.reads.named_personal_asset = next(iter(named_assets)) if len(named_assets) == 1 else None
             self.reads.named_personal_pair = (
@@ -4493,6 +4495,21 @@ class FinnResponsesFrontDoor:
             or explicit_no_write_directive(message)
         )
         read_context: list[dict[str, Any]] = []
+        observation = kwargs.get("preceding_observation")
+        can_compare = (observation is not None and not selection
+                and not confirmed_strategy_reference
+                and not kwargs.get("confirmed_action_next_step")
+                and not context.get("active_guided_operation") and not context.get("proposal_revision")
+                and not (kwargs.get("workspace_context") or {}).get("viewed_resource_ids")
+                and not kwargs.get("feed_evidence") and not positive_bot_ids(message)
+                and isinstance(snapshot, dict) and isinstance(previous, dict)
+                and previous.get("unverified_native_read") is True
+                and previous.get("owner_user_id") == snapshot.get("owner_user_id") == self.user_id
+                and previous.get("conversation_id") == snapshot.get("conversation_id") == self.conversation_id
+                and previous.get("run_id") == snapshot.get("immediate_preceding_run_id")
+                and snapshot.get("run_id") == self.run_id and snapshot.get("message") == message
+                and not named_assets and not named_pairs and not named_environments
+                and isinstance(self.reads, FinnResponsesReadExecutor))
 
         def native_draft_read(name: str) -> dict[str, Any]:
             # Only the server's owner/run-bound navigation snapshot can supply
@@ -4543,6 +4560,18 @@ class FinnResponsesFrontDoor:
             return result
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
+            if call.name == "get_preceding_plan_observation":
+                if not can_compare or read_context:
+                    return {"status": "unavailable", "reason": "preceding_read_unbound", "results": []}
+                from backend.services.finn_v2_plan_observation import comparison_context
+                facts = await comparison_context(self.reads, observation, previous)
+                if facts is None:
+                    return {"status": "unavailable", "reason": "binding_unverified", "results": []}
+                result = {"status": "completed", "tool": call.name, "results": [
+                    {"scope": "read_bot_status", "status": "completed", "source": "bot_configs",
+                     "data": facts}]}
+                read_context.append(result)
+                return result
             if selection:
                 from backend.services.finn_v2_plan_choices import selection_read_allowed
                 if not selection_read_allowed(call.name):
@@ -4787,6 +4816,7 @@ class FinnResponsesFrontDoor:
                   "validation and a separate user confirmation. Do not select a proposal "
                   "to describe, compare, or discuss existing facts."
             ),
+            preceding_plan_available=can_compare,
             prior_visible_turns=kwargs.get("prior_visible_turns") or (),
             workspace_context=None if selection else kwargs.get("workspace_context"),
             verified_subject_context=None if selection else historical_subject_context or prior_read_asset_context,

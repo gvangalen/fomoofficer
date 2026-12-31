@@ -28,6 +28,7 @@ _READ_SCOPES: dict[str, tuple[str, ...]] = {
     "get_active_asset_context": ("active_asset", "watchlist", "preferences"),
     "get_active_plan_and_strategy": ("active_setup", "linked_strategy"),
     "get_previous_confirmed_strategy": ("active_setup", "linked_strategy"),
+    "get_preceding_plan_observation": ("bot_status",),
     "get_market_snapshot": ("market_snapshot", "macro_snapshot"),
     "get_indicator_snapshot": ("indicator_configuration",),
     "get_current_technical_snapshot": ("technical_snapshot",),
@@ -630,6 +631,18 @@ class FinnResponsesToolCatalog:
                     "strategy_name": {"type": ["string", "null"],
                                       "description": "Saved strategy name explicitly selected by the user, only when named in the latest request. FINN verifies its owner and setup link."},
                 })
+            if name == "get_preceding_plan_observation":
+                description = (
+                    "Choose this READ first for a continuation, recap or evidence check of the "
+                    "one bot-linked plan just discussed. It separates the preceding observation "
+                    "of saved setup and linked strategy from a fresh owner-bound bot status read. "
+                    "Keep historical facts with their dates even when the new reading is unavailable. "
+                    "Report the configuration read time with zone, separately from any ledger booking. "
+                    "An unknown zone is not UTC. Scheduling, a decision, a booking and current execution "
+                    "are distinct. Current plan rules require fresh tools. Never use for another plan, "
+                    "a new topic, an ambiguous subject, an action or a confirmation."
+                )
+                properties = {}
             if name == "get_previous_confirmed_strategy":
                 description = (
                     "Re-read only the strategy changed by the directly preceding confirmed "
@@ -917,6 +930,11 @@ class FinnResponsesToolCatalog:
     def validate(self, name: str, arguments: dict[str, Any]) -> FinnResponsesToolCall:
         if not isinstance(arguments, dict):
             raise FinnResponsesToolError("tool_arguments_invalid")
+        if name == "get_preceding_plan_observation":
+            if arguments:
+                raise FinnResponsesToolError("observation_arguments_invalid")
+            return FinnResponsesToolCall(name, None, {}, self.read_tools[name], (), (),
+                                         selection_scope="single_subject")
         if name == "get_previous_confirmed_strategy":
             if arguments:
                 raise FinnResponsesToolError("confirmed_strategy_read_arguments_invalid")

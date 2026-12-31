@@ -1,0 +1,226 @@
+"""Carry one server observation for comparison, never a cursor, prose or action target."""
+
+from datetime import datetime
+import math
+import re
+
+from backend.services.finn_v2_bot_snapshot import _identity
+from backend.services.finn_v2_tool_adapters.display_source_moment import source_moment_provenance
+
+
+def _instant(clock):
+    if not isinstance(clock, dict) or clock.get("zone_verified") is not True:
+        return None
+    raw = clock.get("utc")
+    if not isinstance(raw, str) or len(raw) > 40:
+        return None
+    try:
+        instant = datetime.fromisoformat(raw)
+    except (ValueError, OverflowError):
+        return None
+    if instant.utcoffset() is None or instant.year not in range(1970, 9999):
+        return None
+    return source_moment_provenance(instant, basis="prior_owner_read", zone_verified=True)["amsterdam"]
+
+
+def _observation(snapshot, live):
+    if not isinstance(snapshot, dict):
+        return None
+    environment = "live" if live else "paper"
+    status = snapshot.get("operational_status")
+    clock = _instant(snapshot.get("read_clock"))
+    if (snapshot.get("source") != "bot_configs" or not clock
+            or snapshot.get("environment") != environment or status not in ("active", "paused")):
+        return None
+    result = {"environment": environment, "operational_status": status,
+              "configuration_read_at": clock, "executing_now": "not_attested"}
+    fill = snapshot.get("last_execution")
+    if (isinstance(fill, dict) and fill.get("source") == "bot_ledger.execute"
+            and fill.get("coverage") == "linked_ledger_fill"
+            and fill.get("environment") == environment and fill.get("side") in ("buy", "sell")
+            and fill.get("fill_status") in ("filled", "partial")):
+        result["ledger"] = {"side": fill["side"], "fill_status": fill["fill_status"],
+                            "booking_at": _instant(fill.get("booking_clock"))}
+    return result
+
+
+def _single(items):
+    return items[0] if isinstance(items, list) and len(items) == 1 and isinstance(items[0], dict) else None
+
+
+def _resolve(rows, owner):
+    """No first-row fallback. Only one parent, its strategy and its bot."""
+    if len(rows) == 1 and rows[0].get("scope") == "read_saved_setup_inventory":
+        data = rows[0]["data"]
+        coverage = data.get("coverage")
+        setup = _single(data.get("setups"))
+        if (not setup or not isinstance(coverage, dict) or type(coverage.get("owner_user_id")) is not int
+                or coverage["owner_user_id"] != owner or data.get("pair_unverified_setups")
+                or data.get("complete") is not True):
+            return None
+        strategy = _single(setup.get("linked_strategies"))
+        bot = _single(setup.get("linked_bots"))
+        if not strategy or not bot or bot.get("observation_coverage") != "owner_statement":
+            return None
+        pair = setup.get("pair")
+        if any(child.get("pair_identity") != "verified" or child.get("own_market_pair") != pair
+               for child in (strategy, bot)):
+            return None
+        snapshot = bot.get("bot_snapshot")
+    else:
+        indexed = {row["scope"]: row["data"] for row in rows}
+        if len(indexed) != len(rows) or set(indexed) != {
+            "read_active_setup", "read_linked_strategy", "read_linked_bot", "read_bot_status"
+        }:
+            return None
+        setup, strategy = indexed["read_active_setup"], indexed["read_linked_strategy"]
+        bot, status = indexed["read_linked_bot"], indexed["read_bot_status"]
+        key = _identity(bot, bot.get("setup_id"))
+        pair = setup.get("pair")
+        if (not key or _identity(status, status.get("setup_id")) != key
+                or bot.get("linked_plan_pair_status") != "verified"
+                or strategy.get("setup_id") != key[1] or setup.get("setup_id") != key[1]
+                or any(row.get("pair_identity") != "verified" or row.get("pair") != pair
+                       for row in (strategy, bot))
+                or status.get("read_basis") != "owner_statement"
+                or not any(row["scope"] == "read_bot_status" and row.get("source") == "bot_configs"
+                           for row in rows)):
+            return None
+        from backend.services.finn_v2_read_time_projection import project_read_time_provenance
+        if "read_at" in status and isinstance(status.get("read_at"), str):
+            row = next(row for row in rows if row["scope"] == "read_bot_status")
+            status = project_read_time_provenance({"results": [row]})["results"][0]["data"]
+        snapshot = {"source": "bot_configs", "environment": "live" if key[4] else "paper",
+                    **{k: status.get(k) for k in ("operational_status", "read_clock", "last_execution")}}
+    key = _identity(bot, setup.get("setup_id"))
+    if (not key or setup.get("pair_identity") != "verified"
+            or not isinstance(pair, str) or not re.fullmatch(r"[A-Z0-9.:-]{1,20}/[A-Z0-9]{2,12}", pair)
+            or (setup.get("symbol"), setup.get("quote_currency")) != tuple(pair.split("/"))
+            or any(type(value) is not int or value != expected for value, expected in (
+                (strategy.get("strategy_id"), key[2]), (setup.get("market_id"), key[3]),
+                (strategy.get("market_id"), key[3])))):
+        return None
+    measured = _observation(snapshot, key[4])
+    if not measured:
+        return None
+    # Positive projection only. Neither display strings, selector arguments,
+    # credentials, free text nor IDs belong in the historical provider frame.
+    rules = {}
+    for field in ("timeframe", "setup_type", "dca_frequency", "dca_trigger_mode"):
+        value = setup.get(field)
+        if isinstance(value, str) and value in {
+            "1m", "5m", "15m", "30m", "1H", "4H", "1D", "1W", "1M",
+            "1h", "4h", "1d", "1w", "dca", "swing", "scalp", "daily", "weekly", "monthly",
+            "calendar", "benchmark", "score", "score_only", "scheduled", "both",
+        }:
+            rules[field] = value
+    sizing = {}
+    if strategy.get("saved_amount_mode") in ("fixed", "curve"):
+        sizing["saved_amount_mode"] = strategy["saved_amount_mode"]
+    amount = strategy.get("base_amount")
+    if (type(amount) in (float, int) and 0 < amount < 1e15 and math.isfinite(amount)
+            and strategy.get("currency") == "EUR"):
+        sizing.update(base_amount=amount, currency="EUR")
+    return {"bot_id": key[0], "setup_id": key[1], "strategy_id": key[2], "market_id": key[3],
+            "is_live": key[4], "rows": rows,
+            "facts": {"pair": pair, "saved_setup": rules, "linked_strategy": sizing,
+                      "previous_observation": measured}}
+
+
+def preceding_plan(contract, *, owner, conversation, preceding_id):
+    """A trusted terminal server call only. Never copy a native answer or a provider cursor."""
+    if (type(owner) is not int or owner <= 0 or not conversation or not preceding_id or contract is None
+            or type(contract.user_id) is not int or contract.user_id != owner
+            or contract.conversation_id != conversation or contract.run_id != preceding_id):
+        return None
+    state = contract.state_json or {}
+    if not isinstance(state, dict):
+        return None
+    response = state.get("terminal_response") or {}
+    exchange = state.get("responses_exchange") or {}
+    if not isinstance(response, dict) or not isinstance(exchange, dict):
+        return None
+    provenance = response.get("reasoning_provenance") or {}
+    proof = exchange.get("model_owned_read_measurement")
+    if (not isinstance(provenance, dict) or state.get("terminal_status") != "completed" or response.get("mode") != "READ"
+            or response.get("proposal_id") is not None or response.get("confirmation_required") is not False
+            or provenance.get("answer_boundary") != "model_owned_read_unverified"
+            or not isinstance(proof, dict) or proof.get("measurement_only") is not True
+            or type(proof.get("source_count")) is not int or proof["source_count"] < 1
+            or exchange.get("run_id") != preceding_id or exchange.get("conversation_id") != conversation
+            or not exchange.get("response_id") or response.get("content") != exchange.get("answer")
+            or not isinstance(response.get("content"), str) or not response["content"].strip()
+            or provenance.get("provider_response_id") != exchange["response_id"]):
+        return None
+    trace = exchange.get("tool_trace")
+    if not isinstance(trace, list) or len(trace) != 1 or not isinstance(trace[0], dict):
+        return None
+    call = trace[0]
+    result = call.get("result")
+    if (not isinstance(call.get("arguments"), dict)
+            or call.get("name") not in {"get_active_plan_and_strategy", "get_saved_setup_inventory"}
+            or call.get("status") != "completed" or not isinstance(result, dict)
+            or result.get("status") != "completed" or result.get("plan_choice_count")
+            or (call.get("arguments") or {}).get("answer_mode") == "choose"):
+        return None
+    results = result.get("results")
+    if (not isinstance(results, list) or len(results) > 64
+            or not all(isinstance(item, dict) and isinstance(item.get("scope"), str) for item in results)):
+        return None
+    scopes = {"read_active_setup", "read_linked_strategy", "read_linked_bot", "read_bot_status"}
+    inventory = [item for item in results if item.get("scope") == "read_saved_setup_inventory"]
+    focused = [item for item in results if item.get("scope") in scopes]
+    rows = inventory + focused
+    if not rows or any(item.get("status") != "completed" or not isinstance(item.get("data"), dict)
+                       or item.get("availability") in ("partial", "forbidden", "unavailable")
+                       or item.get("freshness") in ("expired", "stale") for item in rows):
+        return None
+    if inventory:
+        parent = _single(inventory)
+        if not parent:
+            return None
+        coverage = parent["data"].get("coverage")
+        if (not isinstance(coverage, dict) or coverage.get("run_id") != preceding_id
+                or type(coverage.get("source_head_count")) is not int or coverage["source_head_count"] != 1
+                or not all(coverage.get(key) is True for key in
+                           ("heads_complete", "strategies_complete", "bots_complete"))):
+            return None
+    if call["name"] == "get_saved_setup_inventory":
+        return _resolve(inventory, owner) if inventory and not focused else None
+    if call["arguments"].get("selection_scope") != "single_subject":
+        return None
+    primary = _resolve(focused, owner)
+    if inventory:
+        # A named detail tool additionally reads the owner inventory to rule
+        # out name collisions. Require the exact same unique graph twice.
+        corroboration = _resolve(inventory, owner)
+        name = call["arguments"].get("setup_name")
+        if not primary or not corroboration or not isinstance(name, str) or not name.strip():
+            return None
+        candidate = parent["data"]["setups"][0]
+        current_name = next(row["data"].get("name") for row in focused if row["scope"] == "read_active_setup")
+        if (candidate.get("name") != name or current_name != name
+                or any(primary[k] != corroboration[k] for k in (
+                    "bot_id", "setup_id", "strategy_id", "market_id", "is_live"))
+                or primary["facts"]["pair"] != corroboration["facts"]["pair"]):
+            return None
+    return primary
+
+
+async def comparison_context(reads, observation, previous):
+    """No ID is offered to Main. Revalidate the very same owner graph before comparing."""
+    turn = {"read_focus_is_immediate": True, "terminal_status": "completed",
+            "run_id": previous["run_id"], "immediate_bot_reads": observation["rows"], "compare_bound_read": True}
+    current = await reads.refresh_status_context(turn, observation)
+    if current is None and turn.get("subject_revalidated") is True:
+        return {**observation["facts"], "same_binding_new_read": None}
+    if not isinstance(current, dict):
+        return None
+    measured = _observation(current.get("bot_snapshot"), observation["is_live"])
+    if current.get("binding_revalidated") is True and current.get("bot_snapshot") is None:
+        return {**observation["facts"], "same_binding_new_read": None}
+    if not measured:
+        return None
+    from backend.services.cfo_turn_signals import observe
+    observe("refresh", current)
+    return {**observation["facts"], "same_binding_new_read": measured}

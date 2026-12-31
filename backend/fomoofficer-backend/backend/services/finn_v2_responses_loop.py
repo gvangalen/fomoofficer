@@ -544,6 +544,7 @@ class FinnResponsesLoop:
         prior_visible_turns: tuple[dict[str, str], ...] = (),
         workspace_context: dict[str, Any] | None = None,
         verified_subject_context: dict[str, Any] | None = None,
+        preceding_plan_available: bool = False,
         verified_plan_choice: dict[str, Any] | None = None,
         confirmed_action_read_context: dict[str, str] | None = None,
         confirmed_action_next_step: dict[str, str] | None = None,
@@ -775,6 +776,14 @@ class FinnResponsesLoop:
             if not (native_read_turn and confirmed_action_read_context):
                 definitions = [item for item in definitions
                                if item["name"] != "get_previous_confirmed_strategy"]
+            if not (native_read_turn and model_led_coach and read_only_turn and preceding_plan_available
+                    and not verified_plan_choice and not trace):
+                definitions = [item for item in definitions
+                               if item["name"] != "get_preceding_plan_observation"]
+            if any(call.get("name") == "get_preceding_plan_observation" for call in trace):
+                # The model picked a historical comparison. Its result has
+                # no route into a proposal, draft or confirmation.
+                definitions = [item for item in definitions if not self.catalog.is_proposal_tool(item["name"])]
             if not open_draft_available:
                 definitions = [
                     item for item in definitions
@@ -1556,6 +1565,8 @@ class FinnResponsesLoop:
                     str(getattr(item, "name", "") or ""))]
                 if proposal_calls and len(calls) != 1:
                     raise FinnResponsesError("responses_mixed_proposal_frame")
+                if len(calls) != 1 and any(getattr(item, "name", "") == "get_preceding_plan_observation" for item in calls):
+                    raise FinnResponsesError("responses_mixed_observation_frame")
                 frame_ids: set[str] = set()
                 for frame_item in calls:
                     frame_id = str(getattr(frame_item, "call_id", "") or "")
