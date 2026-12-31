@@ -46,6 +46,26 @@ _DE_VALUES = {
 }
 
 
+def profile_form_fields(result: dict[str, Any], locale: str | None) -> list[dict[str, Any]]:
+    """Expose the profile form's vocabulary without inferring answers from free text."""
+    rows = [row for row in result.get("results") or ()
+            if isinstance(row, dict) and row.get("scope") == "read_profile"]
+    if len(rows) != 1 or rows[0].get("status") != "completed":
+        return []
+    data = rows[0].get("data")
+    profile = data.get("trader_profile") if isinstance(data, dict) else None
+    if not isinstance(profile, dict):
+        return []
+    language = (locale or "nl").replace("_", "-").split("-", 1)[0].lower()
+    labels = _FIELD_LABELS.get(language, _FIELD_LABELS["nl"])
+    names = dict(zip(_FIELDS, labels, strict=True))
+    return [
+        {"field": key, "label": names[key], "has_saved_selection": bool(values)}
+        for key, values in profile.items()
+        if key in names and isinstance(values, list)
+    ]
+
+
 def _profile_follow_up(profile: dict[str, Any], language: str) -> str:
     """Ask for the next user choice using saved preferences, never infer suitability."""
     def choices(field: str) -> set[str]:

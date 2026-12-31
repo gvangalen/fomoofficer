@@ -835,6 +835,18 @@ class FinnResponsesLoop:
                     item for item in definitions
                     if item["name"].startswith(("get_", "evaluate_"))
                 ]
+            # A verified choice already identifies one draft. Do not ask the
+            # model to resolve the same reference again among unrelated reads
+            # and drafts. Restrict only after all capability filters, never
+            # add a tool. The handoff rechecks the owner and current parent.
+            bound_handoff = None
+            if (native_read_turn and native_proposal_choice and confirmed_action_next_step
+                    and not trace and not required_read_tool_name and not guided_operation_id):
+                bound_handoff = next((tool for tool in definitions
+                                      if tool["name"] == "begin_available_proposal"), None)
+                if bound_handoff:
+                    definitions = [bound_handoff]
+
             turn_instructions = instructions
             if force_read_repair:
                 turn_instructions += (
@@ -1187,6 +1199,8 @@ class FinnResponsesLoop:
                 kwargs["tool_choice"] = "none"
             elif repair_tool_name:
                 kwargs["tool_choice"] = {"type": "function", "name": repair_tool_name}
+            elif bound_handoff:
+                kwargs["tool_choice"] = {"type": "function", "name": bound_handoff["name"]}
             elif not trace:
                 kwargs["tool_choice"] = (
                     {"type": "function", "name": self.catalog.proposal_tool_for_operation(guided_operation_id)}
@@ -1698,6 +1712,12 @@ class FinnResponsesLoop:
                 if (model_led_coach and tool_name in self.catalog.read_tools
                         and isinstance(model_visible, dict)):
                     model_visible = project_read_time_provenance(model_visible)
+                    if tool_name == "get_my_profile_and_risk_style":
+                        from backend.services.finn_v2_profile_readback import profile_form_fields
+
+                        fields = profile_form_fields(model_visible, locale)
+                        if fields:
+                            model_visible["profile_form_fields"] = fields
                 serialized_output = json.dumps(model_visible, default=str)
                 if model_led_coach and not self.catalog.is_proposal_tool(tool_name):
                     await self._observe_private({

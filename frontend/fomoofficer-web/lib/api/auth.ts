@@ -211,7 +211,8 @@ async function fetchAuthInternal(
   if (!IS_NATIVE_APP && ["POST", "PUT", "PATCH", "DELETE"].includes(method) && !getCsrfToken()) {
     await ensureCsrfCookie();
   }
-  const cacheMode = options.cache ?? (options.forceFresh || method !== "GET" ? "no-store" : "default");
+  const adminRequest = path.startsWith("/api/admin/") || path.startsWith("/api/system/");
+  const cacheMode = adminRequest ? "no-store" : options.cache ?? (options.forceFresh || method !== "GET" ? "no-store" : "default");
   const noStoreHeaders =
     cacheMode === "no-store"
       ? {
@@ -269,6 +270,11 @@ async function fetchAuthInternal(
       return fetchAuthInternal(path, { ...options, _csrfRetry: true });
     }
 
+    if (typeof window !== "undefined" && [401, 403].includes(res.status)
+        && adminRequest) {
+      window.dispatchEvent(new Event("admin-access-denied"));
+    }
+
     const error: any = new Error("API request failed");
     error.status = res.status;
     error.body = text;
@@ -285,7 +291,7 @@ async function fetchAuthInternal(
       }
     }
     if (res.status !== 401 && !expectedHandledConflict
-        && !suppressDiagnosticConsentRawLog(path)) {
+        && !adminRequest && !suppressDiagnosticConsentRawLog(path)) {
       console.error(`❌ fetchAuth ${path} failed:`, res.status, text);
     }
     throw error;

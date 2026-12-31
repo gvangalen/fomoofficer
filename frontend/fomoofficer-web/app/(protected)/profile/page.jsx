@@ -807,8 +807,8 @@ export default function ProfilePage() {
       <div className="bg-card border-2 border-[var(--color-border)] rounded-[2.5rem] p-8 md:p-10">
         
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Link 
-            href="/admin/ai" 
+          {user.role === "admin" && <Link
+            href="/admin"
             className="flex items-center gap-4 p-5 rounded-2xl bg-[var(--color-border-subtle)] border-2 border-transparent hover:border-blue-600/30 transition-all group"
           >
             <div className="p-3 rounded-xl bg-card text-blue-600 border border-[var(--color-border)]">
@@ -816,13 +816,13 @@ export default function ProfilePage() {
             </div>
             <div>
               <div className="text-sm font-black text-foreground tracking-tight group-hover:text-blue-600 transition-colors">
-                {t?.traderProfile?.profilePage?.adminTitle}
+                {t.adminShell.profile}
               </div>
               <div className="text-[10px] font-bold text-dim uppercase tracking-widest">
-                {t?.traderProfile?.profilePage?.adminDescription}
+                {t.adminShell.profileHint}
               </div>
             </div>
-          </Link>
+          </Link>}
 
           <button 
             onClick={handleLogout}

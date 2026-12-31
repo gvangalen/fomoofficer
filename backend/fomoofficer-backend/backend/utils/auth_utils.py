@@ -237,7 +237,7 @@ async def _validate_access_session(payload: Dict[str, Any]) -> None:
     except (ValueError, TypeError, KeyError):
         raise HTTPException(status_code=401, detail="Invalid session subject")
     async with async_session_factory() as db:
-        result = await db.execute(
+        query = (
             select(AuthRefreshSession.jti).join(User, User.id == AuthRefreshSession.user_id)
             .where(AuthRefreshSession.jti == session_id,
                    AuthRefreshSession.user_id == user_id,
@@ -246,6 +246,11 @@ async def _validate_access_session(payload: Dict[str, Any]) -> None:
                    AuthRefreshSession.expires_at > datetime.now(timezone.utc).replace(tzinfo=None),
                    User.is_active.is_(True), User.email_verified_at.is_not(None))
         )
+        # An admin claim is only valid while the active account still holds
+        # that role. Never turn a regular token into an admin credential.
+        if payload.get("role") == "admin":
+            query = query.where(User.role == "admin")
+        result = await db.execute(query)
         if result.scalar_one_or_none() is None:
             raise HTTPException(status_code=401, detail="Session no longer active; sign in again")
 

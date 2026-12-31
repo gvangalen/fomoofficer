@@ -208,6 +208,11 @@ class FinnResponsesToolCatalog:
                              if (contract := self.registry.require_supported(operation_id)).supported
                              and contract.mode in {"CREATE_PROPOSAL", "ACTION_PROPOSAL"}}))
 
+    def _draft_intents(self) -> list[str]:
+        # A verified follow-up binds a parent from a completed save. An
+        # unsaved draft revision has a different identity and lifecycle.
+        return ["new"] if self.verified_parent_ids else ["new", "revise"]
+
     def definitions(
         self, *, guided_operation_id: str | None = None,
         retry_target_domain: str | None = None,
@@ -298,7 +303,8 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_my_profile_and_risk_style":
                 description += (
-                    " Call only when the answer needs this user's saved profile or risk style. "
+                    " Read the owner's saved profile or risk style for profile discovery and "
+                    "personal coaching grounded in those settings. Labels are not saved values. "
                     "A general explanation of a trading concept does not need this read. "
                     "Optional trader_context is user-written coaching preference, not proof of a saved trade rule, "
                     "account balance or market fact. "
@@ -730,8 +736,12 @@ class FinnResponsesToolCatalog:
                 properties: dict[str, Any] = {
                     "operation_id": {"type": "string", "enum": [contract.operation_id]},
                     "draft_intent": {
-                        "type": "string", "enum": ["new", "revise"],
-                        "description": "Revise only a pending draft in this conversation.",
+                        "type": "string", "enum": self._draft_intents(),
+                        "description": (
+                            "Start a new child draft. The confirmed parent is already saved."
+                            if self.verified_parent_ids else
+                            "Revise only a pending draft in this conversation."
+                        ),
                     },
                     "inputs": {
                         "type": "object",
@@ -854,9 +864,13 @@ class FinnResponsesToolCatalog:
                 "Leave genuinely missing inputs out so FINN can ask for them. "
                 "Do not put an object's natural name into a different input field to stand in for a "
                 "server-resolved object ID; FINN resolves owner-scoped object references from the user message. "
-                "Use draft_intent=revise only when changing an unconfirmed proposal draft in this conversation; "
-                "updating an existing saved object is draft_intent=new. "
-                "For create_setup, a DCA setup may be saved without a strategy when the user explicitly "
+                + (
+                    "The parent is server-bound. Collect only missing choices for a new draft. "
+                    if self.verified_parent_ids else
+                    "Use draft_intent=revise only when changing an unconfirmed proposal draft in this conversation; "
+                    "updating an existing saved object is draft_intent=new. "
+                )
+                + "For create_setup, a DCA setup may be saved without a strategy when the user explicitly "
                 "defers the amount or strategy. In that case leave amount fields out; cadence and any "
                 "explicit total-benchmark setup eligibility bounds belong to the setup. Smart-DCA "
                 "amount bands belong to a later strategy and are not setup eligibility bounds.",
@@ -1055,7 +1069,7 @@ class FinnResponsesToolCatalog:
         if set(arguments).difference({"operation_id", "inputs", "draft_intent", "target_reference", "field_evidence"}):
             raise FinnResponsesToolError("proposal_arguments_invalid")
         draft_intent = arguments.get("draft_intent")
-        if draft_intent is not None and draft_intent not in {"new", "revise"}:
+        if draft_intent is not None and draft_intent not in self._draft_intents():
             raise FinnResponsesToolError("proposal_draft_intent_invalid")
         operation_id = arguments.get("operation_id")
         if operation_id not in operations:

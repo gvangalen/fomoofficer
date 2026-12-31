@@ -1,5 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+import AuthGuard from "@/components/auth/AuthGuard";
+import InstallPWA from "@/components/ui/InstallPWA";
+import { isAdminPath } from "@/lib/adminRoutes.mjs";
 import { AuthProvider } from "@/components/auth/AuthProvider";
 import { ModalProvider } from "@/components/modal/ModalProvider";
 import { SetupProvider } from "@/app/providers/SetupProvider";
@@ -11,14 +15,13 @@ import { I18nProvider } from "./I18nProvider";
 import { AssetProvider } from "./AssetProvider";
 
 export default function AppProviders({ children }) {
+  const path = usePathname();
+  const admin = isAdminPath(path);
   return (
-    <AuthProvider>
-      <I18nProvider>
+    <AuthProvider key={admin ? path : "app"}>
+      <I18nProvider syncPreferences={!admin}>
         <ModalProvider>
-          <AssetProvider>
-            <ActiveBotProvider>
-              <SetupProvider>
-                <Toaster 
+          <Toaster
             position="bottom-center"
             toastOptions={{
               duration: 3000,
@@ -48,10 +51,16 @@ export default function AppProviders({ children }) {
               },
             }}
           />
-          {children}
-            </SetupProvider>
-            </ActiveBotProvider>
-          </AssetProvider>
+          {admin ? children : (
+            <AssetProvider>
+              <ActiveBotProvider>
+                <SetupProvider>
+                  <AuthGuard>{children}</AuthGuard>
+                  <InstallPWA />
+                </SetupProvider>
+              </ActiveBotProvider>
+            </AssetProvider>
+          )}
         </ModalProvider>
       </I18nProvider>
     </AuthProvider>

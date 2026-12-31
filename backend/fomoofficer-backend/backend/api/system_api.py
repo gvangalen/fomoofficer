@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request, Cookie, Header
 from backend.celery_task.celery_app import celery_app
 from backend.celery_task.queue_policy import resolve_task_queue
 from backend.utils.rate_limit import SharedRateLimiter, client_ip
-from backend.utils.auth_utils import decode_token, get_current_user
+from backend.utils.auth_utils import _validate_access_session, decode_token, get_current_user
 from backend.services.system_health_service import SystemHealthService
 from backend.services.finn_product_analytics_service import finn_product_analytics
 from backend.services.finn_v2_cutover_service import FinnV2CutoverService
@@ -66,6 +66,7 @@ async def require_operator(
             current_user.get("id"),
         )
         raise HTTPException(status_code=403, detail="Admin access required.")
+    await _validate_access_session(payload)
     return current_user
 
 
@@ -95,6 +96,7 @@ async def require_strict_admin(
     }
     if current_user.get("role") != "admin":
         raise HTTPException(status_code=403, detail="Admin access required.")
+    await _validate_access_session(payload)
     return current_user
 
 

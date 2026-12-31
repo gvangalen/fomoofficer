@@ -66,7 +66,6 @@ export default function FinnWorkspaceShell({ children }) {
   const onboardingProfileHandoffRef = useRef(false);
   const isAnalysisV3 = searchParams.get("variant") !== "legacy";
   const isSettingsRoute = pathname === "/profile" || pathname?.startsWith("/settings");
-  const isAdminRoute = pathname?.startsWith("/admin");
   const onboardingQueryMode = searchParams.get("onboarding") === "1";
   const isOnboardingRoute = pathname?.startsWith("/onboarding") || onboardingQueryMode;
   const requestedAsset = normalizeScopedAssetSymbol(searchParams.get("symbol"));
@@ -221,24 +220,6 @@ export default function FinnWorkspaceShell({ children }) {
     });
     setAssistantOpen(true);
   };
-
-  if (isAdminRoute) {
-    return (
-      <>
-        {!isOnboardingRoute ? <NavBar /> : null}
-
-        <div className={`min-h-screen bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_42%,#f7f9fc_100%)] transition-all duration-200 dark:bg-[#020617] ${isOnboardingRoute ? "" : "lg:pl-64"}`}>
-          <div className="pt-16 lg:pt-0">
-            <WorkspaceCanvas>
-              <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 pb-10 pt-6 lg:gap-8 lg:pb-12 lg:pt-8">
-                {children}
-              </div>
-            </WorkspaceCanvas>
-          </div>
-        </div>
-      </>
-    );
-  }
 
   return (
     <>

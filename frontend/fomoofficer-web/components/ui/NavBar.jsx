@@ -14,9 +14,7 @@ import {
   Menu,
   X,
   ShieldCheck,
-  ShieldAlert,
-  Users,
-  Activity
+  ShieldAlert
 } from "lucide-react";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { useAsset } from "@/app/providers/AssetProvider";
@@ -79,18 +77,9 @@ export default function NavBar() {
     },
   ];
 
-  const ADMIN_LINKS = [];
-
-  // Voeg Admin links toe aan de aparte adminNav array voor visual separation
-  if (isAdmin) {
-    ADMIN_LINKS.push(
-      { href: "/admin/ai", label: t.nav.admin_ai, icon: <ShieldCheck size={18} /> },
-      { href: "/admin/telemetry", label: t.nav.telemetry, icon: <Activity size={18} /> },
-      { href: "/admin/users", label: t.nav.users, icon: <Users size={18} /> },
-      { href: "/admin/logs", label: t.nav.logs, icon: <FileText size={18} /> }
-    );
-  }
-
+  const ADMIN_LINKS = isAdmin
+    ? [{ href: "/admin", label: t.adminShell.title, icon: <ShieldCheck size={18} /> }]
+    : [];
 
   useEffect(() => {
     setMobileOpen(false);

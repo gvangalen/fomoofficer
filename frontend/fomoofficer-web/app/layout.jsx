@@ -1,7 +1,5 @@
 import "@/styles/globals.css";
 import AppProviders from "@/app/providers/AppProviders";
-import AuthGuard from "@/components/auth/AuthGuard";
-import InstallPWA from "@/components/ui/InstallPWA";
 import { BRANDING } from "@/lib/branding";
 import { getLocaleBootScript, resolveServerFallbackLocale } from "@/lib/i18n";
 
@@ -186,12 +184,7 @@ export default function RootLayout({ children }) {
         <script dangerouslySetInnerHTML={{ __html: getLocaleBootScript() }} />
       </head>
       <body className="bg-background text-foreground transition-colors duration-300 selection:bg-blue-600/30">
-        <AppProviders>
-          <AuthGuard>
-            {children}
-          </AuthGuard>
-          <InstallPWA />
-        </AppProviders>
+        <AppProviders>{children}</AppProviders>
       </body>
     </html>
   );

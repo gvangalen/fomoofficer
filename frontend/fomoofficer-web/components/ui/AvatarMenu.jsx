@@ -7,7 +7,7 @@ import { useModal } from "@/components/modal/ModalProvider";
 import { getDictionary, useTranslation } from "@/app/providers/I18nProvider";
 import { getLocaleLabel } from "@/lib/i18n";
 
-import { User, LogOut, Loader2, Moon, Sun, Languages, ChevronDown } from "lucide-react";
+import { ShieldCheck, User, LogOut, Loader2, Moon, Sun, Languages, ChevronDown } from "lucide-react";
 import NotificationToggle from "@/components/NotificationToggle";
 
 export default function AvatarMenu() {
@@ -159,6 +159,11 @@ export default function AvatarMenu() {
               </li>
             )}
 
+            {user?.role === "admin" && (
+              <DropdownItem href="/admin" icon={<ShieldCheck size={16} />}>
+                {t.adminShell.title}
+              </DropdownItem>
+            )}
             <DropdownItem href="/profile" icon={<User size={16} />}>
               {menuText.profile}
             </DropdownItem>

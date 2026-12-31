@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect, useRef } from "react";
+import { adminDestination } from "@/lib/adminRoutes.mjs";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
@@ -22,6 +23,8 @@ function normalizeAssetSymbolFromPath(path) {
 }
 
 async function resolvePostLoginDestination(nextPath) {
+  const adminPath = adminDestination(nextPath);
+  if (adminPath) return adminPath;
   try {
     const status = await getOnboardingStatus();
     const isComplete = status?.onboarding_complete ?? status?.phases_completed?.complete ?? (
