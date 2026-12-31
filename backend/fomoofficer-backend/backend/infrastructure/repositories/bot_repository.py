@@ -200,6 +200,7 @@ class BotRepository:
         base_currency_select = "b.base_currency" if has_base_currency else "'EUR' AS base_currency"
         query = text("""
             SELECT
+              statement_timestamp() AS config_read_at,
               b.id, b.user_id, b.broker_connection_id, b.broker_credential_version,
               b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
@@ -236,6 +237,7 @@ class BotRepository:
         query = text("""
             SELECT EXISTS(SELECT 1 FROM plan_link_review h WHERE h.strategy_id=b.strategy_id
                           AND h.user_id=b.user_id) AS plan_on_hold,
+              statement_timestamp() AS config_read_at,
               b.id, b.user_id, b.broker_connection_id, b.broker_credential_version,
               b.name, b.is_active, b.is_live, b.mode, b.cadence, b.risk_profile,
               b.budget_total_eur, b.paper_initial_cash_eur, b.budget_daily_limit_eur, b.budget_min_order_eur,
@@ -427,14 +429,26 @@ class BotRepository:
         self, *, user_id: int, bot_id: int, setup_id: int, strategy_id: int,
         market_id: int, live: bool,
     ) -> Optional[dict]:
+        rows = await self.get_plan_execution_observations(user_id=user_id, bot_ids=[bot_id])
+        return next((row for row in rows if row["bot_id"] == bot_id
+                     and row["strategy_id"] == strategy_id and row["setup_id"] == setup_id
+                     and row["market_id"] == market_id and row["is_live"] is live), None)
+
+    async def get_plan_execution_observations(
+        self, *, user_id: int, bot_ids: list[int],
+    ) -> list[dict]:
         """One owner snapshot. The ledger records a booking, not a broker clock.
 
         Evaluate the last recorded execution separately from the latest decision.
         A later HOLD never hides a previous fill. Never scan back past a broken
         order or switch between a simulation and a connected account.
         """
+        if (type(user_id) is not int or user_id < 1 or not bot_ids
+                or any(type(key) is not int or key < 1 for key in bot_ids)):
+            return []
         result = await self.session.execute(text("""
-            SELECT statement_timestamp() AS observed_at, b.is_active, b.last_run,
+            SELECT b.id AS bot_id, b.strategy_id, st.id AS setup_id, b.market_id, b.is_live,
+                   statement_timestamp() AS observed_at, b.is_active, b.last_run,
                    b.mode, b.cadence, b.risk_profile,
                    f.side, f.recorded_at, f.fill_state
             FROM bot_configs b
@@ -481,13 +495,10 @@ class BotRepository:
                 ORDER BY l.ts DESC NULLS FIRST, l.id DESC
                 LIMIT 1
             ) f ON TRUE
-            WHERE b.id=:bot_id AND b.user_id=:user_id AND b.strategy_id=:strategy_id
-              AND st.id=:setup_id AND b.is_live=:live
-              AND b.market_id=:market_id AND st.market_id=b.market_id AND s.market_id=b.market_id
-        """), {"user_id": user_id, "bot_id": bot_id, "strategy_id": strategy_id,
-               "setup_id": setup_id, "market_id": market_id, "live": live})
-        row = result.mappings().one_or_none()
-        return dict(row) if row is not None else None
+            WHERE b.id=ANY(CAST(:bot_ids AS bigint[])) AND b.user_id=:user_id
+              AND st.market_id=b.market_id AND s.market_id=b.market_id
+        """), {"user_id": user_id, "bot_ids": bot_ids})
+        return [dict(row) for row in result.mappings()]
 
     async def get_latest_bot_decision(self, user_id: int, bot_id: int) -> Optional[dict]:
         """Read the same persisted decision fields used by the bot screen."""
@@ -1647,7 +1658,7 @@ class BotRepository:
                 st.market_id AS linked_setup_market_id,
                 stm.asset_symbol AS linked_setup_market_asset,
                 stm.quote_currency AS linked_setup_market_quote,
-                s.market_id AS linked_strategy_market_id,
+                s.market_id AS linked_strategy_market_id, s.symbol AS linked_strategy_symbol,
                 strm.asset_symbol AS linked_strategy_market_asset,
                 strm.quote_currency AS linked_strategy_market_quote,
                 p.bot_id IS NOT NULL AS portfolio_initialized,
@@ -1798,7 +1809,8 @@ class BotRepository:
                 asset_values[sym] = asset_values.get(sym, 0.0) + pos_val
             
             bot_states.append({
-                "bot_id": bot_id,
+                "bot_id": bot_id, "market_id": market_id,
+                "linked_strategy_symbol": mapping.get("linked_strategy_symbol"),
                 "broker_connection_id": mapping["broker_connection_id"],
                 "broker_credential_version": mapping["broker_credential_version"],
                 "portfolio_initialized": bool(mapping["portfolio_initialized"]),

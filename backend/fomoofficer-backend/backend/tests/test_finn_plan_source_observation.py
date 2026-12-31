@@ -394,3 +394,219 @@ def test_saved_subject_survives_comparison_and_legacy_stock_detail_in_mixed_owne
     resolver.setups.get_user_setups.return_value = [second, first, dict(first, id=403), crypto]
     with pytest.raises(LookupError, match="setup_ambiguous"):
         asyncio.run(resolver.resolve_setup(user_id=7, selector=selection, asset="SPY"))
+
+
+def _collection_member():
+    member = dict(bot_id=28, strategy_id=202, market_id=72, is_live=False,
+                  pair_identity="verified", mode="manual")
+    payload = {"coverage": {"owner_user_id": 7}, "setups": [
+        {"setup_id": 102, "market_id": 72, "pair_identity": "verified",
+         "linked_strategies": [dict(strategy_id=202, market_id=72, pair_identity="verified")],
+         "linked_bots": [member]}]}
+    return payload, member
+
+
+def _reading(**changes):
+    measured = datetime(2026, 12, 31, 8, 10, tzinfo=timezone.utc)
+    return {**dict(bot_id=28, setup_id=102, strategy_id=202, market_id=72, is_live=False,
+                   is_active=False, mode="manual", observed_at=measured, fill_state="partial",
+                   side="sell", recorded_at=datetime(2026, 12, 29, 11, 10),
+                   latest_decision={"action": "buy"}, broker_credential_id=301), **changes}
+
+
+def _enrich(data, rows):
+    from backend.services.finn_v2_bot_snapshot import attach_bot_snapshots
+    repo = SimpleNamespace(get_plan_execution_observations=AsyncMock(return_value=rows))
+    asyncio.run(attach_bot_snapshots(repo, 7, "read_saved_setup_inventory", data))
+    return repo.get_plan_execution_observations
+
+
+def test_batch_owner_read_keeps_the_same_market_siblings_separate():
+    payload, first = _collection_member()
+    second = {**first, "bot_id": 29, "is_live": True}
+    payload["setups"][0]["linked_bots"].append(second)
+    query = _enrich(payload, [_reading(bot_id=29, is_live=True, is_active=True, fill_state=None), _reading()])
+    query.assert_awaited_once_with(user_id=7, bot_ids=[28, 29])
+    proof = first["bot_snapshot"]
+    assert proof["operational_status"] == "paused"
+    assert proof["executing_now"] == "not_attested"
+    assert proof["read_clock"]["amsterdam"] == "2026-12-31 09:10:00 CET"
+    event = proof["last_execution"]
+    assert event["environment"] == "paper" and event["side"] == "sell"
+    assert event["fill_status"] == "partial"
+    assert event["booking_clock"]["zone_verified"] is False
+    assert event["booking_clock"]["recorded_date"] == "2026-12-29"
+    assert "broker_credential" not in repr(proof) and "latest_decision" not in proof
+    assert second["bot_snapshot"]["operational_status"] == "active"
+    assert second["bot_snapshot"]["last_execution"]["coverage"] == "no_verified_fill"
+    assert "side" not in second["bot_snapshot"]["last_execution"]
+
+
+@pytest.mark.parametrize("change", [
+    {"market_id": 73}, {"strategy_id": 203}, {"setup_id": 103}, {"bot_id": 29},
+    {"is_live": True}, {"mode": "auto"}, {"is_active": 0}, {"is_live": 0},
+    {"observed_at": datetime(2026, 12, 31)}, {"observed_at": None},
+])
+def test_changed_binding_or_unknown_read_clock_yields_no_snapshot(change):
+    payload, bot = _collection_member()
+    _enrich(payload, [_reading(**change)])
+    assert "bot_snapshot" not in bot
+
+
+def test_ambiguous_snapshot_and_foreign_scope_never_fall_back():
+    payload, bot = _collection_member()
+    _enrich(payload, [_reading(), _reading()])
+    assert "bot_snapshot" not in bot
+    _enrich(payload, [_reading(fill_state="unverified")])
+    assert bot.pop("bot_snapshot")["last_execution"]["coverage"] == "unavailable"
+    payload["coverage"]["owner_user_id"] = 6
+    _enrich(payload, [_reading()]).assert_not_awaited()
+    payload["coverage"]["owner_user_id"] = 7
+    payload["setups"][0]["linked_strategies"][0]["pair_identity"] = "conflict"
+    _enrich(payload, [_reading()]).assert_not_awaited()
+    assert "bot_snapshot" not in bot
+
+
+def test_direct_config_without_owner_statement_has_no_measured_status_clock():
+    for value in (None, datetime(2026, 12, 31)):
+        _, status = _status(None, {**_bot(), "market_active": False, "config_read_at": value})
+        assert status.read_at is None and status.last_execution.coverage == "unavailable"
+
+
+def test_retrieval_and_grouped_comparison_reach_generation_without_sharing_children():
+    from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
+    from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCall
+    import json
+    from unittest.mock import patch
+
+    data, first = _collection_member()
+    data["setup_count"] = 2
+    data["setups"].append({**data["setups"][0], "name": "Second", "setup_id": 103,
+        "linked_strategies": [dict(strategy_id=203, market_id=72, pair_identity="verified")],
+        "linked_bots": [{**first, "bot_id": 29, "strategy_id": 203}]})
+    user = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="run")
+    user.reads.execute_tool = AsyncMock(return_value=SimpleNamespace(
+        result=data, success=True, source="setups", availability="available",
+        freshness_status="fresh", error_codes=[], asset=None))
+    tool = FinnResponsesToolCall("get_saved_setup_inventory", None, {},
+                                 ("read_saved_setup_inventory",), (), ())
+    with patch("backend.infrastructure.repositories.bot_repository.BotRepository.get_plan_execution_observations",
+               new=AsyncMock(return_value=[_reading(), _reading(
+                   bot_id=29, setup_id=103, strategy_id=203, fill_state=None)])) as query:
+        bundle = asyncio.run(user(tool))
+    query.assert_awaited_once_with(user_id=7, bot_ids=[28, 29])
+    projected = FinnResponsesFrontDoor._grouped_comparison_evidence(bundle)
+    assert projected["bot_observation_scope"] == bundle["bot_observation_scope"]
+    first, second = [plan["linked_bots"][0] for plan in projected["setups"]]
+    assert first["bot_id"] == 28 and second["bot_id"] == 29
+    assert first["bot_snapshot"]["read_clock"]["zone_verified"]
+    assert first["bot_snapshot"]["last_execution"]["side"] == "sell"
+    assert second["bot_snapshot"]["last_execution"]["coverage"] == "no_verified_fill"
+    assert "broker_credential" not in json.dumps(projected)
+
+
+def test_refresh_single_read_rebinds_owner_and_never_uses_answer_text():
+    from backend.services.finn_v2_bot_snapshot import reread_prior_status
+    row = _reading()
+    async def refresh(repository, user_id, turn):
+        return await reread_prior_status(repository, user_id, turn, previous)
+
+    previous = {key: row[key] for key in ("bot_id", "setup_id", "strategy_id", "market_id", "is_live")}
+    direct = {"scope": "read_bot_status", "status": "completed", "source": "bot_configs",
+              "data": {**previous, "read_basis": "owner_statement", "operational_status": "active"}}
+    def cached(rows):
+        return {"run_id": "verified", "terminal_status": "completed", "answer": "Bot 29",
+                "read_focus_is_immediate": True, "immediate_bot_reads": rows}
+    fetch = AsyncMock(return_value=[row])
+    repo = SimpleNamespace(get_plan_execution_observations=fetch, get_bot_config=AsyncMock(return_value=_bot()))
+    async def verify():
+        assert await refresh(repo, 7, cached([])) is None
+        assert await refresh(repo, 7, cached([direct, {
+            **direct, "data": {**direct["data"], "bot_id": 29}}])) is None
+        assert await refresh(repo, 7, cached([{**direct, "source": "history"}])) is None
+        assert await refresh(repo, 7, {**cached([]), "evidence": [direct]}) is None
+        assert await refresh(repo, 7, {**cached([direct]), "read_focus_is_immediate": False}) is None
+        assert await reread_prior_status(repo, 7, cached([direct]), {**previous, "bot_id": 29}) is None
+        repo.get_bot_config.assert_not_awaited()
+        repo.get_bot_config.return_value = {**_bot(), "strategy_saved_symbol": "ETH"}
+        assert await refresh(repo, 7, cached([direct])) is None
+        repo.get_bot_config.return_value = _bot()
+        fetch.assert_not_awaited()
+        measured = await refresh(repo, 7, cached([direct]))
+        fetch.assert_awaited_once_with(user_id=7, bot_ids=[28])
+        assert measured["bot_id"] == 28 and measured["bot_snapshot"]["operational_status"] == "paused"
+        assert measured["bot_snapshot"]["read_clock"]["zone_verified"]
+        assert direct["data"]["operational_status"] == "active"
+        for changes in ({"strategy_id": 27}, {"setup_id": 82}, {"is_live": True}, {"market_id": 81}):
+            fetch.return_value = [{**row, **changes}]
+            assert await refresh(repo, 7, cached([direct])) is None
+    asyncio.run(verify())
+
+
+def test_followup_can_refresh_one_inventory_bot_but_cannot_guess_in_a_collection():
+    from backend.services.finn_v2_bot_snapshot import reread_prior_status
+    payload, first = _collection_member()
+    _enrich(payload, [_reading()])
+    async def refresh(repository, user_id, turn):
+        return await reread_prior_status(repository, user_id, turn, {**first, "setup_id": 102})
+    turn = {"terminal_status": "completed", "run_id": "closed", "read_focus_is_immediate": True,
+            "immediate_bot_reads": [
+        {"scope": "read_saved_setup_inventory", "status": "completed", "data": payload}]}
+    fetch = AsyncMock(return_value=[_reading(is_active=True, fill_state=None)])
+    repo = SimpleNamespace(get_plan_execution_observations=fetch, get_bot_config=AsyncMock(return_value=_bot()))
+    async def verify():
+        assert await refresh(repo, 8, turn) is None
+        assert await refresh(repo, 7, {**turn, "terminal_status": "unavailable"}) is None
+        assert await refresh(repo, 7, {**turn, "read_focus_is_immediate": False}) is None
+        fetch.assert_not_awaited()
+        measured = await refresh(repo, 7, turn)
+        assert measured["bot_snapshot"]["operational_status"] == "active"
+        assert measured["bot_snapshot"]["last_execution"]["coverage"] == "no_verified_fill"
+        assert first["bot_snapshot"]["operational_status"] == "paused"
+        payload["setups"][0]["linked_bots"].append({"bot_id": 88})
+        assert await refresh(repo, 7, turn) is None
+        fetch.assert_awaited_once_with(user_id=7, bot_ids=[28])
+    asyncio.run(verify())
+
+
+def test_portfolio_uses_its_own_environment_and_verified_parent_only():
+    from backend.services.finn_v2_bot_snapshot import attach_bot_snapshots
+    from backend.services.portfolio_overview_service import project_portfolio
+    source = dict(bot_id=28, strategy_id=202, setup_id=102, market_id=72, is_live=False,
+                  saved_pair="BTC/EUR", linked_plan_pair_status="verified", symbol="BTC",
+                  mode="manual", is_active=False)
+    fetch = AsyncMock(return_value=[_reading()])
+    async def verify():
+        for symbol in ("BTC", "BTC/EUR", "ETH", "BTC/USD"):
+            bot = project_portfolio({"bots": [{**source, "linked_strategy_symbol": symbol}]}).bots[0]
+            data = bot.model_dump()
+            await attach_bot_snapshots(SimpleNamespace(get_plan_execution_observations=fetch),
+                                       7, "read_portfolio", {"bots": [data]})
+            assert ("bot_snapshot" in data) == (symbol in ("BTC", "BTC/EUR"))
+        assert fetch.await_count == 2
+    asyncio.run(verify())
+
+
+def test_cancelled_observation_does_not_invent_last_execution_or_reuse_failed_session():
+    from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
+    from time import monotonic
+    session = SimpleNamespace(rollback=AsyncMock())
+    reads = FinnResponsesReadExecutor(session=session, user_id=7, run_id="run")
+    async def exercise():
+        query = AsyncMock(side_effect=asyncio.TimeoutError)
+        assert await reads._optional_observation(query, deadline=monotonic() - 0.1) is None
+        query.assert_not_awaited()
+        assert await reads._optional_observation(query, deadline=monotonic() + 1.0) is None
+        query.assert_awaited_once()
+        session.rollback.assert_awaited_once()
+    asyncio.run(exercise())
+
+
+def test_previous_collection_status_is_not_reused_when_its_retrieval_expires():
+    from backend.services.finn_v2_bot_snapshot import mark_unobserved
+    payload, bot = _collection_member()
+    _enrich(payload, [_reading()])
+    assert "bot_snapshot" in bot
+    mark_unobserved("read_saved_setup_inventory", payload)
+    assert "bot_snapshot" not in bot and bot["observation_coverage"] == "unavailable"

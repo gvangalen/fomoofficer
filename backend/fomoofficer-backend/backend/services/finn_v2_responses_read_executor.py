@@ -174,6 +174,42 @@ class FinnResponsesReadExecutor:
         # compared without borrowing a prior conversation's market price.
         self._plan_price_sources: list[dict[str, Any]] = []
 
+    async def _optional_observation(self, read, *, deadline: float):
+        """Use the remaining tool budget and isolate any cancelled SQL read."""
+        from sqlalchemy.exc import SQLAlchemyError
+        from backend.infrastructure.repositories.bot_repository import BotRepository
+
+        async def fetch():
+            if self.session_factory is not None:
+                async with self.session_factory() as session:
+                    return await read(BotRepository(session))
+            session = getattr(self.reads, "session", None)
+            if session is not None:
+                return await read(BotRepository(session))
+            return None
+
+        remaining = min(1.25, deadline - monotonic())
+        if remaining <= 0:
+            return None
+        try:
+            return await asyncio.wait_for(fetch(), timeout=remaining)
+        except (asyncio.TimeoutError, SQLAlchemyError):
+            if self.session_factory is None and getattr(self.reads, "session", None) is not None:
+                # Match the tool service cancellation boundary for the shared
+                # session. Never keep using an interrupted SQL transaction.
+                await self.reads.session.rollback()
+            return None
+
+    async def refresh_status_context(self, turn: dict, subject: dict) -> dict | None:
+        from backend.services.finn_v2_bot_snapshot import reread_prior_status
+
+        if not any(isinstance(item, dict) and item.get("scope") in {
+                "read_bot_status", "read_saved_setup_inventory", "read_portfolio"}
+                for item in turn.get("immediate_bot_reads") or []):
+            return None
+        return await self._optional_observation(
+            lambda repo: reread_prior_status(repo, self.user_id, turn, subject), deadline=monotonic() + 1.25)
+
     async def __call__(self, call: FinnResponsesToolCall) -> dict[str, Any]:
         if call.name == "answer_directly":
             return {
@@ -382,6 +418,11 @@ class FinnResponsesReadExecutor:
             if (read_tool == "read_review_history" and call.name == "get_closed_trade_review"
                     and self.verified_review_id is not None):
                 selector = {**call.inputs, "_verified_review_id": self.verified_review_id}
+            deadline = monotonic() + read_timeout
+            observe = (read_tool == "read_saved_setup_inventory"
+                       or (read_tool == "read_portfolio"
+                           and call.name in {"get_saved_bots", "get_portfolio_and_exposure"}
+                           and not selector.get("historical_date")))
             if getattr(self, "session_factory", None) is not None:
                 async with self.session_factory() as session:
                     result = await FinnV2ToolExecutionService(session).execute_tool(
@@ -405,6 +446,11 @@ class FinnResponsesReadExecutor:
                 )
                 data = to_json_safe(result.result) if result.success else None
                 as_of = str(result.as_of) if getattr(result, "as_of", None) else self._as_of(data)
+            if observe and isinstance(data, dict):
+                from backend.services.finn_v2_bot_snapshot import attach_bot_snapshots, mark_unobserved
+                mark_unobserved(read_tool, data)
+                await self._optional_observation(
+                    lambda repo: attach_bot_snapshots(repo, self.user_id, read_tool, data), deadline=deadline)
             clicked_setup_id = call.inputs.get("_clicked_setup_id")
             selected_setup_id = clicked_setup_id or call.inputs.get("_selected_feed_setup_id")
             if (type(selected_setup_id) is int and selected_setup_id > 0
@@ -694,8 +740,14 @@ class FinnResponsesReadExecutor:
                 "Do not shorten a dated report source to a day "
                 "and month merely because the user's question omitted the year."
             )
-        if any(item.get("scope") == "read_bot_status" for item in results):
+        if any(item.get("scope") in {"read_bot_status", "read_saved_setup_inventory"}
+               for item in results) or call.name in {"get_saved_bots", "get_portfolio_and_exposure"}:
             output["bot_observation_scope"] = (
+                "bot_snapshot belongs only to its containing bot. An absent snapshot or unverified "
+                "read_clock leaves the current measurement unavailable; never substitute an older "
+                "setting or a portfolio valuation clock. For operational questions with evidence, "
+                "give the measured setting with read_clock date, time and zone, and report "
+                "last_execution separately with environment and booking_clock when proven. "
                 "read_clock dates the retrieved enabled/paused setting, not a worker heartbeat. "
                 "A decision or schedule is not an execution; do not infer a past decision's "
                 "environment from today's configuration. last_run_clock refers to the worker. "
@@ -705,6 +757,7 @@ class FinnResponsesReadExecutor:
                 "no_verified_fill) means no proof here, never that a bot has never traded. "
                 "The saved status, decision and latest booking have independent clocks."
             )
+        if any(item.get("scope") == "read_bot_status" for item in results):
             output["decision_reason_boundary"] = (
                 "latest_decision.decision_reason is the saved explanation for that decision. "
                 "guardrail_reason is a separate execution/safety outcome, not its causal reason. "

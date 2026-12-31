@@ -69,6 +69,20 @@ def test_exact_bot_source_ledger_and_attested_curve(lab):
                 assert (await read())["fill_state"] == "unverified"  # environment conflict
                 await sql("UPDATE bot_ledger SET ts='2025-12-24' WHERE id=8")
                 row = await read()
+                from backend.services.finn_v2_bot_snapshot import attach_bot_snapshots
+                attached = dict(bot_id=21, strategy_id=13, setup_id=17, market_id=81,
+                                is_live=False, is_active=False, saved_pair_identity="verified",
+                                linked_plan_pair_status="verified")
+                unrelated = {**attached, "bot_id": 22}
+                await attach_bot_snapshots(repo, 5, "read_portfolio", {"bots": [attached, unrelated]})
+                assert "bot_snapshot" not in unrelated
+                observation = attached.pop("bot_snapshot")
+                assert observation["operational_status"] == "paused"
+                assert observation["read_clock"]["zone_verified"] is True
+                assert observation["last_execution"]["side"] == "buy"
+                assert observation["last_execution"]["booking_clock"]["zone_verified"] is False
+                await attach_bot_snapshots(repo, 6, "read_portfolio", {"bots": [attached]})
+                assert "bot_snapshot" not in attached
                 assert row["recorded_at"].day == 2 and row["side"] == "buy"
                 assert row["observed_at"].tzinfo and row["last_run"].day == 3 and not row["is_active"]
                 assert row["fill_state"] == "filled"

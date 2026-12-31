@@ -392,6 +392,7 @@ class BotStatusData(BaseModel):
     setup_id: Optional[int] = None
     strategy_id: Optional[int] = None
     market_id: Optional[int] = None
+    read_basis: Literal["owner_statement", "adapter_only"] = "adapter_only"
     last_execution: Optional[BotExecutionObservation] = None
     last_run_source_raw: Optional[str] = None
     bot_id: int
@@ -433,6 +434,7 @@ class PortfolioGlobalData(BaseModel):
 
 
 class PortfolioBotData(BaseModel):
+    market_id: Optional[StrictInt] = None
     broker_connection_id: Optional[StrictInt] = Field(default=None,gt=0)
     broker_credential_version: Optional[StrictInt] = Field(default=None,gt=0)
     broker_binding_status: Optional[Literal["bound","required"]] = None

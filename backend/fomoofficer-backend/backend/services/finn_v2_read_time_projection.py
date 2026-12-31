@@ -10,27 +10,27 @@ from datetime import datetime
 from typing import Any
 
 
+def unknown_zone_clock(value: Any, *, basis: str) -> dict[str, Any]:
+    """Retain only calendar components from an original source representation."""
+    raw = value.isoformat() if isinstance(value, datetime) else value
+    parsed = None
+    if isinstance(raw, str):
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            pass
+    return {
+        "basis": basis, "recorded_date": parsed.date().isoformat() if parsed else None,
+        "recorded_time": (parsed.time().replace(tzinfo=None).isoformat()
+                          if parsed and isinstance(raw, str)
+                          and ("T" in raw or " " in raw) else None),
+        "source_zone": "unknown", "zone_verified": False, "instant": None,
+    }
+
 def project_read_time_provenance(result: dict[str, Any], *,
                                  omit_aggregate_items: bool = True) -> dict[str, Any]:
     """Present source clocks by role without promoting an unattested zone."""
     from backend.services.finn_v2_tool_adapters.display_source_moment import source_moment_provenance
-
-    def unknown_zone_clock(value: Any, *, basis: str) -> dict[str, Any]:
-        """Retain only calendar components from an original source representation."""
-        raw = value.isoformat() if isinstance(value, datetime) else value
-        parsed = None
-        if isinstance(raw, str):
-            try:
-                parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-            except ValueError:
-                pass
-        return {
-            "basis": basis, "recorded_date": parsed.date().isoformat() if parsed else None,
-            "recorded_time": (parsed.time().replace(tzinfo=None).isoformat()
-                              if parsed and isinstance(raw, str)
-                              and ("T" in raw or " " in raw) else None),
-            "source_zone": "unknown", "zone_verified": False, "instant": None,
-        }
 
     def attested_clock(value: Any, *, basis: str, unknown_basis: str) -> dict[str, Any]:
         clock = source_moment_provenance(value, basis=basis, zone_verified=True)
@@ -373,7 +373,8 @@ def project_read_time_provenance(result: dict[str, Any], *,
                     None, basis="bot_config_update_without_source_zone")
         if row.get("scope") == "read_bot_status":
             data["read_clock"] = (
-                attested_clock(data.get("read_at"), basis="bot_status_owner_retrieval",
+                attested_clock(data.get("read_at") if data.get("read_basis") != "adapter_only" else None,
+                               basis="bot_status_owner_retrieval",
                                unknown_basis="bot_status_retrieval_without_zone")
                 if row.get("source") == "bot_configs" else
                 unknown_zone_clock(None, basis="bot_status_retrieval_without_zone"))

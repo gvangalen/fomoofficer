@@ -6907,6 +6907,15 @@ class FinnV2RunService:
                     and isinstance(subject.get("setup_id"), int)
                 ):
                     previous_response["verified_setup_subject"] = subject
+                # Keep the immediately preceding server reads separate. Older
+                # explanatory context below must never count as a fresh subject.
+                if previous_response.get("read_focus_is_immediate") is True:
+                    previous_response["immediate_bot_reads"] = [
+                        item for call in previous_response.get("tool_trace") or [] if isinstance(call, dict)
+                        for item in (call.get("result") or {}).get("results") or []
+                        if isinstance(item, dict) and item.get("scope") in {
+                            "read_bot_status", "read_saved_setup_inventory", "read_portfolio", "read_linked_bot"}
+                    ]
                 ancestor_run_id = (None if previous_response.get("unverified_native_read")
                                    else preceding_state.get("conversation_reference"))
                 for _ in range(3):
