@@ -85,37 +85,69 @@ def saved_amount_curve(strategy: dict, raw_data: dict) -> dict | None:
     }
 
 
+def saved_strategy_terms(strategy: dict, raw_data: dict) -> dict:
+    """Persisted sizing and price levels are independent of market and order evidence."""
+    stored_mode = strategy.get("execution_mode")
+    usable = not (strategy.get("plan_on_hold") or strategy.get("ambiguous_plan"))
+    mode = {"custom": "curve", "fixed": "fixed"}.get(stored_mode) if usable else None
+    curve = saved_amount_curve(strategy, raw_data)
+    terms = {}
+    if mode:
+        terms["saved_amount_mode"] = mode
+    if curve:
+        terms["saved_amount_curve"] = curve
+    if strategy.get("base_amount") is not None:
+        terms.update(base_amount=StrategyToolAdapter._coerce_float(strategy["base_amount"]), currency="EUR")
+    return terms
+
+
+def saved_trade_levels(strategy: dict, raw_data: dict) -> dict:
+    """A stored price unit can be confirmed without a broker trading pair."""
+    targets = strategy.get("targets")
+    if isinstance(targets, str):
+        targets = [item.strip() for item in targets.split(",") if item.strip()]
+    elif not isinstance(targets, list):
+        targets = []
+    # Old strategies received an implicit EUR default. Only an explicitly
+    # confirmed saved quote can be presented as the unit of trade levels.
+    confirmed = raw_data.get("price_currency_confirmed") is True
+    saved_currency = raw_data.get("price_currency") if confirmed else None
+    if confirmed and saved_currency is None:
+        saved_currency = strategy.get("price_currency")
+    if str(saved_currency or "").upper() not in {"EUR", "USD", "USDT"}:
+        confirmed = False
+        saved_currency = None
+    return {
+        "entry": StrategyToolAdapter._numeric_text(strategy.get("entry")),
+        "stop_loss": StrategyToolAdapter._numeric_text(strategy.get("stop_loss")),
+        "targets": [StrategyToolAdapter._numeric_text(item) for item in targets],
+        "price_currency": str(saved_currency).upper() if confirmed else None,
+        "price_currency_status": "confirmed" if confirmed else "unconfirmed",
+    }
+
+
+def strategy_settings(strategy: dict) -> dict:
+    stored = strategy.get("data")
+    if isinstance(stored, str):
+        try:
+            stored = json.loads(stored)
+        except (TypeError, ValueError):
+            stored = {}
+    return stored if isinstance(stored, dict) else {}
+
+
 class StrategyToolAdapter:
     async def execute(self, *, strategy: dict, resolution_source: str, **_kwargs):
-        stored = strategy.get("data")
-        if isinstance(stored, str):
-            try:
-                stored = json.loads(stored)
-            except (TypeError, ValueError):
-                stored = {}
-        raw_data = stored if isinstance(stored, dict) else {}
+        raw_data = strategy_settings(strategy)
         try:
             entry_signal = (validate_entry_signal(raw_data["entry_signal"])
                             if raw_data.get("entry_signal") is not None else None)
         except ValueError:
             entry_signal = None
-        targets = strategy.get("targets")
-        if isinstance(targets, str):
-            targets = [item.strip() for item in targets.split(",") if item.strip()]
-        elif not isinstance(targets, list):
-            targets = []
-        saved_curve = saved_amount_curve(strategy, raw_data)
+        terms = saved_strategy_terms(strategy, raw_data)
+        saved_curve = terms.get("saved_amount_curve")
         dca_rule = ({} if saved_curve and saved_curve["rule_status"] == "unverified"
                     else self._dca_amount_rule(strategy, raw_data))
-        # Old strategies received an implicit EUR default. Only an explicitly
-        # confirmed saved quote can be presented as the unit of trade levels.
-        confirmed = raw_data.get("price_currency_confirmed") is True
-        saved_currency = raw_data.get("price_currency") if confirmed else None
-        if confirmed and saved_currency is None:
-            saved_currency = strategy.get("price_currency")
-        if str(saved_currency or "").upper() not in {"EUR", "USD", "USDT"}:
-            confirmed = False
-            saved_currency = None
         instrument = {"symbol": strategy.get("setup_symbol") or strategy.get("symbol") or raw_data.get("symbol"),
                       "market_id": strategy.get("setup_market_id"),
                       "quote_currency": strategy.get("market_quote_currency"),
@@ -142,18 +174,12 @@ class StrategyToolAdapter:
             timeframe=strategy.get("timeframe") or raw_data.get("timeframe") or strategy.get("setup_timeframe"),
             execution_mode=strategy.get("execution_mode"),
             risk_profile=strategy.get("risk_profile"),
-            entry=self._numeric_text(strategy.get("entry")),
-            price_currency=str(saved_currency).upper() if confirmed else None,
-            price_currency_status="confirmed" if confirmed else "unconfirmed",
+            **saved_trade_levels(strategy, raw_data),
             entry_type=self._entry_type(strategy, raw_data),
             entry_signal=entry_signal,
-            stop_loss=self._numeric_text(strategy.get("stop_loss")),
-            targets=[self._numeric_text(item) for item in targets],
-            base_amount=self._coerce_float(strategy.get("base_amount")),
-            currency="EUR" if strategy.get("base_amount") is not None else None,
             setup_name=strategy.get("setup_name"),
             setup_type=strategy.get("existing_setup_type") or strategy.get("setup_type"),
-            saved_amount_curve=saved_curve,
+            **terms,
             **dca_rule,
         )
         return {
@@ -180,7 +206,8 @@ class StrategyToolAdapter:
             return str(explicit)
         return str(strategy.get("entry_type")) if strategy.get("entry_type") is not None else None
 
-    def _coerce_float(self, value: Any) -> float | None:
+    @staticmethod
+    def _coerce_float(value: Any) -> float | None:
         try:
             return float(value) if value is not None else None
         except (TypeError, ValueError):

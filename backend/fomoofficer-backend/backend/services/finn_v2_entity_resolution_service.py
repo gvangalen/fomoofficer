@@ -1109,7 +1109,18 @@ class FinnV2EntityResolutionService:
             for row in await self.setups.get_user_setups(user_id)
         ]
         requested_quote = str(selector.get("quote_currency") or "").upper()
-        if requested_quote and any(row.get("quote_currency") for row in candidates):
+        selected = self._normalize_symbol(selector.get("_native_read_selected_asset"))
+        if requested_quote and selected and selected == self._normalize_symbol(asset):
+            # A different instrument's market row must not remove a legacy
+            # stock/ETF from this owner read. Matching a catalog unit only
+            # narrows candidates; the saved-pair verifier runs separately.
+            from backend.services.finn_v2_tool_adapters.setup_market_identity import setup_quote_currency
+            candidates = [
+                row for row in candidates
+                if self._candidate_asset(row) == selected
+                and str(setup_quote_currency(row) or "").upper() == requested_quote
+            ]
+        elif requested_quote and any(row.get("quote_currency") for row in candidates):
             candidates = [
                 row for row in candidates
                 if str(row.get("quote_currency") or "").upper() == requested_quote

@@ -340,6 +340,7 @@ class LinkedStrategyData(BaseModel):
     mid_score_percent: Optional[float] = None
     high_score_percent: Optional[float] = None
     benchmark_zone_percents: Optional[List[float]] = None
+    saved_amount_mode: Optional[Literal["fixed", "curve"]] = None
     saved_amount_curve: Optional[dict] = None
     dca_score_bands: List[Dict[str, Any]] = Field(default_factory=list)
     level_geometry: Optional[Dict[str, Any]] = None

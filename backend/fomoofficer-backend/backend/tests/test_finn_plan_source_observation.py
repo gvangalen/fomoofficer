@@ -211,6 +211,7 @@ def test_model_input_contains_source_scoped_facts_and_main_answer_is_untouched()
     frame, = [item for item in provider.await_args_list[1].kwargs["input"]
               if item.get("type") == "function_call_output"]
     plan, bot = [r["data"] for r in json.loads(frame["output"])["results"]]
+    assert plan["saved_amount_mode"] == "curve" and not plan.get("dca_amount_mode")
     assert plan["saved_amount_curve"]["name"] == "Sizing B"
     assert plan["saved_amount_curve"]["points"][2]["multiplier"] == 1.8
     assert (plan["setup_id"], plan["strategy_id"]) == (bot["setup_id"], bot["strategy_id"])
@@ -310,3 +311,82 @@ def test_newer_decision_does_not_replace_last_execution():
     assert status.latest_decision["safety_state"] is None
     assert status.last_execution.side == "sell" and status.last_execution.recorded_at == fill
     assert status.read_at == at and status.last_run_source_raw == worker.isoformat()
+
+
+def _collection(parent, strategy):
+    from backend.services.finn_v2_tool_adapters.setup_inventory_tool_adapter import SetupInventoryToolAdapter
+
+    rows = asyncio.run(SetupInventoryToolAdapter().execute(
+        setups=[parent], asset_filter=parent["symbol"], strategies=[strategy]))["data"].setups
+    return rows[0]["linked_strategies"][0]
+
+
+@pytest.mark.parametrize("mode,expected", [("custom", "curve"), ("fixed", "fixed"), ("other", None)])
+def test_saved_sizing_mode_is_independent_of_exact_dca_calculation_and_label(mode, expected):
+    plan = dict(_plan(), execution_mode=mode, linked_curve_name="Fixed")
+    parent = dict(id=102, user_id=7, symbol="BTC", timeframe="1D", name="Plan", setup_type="dca")
+    for row in (_tool(plan).model_dump(), _collection(parent, plan)):
+        assert row.get("saved_amount_mode") == expected
+        assert not row.get("dca_amount_mode")
+    if mode == "custom":
+        assert _tool(plan).saved_amount_curve["name"] == "Fixed"
+        assert _tool(dict(plan, decision_curve=None)).saved_amount_mode == expected
+    assert _tool(dict(plan, ambiguous_plan=True)).saved_amount_mode is None
+    assert _tool(dict(plan, plan_on_hold=True)).saved_amount_mode is None
+
+
+def test_cross_inventory_readback_separates_saved_level_currency_from_market_attestation():
+    import json
+    a = dict(id=102, user_id=7, symbol="SPY", name="One", timeframe="4H", setup_type="swing")
+    strategy = dict(_plan(), symbol="SPY", setup_symbol="SPY", market_id=None,
+                    execution_mode="fixed", entry="101", stop_loss="98", targets="111,125",
+                    data=json.dumps({"price_currency_confirmed": True, "price_currency": "USD",
+                                     "internal_note": "not for the model"}))
+    item = _collection(a, strategy)
+    assert item["pair_identity"] == "unknown" and item["own_market_pair"] is None
+    assert item["entry"] == "101" and item["stop_loss"] == "98" and item["targets"] == ["111", "125"]
+    assert item["price_currency"] == "USD" and item["price_currency_status"] == "confirmed"
+    assert item["currency"] == "EUR" and "internal_note" not in repr(item)
+    implicit = _collection(a, dict(strategy, price_currency="EUR", data={}))
+    assert implicit["price_currency_status"] == "unconfirmed" and not implicit.get("price_currency")
+    for mismatch in (dict(symbol="ETH"), dict(user_id=8), dict(market_id=9), dict(symbol=None)):
+        other = _collection(a, dict(strategy, **mismatch))
+        assert not any(other.get(k) for k in ("entry", "stop_loss", "targets", "price_currency"))
+
+
+def test_saved_subject_survives_comparison_and_legacy_stock_detail_in_mixed_owner_graph(monkeypatch):
+    from backend.services import finn_v2_entity_resolution_service as entities
+    from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService as Executor
+
+    first = dict(id=102, symbol="SPY", market_id=None, quote_currency=None)
+    second = dict(id=104, symbol="MSFT", market_id=None, quote_currency=None)
+    crypto = dict(id=108, symbol="ETH", market_id=72, quote_currency="EUR")
+    matcher = SimpleNamespace(for_asset=AsyncMock(return_value={"matches": []}),
+                              for_all_assets=AsyncMock(return_value={"matches": []}))
+    monkeypatch.setattr(entities, "SetupMarketMatchService", lambda *_: matcher)
+    resolver = entities.FinnV2EntityResolutionService(None)
+    resolver.setups = SimpleNamespace(get_user_setups=AsyncMock(return_value=[second, crypto, first]))
+    run = SimpleNamespace(workspace_hints_json={"setup_id": 104, "bot_id": 87},
+                          client_context_json={"setup_id": 104})
+    state = {"setup": second, "strategy": {"id": 74}, "asset": "MSFT",
+             "_relation_selector_identity": ("old",)}
+    for row in (first, second, first):
+        symbol = row["symbol"]
+        selection = {"asset": symbol, "_native_read_selected_asset": symbol, "quote_currency": "USD"}
+        scoped = Executor._with_workspace_setup_reference(
+            selector=selection, tool_name="read_active_setup", run=run)
+        assert not {"setup_id", "bot_id"}.intersection(scoped)
+        Executor._reset_relation_cache_for_selector(scoped, state)
+        assert "setup" not in state and "strategy" not in state
+        record = asyncio.run(resolver.resolve_setup(user_id=7, selector=scoped, asset=symbol))
+        assert record["setup"]["id"] == row["id"]
+        Executor._verify_setup_pair(record["setup"], scoped)
+        assert record["setup"]["market_id"] is None and not record["setup"].get("pair")
+        state.update(record)
+    with pytest.raises(LookupError):
+        asyncio.run(resolver.resolve_setup(
+            user_id=7, selector={"asset": "SPY", "_native_read_selected_asset": "SPY",
+                                "quote_currency": "USDT"}, asset="SPY"))
+    resolver.setups.get_user_setups.return_value = [second, first, dict(first, id=403), crypto]
+    with pytest.raises(LookupError, match="setup_ambiguous"):
+        asyncio.run(resolver.resolve_setup(user_id=7, selector=selection, asset="SPY"))

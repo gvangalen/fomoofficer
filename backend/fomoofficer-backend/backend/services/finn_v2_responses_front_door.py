@@ -1729,7 +1729,8 @@ class FinnResponsesFrontDoor:
         strategy_fields = (
             "name", "execution_mode", "risk_profile", "entry", "entry_type",
             "stop_loss", "targets", "price_currency", "base_amount", "level_geometry",
-            "entry_signal",
+            "entry_signal", "price_currency_status", "currency", "saved_amount_mode",
+            "saved_amount_curve", "dca_amount_mode", "dca_score_bands",
         )
         grouped = []
         for row in rows:
