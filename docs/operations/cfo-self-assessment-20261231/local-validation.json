@@ -1,0 +1,48 @@
+{
+  "schema_version": "cfo_self_assessment_local_handoff.v1",
+  "application_sha": "be2d3cfe7bcba1dc7ba2c815c4af42b4e6254ca2",
+  "base_sha": "21a80d1fb01feb5fb279697d0084319db4c7db2e",
+  "scope": "own designated completed READ test runs; manual judgments separate from published QA; publication remains unknown without original evidence",
+  "verdict": "ACCEPTED_LOCAL_COMBINED_SCOPE",
+  "backend": {
+    "passed": 11915,
+    "failed": 0,
+    "skipped": 124,
+    "seconds": 419.78,
+    "new_owning_tests_passed": 121
+  },
+  "web": {
+    "commands_passed": 229,
+    "i18n_passed": 61,
+    "proposals_passed": 15,
+    "typecheck": "PASS",
+    "lint_i18n": "PASS",
+    "build": "PASS",
+    "production_audit_vulnerabilities": 0
+  },
+  "actual_local": {
+    "http_checks": 6,
+    "account_ui_checks": 3,
+    "entry_checks": 2,
+    "sessions_revoked_reuse401": 6
+  },
+  "publication_evidence": "UNAVAILABLE",
+  "production_action": false,
+  "own_resources_stopped": true,
+  "data_retained": true,
+  "historical_negative_results_preserved": true,
+  "artifact_sha256": {
+    "backend-source-freeze.json": "ec7133cb2a3a6917e0a9b716b755191bc56586d13ebe56914254abb36fa5ff8e",
+    "web-validation-final.json": "54ffc7c9ce7c8a339c78604ca24b37b18c5925fe102caa170c346a4c8aaa2699",
+    "full-backend-r3_a41b972c6de0/receipt.json": "b8cd4ea464ac6f1cec695f3676f60fd044d31ebf9723b8df9d598305f2144424",
+    "full-backend-r3_a41b972c6de0/pytest-sanitized.log": "f8a6783ebbcbf0bd69034596110a2f0f7857128dbadfc8ef0d7afbde2d5a1e62",
+    "independent-actual-local-final.md": "805d2adb9ce52abfe1281343124248f9fbe214c28bd87396a553ab34cf03ea2f",
+    "independent-local-combined-verdict.md": "bbd464f3465d69f6596cc0f53fe4953c93e76a33501b55ada36fc8ae03453d9d",
+    "actual-integration-r5/final-summary.json": "f0955dbd70b9819cdffd8a15efb4f80942f99e25f5cca5beb48c1e66f06225c1",
+    "root-final-cleanup-proof.json": "8d6859b9747de874e208b44426624a5589a25064dbab68434506974ade8f5e29",
+    "stop-proof.json": "f6289692b448d0a3ce5468670fbce019ab7c4b84d8233eeb5db093ca27cf9bcf",
+    "cfo-self-assessment-combined-local-security-architecture-closure.md": "b8e249e6477dfd266092f95dedbd21b4188b17b3a37f4655f82d9f30b9c51ed9",
+    "independent-local-combined-verdict.json": "9aae967cba0eda9668452e8ee0edf43d197223f690d61bbd93d56e3d3b6fc281"
+  },
+  "published_import_plan_sha256": "aaea2958a2192652b6be67756bac20b8e87cf501ab7b8cb4f2d75639dea91a41"
+}

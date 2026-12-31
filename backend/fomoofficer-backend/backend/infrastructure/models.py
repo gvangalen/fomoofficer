@@ -980,3 +980,7 @@ class AiIntelligenceEvent(Base):
     payload = Column(JSON, nullable=True)  # Contextual parameters/attributes
     status = Column(String, nullable=False, default='active')  # 'active', 'archived'
     created_at = Column(DateTime, default=datetime.utcnow)
+
+# Register the additive owner-designated self-review metadata. No runtime path
+# queries or writes these tables unless the explicit admin feature is used.
+from backend.infrastructure.cfo_self_assessment_models import CfoSelfAssessmentCase, CfoSelfAssessmentReview  # noqa: E402,F401

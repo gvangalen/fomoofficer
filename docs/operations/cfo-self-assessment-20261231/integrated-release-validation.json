@@ -1,0 +1,58 @@
+{
+  "schema_version": "cfo_self_integrated_local_release.v1",
+  "application_source_sha": "1e7bccfc6b6fdbe5c8be2d4b02e6a54e5a1b332b",
+  "definitive_main_base": "7eac8695a747f9872e078438f445649aea813a72",
+  "backend": {
+    "passed": 11947,
+    "skipped": 125,
+    "failed": 0,
+    "seconds": 400.43,
+    "receipt_sha256": "4f340e2d9e83706d5f0504cc9b6a037846c792ee8ca9b7c32bb5c1238b159c51"
+  },
+  "supplemental_pg": {
+    "passed": 10,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 1.77,
+    "overlaps_guard_coverage": true,
+    "original_restored": true,
+    "own_resources_stopped": true
+  },
+  "primary_runtime": {
+    "action": {
+      "passed": 19,
+      "total": 19
+    },
+    "development": {
+      "passed": 20,
+      "total": 20
+    },
+    "published_regression": {
+      "passed": 109,
+      "total": 109
+    },
+    "diagnostic_followups": {
+      "passed": 16,
+      "total": 19,
+      "not_general_followup_acceptance": true
+    }
+  },
+  "historical_self_normal_auth_local": {
+    "http": 6,
+    "ui": 3,
+    "entry": 2,
+    "application": "be2d3cfe7bcba1dc7ba2c815c4af42b4e6254ca2",
+    "unchanged_implementation_scope_only": true
+  },
+  "independent_final_audit": {
+    "qa": "ACCEPTED_INTEGRATED_FULL_AND_BOUNDED_SUPPLEMENT_LOCAL_SCOPE",
+    "qa_report_sha256": "8ff1471c198cb871190aac0f0a291df0efff3b4a5979f50b520be8d445968f83",
+    "security": "NO_BLOCKER_SCOPED",
+    "security_report_sha256": "673efdbe4e57ffbece2ef28b4eccfd7cf940f2ba3f3d3c568a392e6cf1b8ae15"
+  },
+  "ci": "NOT_STARTED",
+  "deployment": "NOT_STARTED",
+  "live_admin_qa": "NOT_READY",
+  "published_qa_reimport": false,
+  "codex_execution": "NOT_INCLUDED_BLOCKED"
+}

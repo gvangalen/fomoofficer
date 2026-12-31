@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { runInNewContext } from 'node:vm';
 import React from 'react';
+import { adminRoutes } from '../lib/adminRoutes.mjs';
+import { rememberSelfAssessmentRun, clearSelfAssessmentHandoff } from '../lib/cfoSelfAssessmentPresentation.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { CFO_QUALITY_STATUSES, qualityCaseRef, qualityCount, qualityPercent, qualityQuery, qualityRatio, qualityStatus, qualityVersion } from '../lib/cfoQualityPresentation.mjs';
@@ -10,7 +12,8 @@ import { CFO_QUALITY_STATUSES, qualityCaseRef, qualityCount, qualityPercent, qua
 const fixtureUrl = new URL('../../../docs/operations/cfo-quality-admin-20261230/api-fixture.json', import.meta.url);
 const source = await readFile(new URL('../components/admin/CfoQualityDashboard.jsx', import.meta.url), 'utf8');
 const page = await readFile(new URL('../app/(protected)/admin/ai/page.jsx', import.meta.url), 'utf8');
-const locales = Object.fromEntries(await Promise.all(['nl', 'en', 'de'].map(async (lang) => [lang, JSON.parse(await readFile(new URL(`../dictionaries/${lang}.json`, import.meta.url), 'utf8')).adminCfoQuality])));
+const dictionaries = Object.fromEntries(await Promise.all(['nl', 'en', 'de'].map(async (lang) => [lang, JSON.parse(await readFile(new URL(`../dictionaries/${lang}.json`, import.meta.url), 'utf8'))])));
+const locales = Object.fromEntries(Object.entries(dictionaries).map(([lang, value]) => [lang, value.adminCfoQuality]));
 
 for (const value of [undefined, null, '', '0', false, -1, 0.1, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
   test(`invalid measured count ${String(value)} stays unknown`, () => assert.equal(qualityCount(value), null));
@@ -66,8 +69,12 @@ function renderDashboard({ data, denied = false, selectedCase = null, detail = n
   const context = { module: { exports: {} }, exports: {}, Intl, Date, URLSearchParams, AbortController, console,
     require: (name) => {
       if (name === 'react') return react;
+      if (name.includes('AuthProvider')) return { useAuth: () => ({ user: { id: 1, role: 'admin' } }) };
+      if (name.includes('cfoSelfAssessmentPresentation')) return { rememberSelfAssessmentRun, clearSelfAssessmentHandoff };
+      if (name === 'next/link') return ({ children, href }) => React.createElement('a', { href }, children);
+      if (name.includes('adminRoutes')) return { adminRoutes };
       if (name === 'lucide-react') return new Proxy({}, { get: () => () => null });
-      if (name.includes('I18nProvider')) return { useTranslation: () => ({ t: { adminCfoQuality: locales[lang] }, locale: lang }) };
+      if (name.includes('I18nProvider')) return { useTranslation: () => ({ t: { adminCfoQuality: locales[lang], adminSelfAssessment: dictionaries[lang].adminSelfAssessment }, locale: lang }) };
       if (name.includes('cfoQualityPresentation')) return { CFO_QUALITY_DATASETS: ['runtime_technical', 'qa', 'synthetic'], CFO_QUALITY_METHODS: ['all', 'independent_qa', 'human_review', 'synthetic_test'], qualityCaseRef, qualityCount, qualityPercent, qualityQuery, qualityStatus, qualityVersion };
       if (name.includes('/api/cfoQuality')) return {};
       throw new Error(name);
@@ -161,4 +168,11 @@ test('missing evaluation-set proof keeps release comparability explicitly unknow
   data.comparison = { status: 'INSUFFICIENT_COMPARABLE_DATA', reason_code: 'EVALUATION_SET_UNKNOWN' };
   const html = renderDashboard({ data, dataset: 'qa' });
   assert.match(html, /Onvoldoende vergelijkbare gegevens/); assert.doesNotMatch(html, /beschrijvende vergelijking/);
+});
+
+// The additional navigation does not change the existing QA dataset or rubric.
+test('quality dashboard links to the separate self assessment page', () => {
+  const html = renderDashboard({ data: base });
+  assert.match(html, /href="\/admin\/cfo-quality\/self-assessment"/);
+  assert.match(html, /Zelf beoordelen/);
 });

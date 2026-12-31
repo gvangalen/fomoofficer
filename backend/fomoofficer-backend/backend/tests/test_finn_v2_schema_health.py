@@ -68,6 +68,41 @@ RUNTIME_CONTRACT_METADATA.update({
 })
 
 
+# Explicit additive self-assessment schema fixture; original negative cases stay intact.
+RUNTIME_CONTRACT_METADATA.update({
+    ("cfo_self_assessment_cases", "id"): ("uuid", "uuid", "NO", None),
+    ("cfo_self_assessment_cases", "owner_user_id"): ("int4", "int4", "NO", None),
+    ("cfo_self_assessment_cases", "source_run_id"): ("varchar", "varchar", "NO", None),
+    ("cfo_self_assessment_cases", "consent_version"): ("text", "text", "NO", None),
+    ("cfo_self_assessment_cases", "consented_at"): ("timestamptz", "timestamptz", "NO", None),
+    ("cfo_self_assessment_cases", "source_fingerprint"): ("text", "text", "NO", None),
+    ("cfo_self_assessment_cases", "question_sha256"): ("text", "text", "NO", None),
+    ("cfo_self_assessment_cases", "answer_sha256"): ("text", "text", "NO", None),
+    ("cfo_self_assessment_cases", "source_created_at"): ("timestamptz", "timestamptz", "NO", None),
+    ("cfo_self_assessment_cases", "source_completed_at"): ("timestamptz", "timestamptz", "NO", None),
+    ("cfo_self_assessment_cases", "intake_release_sha"): ("text", "text", "YES", None),
+    ("cfo_self_assessment_cases", "configured_model_id"): ("text", "text", "YES", None),
+    ("cfo_self_assessment_cases", "question_snapshot"): ("text", "text", "YES", None),
+    ("cfo_self_assessment_cases", "answer_snapshot"): ("text", "text", "YES", None),
+    ("cfo_self_assessment_cases", "expected_result"): ("text", "text", "YES", None),
+    ("cfo_self_assessment_cases", "created_at"): ("timestamptz", "timestamptz", "NO", None),
+    ("cfo_self_assessment_cases", "expires_at"): ("timestamptz", "timestamptz", "NO", None),
+    ("cfo_self_assessment_cases", "revision"): ("int4", "int4", "NO", None),
+    ("cfo_self_assessment_cases", "erased_at"): ("timestamptz", "timestamptz", "YES", None),
+    ("cfo_self_assessment_cases", "erase_reason"): ("text", "text", "YES", None),
+    ("cfo_self_assessment_reviews", "id"): ("uuid", "uuid", "NO", None),
+    ("cfo_self_assessment_reviews", "case_id"): ("uuid", "uuid", "NO", None),
+    ("cfo_self_assessment_reviews", "reviewer_user_id"): ("int4", "int4", "NO", None),
+    ("cfo_self_assessment_reviews", "revision"): ("int4", "int4", "NO", None),
+    ("cfo_self_assessment_reviews", "request_id"): ("uuid", "uuid", "NO", None),
+    ("cfo_self_assessment_reviews", "request_sha256"): ("text", "text", "NO", None),
+    ("cfo_self_assessment_reviews", "source_fingerprint"): ("text", "text", "NO", None),
+    ("cfo_self_assessment_reviews", "statuses_json"): ("jsonb", "jsonb", "NO", None),
+    ("cfo_self_assessment_reviews", "notes_json"): ("jsonb", "jsonb", "NO", None),
+    ("cfo_self_assessment_reviews", "reviewed_at"): ("timestamptz", "timestamptz", "NO", None),
+})
+
+
 def test_local_bootstrap_preserves_the_canonical_runtime_contract_identifier_types():
     source = (Path(__file__).resolve().parents[1] / "scripts" / "bootstrap_local_finn_schema.py").read_text(encoding="utf-8")
 
@@ -113,6 +148,8 @@ class _Cursor:
 
     def fetchone(self):
         statement, parameters = self.executed[-1]
+        if "FROM pg_trigger" in statement:
+            return (1,)
         if "information_schema.table_constraints" in statement:
             return (1,) if self.constraints else None
         if "FROM pg_indexes" in statement:
@@ -263,3 +300,20 @@ def test_schema_health_rejects_runtime_contract_without_required_relational_cont
 
     with pytest.raises(FinnV2SchemaHealthError, match=error_code):
         assert_finn_v2_schema(_Connection(metadata, constraints=constraints, indexes=indexes))
+
+
+@pytest.mark.parametrize("metadata", [None,("json","json","NO",None)])
+def test_schema_health_requires_the_additive_self_assessment_notes_contract(metadata):
+    with pytest.raises(FinnV2SchemaHealthError, match="finn_v2_schema_(missing_column|invalid_type)"):
+        assert_finn_v2_schema(_Connection({("cfo_self_assessment_reviews","notes_json"):metadata}))
+
+
+def test_schema_health_requires_the_source_privacy_trigger():
+    connection = _Connection({})
+    original = connection.cursor_instance.fetchone
+    def missing_trigger():
+        if "FROM pg_trigger" in connection.cursor_instance.executed[-1][0]: return None
+        return original()
+    connection.cursor_instance.fetchone = missing_trigger
+    with pytest.raises(FinnV2SchemaHealthError, match="finn_v2_schema_missing_trigger"):
+        assert_finn_v2_schema(connection)

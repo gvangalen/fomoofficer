@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { rememberSelfAssessmentRun, clearSelfAssessmentHandoff } from "@/lib/cfoSelfAssessmentPresentation.mjs";
+import { adminRoutes } from "@/lib/adminRoutes.mjs";
 import React, { useEffect, useMemo, useState } from "react";
 import { Activity, CheckCircle2, ChevronDown, ChevronUp, RefreshCw, ShieldCheck } from "lucide-react";
 import { useTranslation } from "@/app/providers/I18nProvider";
@@ -65,6 +69,7 @@ function RequestError({ copy, onRetry, denied = false }) {
 export default function CfoQualityDashboard({ initialFilters, onFilterChange } = {}) {
   const { t, locale } = useTranslation();
   const copy = t.adminCfoQuality;
+  const { user } = useAuth();
   const [filters, setFilters] = useState(initialFilters ?? { days: 30, release: "", dataset: "runtime_technical", method: "all" });
   const [offset, setOffset] = useState(0);
   const [refresh, setRefresh] = useState(0);
@@ -138,6 +143,7 @@ export default function CfoQualityDashboard({ initialFilters, onFilterChange } =
         <div className="flex items-center gap-3"><span className="rounded-xl bg-blue-50 p-2.5 text-blue-700"><ShieldCheck size={23} aria-hidden="true" /></span><h1 id="cfo-quality-title" className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">{copy.title}</h1></div>
         <p className="mt-3 text-sm text-slate-500">{copy.subtitle}</p>
       </div>
+      <Link href={adminRoutes.selfAssessment} prefetch={false} onClick={clearSelfAssessmentHandoff} className={buttonClass}>{t.adminSelfAssessment.title}</Link>
       <button type="button" onClick={reload} className={buttonClass}><RefreshCw size={15} aria-hidden="true" />{copy.refresh}</button>
     </div>
 
@@ -207,7 +213,7 @@ export default function CfoQualityDashboard({ initialFilters, onFilterChange } =
         </tr>)}</tbody></table></div>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4"><p className="text-xs text-slate-500">{copy.page} {number(Math.floor(offset / LIMIT) + 1, locale)} · {number(total, locale)} {copy.results}</p><div className="flex gap-2"><button type="button" className={buttonClass} disabled={offset === 0} onClick={() => { setSelectedCase(null); setOffset((n) => Math.max(0, n - LIMIT)); }}>{copy.previous}</button><button type="button" className={buttonClass} disabled={total === null || offset + LIMIT >= total || offset + LIMIT > 10000} onClick={() => { setSelectedCase(null); setOffset((n) => n + LIMIT); }}>{copy.next}</button></div></div>
       </>}
-      {selectedCase && <div id="quality-case-detail" tabIndex={-1} className="mt-5 rounded-xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5">{!currentDetail || currentDetail.loading ? <p role="status" className="text-sm text-slate-500">{copy.loading}</p> : currentDetail.error ? <p role="alert" className="text-sm text-rose-700">{copy.caseError}</p> : <CaseDetail value={currentDetail.data} copy={copy} locale={locale} />}</div>}
+      {selectedCase && <div id="quality-case-detail" tabIndex={-1} className="mt-5 rounded-xl border border-blue-100 bg-blue-50/40 p-4 sm:p-5">{!currentDetail || currentDetail.loading ? <p role="status" className="text-sm text-slate-500">{copy.loading}</p> : currentDetail.error ? <p role="alert" className="text-sm text-rose-700">{copy.caseError}</p> : <CaseDetail value={currentDetail.data} copy={copy} locale={locale} ownerId={user?.id} selfCopy={t.adminSelfAssessment} />}</div>}
       <p className="mt-5 text-xs leading-5 text-slate-500">{copy.noPrivateContent}</p>
     </section>}
   </section>;
@@ -218,12 +224,14 @@ function ReviewRows({ rows, kind, copy, locale, runtimeTechnical }) {
   return <div className="relative max-h-96 max-w-full overflow-auto"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-white text-slate-500"><tr><th className="py-3 pr-4 font-medium">{kind === "week" ? copy.periodUtc : copy.release}</th><th className="py-3 pr-4 font-medium">{copy.questions}</th><th className="py-3 pr-4 font-medium">{copy.quality}</th><th className="py-3 font-medium">{copy.coverage}</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row, index) => <tr key={kind === "week" ? row.period || index : row.release_sha || index}><th scope="row" className="whitespace-nowrap py-3 pr-4 font-medium text-slate-700">{kind === "week" ? date(row.period, locale, true) || copy.unknown : qualityVersion(row.release_sha) || copy.unknown}</th><td className="py-3 pr-4 text-slate-600">{number(runtimeTechnical ? row.technical_runs : row.reviews?.selected_questions, locale)}<span className="mt-1 block text-slate-400">{number(row.reviews?.reviewed_questions, locale)} {copy.assessed}</span></td><td className="py-3 pr-4 font-semibold text-slate-700">{rate(row.reviews?.all_four_pass_questions, row.reviews?.fully_assessed_questions, locale, "—")}<span className="mt-1 block font-normal"><Counts numerator={row.reviews?.all_four_pass_questions} denominator={row.reviews?.fully_assessed_questions} locale={locale} /></span></td><td className="py-3 text-slate-600">{rate(row.reviews?.fully_assessed_questions, row.reviews?.selected_questions, locale, "—")}</td></tr>)}</tbody></table></div>;
 }
 
-function CaseDetail({ value, copy, locale }) {
+function CaseDetail({ value, copy, locale, ownerId, selfCopy }) {
   if (!value || !qualityCaseRef(value.case_id)) return <p className="text-sm text-slate-500">{copy.caseError}</p>;
   const technical = value.technical || {};
   const reasonLabel = (reason) => copy.reasons[reason] || copy.reasonUnknown;
   return <>
     <h3 className="break-all text-sm font-semibold text-slate-900">{value.case_id}</h3>
+    {value.case_id.startsWith("qa:") && <p className="mt-3 text-sm text-slate-600">{selfCopy?.historicalMissing}</p>}
+    {value.case_id.startsWith("run:") && <Link href={adminRoutes.selfAssessment} prefetch={false} className={buttonClass} onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) rememberSelfAssessmentRun(value.case_id, ownerId); }}>{selfCopy?.title}</Link>}
     <dl className="mt-4 grid gap-4 text-xs sm:grid-cols-2 lg:grid-cols-4">
       {[[copy.release, qualityVersion(value.release_sha) || copy.unknown], [copy.date, `${date(value.observed_at, locale, value.observed_precision === "day") || copy.unknown}${value.observed_precision === "day" ? ` · ${copy.dateOnly}` : ""}`], [copy.method, copy.methods[value.method] || copy.unknown], [copy.rubric, value.rubric_version === "four_stage.v1" ? value.rubric_version : copy.unknown]].map(([label, text]) => <div key={label}><dt className="text-slate-500">{label}</dt><dd className="mt-1 break-words font-medium text-slate-700">{text}</dd></div>)}
     </dl>

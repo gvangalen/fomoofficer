@@ -5,6 +5,7 @@ export const adminRoutes = {
   today: "/admin",
   qa: "/admin/ai?tab=quality&dataset=qa",
   quality: "/admin/ai?tab=quality",
+  selfAssessment: "/admin/cfo-quality/self-assessment",
   ai: "/admin/ai",
   telemetry: "/admin/telemetry",
   users: "/admin/users",
