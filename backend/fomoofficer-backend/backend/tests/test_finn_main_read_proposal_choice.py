@@ -1625,3 +1625,29 @@ def test_profile_discovery_cannot_infer_empty_fields_from_missing_or_ambiguous_e
     assert profile_form_fields({"results": [row]}, "nl") == [
         {"field": "risk_profiles", "label": "Risicoprofiel", "has_saved_selection": False},
     ]
+
+
+@pytest.mark.parametrize("operation,parent", [
+    ("create_strategy", {"setup_id": 45}),
+    ("create_bot", {"strategy_id": 88}),
+])
+def test_saved_parent_contract_cannot_reopen_a_pending_card(operation, parent):
+    from backend.services.finn_v2_responses_tool_catalog import FinnResponsesToolCatalog, FinnResponsesToolError
+
+    bound = FinnResponsesToolCatalog(verified_parent_ids=parent)
+    ordinary = FinnResponsesToolCatalog()
+    name = bound.proposal_tool_for_operation(operation)
+    def definition(catalog):
+        tool, = catalog.definitions(guided_operation_id=operation)
+        return tool["parameters"]["properties"]["payload"]["properties"]["draft_intent"]
+
+    assert definition(bound)["enum"] == ["new"]
+    assert definition(ordinary)["enum"] == ["new", "revise"]
+    fields = {"operation_id": operation, "inputs": {}}
+    if operation == "create_bot":
+        fields["target_reference"] = "confirmed_previous_plan"
+    with pytest.raises(FinnResponsesToolError, match="proposal_draft_intent_invalid"):
+        bound.validate(name, {"payload": {**fields, "draft_intent": "revise"}})
+    call = bound.validate(name, {"payload": {**fields, "draft_intent": "new"}})
+    assert call.draft_intent == "new"
+    assert not call.inputs
