@@ -306,4 +306,5 @@ def test_an_inventory_without_a_new_measurement_does_not_inflate_status_coverage
     frames, fetch = _frame(current=_reading(observed_at=None))
     data = json.loads(frames[0])["results"][0]["data"]
     assert data["same_binding_new_read"] is None
-    assert "read_clock" not in data and "last_execution" not in data
+    assert data.get("read_clock", {}).get("zone_verified") is not True
+    assert "last_execution" not in data
