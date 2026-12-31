@@ -193,6 +193,10 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
     """Use the production SQL projections with local rows, never a fake owner filter."""
     _, engine, _ = two_accounts
     with engine.begin() as conn:
+        # The owner projections now select a Postgres statement clock.
+        # Keep the actual owner SQL predicates in this SQLite fixture.
+        measured = datetime(2026, 12, 31, 12, tzinfo=timezone.utc).isoformat()
+        conn.connection.driver_connection.create_function("statement_timestamp", 0, lambda: measured)
         conn.execute(text("""CREATE TABLE plan_link_review (user_id INTEGER NOT NULL, strategy_id INTEGER PRIMARY KEY)"""))
         conn.execute(text("""CREATE TABLE bot_configs (
             id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, is_active BOOLEAN, is_live BOOLEAN,
@@ -256,6 +260,7 @@ def test_bot_order_and_report_repository_queries_keep_two_owners_separate(two_ac
                 assert rows[0]["broker_connection_id"] == owner * 1000
                 assert await bots.get_bot_config(owner, foreign * 10) is None
                 own = await bots.get_bot_config(owner, owner * 10)
+                assert own["config_read_at"] == measured and rows[0]["config_read_at"] == measured
                 assert bool(own["plan_on_hold"]) is (owner == 1)
                 assert await bots.get_manual_order_by_idempotency_key(owner, f"key-{foreign}") is None
                 assert (await bots.get_manual_order_by_idempotency_key(owner, f"key-{owner}"))["id"] == owner * 100
