@@ -600,8 +600,10 @@ class FinnResponsesReadExecutor:
                 "saved choices, examine a plan with additional evidence, or prepare an action "
                 "for explicit confirmation. Do not infer that a particular strategy, method, "
                 "asset, timeframe or expected growth is safe or suitable from profile labels. "
-                "Do not promise protected returns or secure investment methods. If the profile "
-                "is empty, ask naturally for the user's goal and risk style."
+                "Do not promise protected returns or secure investment methods. "
+                "For profile discovery, use profile_form_fields and what the trader already "
+                "told you. Name the relevant field in one open question about the user's "
+                "next unknown choice. Never treat a question or example as a saved preference."
             )
         if call.name == "get_decision_history":
             output["evidence_boundary"] = (

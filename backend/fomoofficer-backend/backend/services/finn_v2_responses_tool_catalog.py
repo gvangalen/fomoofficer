@@ -298,7 +298,8 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_my_profile_and_risk_style":
                 description += (
-                    " Call only when the answer needs this user's saved profile or risk style. "
+                    " Use for profile discovery or when the answer needs the owner's saved "
+                    "preferences. Field labels identify choices, not user-supplied values. "
                     "A general explanation of a trading concept does not need this read. "
                     "Optional trader_context is user-written coaching preference, not proof of a saved trade rule, "
                     "account balance or market fact. "

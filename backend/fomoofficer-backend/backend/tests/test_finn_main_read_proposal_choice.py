@@ -26,6 +26,7 @@ Coverage migration from the old per-field first-Main proposal protocol:
 """
 
 import asyncio
+from copy import deepcopy
 import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -1527,3 +1528,100 @@ def test_qa_natural_rename_wrong_user_span_never_selects_proposal(monkeypatch):
         ))
     assert front.reads.calls == []
     assert _Resolver.owner_ids == []
+
+
+@pytest.mark.parametrize("operation,subject,step,expected", [
+    ("create_setup", "setup", "strategy", "create_strategy"),
+    ("create_strategy", "strategy", "paper", "create_bot"),
+])
+def test_bound_choice_exposes_one_argument_free_draft_only(
+    monkeypatch, operation, subject, step, expected,
+):
+    provider = _Provider(_response("draft", calls=(
+        _function("choose", "begin_available_proposal", {}),
+    )))
+    front = _front(monkeypatch, provider)
+    front._run_existing_proposal_handoff = AsyncMock(return_value="draft")
+    facts = {"succeeded_operation": operation, "saved_subject_kind": subject,
+             "available_next_step": step, "saved_pair": "ETH/EUR"}
+    assert asyncio.run(front.run(
+        message="yes", conversation_context={}, locale="en",
+        confirmed_action_next_step=facts,
+    )) == "draft"
+    request, = provider.requests
+    tool, = request["tools"]
+    assert tool["name"] == "begin_available_proposal"
+    assert request["tool_choice"] == {"type": "function", "name": tool["name"]}
+    assert tool["parameters"]["properties"] == {}
+    assert request["parallel_tool_calls"] is False
+    handoff = front._run_existing_proposal_handoff.await_args.kwargs["handoff"]
+    assert (handoff.operation_id, handoff.reference_source) == (expected, "available_followup")
+
+
+def test_bound_choice_cannot_be_substituted_by_a_read_or_unbound_draft(monkeypatch):
+    for name, args in (
+        ("get_previous_confirmed_strategy", {}),
+        ("begin_existing_proposal", {"operation_id": "create_bot", "reference_source": "user_request"}),
+        ("begin_available_proposal", {"strategy_id": 88}),
+    ):
+        provider = _Provider(_response("unsafe", calls=(_function("select", name, args),)))
+        front = _front(monkeypatch, provider)
+        front._run_existing_proposal_handoff = AsyncMock()
+        with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+            asyncio.run(front.run(
+                message="ja", conversation_context={}, locale="nl",
+                confirmed_action_next_step={
+                    "succeeded_operation": "create_strategy", "saved_subject_kind": "strategy",
+                    "available_next_step": "paper", "saved_pair": "SOL/EUR",
+                },
+            ))
+        front._run_existing_proposal_handoff.assert_not_called()
+        assert not front.reads.calls
+
+
+@pytest.mark.parametrize("locale,goal,experience", [
+    ("nl-NL", "Doelen", "Ervaring"), ("en", "Goals", "Experience"), ("de", "Ziele", "Erfahrung"),
+])
+def test_profile_discovery_projects_form_labels_before_main_without_changing_text(
+    monkeypatch, locale, goal, experience,
+):
+    from backend.services.trader_profile_service import normalize_trader_profile_preferences
+
+    text = "Welke kant wil je op?"
+    provider = _Provider(
+        _response("inspect", calls=(_function("read", "get_my_profile_and_risk_style", {}),)),
+        _response("main", text=text),
+    )
+    front = _front(monkeypatch, provider)
+    saved = normalize_trader_profile_preferences({"experience_levels": ["beginner"]})
+    evidence = {"status": "completed", "results": [{
+        "scope": "read_profile", "status": "completed", "data": {"trader_profile": saved},
+    }]}
+    front.reads = AsyncMock(return_value=deepcopy(evidence), session_factory=_Session)
+    result = asyncio.run(front._run_native_read(
+        message="Leer me beter kennen", conversation_context={}, locale=locale,
+    ))
+    row = next(item for item in provider.requests[1]["input"]
+               if item.get("type") == "function_call_output")
+    view = json.loads(row["output"])
+    fields = {item["field"]: item for item in view["profile_form_fields"]}
+    assert set(fields) == set(saved)
+    assert fields["investment_goals"]["label"] == goal
+    assert fields["investment_goals"]["has_saved_selection"] is False
+    assert fields["experience_levels"]["label"] == experience
+    assert fields["experience_levels"]["has_saved_selection"] is True
+    assert result.response.text == text
+    assert result.proposal_analysis is None
+    assert "profile_form_fields" not in result.response.tool_trace[0]["result"]
+
+
+def test_profile_discovery_cannot_infer_empty_fields_from_missing_or_ambiguous_evidence():
+    from backend.services.finn_v2_profile_readback import profile_form_fields
+
+    row = {"scope": "read_profile", "status": "completed",
+           "data": {"trader_profile": {"risk_profiles": [], "extra": ["private"]}}}
+    for rows in ([], [row, row], [dict(row, status="unavailable")], [dict(row, data=None)]):
+        assert profile_form_fields({"results": rows}, "nl") == []
+    assert profile_form_fields({"results": [row]}, "nl") == [
+        {"field": "risk_profiles", "label": "Risicoprofiel", "has_saved_selection": False},
+    ]
