@@ -133,6 +133,7 @@ class BotToolAdapter:
                           **{"decision_" + key: decision.get(key) for key in keys}}
                 decision = None
             if decision and (flags["is_live"] is None or
+                             decision.get("saved_environment") == "conflict" or
                              (decision.get("saved_environment") in ("paper", "live")
                               and (decision["saved_environment"] == "live") != flags["is_live"]) or
                              (decision.get("decision_kind") == "paper_exit" and flags["is_live"]) or

@@ -222,6 +222,7 @@ def test_model_input_contains_source_scoped_facts_and_main_answer_is_untouched()
     ("assessment", False, None), ("assessment", True, "paper"),
     ("assessment", False, "live"), ("paper_exit", True, None),
     ("live_manual_assessment", False, None),
+    ("live_manual_assessment", True, "conflict"), ("assessment", False, "conflict"),
 ])
 def test_unproven_environment_never_borrows_a_safety_lifetime(kind, live, proof):
     config = {**_bot(), "is_live": live, "market_active": False}

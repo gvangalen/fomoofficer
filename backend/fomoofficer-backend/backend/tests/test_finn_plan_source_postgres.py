@@ -79,6 +79,11 @@ def test_exact_bot_source_ledger_and_attested_curve(lab):
                 await sql("UPDATE bot_decisions SET decision_ts='2026-01-03' WHERE id=1")
                 decision = await repo.get_latest_bot_decision(5, 21)
                 assert decision["saved_environment"] == "paper"
+                await sql("UPDATE bot_orders SET execution_environment='live' WHERE id=3")
+                assert (await repo.get_latest_bot_decision(5, 21))["saved_environment"] == "conflict"
+                await sql("UPDATE bot_orders SET execution_environment=NULL WHERE id=3")
+                assert (await repo.get_latest_bot_decision(5, 21))["saved_environment"] == "conflict"
+                await sql("UPDATE bot_orders SET execution_environment='paper' WHERE id=3")
                 assert await repo.get_latest_bot_decision(6, 21) is None
                 await sql("UPDATE bot_orders SET decision_id=2 WHERE id=1")
                 assert (await read())["fill_state"] == "unverified"
@@ -95,6 +100,9 @@ def test_exact_bot_source_ledger_and_attested_curve(lab):
                 await sql("UPDATE bot_decisions SET decision_kind='paper_exit' WHERE id=3")
                 assert (await read(live=True))["fill_state"] == "unverified"
                 await sql("UPDATE bot_decisions SET decision_kind='live_manual_assessment' WHERE id=3")
+                await sql("UPDATE bot_ledger SET decision_id=NULL WHERE id=8")
+                assert (await read(live=True))["fill_state"] == "unverified"
+                await sql("UPDATE bot_ledger SET decision_id=3 WHERE id=8")
                 await sql("UPDATE bot_orders SET broker_credential_id=40 WHERE id=2")
                 assert (await read(live=True))["fill_state"] == "unverified"
                 await sql("UPDATE bot_orders SET broker_credential_id=39 WHERE id=2")

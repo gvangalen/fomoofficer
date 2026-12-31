@@ -453,7 +453,7 @@ class BotRepository:
                                  AND l.market_id=o.market_id
                                  -- Paper books the order without a decision on
                                  -- the posting. The exact owner/order FK is mandatory.
-                                 AND (l.decision_id IS NULL OR l.decision_id=d.id)
+                                 AND (l.decision_id=d.id OR (NOT b.is_live AND l.decision_id IS NULL))
                                  AND ((o.side='buy' AND l.qty_delta>0)
                                    OR (o.side='sell' AND l.qty_delta<0))
                                  AND (NOT b.is_live OR (
@@ -494,9 +494,11 @@ class BotRepository:
         result = await self.session.execute(text("""
             SELECT id, bot_id, setup_id, strategy_id, market_id, decision_kind,
                    action, status, decision_ts, scores_json, reason_json,
-                   (SELECT CASE WHEN COUNT(*)=COUNT(o.execution_environment)
+                   (SELECT CASE WHEN COUNT(*)=0 THEN NULL
+                                WHEN COUNT(*)=COUNT(o.execution_environment)
                                   AND MIN(o.execution_environment)=MAX(o.execution_environment)
-                                THEN MIN(o.execution_environment) END
+                                  AND MIN(o.execution_environment) IN ('paper','live')
+                                THEN MIN(o.execution_environment) ELSE 'conflict' END
                     FROM bot_orders o
                     WHERE o.decision_id=d.id AND o.user_id=d.user_id
                       AND o.bot_id=d.bot_id AND o.market_id=d.market_id) AS saved_environment
