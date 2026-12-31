@@ -236,6 +236,14 @@ def test_named_inventory_cannot_borrow_the_only_row_for_an_unresolved_selector(n
     else:
         assert _prior_projection(prior)
     call["arguments"]["setup_names"] = ["One"]
+    assert _prior_projection(prior) is None  # Coverage must include its filter record.
+    data["coverage"]["filters"] = {}
+    assert _prior_projection(prior)
+    for filters in ({"asset": "BTC"}, {"setup_ids": []}, {"timeframe": "1D"},
+                    {"quote_currency": "EUR"}, [], None, {"unknown_filter": "x"}):
+        data["coverage"]["filters"] = filters
+        assert _prior_projection(prior) is None
+    data["coverage"]["filters"] = {"asset": None}
     assert _prior_projection(prior)
     data["coverage"]["source_head_count"] = 2
     assert _prior_projection(prior) is None
@@ -323,6 +331,7 @@ def test_one_focused_plan_read_binds_status_to_both_parents_and_the_ledger():
     assert before == json.dumps(prior.state_json)
     other, owner_inventory, _ = _prior()
     setup["name"] = owner_inventory["setups"][0]["name"] = "One"
+    owner_inventory["coverage"]["filters"] = {}
     call["arguments"]["setup_name"] = "One"
     extra = other.state_json["responses_exchange"]["tool_trace"][0]["result"]["results"][0]
     # The supplementary uniqueness scan is owner-wide and has no bot

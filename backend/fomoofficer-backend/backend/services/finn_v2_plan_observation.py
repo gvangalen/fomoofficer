@@ -173,6 +173,14 @@ def preceding_plan(contract, *, owner, conversation, preceding_id):
     return _graph(trace[0], owner, preceding_id)
 
 
+def _unfiltered(coverage):
+    """A filtered singleton cannot establish uniqueness of an owner label."""
+    filters = coverage.get("filters")
+    return (isinstance(filters, dict)
+            and filters.keys() <= {"asset", "quote_currency", "timeframe", "setup_ids"}
+            and all(value is None for value in filters.values()))
+
+
 def _graph(call, owner, preceding_id):
     """The same proof for a completed server trace or this turn's real read."""
     if type(owner) is not int or owner <= 0 or not preceding_id or not isinstance(call, dict):
@@ -218,6 +226,7 @@ def _graph(call, owner, preceding_id):
         if names is not None and names != []:
             target = _single(parent["data"].get("setups"))
             if (not target or not isinstance(names, list) or len(names) != 1
+                    or not _unfiltered(coverage)
                     or not isinstance(names[0], str) or not names[0].strip()
                     or not isinstance(target.get("name"), str)
                     or target["name"].strip().casefold() != names[0].strip().casefold()
@@ -237,9 +246,7 @@ def _graph(call, owner, preceding_id):
     if not isinstance(name, str) or not name.strip():
         return None
     data = parent["data"]
-    filters = coverage.get("filters") or {}
-    if (not isinstance(filters, dict) or any(filters.get(field) is not None
-            for field in ("asset", "quote_currency", "timeframe", "setup_ids"))):
+    if not _unfiltered(coverage):
         return None
     options = data.get("setups")
     if (not isinstance(options, list) or not all(isinstance(row, dict) for row in options)
