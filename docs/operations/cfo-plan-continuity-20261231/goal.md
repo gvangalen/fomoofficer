@@ -1,0 +1,5 @@
+# Active goal – preserve verified coaching context
+
+For technical source selection and answer continuity, identify where previously verified owner facts cease to be usable across read-only turns. Reproduce in a controlled environment and establish projections before generation. Maintain source authority, freshness and complete identity boundaries. No new capture, transcript import, proposal, execution or content editing. Technical observations do not imply grade acceptance.
+
+After local gates, deploy one SHA through normal CI and auto deploy, check both public identities and assign the independent QA agent the unchanged twelve questions plus three fresh follow-up chains (switch plan between siblings, return to the original asset, changed vs previously measured). Check authenticated aggregate coverage only within a pre-authorized independent admin context. Use the ordinary owner-designated existing Chrome test context for read-only conversation QA. No changes to trading, approvals, customers or stored reviews. The exact source pin and active QA goal are in the canonical release status.
