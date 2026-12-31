@@ -5,7 +5,9 @@ from collections.abc import Mapping
 from backend.schemas.finn_v2_evidence_schema import (
     InventoryReadCoverage, SavedSetupInventoryData, VerifiedPlanCounts,
 )
-from backend.services.finn_v2_tool_adapters.strategy_tool_adapter import saved_amount_curve
+from backend.services.finn_v2_tool_adapters.strategy_tool_adapter import (
+    saved_strategy_terms, saved_trade_levels, strategy_settings,
+)
 from backend.domain.saved_setup_market_condition import saved_setup_market_condition
 from backend.services.finn_v2_tool_adapters.setup_tool_adapter import _dca_day_name
 from backend.services.finn_v2_tool_adapters.setup_market_identity import (
@@ -111,21 +113,39 @@ class SetupInventoryToolAdapter:
             strategy_pair_status[strategy_id] = pair_status
             if quote_currency_filter:
                 child_pair_statuses.append(pair_status)
-            saved = strategy.get("data")
-            rule = saved_amount_curve(strategy, saved if isinstance(saved, dict) else {})
+            saved = strategy_settings(strategy)
+            # Collection membership is not evidence that a sibling's levels
+            # belong to this asset. Marketless owner records can still prove
+            # their saved prices, without establishing a current market.
+            symbol = str(parent.get("symbol") or "").strip().upper()
+            child_symbol = str(strategy.get("symbol") or saved.get("symbol") or "").strip().upper()
+            same_instrument = pair_status == "verified" or (
+                parent.get("market_id") is None and strategy.get("market_id") is None
+                and symbol and symbol == child_symbol
+                and not any(parent.get(k) or strategy.get(k) for k in ("pair", "trading_pair"))
+            )
+            terms = saved_strategy_terms(strategy, saved)
+            owner = parent.get("user_id")
+            owner_match = type(owner) is int and owner > 0 and type(strategy.get("user_id")) is int and (
+                owner == strategy.get("user_id"))
+            binding_proven = (owner_match and type(strategy_id) is int and strategy_id > 0
+                              and type(setup_id) is int and setup_id > 0
+                              and strategy.get("ambiguous_plan") is False
+                              and strategy.get("plan_on_hold") is False)
+            if not binding_proven:
+                terms.pop("saved_amount_mode", None)
+                terms.pop("saved_amount_curve", None)
+            if (binding_proven and same_instrument and asset_filter and symbol == asset_filter
+                    and not quote_currency_filter
+                    and any(strategy.get(key) is not None for key in ("entry", "stop_loss", "targets"))):
+                terms.update(saved_trade_levels(strategy, saved))
             linked_strategies.setdefault(setup_id, []).append({
-                **({"saved_amount_curve": rule} if rule else {}),
+                **terms,
                 "strategy_id": strategy_id, "name": strategy.get("name"),
                 "market_id": strategy.get("market_id"),
                 "pair_identity": pair_status, "own_market_pair": own_pair,
                 **{field: strategy[field] for field in ("execution_mode", "risk_profile")
                    if strategy.get(field) is not None},
-                # The saved amount belongs to the strategy, not the setup's
-                # minimum investment or a bot budget. Keep it with its owner-
-                # scoped strategy identity in collection reads so a coach can
-                # answer a named strategy question without guessing a value.
-                **({"base_amount": strategy["base_amount"], "currency": "EUR"}
-                   if strategy.get("base_amount") is not None else {}),
             })
         linked_bots: dict[int, list[dict]] = {}
         for bot in bots or []:

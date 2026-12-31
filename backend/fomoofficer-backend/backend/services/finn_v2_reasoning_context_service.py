@@ -877,6 +877,8 @@ class FinnV2ReasoningContextService:
                     "stop_loss",
                     "targets",
                     "base_amount",
+                    "saved_amount_mode",
+                    "dca_amount_mode",
                     "saved_amount_curve",
                     "dca_score_bands",
                     "setup_name",

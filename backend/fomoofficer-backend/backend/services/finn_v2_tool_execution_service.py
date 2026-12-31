@@ -1093,6 +1093,14 @@ class FinnV2ToolExecutionService:
             # A stale workspace setup must never outrank that relation.
             return selector
 
+        # A current, validated instrument is a real selector. Do not bind a
+        # singleton from the previous page and then reject the new subject
+        # for failing to match it. Preserve explicitly selected IDs above.
+        if (selector.get("asset") and selector.get("_native_read_selected_asset")
+                and str(selector["asset"]).strip().upper()
+                == str(selector["_native_read_selected_asset"]).strip().upper()):
+            return selector
+
         if (selector.get("asset") and selector.get("quote_currency")
                 and selector.get("_verified_coach_read_pair") ==
                 f"{selector['asset']}/{selector['quote_currency']}".upper()):
