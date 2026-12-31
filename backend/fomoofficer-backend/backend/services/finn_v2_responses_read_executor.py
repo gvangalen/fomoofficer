@@ -38,6 +38,43 @@ def _completed_owner_setup_certificate(evidence: dict[str, Any],
     return dict(owner_setup) if type(setup_id) is int and setup_id > 0 and type(raw_id) is int and setup_id == raw_id else None
 
 
+def _saved_asset_selection(data: Any, *, available: bool) -> dict[str, Any]:
+    """The owner preference written by select_asset is the only persistence evidence."""
+    unknown = {"status": "unknown", "symbol": None}
+    if not available or not isinstance(data, dict) or "selected_asset" not in data:
+        return unknown
+    value = data["selected_asset"]
+    if value is None or value == "":
+        return {"status": "unset", "symbol": None}
+    if not isinstance(value, str):
+        return unknown
+    symbol = value.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9._/-]{0,30}", symbol):
+        return unknown
+    return {"status": "saved", "symbol": symbol}
+
+
+def _asset_context(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Bind the resolved subject and owner preference without guessing across scopes."""
+    def completed(scope: str) -> dict[str, Any]:
+        matches = [row for row in rows if row.get("scope") == scope]
+        if len(matches) != 1 or matches[0].get("status") != "completed":
+            return {}
+        return matches[0]
+
+    subject = completed("read_active_asset")
+    saved = completed("read_user_preferences").get("data")
+    instrument = subject.get("data")
+    return {
+        "lookup_subject": {
+            "symbol": instrument.get("symbol") if isinstance(instrument, dict) else None,
+            "source": subject.get("resolution_source"),
+        },
+        "saved_selection": saved or {"status": "unknown", "symbol": None},
+        "state_change": "none",
+    }
+
+
 class FinnResponsesReadExecutor:
     @staticmethod
     def _personal_lesson_projection(data: dict[str, Any]) -> dict[str, Any]:
@@ -296,6 +333,9 @@ class FinnResponsesReadExecutor:
                     if read_tool == "read_portfolio" and call.inputs.get("environment")
                     else {}
                 )
+            if call.name == "get_active_asset_context" and read_tool == "read_user_preferences":
+                # Never scope an account preference by a market, page or model argument.
+                selector = {}
             if named_plan_inventory and read_tool == "read_saved_setup_inventory":
                 selector = {}  # Owner comes exclusively from this executor.
             if (read_tool == "read_confirmed_lessons" and self.named_personal_asset
@@ -468,6 +508,14 @@ class FinnResponsesReadExecutor:
                 evidence["freshness_basis"] = "report_date_only_not_indicator_observation"
             if read_tool == "read_active_asset" and result.success:
                 evidence["resolution_source"] = shared_state.get("resolution_source")
+            if call.name == "get_active_asset_context" and read_tool == "read_user_preferences":
+                # Do not expose unrelated preferences or forward the lookup asset
+                # as the subject of the owner-bound preference row.
+                evidence["asset"] = None
+                evidence["data"] = _saved_asset_selection(
+                    data, available=(result.success and result.availability == "available"
+                                     and result.freshness_status != "stale"),
+                )
             results.append(evidence)
             if read_tool == "read_active_setup":
                 completed_owner_setup_read = _completed_owner_setup_certificate(evidence, shared_state)
@@ -593,6 +641,8 @@ class FinnResponsesReadExecutor:
                 "Use only a comparison with status=available and its typed relation_to_entry. "
                 "An unavailable comparison does not establish which price is higher."
             )
+        if call.name == "get_active_asset_context":
+            output["asset_context"] = _asset_context(results)
         if call.name == "get_my_profile_and_risk_style":
             output["evidence_boundary"] = (
                 "These are saved owner preferences, not a suitability assessment or a trading "
