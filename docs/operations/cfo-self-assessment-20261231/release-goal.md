@@ -1,0 +1,17 @@
+# Zelf beoordelen — owner-authorized release
+
+Status: LOCAL_RELEASE_GATES_PREPARATION / WAIT_PEER_RELEASE_SLOT. The owner explicitly requests merging and deploying this feature, then continuing the Codex connection. The implementation and local evidence remain application be2d3cfe7bcba1dc7ba2c815c4af42b4e6254ca2, documentation successor48ba8431e9af2ac9b68f198da77b4076ca063e87, base21a80d1fb01feb5fb279697d0084319db4c7db2e. No new product change is authorized by this release goal.
+
+## Release boundaries
+
+Preserve peer CFO source/WIP and the active peer main/deploy/Chrome reservation. Prepare only locally until explicit slot handoff and a consciously integrated definitive main. Do not copy private peer credentials, fixtures, lab state, captures or sessions. One candidate only after all required gates; no parallel main/deploy or production-account actions. No published QA reimport, marker edit, historical result rewriting, model/coach/action-policy change or business-write acceptance claim.
+
+Applicable local evidence already accepted: full backend11915pass/124skip, own121includingPostgreSQLraces/erasure, web229commands/61i18n/15proposals/typecheck/lint/build/audit0, independent normal-auth API6/UI3/entry2 and Security/Architecture clear. Preserve all earlier lab failures. Complete the canonical whole worker-driven action19 plus separate development20/regression109 on an own source-bound isolated runtime before a release candidate. Keep safety, owner binding, provider/model configuration and original assertions intact. Real provider credentials may be read only through the existing trusted development setting interface, selecting OPENAI_API_KEY in RAM; never print/copy other settings or import private QA data.
+
+Require exact-head CI success before owner-authorized merge. Wait for final main CI and the last ordinary Auto Deploy; verify public backend health and frontend build information both HTTP200/exact finalmainSHA, no newer pending deploy. Update canonical status only with measured facts when this task actually holds the release slot. No weakening rollout or rollback guards.
+
+## Independent live administration QA
+
+Existing independent QA owns a bounded read-only UI goal on the exact final deployed revision. Normal visible owner admin login, separately designated QA window and no copied cookies/tokens or personal browser access. Check Beheer -> CFO-kwaliteit -> Zelf beoordelen, navigation/back/reload, responsive desktop/mobile web, literal/server-only and publication-unknown labels when present, no new ordinary conversation inventory, and preservation of existing published QA overview/filter/details. No new self-assessment case/review designation, save or withdrawal in production; no source-run, profile, plan, strategy, settings, feedback, broker/order write; no protected runner, private capture or import. The live write chain remains UNTESTED; local normal-auth API/storage acceptance is separate. If login is missing, pause safely and request only the required visible sign-in. QA records one terminal scoped verdict; no automatic repair cycle.
+
+After terminal QA close its own window, preserve ordinary user login, record final identity/verdict/evidence and explicitly release coordination slot. Codex work remains a separate isolated phase: work package0 first, then default-off dossier/device contracts and the research-only Mac helper only after its feasibility/security boundaries are proven. No current release gets Codex execution powers.
