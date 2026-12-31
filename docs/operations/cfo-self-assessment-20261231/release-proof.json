@@ -1,0 +1,48 @@
+{
+  "phase": "LIVE_VERIFIED_INDEPENDENT_ADMIN_QA_READY",
+  "main_sha": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
+  "tree": "51944a6dbe61b017879fabdc32de735a17f89cdb",
+  "candidate_sha": "c434709e43343ffba303e34274f70f714e46cbb2",
+  "exact_candidate_tree": true,
+  "pr_ci": 52970101202,
+  "main_ci": 52972577343,
+  "ci_all_five_each_success": true,
+  "backend_first_attempt_each": "success",
+  "backend_retry_each": "skipped",
+  "last_autodeploy": 52974444713,
+  "autodeploy": "success",
+  "published_import_workflow": 52974670892,
+  "import": "skipped",
+  "receipt": "skipped",
+  "public_identity": {
+    "checked_at": "2026-12-31T13:40:00.280952+00:00",
+    "expected_main": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
+    "remote_main": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
+    "tls_verification": "normal system curl; no insecure override",
+    "surfaces": {
+      "backend": {
+        "url": "https://fomoofficer.com/api/health",
+        "http_status": 200,
+        "build": {
+          "service": "backend",
+          "commit_sha": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
+          "build_time": "2026-12-31T13:37:44Z"
+        },
+        "status": "ok",
+        "environment": null
+      },
+      "frontend": {
+        "url": "https://fomoofficer.com/build-info.json",
+        "http_status": 200,
+        "build": {
+          "service": "frontend",
+          "commit_sha": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
+          "build_time": "2026-12-31T13:37:44Z"
+        }
+      }
+    }
+  },
+  "independent_admin_qa": "PENDING",
+  "production_writes_by_build": 0,
+  "codex_execution": "NOT_INCLUDED_BLOCKED"
+}
