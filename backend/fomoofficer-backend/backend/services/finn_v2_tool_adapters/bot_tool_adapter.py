@@ -24,6 +24,20 @@ def _config_flags(bot: dict) -> dict:
     }
 
 
+def execution_evidence(row: dict) -> BotExecutionObservation:
+    """Only an attested, parent-bound posting can identify a fill."""
+    if "fill_state" in row and row["fill_state"] is None:
+        return BotExecutionObservation(coverage="no_verified_fill")
+    if (row.get("fill_state") in ("filled", "partial")
+            and row.get("side") in ("buy", "sell")
+            and isinstance(row.get("recorded_at"), datetime)
+            and type(row.get("is_live")) is bool):
+        return BotExecutionObservation(
+            coverage="linked_ledger_fill", environment="live" if row["is_live"] else "paper",
+            side=row["side"], recorded_at=row["recorded_at"], fill_status=row["fill_state"])
+    return BotExecutionObservation(coverage="unavailable")
+
+
 class BotToolAdapter:
     def __init__(self, session=None):
         self.repository = BotRepository(session) if session is not None else None
@@ -93,7 +107,10 @@ class BotToolAdapter:
             raise LookupError("bot_owner_mismatch")
         flags = _config_flags(bot)
         observation = BotExecutionObservation(coverage="unavailable")
-        observed_at = datetime.now(timezone.utc)
+        # A local adapter clock is not the time of an owner database read.
+        observed_at = bot.get("config_read_at") if user_id is not None else None
+        if not isinstance(observed_at, datetime) or observed_at.utcoffset() is None:
+            observed_at = None
         keys = ("setup_id", "strategy_id", "market_id")
         if (self.repository is not None and type(user_id) is int and user_id > 0
                 and type(bot.get("id")) is int and bot["id"] > 0
@@ -104,18 +121,14 @@ class BotToolAdapter:
                 row = await self.repository.get_plan_execution_observation(
                     user_id=user_id, bot_id=bot["id"], setup_id=bot["setup_id"],
                     strategy_id=bot["strategy_id"], market_id=bot["market_id"], live=bot["is_live"])
-                if not row or row.get("is_active") is not bot.get("is_active"):
+                if (not row or row.get("is_active") is not bot.get("is_active")
+                        or ("is_live" in row and row["is_live"] is not bot.get("is_live"))):
                     raise LookupError("bot_config_changed")
                 observed_at = row["observed_at"]
+                if not isinstance(observed_at, datetime) or observed_at.utcoffset() is None:
+                    raise LookupError("bot_observation_clock_unknown")
                 bot = {**bot, **{k: row.get(k) for k in ("last_run", "mode", "cadence", "risk_profile")}}
-                if "fill_state" in row and row["fill_state"] is None:
-                    observation = BotExecutionObservation(coverage="no_verified_fill")
-                elif (row.get("fill_state") in ("filled", "partial")
-                      and row.get("side") in ("buy", "sell")
-                      and isinstance(row.get("recorded_at"), datetime)):
-                    observation = BotExecutionObservation(
-                        coverage="linked_ledger_fill", environment="live" if bot["is_live"] else "paper",
-                        side=row["side"], recorded_at=row["recorded_at"], fill_status=row["fill_state"])
+                observation = execution_evidence({**row, "is_live": flags["is_live"]})
         raw_run = bot.get("last_run")
         last_run = display_source_moment(raw_run)
         latest = None
@@ -204,6 +217,7 @@ class BotToolAdapter:
             market_id=bot.get("market_id"), last_execution=observation,
             last_run_source_raw=raw_run.isoformat() if isinstance(raw_run, datetime) else None,
             read_at=observed_at,
+            read_basis="owner_statement" if observed_at else "adapter_only",
             **flags,
             last_run=last_run if isinstance(last_run, datetime) else None,
             mode=bot.get("mode"),

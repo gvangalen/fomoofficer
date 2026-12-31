@@ -1749,7 +1749,8 @@ class FinnResponsesFrontDoor:
             }
             bots = [
                 {
-                    **{field: bot[field] for field in ("name", "mode", "is_live") if bot.get(field) is not None},
+                    **{field: bot[field] for field in (
+                        "bot_id", "name", "mode", "is_live", "observation_coverage", "bot_snapshot") if bot.get(field) is not None},
                     "linked_strategy": strategy_names_by_id.get(bot.get("strategy_id")),
                 }
                 for bot in row.get("linked_bots") or [] if isinstance(bot, dict)
@@ -1806,6 +1807,8 @@ class FinnResponsesFrontDoor:
         return {
             "status": read_result.get("status"),
             "evidence_scope": "owner_scoped_setup_comparison",
+            **({"bot_observation_scope": read_result["bot_observation_scope"]}
+               if read_result.get("bot_observation_scope") else {}),
             "setups": grouped,
             "setup_count": len(grouped),
             "linked_bot_total": sum(row["linked_bot_count"] for row in grouped),
@@ -11182,6 +11185,18 @@ class FinnResponsesFrontDoor:
             and (not resuming_clarification or getattr(self, "model_led_coach", False))
         )
         verified_turn = project_verified_turn(previous_response) if use_verified_turn else None
+        if (verified_turn and verified_subject_context and is_read_only_turn and pending_operation is None
+                and previous_response.get("read_focus_is_immediate") is True
+                and prior_subject.get("source_run_id") == verified_turn.get("run_id")
+                and prior_subject.get("conversation_id") == self.conversation_id and self.conversation_id
+                and (subject_reference or asks_for_evidence)
+                and (not mentioned_assets or mentioned_assets == {subject_asset})
+                and not resuming_clarification and getattr(self, "model_led_coach", False)
+                and isinstance(self.reads, FinnResponsesReadExecutor)):
+            measured = await self.reads.refresh_status_context(
+                previous_response, verified_subject_context)
+            if measured:
+                verified_turn = {**verified_turn, "current_read_for_preceding_bot_only": measured}
         continued_bot_id = focused_bot_id(message, previous_response)
         loop_started = monotonic()
         loop = FinnResponsesLoop(

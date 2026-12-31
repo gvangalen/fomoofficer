@@ -304,7 +304,7 @@ def test_repository_attests_saved_market_pair_without_relabeling_conflicting_led
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER, symbol TEXT)"))
         connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE trading_markets (id INTEGER, asset_symbol TEXT, quote_currency TEXT)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
@@ -313,7 +313,7 @@ def test_repository_attests_saved_market_pair_without_relabeling_conflicting_led
         connection.execute(text("CREATE TABLE asset_catalog (symbol TEXT, quote_currency TEXT)"))
         connection.execute(text("INSERT INTO trading_markets VALUES (1,'BTC','EUR'),(2,'BTC','USDT')"))
         connection.execute(text("INSERT INTO bot_configs VALUES (1,17,'EUR Paper','BTC',11,0,0,'manual',400,0,'balanced',1,NULL,NULL),(2,17,'USDT Paper','BTC',NULL,1,0,'manual',500,0,'balanced',2,NULL,NULL),(3,17,'EUR Live','BTC',NULL,1,1,'manual',600,0,'balanced',1,NULL,NULL),(4,99,'Foreign EUR','BTC',NULL,1,0,'manual',100,0,'balanced',1,NULL,NULL),(5,17,'Conflicted ledger','ETH',15,1,0,'manual',200,0,'balanced',1,NULL,NULL),(6,17,'Parent pair conflict','BTC',16,1,0,'manual',250,0,'balanced',1,NULL,NULL)"))
-        connection.execute(text("INSERT INTO strategies VALUES (11,17,101,'EUR plan',1),(15,17,105,'Conflict plan',2),(16,17,106,'Wrong strategy market',2)"))
+        connection.execute(text("INSERT INTO strategies VALUES (11,17,101,'EUR plan',1,'BTC/EUR'),(15,17,105,'Conflict plan',2,'BTC'),(16,17,106,'Wrong strategy market',2,'BTC')"))
         connection.execute(text("INSERT INTO setups VALUES (101,17,'EUR setup','BTC/EUR',1),(105,17,'Wrong setup','ETH',2),(106,17,'EUR setup under wrong strategy','BTC',1)"))
         connection.execute(text("INSERT INTO bot_portfolios VALUES (5,17,'ETH',100,2,100,50,0)"))
 
@@ -326,6 +326,10 @@ def test_repository_attests_saved_market_pair_without_relabeling_conflicting_led
         repository.get_valuatable_exact_market_prices = AsyncMock(return_value={})
         repository.get_portfolio_fx_rates = AsyncMock(return_value={})
         payload = asyncio.run(repository.get_portfolio_intelligence_context(17))
+        assert project_portfolio(payload, asset="BTC/EUR", environment="paper").bots[0].market_id == 1
+        connection.execute(text("UPDATE strategies SET symbol='ETH' WHERE id=11 AND user_id=17"))
+        conflict = asyncio.run(repository.get_portfolio_intelligence_context(17))
+        assert project_portfolio(conflict, asset="BTC/EUR", environment="paper").bots[0].market_id is None
     assert len(payload["bots"]) == 5
     paper = project_portfolio(payload, asset="BTC/EUR", environment="paper")
     assert [bot.name for bot in paper.bots] == ["EUR Paper", "Conflicted ledger", "Parent pair conflict"]
@@ -359,7 +363,7 @@ def test_portfolio_repository_keeps_saved_asset_for_bot_without_linked_strategy(
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER, symbol TEXT)"))
         connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
         connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))
@@ -390,7 +394,7 @@ def test_native_usdt_quote_is_not_reported_as_eur_portfolio_value():
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER, symbol TEXT)"))
         connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
         connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))
@@ -421,7 +425,7 @@ def test_dated_usdt_fx_values_a_position_without_treating_usdt_as_eur():
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER, symbol TEXT)"))
         connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
         connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))
@@ -457,7 +461,7 @@ def test_old_eur_quote_is_not_reported_as_current_value():
     engine = create_engine("sqlite://")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE bot_configs (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, strategy_id INTEGER, is_active INTEGER, is_live INTEGER, mode TEXT, budget_total_eur REAL, budget_daily_limit_eur REAL, risk_profile TEXT, market_id INTEGER, broker_connection_id INTEGER, broker_credential_version INTEGER)"))
-        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER)"))
+        connection.execute(text("CREATE TABLE strategies (id INTEGER, user_id INTEGER, setup_id INTEGER, name TEXT, market_id INTEGER, symbol TEXT)"))
         connection.execute(text("CREATE TABLE setups (id INTEGER, user_id INTEGER, name TEXT, symbol TEXT, market_id INTEGER)"))
         connection.execute(text("CREATE TABLE bot_portfolios (user_id INTEGER, bot_id INTEGER, symbol TEXT, cash_eur REAL, position_qty REAL, invested_eur REAL, avg_entry REAL, realized_pnl_eur REAL)"))
         connection.execute(text("CREATE TABLE portfolio_unverified_paper_bots (user_id INTEGER, bot_id INTEGER)"))

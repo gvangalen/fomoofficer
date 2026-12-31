@@ -11,6 +11,7 @@ from math import isfinite
 import re
 
 from backend.schemas.finn_v2_evidence_schema import PortfolioBotData, PortfolioData, PortfolioGlobalData
+from backend.services.finn_v2_tool_adapters.setup_market_identity import saved_symbol_matches_market
 
 
 def canonical_portfolio_selector(asset: str | None,
@@ -166,7 +167,14 @@ def project_portfolio(
         row_invested = float(row.get("invested") or 0) if row_initialized and (not row_live or row_priced) else None
         row_realized = float(row.get("realized_pnl") or 0) if row_initialized and (not row_live or row_priced) else None
         row_unrealized = row_position - row_invested if row_position is not None and row_invested is not None else None
+        stored = row.get("linked_strategy_symbol")
+        parent_verified = (row.get("linked_plan_pair_status") == "verified"
+                           and type(row.get("market_id")) is int and row["market_id"] > 0
+                           and "linked_strategy_symbol" in row
+                           and (not stored or (row.get("saved_pair") and "/" in row["saved_pair"]
+                                and saved_symbol_matches_market(stored, *row["saved_pair"].split("/", 1)))))
         bots.append(PortfolioBotData(
+            market_id=row["market_id"] if parent_verified else None,
             broker_connection_id=row.get("broker_connection_id"),
             broker_credential_version=row.get("broker_credential_version"),
             broker_binding_status=("bound" if account and row_live

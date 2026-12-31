@@ -52,12 +52,14 @@ def test_finn_bot_status_exposes_legacy_utc_decision_time_explicitly():
     adapter.bot_service = BotService(object())
     result = asyncio.run(adapter.execute_status(
         user_id=17, bot={"id": 130, "setup_id": 41, "strategy_id": 42, "market_id": 43, "is_active": True, "is_live": False,
+                         "config_read_at": datetime(2026, 11, 8, 8, 12, tzinfo=timezone.utc),
                          "last_run": datetime(2026, 11, 7, 9, 12)},
     ))
     assert result["data"].latest_decision["decision_at"] == datetime(
         2026, 11, 7, 9, 12, tzinfo=timezone.utc)
     assert result["data"].latest_decision["decision_at_amsterdam"] == "2026-11-07 10:12:00 CET"
     assert result["data"].last_run == datetime(2026, 11, 7, 9, 12, tzinfo=timezone.utc)
+    assert result["data"].read_at == datetime(2026, 11, 8, 8, 12, tzinfo=timezone.utc)
     assert result["data"].read_at.tzinfo == timezone.utc
     assert result["data"].read_at > result["data"].last_run
     assert result["as_of"] == datetime(2026, 11, 7, 9, 12, tzinfo=timezone.utc)

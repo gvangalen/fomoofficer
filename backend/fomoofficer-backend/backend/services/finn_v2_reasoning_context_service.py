@@ -910,7 +910,7 @@ class FinnV2ReasoningContextService:
         if tool_name == "read_bot_status":
             fields = (
                 "bot_id", "strategy_id", "setup_id", "market_id", "read_at", "is_active",
-                "operational_status", "is_live", "last_run", "mode", "cadence", "last_execution",
+                "operational_status", "is_live", "last_run", "mode", "cadence", "last_execution", "read_basis",
             )
             return {key: payload[key] for key in fields if payload.get(key) is not None}
         if tool_name == "read_watchlist":

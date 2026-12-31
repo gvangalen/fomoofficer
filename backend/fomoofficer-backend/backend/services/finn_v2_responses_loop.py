@@ -604,6 +604,13 @@ class FinnResponsesLoop:
                 "re-read time-sensitive sources before claiming they are current now): "
                 + json.dumps(verified_turn_context, ensure_ascii=False, default=str)
             )
+            if verified_turn_context.get("current_read_for_preceding_bot_only"):
+                verified_context += (
+                    "\nOnly current_read_for_preceding_bot_only was re-read this turn. It is context "
+                    "about that same bot, never a selection. Distinguish the saved setting at "
+                    "read_clock (include date, time and zone) from the last ledger booking, "
+                    "its environment and booking_clock. Neither attests current trading."
+                )
             if verified_turn_context.get("user_message"):
                 verified_context += (
                     "\nRespect only conditions the user actually stated. "
