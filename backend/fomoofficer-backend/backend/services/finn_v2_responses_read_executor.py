@@ -695,6 +695,16 @@ class FinnResponsesReadExecutor:
                 "and month merely because the user's question omitted the year."
             )
         if any(item.get("scope") == "read_bot_status" for item in results):
+            output["bot_observation_scope"] = (
+                "read_clock dates the retrieved enabled/paused setting, not a worker heartbeat. "
+                "A decision or schedule is not an execution; do not infer a past decision's "
+                "environment from today's configuration. last_run_clock refers to the worker. "
+                "A linked_ledger_fill establishes only the most recent verified booking on "
+                "this plan's bot ledger for that environment. booking_clock is neither the "
+                "broker timestamp nor proof of a trade now. All other coverage (including "
+                "no_verified_fill) means no proof here, never that a bot has never traded. "
+                "The saved status, decision and latest booking have independent clocks."
+            )
             output["decision_reason_boundary"] = (
                 "latest_decision.decision_reason is the saved explanation for that decision. "
                 "guardrail_reason is a separate execution/safety outcome, not its causal reason. "
