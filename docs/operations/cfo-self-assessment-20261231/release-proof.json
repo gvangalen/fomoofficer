@@ -1,5 +1,5 @@
 {
-  "phase": "LIVE_VERIFIED_QA_PAUSED_FOR_MANUAL_ADMIN_SIGNIN",
+  "phase": "TERMINAL_ACCEPTED_READ_ONLY_SCOPED_UI",
   "main_sha": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
   "tree": "51944a6dbe61b017879fabdc32de735a17f89cdb",
   "candidate_sha": "c434709e43343ffba303e34274f70f714e46cbb2",
@@ -15,7 +15,7 @@
   "import": "skipped",
   "receipt": "skipped",
   "public_identity": {
-    "checked_at": "2026-12-31T13:40:00.280952+00:00",
+    "checked_at": "2026-12-31T14:38:54.181640+00:00",
     "expected_main": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
     "remote_main": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
     "tls_verification": "normal system curl; no insecure override",
@@ -29,7 +29,7 @@
           "build_time": "2026-12-31T13:37:44Z"
         },
         "status": "ok",
-        "environment": null
+        "app_env": "production"
       },
       "frontend": {
         "url": "https://fomoofficer.com/build-info.json",
@@ -42,12 +42,45 @@
       }
     }
   },
-  "independent_admin_qa": "PAUSED_MANUAL_ADMIN_SIGNIN_BEFORE_MATRIX",
+  "independent_admin_qa": "ACCEPTED_READ_ONLY_SCOPED_UI",
   "codex_execution": "NOT_INCLUDED_BLOCKED",
   "production_business_actions_by_build": 0,
   "database_wide_zero_write_audit": false,
   "schema_changes": "standard owner-authorized deployment/migration path; not a database-wide no-write claim",
   "qa_operator_sha256": "97589b357d93ee3843f7b36f1af580b99452a179192d9551de2c70061fe7569b",
   "qa_operator_security_review_sha256": "845e9d7ce9bcf3dd5cbdbbe11ff7fb35c158056cc58665b1ff1ba91a91492efd",
-  "qa_matrix_cells_executed": 0
+  "qa_matrix_cells_executed": 9,
+  "coordination_slot": "EXPLICITLY_RELEASED_AFTER_TERMINAL_QA",
+  "active_qa_browser_or_process": false,
+  "qa_results": {
+    "passed": 8,
+    "failed": 0,
+    "not_tested": 1,
+    "L1": "PASS",
+    "L2": "PASS",
+    "L3": "PASS",
+    "L4": "PASS",
+    "L5": "PASS",
+    "L6": "PASS",
+    "L7": "PASS",
+    "L8": "NOT_TESTED",
+    "L9": "PASS"
+  },
+  "qa_report_sha256": "0d6a0843468c39ed143b80ec64e6aa6f299cc7f7a73dbfc311e1a42941e5151c",
+  "qa_json_sha256": "71e13a8392c4126c774edca7b9bcf001d1c819dac6dce0c4666579c783c7b63f",
+  "qa_actual_result_sha256": "78b93b8214c434028a6e69ded10efe11e41b96727afbb1a3d0249eecb879dca2",
+  "qa_browser_closed_proof_sha256": "8d81caab993022497a9bbd8809cc82ca4d4c127efd80fb60618fe8bca7fc1301",
+  "final_public_proof_sha256": "6d4d2b5040f45e8ef8108e06a19f32c77d3d957611396a49c80d9c43cc99c3ed",
+  "live_production_write_chain": "UNTESTED; local normal-auth API/PostgreSQL evidence separate",
+  "live_source_dependent_labels": "L8_NOT_TESTED_NO_SOURCE_CASE_OPEN",
+  "direct_sid_revocation_reuse": "UNTESTED_UI_LOGOUT_ONLY",
+  "forbidden_business_or_source_detail_requests_transmitted": 0,
+  "locally_blocked_requests": 4,
+  "blocked_request_causes": "UNKNOWN_NO_URL_OR_BODY_RETAINED",
+  "unrestricted_shell_acceptance": false,
+  "images_recordings_or_auth_copy": false,
+  "qa_terminal_safety_artifact_review": {
+    "verdict": "NO_BLOCKER_TERMINAL_READ_ONLY_EVIDENCE_SCOPED",
+    "report_sha256": "c8864e12f0e46c4551774352ae3af11ff82f1d5582920b5f414aae0888bae71c"
+  }
 }
