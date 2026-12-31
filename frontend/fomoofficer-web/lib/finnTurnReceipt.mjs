@@ -4,11 +4,11 @@ import { parseFinnChatText } from "./finnChatText.mjs";
 // No rehydration, persisted callback, DOM capture or message payload in the POST.
 export function turnReceipt(run, requested, send) {
   const content = run?.response?.content;
-  if (!requested || run?.run_id !== requested || run.status !== "completed" ||
+  if (!requested || run?.run_id !== requested || !["completed", "clarification_required"].includes(run.status) ||
       !run.completed_at || typeof content !== "string" || !content.trim()) return undefined;
   let sent = false;
   return (node, id, actual) => {
-    if (sent || !node?.isConnected || id !== requested) return;
+    if (sent || !node?.isConnected || id !== requested || typeof actual !== "string") return;
     sent = true;
     try {
       const expected = parseFinnChatText(content).map((part) => part.text).join("");

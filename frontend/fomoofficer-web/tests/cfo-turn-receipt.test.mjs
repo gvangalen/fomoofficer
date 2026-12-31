@@ -29,3 +29,14 @@ test('trim, truncation and stale transport are distinguishable from missing evid
   }
   assert.doesNotThrow(()=>turnReceipt(run,'r1',()=>{throw new Error('offline');})(mounted,'r1',run.response.content));
 });
+
+test('a clarification can mount and count once, with the original terminal binding', () => {
+  const flags = [];
+  const commit = turnReceipt({...run,status:'clarification_required'},'r1',(_,v)=>flags.push(v));
+  commit(null,'r1',run.response.content);
+  commit(mounted,'r2',run.response.content);
+  assert.deepEqual(flags, []);
+  commit(mounted,'r1',run.response.content);
+  commit(mounted,'r1',run.response.content);
+  assert.deepEqual(flags,[{surface:'web',equal:true,completed_at:run.completed_at}]);
+});

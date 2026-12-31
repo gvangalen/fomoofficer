@@ -1,6 +1,6 @@
 import { AssistantEnvelope, AssistantHistoryMessage, AssistantRuntimeContext } from '../types/assistant';
 import { apiClient } from './apiClient';
-import { planChoicesFromRun, pollFinnRun, proposalActionFromRun, type FinnRunEnvelope } from './finnRunPolling';
+import { receiptOnLayout, planChoicesFromRun, pollFinnRun, proposalActionFromRun, type FinnRunEnvelope } from './finnRunPolling';
 
 export type AssistantPreferencesResponse = {
   preferences: Record<string, unknown>;
@@ -416,16 +416,12 @@ export const assistantApi = {
       actions: proposalAction ? [proposalAction] : [],
       next_best_action: run.response?.next_step?.title || null,
     } satisfies AssistantEnvelope;
-    const completed = run.completed_at;
-    if (run.status === 'completed' && completed && run.run_id === runId) {
-      turnReceipts.set(envelope, (id, value) => {
-        if (id !== runId || !turnReceipts.delete(envelope)) return;
-        void apiClient.request(`/api/assistant/v2/runs/${encodeURIComponent(runId)}/receipt`, {
-          method: 'POST', timeoutMs: 4500, skipRefresh: true, observationOnly: true,
-          body: { surface: 'mobile', equal: value === run.response?.content, completed_at: completed },
-        }).catch(() => {});
-      });
-    }
+    const receipt = receiptOnLayout(run, runId, (flags) =>
+      apiClient.request(`/api/assistant/v2/runs/${encodeURIComponent(runId)}/receipt`, {
+        method: 'POST', timeoutMs: 4500, skipRefresh: true, observationOnly: true,
+        body: flags,
+      }));
+    if (receipt) turnReceipts.set(envelope, receipt);
     return envelope;
   },
 
