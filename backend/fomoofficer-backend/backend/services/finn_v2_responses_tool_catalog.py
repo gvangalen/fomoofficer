@@ -235,8 +235,10 @@ class FinnResponsesToolCatalog:
                     "a persisted proposal card is cancelled only through its separate UI contract. "
                     "Use a READ or EVALUATE tool for questions and discussion."
                     " This tool uses the current user's request as its source; "
-                    "it supplies no target ID. A saved result is not a pending question. "
-                    "If a response has no clear referent, ask what it refers to first."
+                    "it supplies no target ID. For an explicit, supported change with a clear "
+                    "operation but a missing target, select the operation now. The collector "
+                    "asks which object; never infer one from this read or the open page. "
+                    "A bare reply with no clear referent needs clarification first."
                 ),
                 "strict": True,
                 "parameters": {"type": "object", "properties": {
@@ -274,6 +276,9 @@ class FinnResponsesToolCatalog:
             "type": "function",
             "name": "ask_for_clarification",
             "description": (
+                "Clarify an ambiguous intent or a read question. When the user explicitly "
+                "requests a change and the operation is clear, its proposal workflow collects "
+                "the missing target; do not ask for it here. "
                 "Use only when a specific choice or user-provided detail is necessary to answer the "
                 "current question and cannot be obtained from FINN read tools. Ask one short natural "
                 "question. For a genuine choice, you may include two or three short answer choices "
@@ -872,6 +877,8 @@ class FinnResponsesToolCatalog:
                 )
                 + " Include every required input explicitly present in the user's request. "
                 "Leave genuinely missing inputs out so FINN can ask for them. "
+                "A missing target does not make an explicit operation ambiguous. "
+                "Use empty inputs when no fields are known and the schema permits it. "
                 "Do not put an object's natural name into a different input field to stand in for a "
                 "server-resolved object ID; FINN resolves owner-scoped object references from the user message. "
                 + (
