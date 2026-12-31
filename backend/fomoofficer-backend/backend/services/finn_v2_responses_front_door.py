@@ -4499,6 +4499,7 @@ class FinnResponsesFrontDoor:
         can_compare = (observation is not None and not selection
                 and not confirmed_strategy_reference
                 and not kwargs.get("confirmed_action_next_step")
+                and not context.get("open_proposal_id") and not FinnV2OperationStateService.pending_operation_id(context)
                 and not context.get("active_guided_operation") and not context.get("proposal_revision")
                 and not (kwargs.get("workspace_context") or {}).get("viewed_resource_ids")
                 and not kwargs.get("feed_evidence") and not positive_bot_ids(message)

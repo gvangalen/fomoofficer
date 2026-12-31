@@ -2,13 +2,13 @@
 
 import asyncio
 import json
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 
-from datetime import timezone
-from backend.services.finn_v2_plan_observation import preceding_plan, comparison_context
+from backend.services.finn_v2_plan_observation import preceding_plan
 from backend.services.finn_v2_run_service import _native_read_reference
 from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
 from backend.services.finn_v2_tool_adapters.bot_tool_adapter import BotToolAdapter
@@ -93,10 +93,10 @@ def test_no_plan_evidence_for_conflicting_or_unbound_reads(conflict):
 
 
 def _frame(message="Welke feiten heb je destijds gemeten, wat is er sindsdien veranderd?", *,
-           cursor="run-1", environment=False, current=None, owner=7, select=True, proposal=False, missing=False, lag=False):
+           cursor="run-1", environment=False, current=None, owner=7, select=True, proposal=False, missing=False, lag=False, context=None):
     prior, _, _ = _prior()
     async def consume(**request):
-        if len(provider.await_args_list) == 1 and not select and (cursor != "run-1" or owner != 7 or "ETH" in message):
+        if len(provider.await_args_list) == 1 and not select and (context or cursor != "run-1" or owner != 7 or "ETH" in message):
             assert all(row["name"] != "get_preceding_plan_observation" for row in request["tools"])
         if len(provider.await_args_list) == 1 and select:
             assert any(row["name"] == "get_preceding_plan_observation" for row in request["tools"])
@@ -121,13 +121,19 @@ def _frame(message="Welke feiten heb je destijds gemeten, wat is er sindsdien ve
             return None
 
     front.reads._optional_observation = lookup
-    result = asyncio.run(front.run(
-        message=message, instructions=front._model_led_instructions("nl"),
-        conversation_context={}, verified_asset=None, locale="nl", proposal_capability=proposal,
-        previous_response=_native_read_reference(prior), preceding_observation=_prior_projection(prior),
-        native_entry_snapshot=dict(owner_user_id=owner, conversation_id="one", run_id="run-2",
-                                   immediate_preceding_run_id=cursor, message=message),
-    ))
+    from backend.services import cfo_turn_signals as signals
+    token = signals.begin("run-2", 7)
+    try:
+        result = asyncio.run(front.run(
+            message=message, instructions=front._model_led_instructions("nl"),
+            conversation_context=context or {}, verified_asset=None, locale="nl", proposal_capability=proposal,
+            previous_response=_native_read_reference(prior), preceding_observation=_prior_projection(prior),
+            native_entry_snapshot=dict(owner_user_id=owner, conversation_id="one", run_id="run-2",
+                                       immediate_preceding_run_id=cursor, message=message),
+        ))
+        state = signals._current.get()
+    finally:
+        signals.end(token)
     assert result.response.text == "Exact origineel."
     assert result.model_owned_read_admission is not None
     if len(provider.await_args_list) > 1:
@@ -138,6 +144,11 @@ def _frame(message="Welke feiten heb je destijds gemeten, wat is er sindsdien ve
     assert "base_amount" not in repr(initial["input"])
     frames = [row["output"] for row in provider.await_args.kwargs["input"]
               if row.get("type") == "function_call_output" and "previous_observation" in row["output"]]
+    if frames and '"same_binding_new_read": null' not in frames[0]:
+        assert state.clocks == {True}
+        if current and current.get("fill_state") == "filled":
+            assert state.fills == {True} and state.zones == {True}
+        assert state.delivered and state.refreshed
     return frames, fetch
 
 
@@ -164,6 +175,20 @@ def test_no_projection_on_asset_switch_or_context_drift(changes):
 
 def test_a_topic_switch_does_not_read_or_expose_owner_values_to_main():
     frames, fetch = _frame("Wat betekent volatiliteit?", select=False)
+    fetch.assert_not_awaited()
+    assert not frames
+
+
+def test_comparison_clock_and_fill_survive_accepted_provider_frame():
+    frames, fetch = _frame(current=_reading(fill_state="filled", recorded_at=datetime(
+        2026, 12, 31, 7, tzinfo=timezone.utc)))
+    assert frames and "2026-12-31 08:00:00 CET" in frames[0]
+
+
+@pytest.mark.parametrize("context", [{"open_proposal_id": "pending"}, {"active_guided_operation": {"id": 1}},
+                                     {"proposal_revision": {"operation_id": "create_setup"}}])
+def test_unresolved_action_excludes_comparison(context):
+    frames, fetch = _frame(select=False, context=context)
     fetch.assert_not_awaited()
     assert not frames
 
@@ -196,7 +221,7 @@ def test_runtime_inventory_and_child_graph_project_without_fabricated_projection
                  strategy_market_active=True, execution_mode="fixed")
     coverage = InventoryReadCoverage(
         owner_user_id=7, run_id="run-1", read_at=_reading()["observed_at"], filters={},
-        query_limit=20, source_head_count=1, heads_complete=True, strategies_complete=True, bots_complete=True)
+        query_limit=20, source_head_count=4, heads_complete=True, strategies_complete=True, bots_complete=True)
     typed = asyncio.run(SetupInventoryToolAdapter().execute(
         setups=[parent], strategies=[child], bots=[config], coverage=coverage))
     data = typed["data"].model_dump(mode="json")
@@ -209,11 +234,11 @@ def test_runtime_inventory_and_child_graph_project_without_fabricated_projection
     assert outcome["facts"]["saved_setup"]["dca_frequency"] == "daily"
     assert outcome["facts"]["linked_strategy"]["base_amount"] == 200
     assert "not for context" not in repr(outcome["facts"])
+    data["coverage"]["heads_complete"] = False
+    assert _prior_projection(prior) is None
 
 
 def test_one_focused_plan_read_binds_status_to_both_parents_and_the_ledger():
-    from backend.tests.test_finn_plan_source_observation import _status
-    from datetime import datetime
     config = _bot()
     _, status = _status(_reading(recorded_at=datetime(2026, 12, 31, 7, tzinfo=timezone.utc)))
     setup = dict(setup_id=102, market_id=72, symbol="BTC", pair="BTC/EUR", quote_currency="EUR",
@@ -238,10 +263,47 @@ def test_one_focused_plan_read_binds_status_to_both_parents_and_the_ledger():
     setup["name"] = owner_inventory["setups"][0]["name"] = "One"
     call["arguments"]["setup_name"] = "One"
     extra = other.state_json["responses_exchange"]["tool_trace"][0]["result"]["results"][0]
+    # The supplementary uniqueness scan is owner-wide and has no bot
+    # measurement. A sibling may share the market but not the selected name.
+    member = owner_inventory["setups"][0]["linked_bots"][0]
+    member.pop("bot_snapshot")
+    member.pop("observation_coverage")
+    owner_inventory["setups"].insert(1, {"name": "Other", "setup_id": 404})
+    owner_inventory["coverage"]["source_head_count"] = 2
     call["result"]["results"].append(extra)
     assert _prior_projection(prior)
+    owner_inventory["setups"][1]["name"] = "one"
+    assert _prior_projection(prior) is None
+    owner_inventory["setups"][1]["name"] = "Other"
     extra["data"]["setups"][0]["name"] = "Sibling"
     assert _prior_projection(prior) is None
     call["result"]["results"].pop()
     strategy.update(setup_id=44)
     assert _prior_projection(prior) is None
+
+
+def test_coverage_counts_parents_before_filtering_and_rejects_an_ambiguous_result():
+    prior, data, bot = _prior()
+    data["coverage"]["source_head_count"] = 17
+    data["coverage"]["filters"] = {"asset": "BTC", "timeframe": "1D", "quote_currency": "EUR"}
+    assert _prior_projection(prior)
+    data["setups"].append(dict(data["setups"][0], setup_id=44))
+    assert _prior_projection(prior) is None
+
+
+def test_native_response_never_uses_an_old_trace_collection_or_unobserved_history():
+    prior, data, member = _prior()
+    exchange = prior.state_json["responses_exchange"]
+    trace = exchange["tool_trace"]
+    trace.append(dict(trace[0]))
+    assert _prior_projection(prior) is None
+    trace.pop()
+    member.pop("bot_snapshot")
+    assert _prior_projection(prior) is None
+
+
+def test_an_inventory_without_a_new_measurement_does_not_inflate_status_coverage():
+    frames, fetch = _frame(current=_reading(observed_at=None))
+    data = json.loads(frames[0])["results"][0]["data"]
+    assert data["same_binding_new_read"] is None
+    assert "read_clock" not in data and "last_execution" not in data
