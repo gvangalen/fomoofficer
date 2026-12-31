@@ -340,6 +340,7 @@ class LinkedStrategyData(BaseModel):
     mid_score_percent: Optional[float] = None
     high_score_percent: Optional[float] = None
     benchmark_zone_percents: Optional[List[float]] = None
+    saved_amount_curve: Optional[dict] = None
     dca_score_bands: List[Dict[str, Any]] = Field(default_factory=list)
     level_geometry: Optional[Dict[str, Any]] = None
 
@@ -367,9 +368,9 @@ class LinkedBotData(BaseModel):
     strategy_name: Optional[str] = None
     setup_id: Optional[int] = None
     setup_name: Optional[str] = None
-    is_active: bool = False
+    is_active: Optional[bool] = None
     operational_status: Optional[Literal["active", "paused"]] = None
-    is_live: bool = False
+    is_live: Optional[bool] = None
     mode: Optional[str] = None
     risk_profile: Optional[str] = None
     budget_total_eur: Optional[float] = None
@@ -377,12 +378,26 @@ class LinkedBotData(BaseModel):
     paper_initial_cash_eur: Optional[float] = None
 
 
+class BotExecutionObservation(BaseModel):
+    coverage: Literal["unavailable", "no_verified_fill", "linked_ledger_fill"]
+    fill_status: Optional[Literal["filled", "partial"]] = None
+    environment: Optional[Literal["paper", "live"]] = None
+    side: Optional[Literal["buy", "sell"]] = None
+    recorded_at: Optional[datetime] = None
+    source: Literal["bot_ledger.execute"] = "bot_ledger.execute"
+
+
 class BotStatusData(BaseModel):
+    setup_id: Optional[int] = None
+    strategy_id: Optional[int] = None
+    market_id: Optional[int] = None
+    last_execution: Optional[BotExecutionObservation] = None
+    last_run_source_raw: Optional[str] = None
     bot_id: int
     read_at: Optional[datetime] = None
-    is_active: bool = False
+    is_active: Optional[bool] = None
     operational_status: Optional[Literal["active", "paused"]] = None
-    is_live: bool = False
+    is_live: Optional[bool] = None
     last_run: Optional[datetime] = None
     mode: Optional[str] = None
     risk_profile: Optional[str] = None

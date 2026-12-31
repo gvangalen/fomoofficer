@@ -13,7 +13,8 @@ def test_finn_reads_saved_owner_bot_safety_state_instead_of_planned_label():
         async def get_latest_bot_decision(self, user_id, bot_id):
             assert user_id == 17 and bot_id == 130
             return {
-                "id": 901, "bot_id": 130, "action": "hold", "status": "planned",
+                "id": 901, "bot_id": 130, "setup_id": 41, "strategy_id": 42, "market_id": 43,
+                "saved_environment": "paper", "action": "hold", "status": "planned",
                 "decision_ts": checked_at,
                 "scores_json": {"guardrails_result": {
                     "allowed": False, "adjusted_amount_eur": 0,
@@ -26,7 +27,7 @@ def test_finn_reads_saved_owner_bot_safety_state_instead_of_planned_label():
     adapter.repository = Decisions()
     adapter.bot_service = BotService(object())
     result = asyncio.run(adapter.execute_status(
-        user_id=17, bot={"id": 130, "is_active": True, "is_live": False, "mode": "auto"},
+        user_id=17, bot={"id": 130, "setup_id": 41, "strategy_id": 42, "market_id": 43, "is_active": True, "is_live": False, "mode": "auto"},
     ))
     latest = result["data"].latest_decision
     assert latest["decision_id"] == 901
@@ -40,7 +41,8 @@ def test_finn_bot_status_exposes_legacy_utc_decision_time_explicitly():
         async def get_latest_bot_decision(self, user_id, bot_id):
             assert user_id == 17 and bot_id == 130
             return {
-                "id": 903, "bot_id": bot_id, "action": "hold",
+                "id": 903, "bot_id": bot_id, "setup_id": 41, "strategy_id": 42, "market_id": 43,
+                "saved_environment": "paper", "action": "hold",
                 "status": "planned", "decision_ts": datetime(2026, 11, 7, 9, 12),
                 "scores_json": {},
             }
@@ -49,7 +51,7 @@ def test_finn_bot_status_exposes_legacy_utc_decision_time_explicitly():
     adapter.repository = Decisions()
     adapter.bot_service = BotService(object())
     result = asyncio.run(adapter.execute_status(
-        user_id=17, bot={"id": 130, "is_active": True, "is_live": False,
+        user_id=17, bot={"id": 130, "setup_id": 41, "strategy_id": 42, "market_id": 43, "is_active": True, "is_live": False,
                          "last_run": datetime(2026, 11, 7, 9, 12)},
     ))
     assert result["data"].latest_decision["decision_at"] == datetime(
@@ -67,7 +69,8 @@ def test_finn_keeps_paper_exit_separate_from_assessment_guardrails():
     class Decisions:
         async def get_latest_bot_decision(self, user_id, bot_id):
             return {
-                "id": 902, "bot_id": bot_id, "decision_kind": "paper_exit",
+                "id": 902, "bot_id": bot_id, "setup_id": 41, "strategy_id": 42, "market_id": 43,
+                "decision_kind": "paper_exit",
                 "action": "sell", "status": "executed", "decision_ts": checked_at,
                 "scores_json": {"trigger": "first_target", "position_qty": 1.2},
             }
@@ -76,7 +79,7 @@ def test_finn_keeps_paper_exit_separate_from_assessment_guardrails():
     adapter.repository = Decisions()
     adapter.bot_service = BotService(object())
     latest = asyncio.run(adapter.execute_status(
-        user_id=17, bot={"id": 130, "is_active": True, "is_live": False, "mode": "auto"},
+        user_id=17, bot={"id": 130, "setup_id": 41, "strategy_id": 42, "market_id": 43, "is_active": True, "is_live": False, "mode": "auto"},
     ))["data"].latest_decision
     assert latest["decision_kind"] == "paper_exit"
     assert latest["exit_trigger"] == "first_target"

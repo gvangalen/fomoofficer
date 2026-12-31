@@ -877,6 +877,8 @@ class FinnV2ReasoningContextService:
                     "stop_loss",
                     "targets",
                     "base_amount",
+                    "saved_amount_curve",
+                    "dca_score_bands",
                     "setup_name",
                     "setup_type",
                 ]
@@ -904,7 +906,11 @@ class FinnV2ReasoningContextService:
                 if payload.get(key) is not None
             }
         if tool_name == "read_bot_status":
-            return {key: payload.get(key) for key in ["bot_id", "read_at", "is_active", "operational_status", "is_live", "last_run", "mode", "cadence"] if payload.get(key) is not None}
+            fields = (
+                "bot_id", "strategy_id", "setup_id", "market_id", "read_at", "is_active",
+                "operational_status", "is_live", "last_run", "mode", "cadence", "last_execution",
+            )
+            return {key: payload[key] for key in fields if payload.get(key) is not None}
         if tool_name == "read_watchlist":
             return {
                 "target_asset": payload.get("target_asset"),
