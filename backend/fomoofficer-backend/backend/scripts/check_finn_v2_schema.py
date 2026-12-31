@@ -91,6 +91,7 @@ REQUIRED_FINN_V2_COLUMNS = (
     RequiredColumn("cfo_quality_review_batches", "expired_at", "timestamptz", True),
     RequiredColumn("cfo_quality_review_batches", "imported_at", "timestamptz", False),
     RequiredColumn("finn_v2_runs", "quality_metadata_json", "jsonb", True),
+    RequiredColumn("finn_v2_runs", "quality_signals_json", "jsonb", True),
     RequiredColumn("daily_reports", "score_source_snapshot", "jsonb", True),
     RequiredColumn("daily_scores", "calculated_at", "timestamptz", True),
     RequiredColumn("daily_scores", "indicator_evidence", "jsonb", True),

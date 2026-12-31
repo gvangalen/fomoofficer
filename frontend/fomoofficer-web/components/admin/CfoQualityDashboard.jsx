@@ -166,6 +166,10 @@ export default function CfoQualityDashboard({ initialFilters, onFilterChange } =
             <Metric label={copy.failedRuns} value={number(technical?.failed_runs, locale)} />
           </div>
           {qualityCount(technical?.total_runs) === 0 && <p className="mt-4 text-sm text-slate-500">{copy.noRuns}</p>}
+          {technical?.signals && technical.terminal_runs > 0 && <>
+            <p className="mt-4 text-sm text-slate-600">{copy.turnSignals?.count} <Counts numerator={technical.observed_turns} denominator={technical.terminal_runs} locale={locale} /></p>
+            <TurnSignals copy={copy} data={technical.signals} locale={locale} summary />
+          </>}
           {Number.isFinite(technical?.average_latency_ms) && technical.average_latency_ms >= 0 && <p className="mt-4 text-sm text-slate-500">{copy.latency}: {new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(technical.average_latency_ms)} ms</p>}
         </> : <Empty>{copy.technicalUnavailable}</Empty>}
       </section>
@@ -224,6 +228,31 @@ function ReviewRows({ rows, kind, copy, locale, runtimeTechnical }) {
   return <div className="relative max-h-96 max-w-full overflow-auto"><table className="w-full text-left text-xs"><thead className="sticky top-0 bg-white text-slate-500"><tr><th className="py-3 pr-4 font-medium">{kind === "week" ? copy.periodUtc : copy.release}</th><th className="py-3 pr-4 font-medium">{copy.questions}</th><th className="py-3 pr-4 font-medium">{copy.quality}</th><th className="py-3 font-medium">{copy.coverage}</th></tr></thead><tbody className="divide-y divide-slate-100">{rows.map((row, index) => <tr key={kind === "week" ? row.period || index : row.release_sha || index}><th scope="row" className="whitespace-nowrap py-3 pr-4 font-medium text-slate-700">{kind === "week" ? date(row.period, locale, true) || copy.unknown : qualityVersion(row.release_sha) || copy.unknown}</th><td className="py-3 pr-4 text-slate-600">{number(runtimeTechnical ? row.technical_runs : row.reviews?.selected_questions, locale)}<span className="mt-1 block text-slate-400">{number(row.reviews?.reviewed_questions, locale)} {copy.assessed}</span></td><td className="py-3 pr-4 font-semibold text-slate-700">{rate(row.reviews?.all_four_pass_questions, row.reviews?.fully_assessed_questions, locale, "—")}<span className="mt-1 block font-normal"><Counts numerator={row.reviews?.all_four_pass_questions} denominator={row.reviews?.fully_assessed_questions} locale={locale} /></span></td><td className="py-3 text-slate-600">{rate(row.reviews?.fully_assessed_questions, row.reviews?.selected_questions, locale, "—")}</td></tr>)}</tbody></table></div>;
 }
 
+function TurnSignals({ copy, data, locale, summary = false }) {
+  const labels = copy.turnSignals;
+  if (!labels || !data) return null;
+  const fields = ["sources","handoff","publication","client","clock","booking_time","execution","continuity"];
+  const label = (key) => Object.hasOwn(labels, key) ? labels[key] : copy.unknown;
+  return <section className="mt-5 border-t border-slate-200 pt-4">
+    <h3 className="font-semibold text-slate-900">{labels.title}</h3>
+    <p className="mt-1 text-sm leading-6 text-slate-600">{labels.hint}</p>
+    <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+      {fields.map((field) => <div key={field} className="rounded-lg bg-slate-50 p-3">
+        <dt className="mb-1 font-semibold text-slate-800">{labels[field]}</dt>
+        <dd className="text-slate-600">{summary
+          ? Object.entries(data[field] || {}).filter(([, n]) => n > 0).map(([state, n]) =>
+            <div key={state} className="flex justify-between gap-2"><span>{label(state)}</span><strong>{number(n, locale)}</strong></div>)
+          : label(data[field])}</dd>
+      </div>)}
+    </dl>
+    {!summary && Object.keys(data.reads || {}).length > 0 && <div className="mt-3">
+      <h4 className="text-sm font-semibold text-slate-800">{labels.reads}</h4>
+      <ul className="mt-1 grid gap-2 text-sm sm:grid-cols-2">{Object.entries(data.reads).map(([route, state]) =>
+        <li key={route} className="break-all"><code>{route}</code> · {label(state)}</li>)}</ul>
+    </div>}
+  </section>;
+}
+
 function CaseDetail({ value, copy, locale, ownerId, selfCopy }) {
   if (!value || !qualityCaseRef(value.case_id)) return <p className="text-sm text-slate-500">{copy.caseError}</p>;
   const technical = value.technical || {};
@@ -237,7 +266,8 @@ function CaseDetail({ value, copy, locale, ownerId, selfCopy }) {
     </dl>
     <div className="mt-5 grid gap-3 md:grid-cols-2">{STAGES.map((stage) => { const item = value.steps?.find((row) => row.stage === stage); return <div key={stage} className="rounded-lg border border-slate-200 bg-white p-3"><div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-medium text-slate-700">{copy.stages[stage]}</h4><Status value={item?.status} copy={copy} /></div><p className="mt-2 text-xs text-slate-500">{reasonLabel(item?.reason_code)}</p></div>; })}</div>
     <p className="mt-4 text-xs text-slate-500">{copy.firstFailures}: <span className="font-semibold text-slate-700">{copy.stages[value.first_observed_failure] || (value.steps?.length === 4 && value.steps.every((item) => ["PASS", "NOT_APPLICABLE"].includes(item.status)) ? copy.noObservedFailure : copy.unknown)}</span></p>
-    <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">{[[copy.technicalStatus, copy.technicalStatuses[technical.run_status] || copy.unknown], [copy.configuredModel, typeof technical.configured_model_id === "string" && /^[A-Za-z][A-Za-z0-9_.:-]{0,79}$/.test(technical.configured_model_id) ? technical.configured_model_id : copy.unknown], [copy.actualModel, copy.unknown], [copy.publicationParity, copy.statuses[qualityStatus(technical.publication_parity)]], [copy.clientReceipt, copy.statuses[qualityStatus(technical.client_receipt)]], [copy.uiObservation, copy.statuses[qualityStatus(technical.ui_observation)]]].map(([label, text]) => <div key={label}><dt className="text-slate-500">{label}</dt><dd className="mt-1 font-medium text-slate-700">{text}</dd></div>)}</dl>
+    <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4">{[[copy.technicalStatus, copy.technicalStatuses[technical.run_status] || copy.unknown], [copy.configuredModel, typeof technical.configured_model_id === "string" && /^[A-Za-z][A-Za-z0-9_.:-]{0,79}$/.test(technical.configured_model_id) ? technical.configured_model_id : copy.unknown], [copy.actualModel, copy.unknown], ...(!technical.signals?.v ? [[copy.publicationParity, copy.statuses[qualityStatus(technical.publication_parity)]], [copy.clientReceipt, copy.statuses[qualityStatus(technical.client_receipt)]]] : []), [copy.uiObservation, copy.statuses[qualityStatus(technical.ui_observation)]]].map(([label, text]) => <div key={label}><dt className="text-slate-500">{label}</dt><dd className="mt-1 font-medium text-slate-700">{text}</dd></div>)}</dl>
+    {technical.signals?.v && <TurnSignals data={technical.signals} copy={copy} locale={locale} />}
     {value.provenance && <div className="mt-5 border-t border-slate-200 pt-4 text-xs"><p className="font-semibold text-slate-600">{copy.provenance}</p><p className="mt-2 break-all text-slate-500">{copy.reportDigest}: <span className="font-mono">{/^[a-f0-9]{64}$/.test(value.provenance.report_sha256 || "") ? value.provenance.report_sha256 : copy.unknown}</span></p><p className="mt-2 text-slate-500">{copy.evidenceCommit}: <span className="font-mono">{qualityVersion(value.provenance.evidence_commit_sha) || copy.unknown}</span></p></div>}
   </>;
 }

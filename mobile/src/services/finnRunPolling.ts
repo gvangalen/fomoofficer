@@ -1,4 +1,22 @@
+// Acknowledgement is local and one-shot. Replayed history has no fresh mount callback.
+export function receiptOnLayout(run: FinnRunEnvelope, requested: string,
+  report: (fields: { surface: 'mobile'; equal: boolean; completed_at: string }) => Promise<unknown>) {
+  const stamp = run.completed_at;
+  const original = run.response?.content;
+  if (!requested || run.run_id !== requested || !stamp || !original?.trim()
+      || !['completed', 'clarification_required'].includes(run.status)) return undefined;
+  let sent = false;
+  return (id?: string, value?: string) => {
+    if (sent || id !== requested || typeof value !== 'string') return;
+    sent = true;
+    try {
+      void report({surface: 'mobile', equal: value === original, completed_at: stamp}).catch(() => {});
+    } catch { /* Missing evidence does not block the response. */ }
+  };
+}
+
 export type FinnRunEnvelope = {
+  completed_at?: string | null;
   run_id: string;
   conversation_id?: string | null;
   status: string;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { planChoicesFromRun, pollFinnRun, proposalActionFromRun } from '../src/services/finnRunPolling.ts';
+import { receiptOnLayout, planChoicesFromRun, pollFinnRun, proposalActionFromRun } from '../src/services/finnRunPolling.ts';
 
 test('only a completed, confirmable V2 run exposes its owner-bound proposal', () => {
   const response = { proposal_id: 'proposal-123', confirmation_required: true, mode: 'action' };
@@ -69,5 +69,26 @@ test('a read-only choice has no proposal action and requires the completed run',
   for (const change of [{ mode: 'PROPOSE' }, { proposal_id: 'pending' },
     { confirmation_required: true }, { plan_choices: [] }]) {
     assert.equal(planChoicesFromRun({ ...run, response: { ...run.response, ...change } }), undefined);
+  }
+});
+
+test('fresh mounted replies and clarifications can report once, stale or absent layouts cannot', () => {
+  const calls = [];
+  const send = async (data) => calls.push(data);
+  const completed_at = '2026-12-29T11:33:34.446182Z';
+  for (const status of ['completed','clarification_required']) {
+    const run = {run_id:'r1', completed_at, status, response:{content:'PRIVATE'}};
+    const layout = receiptOnLayout(run,'r1',send);
+    const count = calls.length;
+    layout('earlier','PRIVATE');
+    layout('r1',undefined);
+    assert.equal(calls.length,count);
+    layout('r1',status === 'completed' ? 'PRIVATE' : 'different');
+    layout('r1','duplicate');
+    assert.equal(calls.length,count+1);
+    assert.deepEqual(calls.at(-1),{surface:'mobile',completed_at,equal:status==='completed'});
+    assert.equal(receiptOnLayout(run,'outdated',send), undefined);
+    assert.equal(receiptOnLayout({...run,status:'processing'},'r1',send),undefined);
+    assert.equal(receiptOnLayout({...run,completed_at:null},'r1',send),undefined);
   }
 });

@@ -26,7 +26,7 @@ import { useIntelligenceContext } from '../../contexts/ActiveIntelligenceContext
 import { preferenceColors, useAppPreferences } from '../../preferences/AppPreferencesProvider';
 import { mapAssistantEnvelopeToFeedItems } from '../../services/assistantEnvelopeMapper';
 import { coachFeedDraftWasEdited } from '../../services/coachFeedDiscussion';
-import { assistantApi } from '../../services/tradamindApi';
+import { assistantApi, turnReceipts } from '../../services/tradamindApi';
 import { shouldRemoveAnswerFeedback } from '../../services/answerFeedbackState';
 import type { FinnManualTradePlanRecord, FinnV2ProposalSummary } from '../../services/tradamindApi';
 import { FinnV2ProposalReviewSheetContent } from '../sheets/SheetContent';
@@ -53,6 +53,8 @@ type FinnOverlaySheetProps = {
   onSessionIdChange: Dispatch<SetStateAction<string | null>>;
   onNewConversation: () => void;
 };
+
+const mountedReceipts = new WeakMap<object, (id?: string, text?: string) => void>();
 
 function renderAssistantText(value: string) {
   return value.split(/(\*\*[^*\n]+\*\*)/g).map((part, index) =>
@@ -249,6 +251,8 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
         ? { plan_choice: planChoice } : requestContext, history, sessionId, controller.signal);
       if (requestId !== requestSequence.current) return;
       const mapped = mapAssistantEnvelopeToFeedItems(envelope).filter((item) => item.type === 'message');
+      const receipt = turnReceipts.get(envelope);
+      if (receipt && mapped[0]?.role === 'assistant') mountedReceipts.set(mapped[0], receipt);
       setMessages((current) => [...current, ...mapped]);
       const proposalAction = envelope.actions?.find((action) => action.type === 'v2_proposal' && action.requires_confirmation);
       const proposalId = proposalAction?.type === 'v2_proposal' ? proposalAction.proposal_id : null;
@@ -445,7 +449,11 @@ export function FinnOverlaySheet({ synchronize = false, focusInput = false, focu
                           },
                         ]}
                       >
-                        <Text style={[styles.messageText, { color: colors.text }]}>
+                        <Text onLayout={mountedReceipts.has(item) ? () => {
+                          const report = mountedReceipts.get(item);
+                          mountedReceipts.delete(item);
+                          report?.(item.runId, item.text);
+                        } : undefined} style={[styles.messageText, { color: colors.text }]}>
                           {isUser ? item.text : renderAssistantText(item.text)}
                         </Text>
                         {!isUser && item === visibleMessages.at(-1) && item.journeyReply ? <>

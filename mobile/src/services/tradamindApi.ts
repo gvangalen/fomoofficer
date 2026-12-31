@@ -1,6 +1,6 @@
 import { AssistantEnvelope, AssistantHistoryMessage, AssistantRuntimeContext } from '../types/assistant';
 import { apiClient } from './apiClient';
-import { planChoicesFromRun, pollFinnRun, proposalActionFromRun, type FinnRunEnvelope } from './finnRunPolling';
+import { receiptOnLayout, planChoicesFromRun, pollFinnRun, proposalActionFromRun, type FinnRunEnvelope } from './finnRunPolling';
 
 export type AssistantPreferencesResponse = {
   preferences: Record<string, unknown>;
@@ -358,6 +358,9 @@ export type IntelligenceWeightsPayload = {
   technical: number;
 };
 
+// The ephemeral handoff is never serialized into conversation history.
+export const turnReceipts = new WeakMap<AssistantEnvelope, (id?: string, value?: string) => void>();
+
 export const assistantApi = {
   manualTradePlans() {
     return apiClient.get<{ items: FinnManualTradePlanRecord[] }>('/api/assistant/v2/manual-trade-plans');
@@ -401,7 +404,7 @@ export const assistantApi = {
     }
     if (!content) throw new Error('CFO gaf geen afgerond antwoord terug. Probeer het opnieuw.');
     const proposalAction = proposalActionFromRun(run);
-    return {
+    const envelope = {
       ...initial,
       response: content,
       plan_choices: planChoicesFromRun(run),
@@ -413,6 +416,13 @@ export const assistantApi = {
       actions: proposalAction ? [proposalAction] : [],
       next_best_action: run.response?.next_step?.title || null,
     } satisfies AssistantEnvelope;
+    const receipt = receiptOnLayout(run, runId, (flags) =>
+      apiClient.request(`/api/assistant/v2/runs/${encodeURIComponent(runId)}/receipt`, {
+        method: 'POST', timeoutMs: 4500, skipRefresh: true, observationOnly: true,
+        body: flags,
+      }));
+    if (receipt) turnReceipts.set(envelope, receipt);
+    return envelope;
   },
 
   v2Proposal(proposalId: string) {

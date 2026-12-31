@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from backend.services.cfo_turn_signals import observe as measure_turn
 from copy import deepcopy
 import json
 import re
@@ -1284,6 +1285,7 @@ class FinnResponsesLoop:
                     self.client.with_options(max_retries=0, timeout=provider_timeout)
                     if hasattr(self.client, "with_options") else self.client
                 )
+                measure_turn("request")
                 provider_task = asyncio.create_task(observed_responses_create(provider_client, **kwargs))
                 completed, _ = await asyncio.wait({provider_task}, timeout=provider_timeout)
                 if provider_task not in completed:
@@ -1312,6 +1314,7 @@ class FinnResponsesLoop:
                         )
                     raise FinnResponsesError("responses_provider_timeout")
                 response = await provider_task
+                measure_turn('accepted', kwargs.get('input'))
                 provider_elapsed_ms = round((time.perf_counter() - provider_started) * 1000, 2)
                 logger.info(
                     "FINN Responses provider round completed in %.2fs, round=%d",
@@ -1456,6 +1459,7 @@ class FinnResponsesLoop:
                 logger.info("FINN Responses answer extraction starting")
                 answer = (_native_final_message_text(response) if native_read_turn
                           else _final_message_text(response))
+                measure_turn("provider_answer", response, response_id)
                 if model_led_coach:
                     sdk_text = getattr(response, "output_text", None)
                     await self._observe_private({
@@ -1726,6 +1730,8 @@ class FinnResponsesLoop:
                         if fields:
                             model_visible["profile_form_fields"] = fields
                 serialized_output = json.dumps(model_visible, default=str)
+                if tool_name in self.catalog.read_tools:
+                    measure_turn("read", output, model_visible, serialized_output)
                 if model_led_coach and not self.catalog.is_proposal_tool(tool_name):
                     await self._observe_private({
                         "kind": "tool_model_view", "content": serialized_output,
@@ -1869,9 +1875,11 @@ class FinnResponsesLoop:
                 try:
                     client = (self.client.with_options(max_retries=0, timeout=attempt_timeout)
                               if hasattr(self.client, "with_options") else self.client)
+                    measure_turn("request")
                     response = await asyncio.wait_for(observed_responses_create(client, **{
                         **deepcopy(request_kwargs), "max_output_tokens": attempt_limit,
                     }), timeout=attempt_timeout)
+                    measure_turn("accepted", request_kwargs.get("input"))
                 except asyncio.TimeoutError:
                     failure, code = _read_provider_request_failure(
                         round_index=round_index + 1,
@@ -1920,6 +1928,7 @@ class FinnResponsesLoop:
                 raise FinnResponsesError("data_only_read_round_limit")
             if not calls:
                 text = getattr(response, "output_text", None)
+                measure_turn("answer", text, response_id)
                 if not isinstance(text, str) or not text.strip():
                     raise FinnResponsesError("data_only_read_empty_answer")
                 await self._observe_private({
@@ -1982,6 +1991,7 @@ class FinnResponsesLoop:
                 from backend.services.finn_v2_data_only_read import _read_time_provenance
                 model_data = _read_time_provenance(model_data)
                 serialized = json.dumps(model_data, ensure_ascii=False, allow_nan=False)
+                measure_turn("read", result, model_data, serialized)
                 await self._observe_private({
                     "kind": "tool_model_view", "content": serialized,
                     "metadata": {"provider_response_id": response_id,

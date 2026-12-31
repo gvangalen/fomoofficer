@@ -11196,6 +11196,8 @@ class FinnResponsesFrontDoor:
             measured = await self.reads.refresh_status_context(
                 previous_response, verified_subject_context)
             if measured:
+                from backend.services.cfo_turn_signals import observe
+                observe("refresh", measured)
                 verified_turn = {**verified_turn, "current_read_for_preceding_bot_only": measured}
         continued_bot_id = focused_bot_id(message, previous_response)
         loop_started = monotonic()

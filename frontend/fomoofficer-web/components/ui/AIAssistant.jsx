@@ -7,7 +7,8 @@ import { appendConversationSuffix, hasUnseenConversationReview } from "@/lib/con
 import React, { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
-import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, saveFinnAnswerFeedback, deleteFinnAnswerFeedback, consentFinnLiveDiagnostic, stopFinnLiveDiagnostic, recordFinnLiveDiagnosticReceipt, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
+import { cancelFinnV2Proposal, cancelFinnV2Run, confirmAndExecuteFinnV2Proposal, getAssistantPreferences, getFinnV2Conversations, getFinnV2ConversationDetail, updateAssistantPreferences, assistantChatStream, abortAssistantChatStream, fetchFinnV2Proposal, fetchFinnV2Run, recordTurnReceipt, fetchFinnManualTradePlans, waitForFinnV2TerminalSse, recordFinnAdviceDecision, deleteFinnAdviceDecision, saveFinnAnswerFeedback, deleteFinnAnswerFeedback, consentFinnLiveDiagnostic, stopFinnLiveDiagnostic, recordFinnLiveDiagnosticReceipt, dismissFinnMemoryCandidate, listFinnMemoryItems, editFinnMemoryItem, withdrawFinnMemoryItem } from "@/lib/api/ai";
+import { turnReceipt } from "@/lib/finnTurnReceipt.mjs";
 import { Send, Shield, Loader2, X, Bot, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal, History, Maximize2, Minimize2, Square, Copy, Check, MoreHorizontal, ThumbsUp, ThumbsDown } from "lucide-react";
 import { useAsset } from "@/app/providers/AssetProvider";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -1470,6 +1471,7 @@ function AIAssistantContent({
           }
         : null;
       const terminalText = verified?.content || "Ik kan deze CFO-run nu niet veilig afronden.";
+      const reportCommit = turnReceipt(run, runId, recordTurnReceipt);
       const requiresNamedTargetReview = [
         "delete_setup", "delete_strategy", "delete_bot", "deactivate_bot",
         "activate_paper_bot", "activate_live_bot",
@@ -1482,6 +1484,7 @@ function AIAssistantContent({
           ? {
               ...message,
               text: terminalText,
+              reportCommit,
               memoryOffer: run?.status === "completed" && typeof verified?.memory_offer === "string"
                 ? verified.memory_offer : null,
               memoryOfferId: run?.status === "completed" ? verified?.memory_offer_id : null,
@@ -3409,7 +3412,9 @@ function AIAssistantContent({
                     ? "rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
                     : "text-foreground dark:text-slate-100"
                 }`}>
-                <p data-finn-diagnostic-answer={diagnosticLink && diagnosticConsent && m.role === "assistant"
+                <p ref={m.role === "assistant" && typeof m.reportCommit === "function"
+                    ? (element) => { m.reportCommit(element, m.state?.run_id, m.text); } : undefined}
+                   data-finn-diagnostic-answer={diagnosticLink && diagnosticConsent && m.role === "assistant"
                     ? m.state?.run_id : undefined}
                    className={`whitespace-pre-line break-words text-[15px] ${dock ? "leading-relaxed" : "leading-7"}`}>
                   {m.role === "assistant"
