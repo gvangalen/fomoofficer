@@ -35,7 +35,44 @@ class RequiredIndex:
     index_name: str
 
 
+REQUIRED_FINN_V2_TRIGGERS = (
+    ("cfo_self_assessment_cases", "cfo_self_case_immutable_trg"),
+    ("cfo_self_assessment_reviews", "cfo_self_review_immutable_trg"),
+    ("finn_v2_runs", "cfo_self_source_erasure_trg"),
+    ("finn_v2_runtime_contracts", "cfo_self_projection_erasure_trg"),
+)
+
 REQUIRED_FINN_V2_COLUMNS = (
+    RequiredColumn("cfo_self_assessment_cases", "consent_version", "text", False),
+    RequiredColumn("cfo_self_assessment_cases", "consented_at", "timestamptz", False),
+    RequiredColumn("cfo_self_assessment_cases", "id", "uuid", False),
+    RequiredColumn("cfo_self_assessment_cases", "owner_user_id", "int4", False),
+    RequiredColumn("cfo_self_assessment_cases", "source_run_id", "varchar", False),
+    RequiredColumn("cfo_self_assessment_cases", "source_fingerprint", "text", False),
+    RequiredColumn("cfo_self_assessment_cases", "question_sha256", "text", False),
+    RequiredColumn("cfo_self_assessment_cases", "answer_sha256", "text", False),
+    RequiredColumn("cfo_self_assessment_cases", "source_created_at", "timestamptz", False),
+    RequiredColumn("cfo_self_assessment_cases", "source_completed_at", "timestamptz", False),
+    RequiredColumn("cfo_self_assessment_cases", "intake_release_sha", "text", True),
+    RequiredColumn("cfo_self_assessment_cases", "configured_model_id", "text", True),
+    RequiredColumn("cfo_self_assessment_cases", "question_snapshot", "text", True),
+    RequiredColumn("cfo_self_assessment_cases", "answer_snapshot", "text", True),
+    RequiredColumn("cfo_self_assessment_cases", "expected_result", "text", True),
+    RequiredColumn("cfo_self_assessment_cases", "created_at", "timestamptz", False),
+    RequiredColumn("cfo_self_assessment_cases", "expires_at", "timestamptz", False),
+    RequiredColumn("cfo_self_assessment_cases", "revision", "int4", False),
+    RequiredColumn("cfo_self_assessment_cases", "erased_at", "timestamptz", True),
+    RequiredColumn("cfo_self_assessment_cases", "erase_reason", "text", True),
+    RequiredColumn("cfo_self_assessment_reviews", "id", "uuid", False),
+    RequiredColumn("cfo_self_assessment_reviews", "case_id", "uuid", False),
+    RequiredColumn("cfo_self_assessment_reviews", "reviewer_user_id", "int4", False),
+    RequiredColumn("cfo_self_assessment_reviews", "revision", "int4", False),
+    RequiredColumn("cfo_self_assessment_reviews", "request_id", "uuid", False),
+    RequiredColumn("cfo_self_assessment_reviews", "request_sha256", "text", False),
+    RequiredColumn("cfo_self_assessment_reviews", "source_fingerprint", "text", False),
+    RequiredColumn("cfo_self_assessment_reviews", "statuses_json", "jsonb", False),
+    RequiredColumn("cfo_self_assessment_reviews", "notes_json", "jsonb", False),
+    RequiredColumn("cfo_self_assessment_reviews", "reviewed_at", "timestamptz", False),
     RequiredColumn("cfo_quality_review_batches", "batch_id", "uuid", False),
     RequiredColumn("cfo_quality_review_batches", "revision", "int4", False),
     RequiredColumn("cfo_quality_review_batches", "supersedes_batch_id", "uuid", True),
@@ -191,6 +228,9 @@ REQUIRED_FINN_V2_CONSTRAINTS = (
 )
 
 REQUIRED_FINN_V2_INDEXES = (
+    RequiredIndex("cfo_self_assessment_cases", "ix_cfo_self_cases_owner_created"),
+    RequiredIndex("cfo_self_assessment_cases", "ix_cfo_self_cases_expiry"),
+    RequiredIndex("cfo_self_assessment_reviews", "ix_cfo_self_reviews_case_revision"),
     RequiredIndex("finn_v2_runs", "ix_finn_quality_created"),
     RequiredIndex("finn_v2_runs", "ix_finn_quality_release_created"),
     RequiredIndex("cfo_quality_review_batches", "ix_cfo_quality_batch_period"),
@@ -258,6 +298,10 @@ def _index_exists(cursor: Any, required: RequiredIndex) -> bool:
 def assert_finn_v2_schema(connection: Any) -> None:
     """Validate the minimum schema contract required before starting FINN V2."""
     with connection.cursor() as cursor:
+        for table_name, trigger_name in REQUIRED_FINN_V2_TRIGGERS:
+            cursor.execute("SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass(%s) AND tgname=%s AND NOT tgisinternal AND tgenabled IN ('O','A')", (table_name, trigger_name))
+            if cursor.fetchone() is None:
+                raise FinnV2SchemaHealthError(f"finn_v2_schema_missing_trigger:{table_name}.{trigger_name}")
         for required in REQUIRED_FINN_V2_COLUMNS:
             metadata = _column_metadata(cursor, required)
             if metadata is None:

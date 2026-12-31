@@ -123,7 +123,7 @@ export default function AdminShell({ children }) {
               {i > 0 && <p>{i === 1 ? copy.management : copy.future}</p>}
               {group.map(([name, Icon]) => (
                 <Link key={name} prefetch={false} href={adminRoutes[name]} onClick={() => setOpen(false)}
-                  aria-current={section === name ? "page" : undefined}>
+                  aria-current={section === name || (name === "quality" && section === "selfAssessment") ? "page" : undefined}>
                   <Icon size={20} aria-hidden="true" />{copy[name]}
                 </Link>
               ))}
@@ -138,6 +138,7 @@ export default function AdminShell({ children }) {
             <Link href="/admin" prefetch={false}>{copy.title}</Link>
             <ChevronRight size={16} aria-hidden="true" />
             {section === "quality" && <><Link href="/admin/ai" prefetch={false}>{copy.ai}</Link><ChevronRight size={16} aria-hidden="true" /></>}
+            {section === "selfAssessment" && <><Link href={adminRoutes.quality} prefetch={false}>{copy.quality}</Link><ChevronRight size={16} aria-hidden="true" /></>}
             <span>{copy[section]}</span>
           </nav>
           <button type="button" disabled={signingOut} onClick={signOut} aria-label={copy.logout} title={copy.logout}>

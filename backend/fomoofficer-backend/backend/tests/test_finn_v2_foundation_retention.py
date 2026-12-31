@@ -13,6 +13,8 @@ class _FakeSession:
     def __init__(self):
         self.private_audit_cutoffs = []
         self.quality_case_cutoffs = []
+        self.self_case_cutoffs = []
+        self.self_erasure_queries = []
 
     def begin_nested(self):
         return _NestedTxn()
@@ -24,11 +26,17 @@ class _FakeSession:
                 assert "FROM finn_v2_runs AS run" in str(query)
                 assert "contract.user_id = run.user_id" in str(query)
                 self.private_audit_cutoffs.append(params["cutoff"])
+            elif "UPDATE cfo_self_assessment_cases" in str(query):
+                self.self_case_cutoffs.append(params["cutoff"])
+                assert "question_snapshot=NULL,answer_snapshot=NULL,expected_result=NULL" in str(query)
+                assert "r.user_id=c.owner_user_id" in str(query)
             elif "cfo_quality_review_batches" in str(query):
                 self.quality_case_cutoffs.append(params["cutoff"])
                 assert "cases_json=NULL" in str(query) or "DELETE FROM cfo_quality_review_batches" in str(query)
             else:
                 assert "finn_memory_candidates" in str(query) or "finn_advice_decisions" in str(query)
+        if "cfo_self_assessment_" in str(query):
+            self.self_erasure_queries.append(str(query))
         class Result:
             rowcount = 0
             def scalars(self):
@@ -90,3 +98,10 @@ def test_retention_redacts_old_messages_and_deletes_old_traces():
     assert len(repo.quality_redact_calls) == 1
     assert len(session.quality_case_cutoffs) == 2
     assert repo.quality_redact_calls[0] < repo.redact_calls[0]
+
+    assert result["self_assessments_expired"] == {"cases_erased":0,"review_notes_erased":0,"tombstones_deleted":0}
+    assert len(session.self_case_cutoffs) == 1
+    assert abs((session.self_case_cutoffs[0] - repo.redact_calls[0]).total_seconds()) < 1
+    assert len(session.self_erasure_queries) == 3
+    assert "SET notes_json='{}'" in session.self_erasure_queries[1]
+    assert "revision" not in session.self_erasure_queries[1]

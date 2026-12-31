@@ -10717,6 +10717,8 @@ class FinnV2RunService:
         quality_redacted = await self.runs.redact_quality_metadata_older_than(quality_cutoff)
         from backend.services.cfo_quality_retention import expire_quality_reviews
         quality_reviews_expired = await expire_quality_reviews(self.session)
+        from backend.services.cfo_self_assessment_service import expire_self_assessments
+        self_assessments_expired = await expire_self_assessments(self.session, message_days=message_days)
         redacted = await self.runs.redact_messages_older_than(message_cutoff)
         deleted = await self.runs.delete_traces_older_than(trace_cutoff)
         tool_retention = await self.tools.apply_retention()
@@ -10727,6 +10729,7 @@ class FinnV2RunService:
         return {"messages_redacted": redacted, "traces_deleted": deleted,
                 "quality_metadata_redacted": quality_redacted,
                 "quality_reviews_expired": quality_reviews_expired,
+                "self_assessments_expired": self_assessments_expired,
                 "private_coach_audits_redacted": private_audit_retention.rowcount,
                 "memory_candidates_expired": candidate_retention.rowcount,
                 "advice_snapshots_redacted": advice_retention.rowcount,
