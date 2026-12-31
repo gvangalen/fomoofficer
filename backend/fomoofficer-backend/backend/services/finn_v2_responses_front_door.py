@@ -4367,7 +4367,9 @@ class FinnResponsesFrontDoor:
         return replace(result, shared_main_proposal_handoff=True,
                        native_entry_snapshot=deepcopy(snapshot))
 
-    async def _run_native_read(self, **kwargs: Any) -> FinnResponsesFrontDoorResult:
+    async def _run_native_read(
+        self, *, preceding_observation: dict[str, Any] | None = None, **kwargs: Any,
+    ) -> FinnResponsesFrontDoorResult:
         """Let Main choose an owner READ or one registry-backed proposal.
 
         The read publisher is available only if Main selected no proposal.
@@ -4496,7 +4498,7 @@ class FinnResponsesFrontDoor:
             or explicit_no_write_directive(message)
         )
         read_context: list[dict[str, Any]] = []
-        observation = kwargs.get("preceding_observation")
+        observation = preceding_observation
         can_compare = (observation is not None and not selection
                 and not confirmed_strategy_reference
                 and not kwargs.get("confirmed_action_next_step")

@@ -479,9 +479,11 @@ def test_front_door_handoff_uses_fresh_owner_state_and_existing_action_route(mon
     front._run = existing_route
     result = asyncio.run(front.run(
         message="Voeg AAPL toe aan mijn watchlist.", conversation_context={}, locale="nl",
+        preceding_observation={"opaque_read_only": True},
     ))
     assert result.shared_main_proposal_handoff is True
     assert result.proposal_analysis is selected
+    assert "preceding_observation" not in observed
     assert observed["server_selected_operation_id"] == "watchlist_add"
     assert observed["server_selected_remaining_tool_rounds"] == 4
     assert observed["server_selected_remaining_tool_calls"] == 9
