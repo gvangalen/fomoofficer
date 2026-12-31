@@ -308,3 +308,20 @@ def test_an_inventory_without_a_new_measurement_does_not_inflate_status_coverage
     assert data["same_binding_new_read"] is None
     assert data.get("read_clock", {}).get("zone_verified") is not True
     assert "last_execution" not in data
+
+
+
+@pytest.mark.parametrize("with_observation", [True, False])
+def test_action_front_door_never_receives_a_plan_reader_capability_or_even_its_null_argument(with_observation):
+    """The canonical service submits this keyword even on the first turn."""
+    from unittest.mock import patch
+    front = FinnResponsesFrontDoor(client=object(), session=object(), user_id=7, run_id="action",
+                                   conversation_id="one", model_led_coach=True)
+    prior = _prior()[0]
+    with patch.object(front, "_native_read_entry_allowed", return_value=False), \
+            patch.object(front, "_run", new=AsyncMock(return_value="unchanged")) as operation:
+        result = asyncio.run(front.run(
+            message="Maak een strategie", conversation_context={},
+            preceding_observation=_prior_projection(prior) if with_observation else None))
+    assert result == "unchanged"
+    assert operation.await_args.kwargs == {"message": "Maak een strategie", "conversation_context": {}}

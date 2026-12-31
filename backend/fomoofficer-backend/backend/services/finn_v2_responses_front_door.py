@@ -3573,6 +3573,7 @@ class FinnResponsesFrontDoor:
         data_only_read_authorized = kwargs.pop("data_only_read_authorized", False)
         confirmed_strategy_reference = kwargs.pop("confirmed_strategy_reference", None)
         native_entry_snapshot = kwargs.pop("native_entry_snapshot", None)
+        observation = kwargs.pop("preceding_observation", None)
         # This server-only selection is consumed exclusively by the native READ
         # path. Never forward even a null selection to a legacy action handler.
         selection = kwargs.pop("verified_plan_choice", None)
@@ -3596,7 +3597,7 @@ class FinnResponsesFrontDoor:
         if self._native_read_entry_allowed(kwargs, facts=None):
             return await self._run_native_read(
                 **kwargs, confirmed_strategy_reference=confirmed_strategy_reference,
-                native_entry_snapshot=native_entry_snapshot,
+                native_entry_snapshot=native_entry_snapshot, preceding_observation=observation,
             )
         facts = FinnV2RequestPreprocessorService().preprocess(message=message)
         read_only = (facts.action_polarity in {"read", "evaluate"}
