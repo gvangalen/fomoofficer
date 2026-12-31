@@ -544,6 +544,9 @@ class FinnResponsesLoop:
         prior_visible_turns: tuple[dict[str, str], ...] = (),
         workspace_context: dict[str, Any] | None = None,
         verified_subject_context: dict[str, Any] | None = None,
+        preceding_observation: dict[str, Any] | None = None,
+        observation_owner: int | None = None,
+        observation_run: str | None = None,
         verified_plan_choice: dict[str, Any] | None = None,
         confirmed_action_read_context: dict[str, str] | None = None,
         confirmed_action_next_step: dict[str, str] | None = None,
@@ -709,6 +712,7 @@ class FinnResponsesLoop:
         # Provider response storage is disabled. Prior turns are reconstructed only
         # from our bounded, verified local context, never a remote response cursor.
         prior_id = None
+        comparison_delivered = False
         trace: list[dict[str, Any]] = []
         seen_call_ids: set[str] = set()
         proposal_selected = False
@@ -775,6 +779,9 @@ class FinnResponsesLoop:
             if not (native_read_turn and confirmed_action_read_context):
                 definitions = [item for item in definitions
                                if item["name"] != "get_previous_confirmed_strategy"]
+            if comparison_delivered:
+                # A comparison may never seed a later proposal or confirmation.
+                definitions = [item for item in definitions if not self.catalog.is_proposal_tool(item["name"])]
             if not open_draft_available:
                 definitions = [
                     item for item in definitions
@@ -1554,6 +1561,8 @@ class FinnResponsesLoop:
                 # tool; a proposal must be the frame's sole call.
                 proposal_calls = [item for item in calls if self.catalog.is_proposal_tool(
                     str(getattr(item, "name", "") or ""))]
+                if comparison_delivered and proposal_calls:
+                    raise FinnResponsesError("responses_invalid_tool_frame")
                 if proposal_calls and len(calls) != 1:
                     raise FinnResponsesError("responses_mixed_proposal_frame")
                 frame_ids: set[str] = set()
@@ -1729,6 +1738,28 @@ class FinnResponsesLoop:
                         fields = profile_form_fields(model_visible, locale)
                         if fields:
                             model_visible["profile_form_fields"] = fields
+
+                if (preceding_observation is not None and len(trace) == 1 and len(calls) == 1
+                        and native_read_turn and model_led_coach and read_only_turn
+                        and not verified_plan_choice and model_output is None and isinstance(model_visible, dict)
+                        and isinstance(output, dict) and output.get("status") == "completed"):
+                    # Join only to the independently selected current READ.
+                    # Never put history in the trace, a selector or a draft.
+                    from .finn_v2_plan_observation import comparison_projection
+                    continuity = comparison_projection(
+                        preceding_observation, trace[0], owner=observation_owner, run_id=observation_run)
+                    if continuity is not None:
+                        model_visible = {
+                            **model_visible, "same_plan_history": continuity,
+                            "comparison_basis": (
+                                "Compare only these two observations of this exact plan if relevant. "
+                                "Earlier terms are historical only. State the configuration read time with "
+                                "zone separately from any ledger booking. A schedule or an operational "
+                                "status does not establish a fill or a current execution. An unavailable "
+                                "clock is unknown. A choice, decision, booking and execution are distinct."
+                            ),
+                        }
+                        comparison_delivered = True
                 serialized_output = json.dumps(model_visible, default=str)
                 if tool_name in self.catalog.read_tools:
                     measure_turn("read", output, model_visible, serialized_output)

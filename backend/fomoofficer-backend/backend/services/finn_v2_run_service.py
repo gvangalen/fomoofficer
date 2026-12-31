@@ -7780,6 +7780,15 @@ class FinnV2RunService:
                 latest, user_id=user_id, conversation_id=conversation_id,
             ))
             user = await session.get(User, user_id)
+            # The model-owned read boundary deliberately drops prose authority
+            # and tool history. Project only an independent server observation.
+            from backend.services.finn_v2_plan_observation import preceding_plan
+            plan_observation = None
+            if (preceding_visible and preceding and preceding_visible["run_id"] == preceding.run_id
+                    and not foreign_account_data_requested(run.message)):
+                plan_observation = preceding_plan(
+                    preceding, owner=user_id, conversation=conversation_id, preceding_id=preceding.run_id)
+
             locale = _capability_turn_locale(
                 run, context, (user.ai_preferences or {}).get("locale") if user else None,
             )
@@ -7835,6 +7844,7 @@ class FinnV2RunService:
             message=message, conversation_context=context,
             native_entry_snapshot=snapshot,
             previous_response=previous, prior_visible_turns=prior_visible_turns,
+            preceding_observation=plan_observation,
             workspace_hints=workspace_hints,
             workspace_context=workspace_navigation_hint(workspace_hints),
             confirmed_strategy_reference=confirmed_strategy_reference,
