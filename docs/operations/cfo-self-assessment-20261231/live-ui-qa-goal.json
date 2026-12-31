@@ -1,6 +1,6 @@
 {
   "schema_version": "cfo_self_live_readonly_qa_goal.v1",
-  "phase": "READY",
+  "phase": "PAUSED_MANUAL_ADMIN_SIGNIN",
   "deployed_sha": "8b960e55b0060dfafae8c1b90cc8331c596cab11",
   "application_tested_source": "1e7bccfc6b6fdbe5c8be2d4b02e6a54e5a1b332b",
   "matrix_path": "independent-live-readonly-matrix.json",
@@ -44,5 +44,7 @@
   ],
   "missing_signin": "pause safely for normal manual owner sign-in; do not bypass",
   "live_write_chain": "UNTESTED; local normal-auth API/PG evidence separate",
-  "final_verdict": "PENDING"
+  "final_verdict": "PENDING",
+  "operator_sha256": "97589b357d93ee3843f7b36f1af580b99452a179192d9551de2c70061fe7569b",
+  "matrix_cells_executed": 0
 }
