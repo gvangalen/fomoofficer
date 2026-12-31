@@ -180,10 +180,11 @@ class FinnResponsesReadExecutor:
         from backend.infrastructure.repositories.bot_repository import BotRepository
 
         async def fetch():
-            if self.session_factory is not None:
-                async with self.session_factory() as session:
+            factory = getattr(self, "session_factory", None)
+            if factory is not None:
+                async with factory() as session:
                     return await read(BotRepository(session))
-            session = getattr(self.reads, "session", None)
+            session = getattr(getattr(self, "reads", None), "session", None)
             if session is not None:
                 return await read(BotRepository(session))
             return None
@@ -194,7 +195,8 @@ class FinnResponsesReadExecutor:
         try:
             return await asyncio.wait_for(fetch(), timeout=remaining)
         except (asyncio.TimeoutError, SQLAlchemyError):
-            if self.session_factory is None and getattr(self.reads, "session", None) is not None:
+            if (getattr(self, "session_factory", None) is None
+                    and getattr(getattr(self, "reads", None), "session", None) is not None):
                 # Match the tool service cancellation boundary for the shared
                 # session. Never keep using an interrupted SQL transaction.
                 await self.reads.session.rollback()
@@ -418,11 +420,15 @@ class FinnResponsesReadExecutor:
             if (read_tool == "read_review_history" and call.name == "get_closed_trade_review"
                     and self.verified_review_id is not None):
                 selector = {**call.inputs, "_verified_review_id": self.verified_review_id}
-            deadline = monotonic() + read_timeout
-            observe = (read_tool == "read_saved_setup_inventory"
+            # Extra bot history belongs to an explicit plan/bot read. A
+            # supplemental inventory must not consume the parent resolver's
+            # remaining budget or expose unrelated operational data.
+            observe = ((read_tool == "read_saved_setup_inventory" and call.name == "get_saved_setup_inventory"
+                        and not supplemental and not position_scope)
                        or (read_tool == "read_portfolio"
                            and call.name in {"get_saved_bots", "get_portfolio_and_exposure"}
-                           and not selector.get("historical_date")))
+                           and not position_scope and not selector.get("historical_date")))
+            deadline = monotonic() + read_timeout if observe else None
             if getattr(self, "session_factory", None) is not None:
                 async with self.session_factory() as session:
                     result = await FinnV2ToolExecutionService(session).execute_tool(
@@ -446,7 +452,7 @@ class FinnResponsesReadExecutor:
                 )
                 data = to_json_safe(result.result) if result.success else None
                 as_of = str(result.as_of) if getattr(result, "as_of", None) else self._as_of(data)
-            if observe and isinstance(data, dict):
+            if deadline is not None and isinstance(data, dict):
                 from backend.services.finn_v2_bot_snapshot import attach_bot_snapshots, mark_unobserved
                 mark_unobserved(read_tool, data)
                 await self._optional_observation(
