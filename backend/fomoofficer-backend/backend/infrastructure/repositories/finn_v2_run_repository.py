@@ -47,6 +47,7 @@ class FinnV2RunRepository(FinnV2RepositoryTransactionMixin):
     async def create(self, **kwargs) -> FinnV2Run:
         now = datetime.now(timezone.utc)
         kwargs.pop("quality_metadata_json", None)
+        kwargs.pop("quality_signals_json", None)
         row = FinnV2Run(
             quality_metadata_json=intake_metadata(),
             created_at=kwargs.pop("created_at", now),
@@ -89,6 +90,10 @@ class FinnV2RunRepository(FinnV2RepositoryTransactionMixin):
             run.error_message = error_message
         if retryable is not None:
             run.retryable = retryable
+        if completed_at is not None or canceled_at is not None:
+            from backend.services.cfo_turn_signals import terminal
+            if getattr(run, "quality_signals_json", None) is None:
+                run.quality_signals_json = terminal(run, status, response_json)
         if completed_at is not None:
             run.completed_at = completed_at
         if canceled_at is not None:
@@ -122,6 +127,7 @@ class FinnV2RunRepository(FinnV2RepositoryTransactionMixin):
         from sqlalchemy import update
         result = await self.session.execute(
             update(FinnV2Run).where(FinnV2Run.created_at < cutoff,
-                FinnV2Run.quality_metadata_json.is_not(None)).values(quality_metadata_json=None)
+                FinnV2Run.quality_metadata_json.is_not(None) | FinnV2Run.quality_signals_json.is_not(None)
+            ).values(quality_metadata_json=None, quality_signals_json=None)
         )
         return result.rowcount

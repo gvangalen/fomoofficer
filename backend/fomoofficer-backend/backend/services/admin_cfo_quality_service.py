@@ -8,7 +8,15 @@ from backend.services.cfo_quality_contract import (aggregate_reviews,technical_s
 
 DATASETS=('runtime_technical','qa','synthetic')
 METHODS=('all','independent_qa','human_review','synthetic_test')
-TECH_SELECT = """id,created_at,completed_at,status,transport,
+from backend.services.cfo_turn_signals import safe_signals, FIELDS
+
+# Fixed field names and categorical constants only, no run data interpolated.
+SIGNAL_END = "status IN ('completed','clarification_required','unavailable','failed','downgraded','rejected','blocked','canceled','cancelled')"
+SIGNAL_COUNTS = ", ".join(
+    f"COUNT(*) FILTER (WHERE {SIGNAL_END} AND quality_signals_json->>'{field}'='{value}') AS n_{field}_{value}"
+    for field, values in FIELDS.items() for value in values if value != "unknown"
+)
+TECH_SELECT = """id,created_at,completed_at,status,transport,quality_signals_json,
  CASE WHEN jsonb_typeof(quality_metadata_json)='object' AND quality_metadata_json->>'schema_version'='cfo_quality_intake.v1'
  THEN quality_metadata_json->>'schema_version' END AS metadata_schema,
  CASE WHEN quality_metadata_json->>'intake_release_sha' ~ '^[0-9a-f]{40}$'
@@ -34,7 +42,7 @@ def serialize_technical_case(row):
      'release_sha':safe_sha(row.get('release_sha')),'rubric_version':RUBRIC_VERSION,
      'observed_at':row.get('created_at'),'observed_precision':'instant','outcome':'UNKNOWN',
      'first_observed_failure':None,'steps':steps,'provenance':None,
-     'technical':{'run_status':status if status in RUN_STATUSES else 'unknown',
+     'technical':{'signals':safe_signals(row.get('quality_signals_json')),'run_status':status if status in RUN_STATUSES else 'unknown',
         'transport':row.get('transport') if row.get('transport') in TRANSPORTS else 'unknown',
         'configured_model_id':safe_model(row.get('configured_model_id')),'actual_model_id':None,
         'intake_release_sha':safe_sha(row.get('release_sha')),'completed_at':row.get('completed_at'),
@@ -63,16 +71,24 @@ class AdminCfoQualityService:
 
     async def _technical_overview(self,f):
         p=self._params(f)
-        where="created_at>=:cutoff AND (CAST(:release AS TEXT) IS NULL OR quality_metadata_json->>'intake_release_sha'=CAST(:release AS TEXT))"
+        where="(visibility='visible' OR feature_mode='visible_readonly') AND created_at>=:cutoff AND (CAST(:release AS TEXT) IS NULL OR quality_metadata_json->>'intake_release_sha'=CAST(:release AS TEXT))"
         row=(await self.db.execute(text(f"""SELECT COUNT(*) AS total_runs,
+ {SIGNAL_COUNTS},
+ COUNT(*) FILTER(WHERE status IN ('completed','clarification_required','unavailable','failed','downgraded','rejected','blocked','canceled','cancelled') AND quality_signals_json->>'v'='turn.v1') AS observed_turns,
  COUNT(*) FILTER(WHERE quality_metadata_json->>'schema_version'='cfo_quality_intake.v1') AS metadata_present,
- COUNT(*) FILTER(WHERE status IN ('completed','clarification_required','unavailable','failed','downgraded','rejected','blocked','canceled','cancelled')) AS terminal_runs,
+ COUNT(*) FILTER(WHERE {SIGNAL_END}) AS terminal_runs,
  COUNT(*) FILTER(WHERE status='completed') AS completed_runs,
  COUNT(*) FILTER(WHERE status IN ('failed','unavailable','downgraded','rejected','blocked')) AS failed_runs,
  AVG(EXTRACT(EPOCH FROM(completed_at-created_at))*1000) FILTER(WHERE completed_at>=created_at) AS average_latency_ms
  FROM finn_v2_runs WHERE {where}"""),p)).mappings().one()
         from backend.services.cfo_quality_contract import percent
         result={k:int(row[k] or 0) for k in ('total_runs','metadata_present','terminal_runs','completed_runs','failed_runs')}
+        result['observed_turns']=int(row.get('observed_turns') or 0)
+        result['signals']={}
+        for field, values in FIELDS.items():
+            counts={v:int(row.get(f'n_{field}_{v}') or 0) for v in values if v!='unknown'}
+            counts['unknown']=result['terminal_runs']-sum(counts.values())
+            result['signals'][field]=counts
         result.update(metadata_coverage_pct=percent(result['metadata_present'],result['total_runs']),
          in_progress_runs=result['total_runs']-result['terminal_runs'],
          average_latency_ms=round(float(row['average_latency_ms']),2) if row['average_latency_ms'] is not None and math.isfinite(float(row['average_latency_ms'])) else None,
@@ -134,7 +150,7 @@ class AdminCfoQualityService:
         if type(limit)is not int or not 1<=limit<=100 or type(offset)is not int or not 0<=offset<=10000:raise ValueError('quality_pagination_invalid')
         if f['dataset']=='runtime_technical':
             p={**self._params(f),'limit':limit,'offset':offset}
-            where="created_at>=:cutoff AND (CAST(:release AS TEXT) IS NULL OR quality_metadata_json->>'intake_release_sha'=CAST(:release AS TEXT))"
+            where="(visibility='visible' OR feature_mode='visible_readonly') AND created_at>=:cutoff AND (CAST(:release AS TEXT) IS NULL OR quality_metadata_json->>'intake_release_sha'=CAST(:release AS TEXT))"
             total=(await self.db.execute(text(f'SELECT COUNT(*) FROM finn_v2_runs WHERE {where}'),p)).scalar_one()
             rows=(await self.db.execute(text(f'SELECT {TECH_SELECT} FROM finn_v2_runs WHERE {where} ORDER BY created_at DESC,id LIMIT :limit OFFSET :offset'),p)).mappings().all()
             items=[serialize_technical_case(r) for r in rows]
@@ -152,7 +168,7 @@ class AdminCfoQualityService:
         if not isinstance(case_id,str) or len(case_id)>180:raise ValueError('quality_case_id_invalid')
         cutoff=datetime.now(timezone.utc)-timedelta(days=90)
         if case_id.startswith('run:') and re.fullmatch(r'[A-Za-z0-9_.-]{1,140}',case_id[4:]):
-            row=(await self.db.execute(text(f'SELECT {TECH_SELECT} FROM finn_v2_runs WHERE id=:id AND created_at>=:cutoff'),{'id':case_id[4:],'cutoff':cutoff})).mappings().first()
+            row=(await self.db.execute(text(f'SELECT {TECH_SELECT} FROM finn_v2_runs WHERE id=:id AND (visibility=\'visible\' OR feature_mode=\'visible_readonly\') AND created_at>=:cutoff'),{'id':case_id[4:],'cutoff':cutoff})).mappings().first()
             return serialize_technical_case(row) if row else None
         if case_id.startswith('qa:'):
             parts=case_id.split(':')

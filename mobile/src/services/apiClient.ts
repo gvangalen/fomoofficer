@@ -79,6 +79,7 @@ export type ApiRequestOptions = {
   timeoutMs?: number;
   skipAuth?: boolean;
   skipRefresh?: boolean;
+  observationOnly?: boolean;
   signal?: AbortSignal;
 };
 
@@ -124,6 +125,7 @@ class APIClient {
     const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 12000);
     try {
       const accessToken = options.skipAuth ? null : await getAccessToken();
+      if (options.observationOnly && !USE_COOKIE_CREDENTIALS && !accessToken) return null as T;
       const refreshToken = options.skipAuth ? null : await getRefreshToken();
       if (!options.skipAuth && !USE_COOKIE_CREDENTIALS && !accessToken && !refreshToken) {
         notifyAuthSessionInvalidated();
@@ -154,6 +156,7 @@ class APIClient {
 
       if (payload instanceof Uint8Array && payload.byteLength > (options.maxResponseBytes ?? 20 * 1024 * 1024)) throw new ApiError('Download exceeds the size limit', 413);
       if (!response.ok) {
+        if (options.observationOnly) return null as T;
         if (response.status === 401 && !didRetry && !options.skipRefresh && refreshToken) {
           const refreshed = await this.refreshAccessToken();
           if (refreshed) {

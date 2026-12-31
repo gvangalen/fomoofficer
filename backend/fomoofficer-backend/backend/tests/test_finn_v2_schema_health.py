@@ -48,6 +48,7 @@ RUNTIME_CONTRACT_METADATA = {
 # Explicit current quality contract fixture; old semantic-negative cases remain unchanged.
 RUNTIME_CONTRACT_METADATA.update({
     ("finn_v2_runs", "quality_metadata_json"): ("jsonb", "jsonb", "YES", None),
+    ("finn_v2_runs", "quality_signals_json"): ("jsonb", "jsonb", "YES", None),
     ("cfo_quality_review_batches", "batch_id"): ("uuid", "uuid", "NO", None),
     ("cfo_quality_review_batches", "revision"): ("int4", "int4", "NO", None),
     ("cfo_quality_review_batches", "supersedes_batch_id"): ("uuid", "uuid", "YES", None),

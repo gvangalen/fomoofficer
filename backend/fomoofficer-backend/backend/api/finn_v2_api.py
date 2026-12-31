@@ -3,12 +3,13 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from typing import AsyncGenerator
+from datetime import datetime
+from typing import AsyncGenerator, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, constr
+from pydantic import BaseModel, ConfigDict, StrictBool, constr
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -456,6 +457,42 @@ async def get_finn_v2_run(
     current_user: dict = Depends(get_current_user),
 ):
     return await _load_run_envelope(run_id=run_id, user_id=int(current_user["id"]))
+
+
+class TurnReceipt(BaseModel):
+    surface: Literal["web", "mobile"]
+    equal: StrictBool
+    completed_at: datetime
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# This is an untrusted, first-party client observation. It can never set a
+# server grade or change the delivered response. No existence oracle.
+RECEIPT_SQL = """
+UPDATE finn_v2_runs
+SET quality_signals_json=jsonb_set(quality_signals_json,'{client}',to_jsonb(CAST(:event AS text)),false)
+WHERE id=:run AND user_id=:owner AND (visibility='visible' OR feature_mode='visible_readonly')
+  AND status IN ('completed','clarification_required')
+  AND completed_at=:stamp AND completed_at BETWEEN NOW()-INTERVAL '24 hours' AND NOW()
+  AND quality_metadata_json IS NOT NULL AND quality_signals_json->>'v'='turn.v1'
+  AND quality_signals_json->>'client'='unknown'
+"""
+
+
+@router.post("/assistant/v2/runs/{run_id}/receipt", status_code=204)
+async def report_turn_receipt(
+    run_id: str, receipt: TurnReceipt,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    if (not 1 <= len(run_id) <= 96 or not run_id.isascii() or receipt.completed_at.tzinfo is None):
+        return
+    await db.execute(text(RECEIPT_SQL), {
+        "event": receipt.surface + ("_equal" if receipt.equal else "_different"),
+        "owner": int(current_user["id"]), "run": run_id, "stamp": receipt.completed_at,
+    })
+    await db.commit()
 
 
 @router.post("/assistant/v2/runs/{run_id}/cancel", response_model=AgentRunCancelResponse)

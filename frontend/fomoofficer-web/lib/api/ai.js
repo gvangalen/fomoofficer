@@ -13,6 +13,11 @@ export const assistantChat = (query, context = {}, history = [], sessionId = nul
   });
 };
 
+export const recordTurnReceipt = (runId, flags) => fetchAuth(
+  `/api/assistant/v2/runs/${encodeURIComponent(runId)}/receipt`,
+  { method: 'POST', body: JSON.stringify(flags), _retry: true, _csrfRetry: true, signal: AbortSignal.timeout(4500) },
+);
+
 export const fetchFinnV2Run = (runId) => {
   return fetchAuth(`/api/assistant/v2/runs/${encodeURIComponent(runId)}`, {
     method: 'GET',

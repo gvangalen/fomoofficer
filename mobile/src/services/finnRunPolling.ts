@@ -1,4 +1,5 @@
 export type FinnRunEnvelope = {
+  completed_at?: string | null;
   run_id: string;
   conversation_id?: string | null;
   status: string;

@@ -358,6 +358,9 @@ export type IntelligenceWeightsPayload = {
   technical: number;
 };
 
+// The ephemeral handoff is never serialized into conversation history.
+export const turnReceipts = new WeakMap<AssistantEnvelope, (id?: string, value?: string) => void>();
+
 export const assistantApi = {
   manualTradePlans() {
     return apiClient.get<{ items: FinnManualTradePlanRecord[] }>('/api/assistant/v2/manual-trade-plans');
@@ -401,7 +404,7 @@ export const assistantApi = {
     }
     if (!content) throw new Error('CFO gaf geen afgerond antwoord terug. Probeer het opnieuw.');
     const proposalAction = proposalActionFromRun(run);
-    return {
+    const envelope = {
       ...initial,
       response: content,
       plan_choices: planChoicesFromRun(run),
@@ -413,6 +416,17 @@ export const assistantApi = {
       actions: proposalAction ? [proposalAction] : [],
       next_best_action: run.response?.next_step?.title || null,
     } satisfies AssistantEnvelope;
+    const completed = run.completed_at;
+    if (run.status === 'completed' && completed && run.run_id === runId) {
+      turnReceipts.set(envelope, (id, value) => {
+        if (id !== runId || !turnReceipts.delete(envelope)) return;
+        void apiClient.request(`/api/assistant/v2/runs/${encodeURIComponent(runId)}/receipt`, {
+          method: 'POST', timeoutMs: 4500, skipRefresh: true, observationOnly: true,
+          body: { surface: 'mobile', equal: value === run.response?.content, completed_at: completed },
+        }).catch(() => {});
+      });
+    }
+    return envelope;
   },
 
   v2Proposal(proposalId: string) {

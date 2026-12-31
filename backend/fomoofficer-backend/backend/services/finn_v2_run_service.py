@@ -6151,6 +6151,8 @@ class FinnV2RunService:
             run_id=run_id, status=status, mode=response_json["mode"],
             response=response_json, error_code=answer.reason,
         )
+        from backend.services.cfo_turn_signals import observe
+        observe("commit", response_id)
         response_json["_runtime_contract_projection"] = contract.terminal_projection_json
         await self.runs.update_status(
             run=run, status=status, interaction_mode=response_json["mode"],
@@ -8295,6 +8297,8 @@ class FinnV2RunService:
             response=response_json,
             error_code=terminal_reason,
         )
+        from backend.services.cfo_turn_signals import observe
+        observe("commit", responses_response_id)
         response_json["_runtime_contract_projection"] = contract.terminal_projection_json
         if not hasattr(self.session, "execute"):
             # Preserve the narrow repository-free seam used by unit fixtures.
@@ -10544,6 +10548,8 @@ class FinnV2RunService:
                 with suppress(asyncio.CancelledError, Exception):
                     lifecycle.result()
 
+        from backend.services import cfo_turn_signals
+        signal_token = cfo_turn_signals.begin(run_id, user_id)
         try:
             responses_visible, diagnostic_buffer = await cls._visible_run_and_diagnostic_buffer(
                 run_id=run_id, user_id=user_id,
@@ -10670,6 +10676,7 @@ class FinnV2RunService:
         finally:
             if "lifecycle_budget_token" in locals():
                 reset_lifecycle_deadline(lifecycle_budget_token)
+            cfo_turn_signals.end(signal_token)
             if selector_started_waiter is not None and not selector_started_waiter.done():
                 selector_started_waiter.cancel()
                 with suppress(asyncio.CancelledError, asyncio.TimeoutError):

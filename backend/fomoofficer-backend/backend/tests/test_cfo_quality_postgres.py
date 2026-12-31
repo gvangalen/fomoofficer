@@ -22,7 +22,7 @@ def pg():
  with conn.cursor() as c:
   c.execute(f'CREATE SCHEMA {schema}');c.execute(f'SET search_path TO {schema}')
   c.execute('''CREATE TABLE finn_v2_runs(id TEXT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
- completed_at TIMESTAMPTZ,status TEXT,transport TEXT); INSERT INTO finn_v2_runs(id,status,transport)VALUES('legacy','completed','http');''')
+ completed_at TIMESTAMPTZ,status TEXT,transport TEXT,visibility TEXT DEFAULT 'visible',feature_mode TEXT,user_id BIGINT); INSERT INTO finn_v2_runs(id,status,transport)VALUES('legacy','completed','http');''')
  p=Path(__file__).parents[1]/'scripts/migrations/2026_12_30_finn_v2_cfo_quality.py'
  spec=importlib.util.spec_from_file_location('quality_migration',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
  try:yield conn,schema,raw,m
@@ -33,7 +33,12 @@ def pg():
 
 def apply(pg):
  conn,_,_,m=pg
- with conn.cursor() as c:c.execute(m.SQL)
+ path=Path(__file__).parents[1]/'scripts/migrations/2026_12_31_finn_v2_turn_signals.py'
+ spec=importlib.util.spec_from_file_location('turn_signals_migration',path)
+ signals=importlib.util.module_from_spec(spec);spec.loader.exec_module(signals)
+ with conn.cursor() as c:
+  c.execute(m.SQL)
+  c.execute(signals.SQL)
 
 
 def manifest(batch=None,revision=1,supersedes=None):
@@ -151,5 +156,51 @@ def test_actual_sql_revision_deduplicates_pending_to_reviewed_and_preserves_day(
     item=page['items'][0];assert item['observed_precision']=='day' and item['provenance']['revision']==2
     # Earlier reviewed version remains available as historical evidence, not in current-score denominator.
     old=await service.detail('qa:'+str(first.batch_id)+':A1');assert old['outcome']=='UNKNOWN'
+  finally:await engine.dispose()
+ asyncio.run(work())
+
+
+def test_signal_constraint_receipt_owner_replay_expiry_and_aggregates(pg):
+ from backend.api.finn_v2_api import RECEIPT_SQL
+ from backend.services.cfo_turn_signals import TurnSignals
+ from sqlalchemy import text
+ from datetime import datetime,timezone,timedelta
+ apply(pg);apply(pg)
+ conn,schema,url,_=pg
+ stamp=datetime.now(timezone.utc)-timedelta(seconds=30)
+ sample=TurnSignals("visible",1).snapshot("completed",None)
+ sample.update(reads={"read_bot_status":"unavailable"},sources="unavailable",publication="different")
+ with conn.cursor() as c:
+  c.execute("""INSERT INTO finn_v2_runs(id,user_id,visibility,status,completed_at,quality_metadata_json,quality_signals_json)
+  VALUES ('visible',1,'visible','completed',%s,'{"schema_version":"cfo_quality_intake.v1","intake_release_sha":null,"configured_model_id":null}',%s)""",(stamp,json.dumps(sample)))
+  for bad in ({**sample,"asset":"PRIVATE"},{**sample,"reads":{"PRIVATE":"complete"}},
+              {**sample,"reads":{"read_portfolio":["complete"]}},{**sample,"publication":None},
+              {**sample,"clock":"PRIVATE"},{**sample,"v":"v2"}):
+   with pytest.raises(psycopg2.errors.CheckViolation):
+    c.execute("UPDATE finn_v2_runs SET quality_signals_json=%s",(json.dumps(bad),))
+ async def work():
+  engine=create_async_engine(url,connect_args={'server_settings':{'search_path':schema}})
+  try:
+   async with async_sessionmaker(engine)() as db:
+    async def report(**changes):
+     args=dict(owner=1,run="visible",stamp=stamp,event="mobile_different")
+     return (await db.execute(text(RECEIPT_SQL),{**args,**changes})).rowcount
+    for changes in (dict(owner=2),dict(run="absent"),dict(stamp=stamp-timedelta(seconds=1))):
+     assert await report(**changes)==0
+    for condition in ("visibility='hidden'", "status='running'", "completed_at=NOW()-INTERVAL '25 hours'"):
+     async with db.begin_nested() as sp:
+      await db.execute(text("UPDATE finn_v2_runs SET "+condition+" WHERE id='visible'"))
+      assert await report()==0
+      await sp.rollback()
+    assert await report()==1 and await report(event="web_equal")==0
+    service=AdminCfoQualityService(db)
+    metrics=(await service.overview())["technical"]
+    assert metrics["observed_turns"]==1
+    assert metrics["signals"]["publication"]==dict(equal=0,different=1,unknown=1)
+    assert metrics["signals"]["client"]["mobile_different"]==1
+    detail=await service.detail("run:visible")
+    assert detail["technical"]["signals"]=={**sample,"client":"mobile_different"}
+    await db.execute(text("UPDATE finn_v2_runs SET quality_signals_json=NULL, quality_metadata_json=NULL"))
+    assert await report()==0
   finally:await engine.dispose()
  asyncio.run(work())
