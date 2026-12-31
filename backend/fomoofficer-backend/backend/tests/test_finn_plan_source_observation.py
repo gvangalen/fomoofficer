@@ -17,7 +17,7 @@ def _curve(name="Sizing B"):
 
 
 def _plan():
-    return dict(id=202, user_id=7, setup_id=102, symbol="BTC", setup_symbol="BTC",
+    return dict(id=202, user_id=7, setup_id=102, symbol="BTC", setup_symbol="BTC", ambiguous_plan=False, plan_on_hold=False,
                 timeframe="1D", name="Plan B", setup_type="dca", execution_mode="custom",
                 base_amount=200, decision_curve_id=12, linked_curve_name="Sizing B",
                 decision_curve=_curve(), data={"decision_curve_name": "Stale A"})
@@ -349,6 +349,10 @@ def test_cross_inventory_readback_separates_saved_level_currency_from_market_att
     assert item["currency"] == "EUR" and "internal_note" not in repr(item)
     implicit = _collection(a, dict(strategy, price_currency="EUR", data={}))
     assert implicit["price_currency_status"] == "unconfirmed" and not implicit.get("price_currency")
+    for field in ("plan_on_hold", "ambiguous_plan"):
+        for problem in (True, None, 0):
+            other = _collection(a, {**strategy, "execution_mode": "custom", field: problem})
+            assert not {"saved_amount_mode", "saved_amount_curve", "entry", "targets", "stop_loss"}.intersection(other)
     for mismatch in (dict(symbol="ETH"), dict(user_id=8), dict(market_id=9), dict(symbol=None)):
         other = _collection(a, dict(strategy, **mismatch))
         assert not any(other.get(k) for k in ("entry", "stop_loss", "targets", "price_currency"))

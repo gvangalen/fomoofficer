@@ -151,6 +151,16 @@ def test_exact_bot_source_ledger_and_attested_curve(lab):
                     found, = await strategies.query_strategies(5, {"setup_id": 17})
                     assert found["linked_curve_name"] == expected
                 assert await strategies.get_raw_strategy_with_setup(13, 7) is None
+                assert found["ambiguous_plan"] is False and found["plan_on_hold"] is False
+                await sql("INSERT INTO plan_link_review VALUES (13,7)")
+                found, = await strategies.query_strategies(5, {"setup_id": 17})
+                assert found["plan_on_hold"] is False
+                await sql("INSERT INTO plan_link_review VALUES (13,5)")
+                found, = await strategies.query_strategies(5, {"setup_id": 17})
+                assert found["plan_on_hold"] is True and found["ambiguous_plan"] is False
+                await sql("INSERT INTO strategies (id,user_id,setup_id,market_id) VALUES (19,5,17,81)")
+                both = await strategies.query_strategies(5, {"setup_id": 17})
+                assert len(both) == 2 and all(row["ambiguous_plan"] is True for row in both)
 
         finally:
             await engine.dispose()

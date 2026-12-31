@@ -128,11 +128,15 @@ class SetupInventoryToolAdapter:
             owner = parent.get("user_id")
             owner_match = type(owner) is int and owner > 0 and type(strategy.get("user_id")) is int and (
                 owner == strategy.get("user_id"))
-            if not owner_match:
+            binding_proven = (owner_match and type(strategy_id) is int and strategy_id > 0
+                              and type(setup_id) is int and setup_id > 0
+                              and strategy.get("ambiguous_plan") is False
+                              and strategy.get("plan_on_hold") is False)
+            if not binding_proven:
                 terms.pop("saved_amount_mode", None)
-            if (owner_match and same_instrument and asset_filter and symbol == asset_filter
-                    and not quote_currency_filter and not strategy.get("ambiguous_plan")
-                    and not strategy.get("plan_on_hold")
+                terms.pop("saved_amount_curve", None)
+            if (binding_proven and same_instrument and asset_filter and symbol == asset_filter
+                    and not quote_currency_filter
                     and any(strategy.get(key) is not None for key in ("entry", "stop_loss", "targets"))):
                 terms.update(saved_trade_levels(strategy, saved))
             linked_strategies.setdefault(setup_id, []).append({

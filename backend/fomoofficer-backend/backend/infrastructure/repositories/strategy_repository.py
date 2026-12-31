@@ -190,6 +190,8 @@ class StrategyRepository:
                 s.base_amount,
                 s.decision_curve,
                 s.decision_curve_id,
+                EXISTS (SELECT 1 FROM strategies alt WHERE alt.setup_id=s.setup_id AND alt.id<>s.id) AS ambiguous_plan,
+                EXISTS (SELECT FROM plan_link_review h WHERE h.strategy_id=s.id AND h.user_id=s.user_id) AS plan_on_hold,
                 s.data,
                 s.created_at,
                 st.symbol AS setup_symbol,
