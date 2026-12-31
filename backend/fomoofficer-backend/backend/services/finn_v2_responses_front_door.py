@@ -4564,18 +4564,6 @@ class FinnResponsesFrontDoor:
             return result
 
         async def execute(call: FinnResponsesToolCall) -> dict[str, Any]:
-            if call.name == "get_preceding_plan_observation":
-                if not can_compare or read_context:
-                    return {"status": "unavailable", "reason": "preceding_read_unbound", "results": []}
-                from backend.services.finn_v2_plan_observation import comparison_context
-                facts = await comparison_context(self.reads, observation, previous)
-                if facts is None:
-                    return {"status": "unavailable", "reason": "binding_unverified", "results": []}
-                result = {"status": "completed", "tool": call.name, "results": [
-                    {"scope": "read_bot_status", "status": "completed", "source": "bot_configs",
-                     "data": facts}]}
-                read_context.append(result)
-                return result
             if selection:
                 from backend.services.finn_v2_plan_choices import selection_read_allowed
                 if not selection_read_allowed(call.name):
@@ -4820,7 +4808,8 @@ class FinnResponsesFrontDoor:
                   "validation and a separate user confirmation. Do not select a proposal "
                   "to describe, compare, or discuss existing facts."
             ),
-            preceding_plan_available=can_compare,
+            preceding_observation=observation if can_compare else None,
+            observation_owner=self.user_id, observation_run=self.run_id,
             prior_visible_turns=kwargs.get("prior_visible_turns") or (),
             workspace_context=None if selection else kwargs.get("workspace_context"),
             verified_subject_context=None if selection else historical_subject_context or prior_read_asset_context,

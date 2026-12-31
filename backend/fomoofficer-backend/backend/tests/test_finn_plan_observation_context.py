@@ -93,44 +93,62 @@ def test_no_plan_evidence_for_conflicting_or_unbound_reads(conflict):
 
 
 def _frame(message="Welke feiten heb je destijds gemeten, wat is er sindsdien veranderd?", *,
-           cursor="run-1", environment=False, current=None, owner=7, select=True, proposal=False, missing=False, lag=False, context=None):
+           cursor="run-1", environment=False, current=None, owner=7, select=True, proposal=False, missing=False, lag=False, context=None,
+           force_history=False, drift=None, forged_draft=False):
     prior, _, _ = _prior()
     async def consume(**request):
-        if len(provider.await_args_list) == 1 and not select and (context or cursor != "run-1" or owner != 7 or "ETH" in message):
-            assert all(row["name"] != "get_preceding_plan_observation" for row in request["tools"])
+        assert all(row["name"] != "get_preceding_plan_observation" for row in request["tools"])
         if len(provider.await_args_list) == 1 and select:
-            assert any(row["name"] == "get_preceding_plan_observation" for row in request["tools"])
+            assert any(row["name"] == "get_saved_setup_inventory" for row in request["tools"])
+            tool = "get_preceding_plan_observation" if force_history else "get_saved_setup_inventory"
+            args = {} if force_history else {"answer_mode": "explain"}
             return SimpleNamespace(id="read-1", status="completed", output_text="",
-                                output=[SimpleNamespace(type="function_call", call_id="call-1",
-                                                        name="get_preceding_plan_observation", arguments="{}")])
+                                   output=[SimpleNamespace(type="function_call", call_id="call-1",
+                                                           name=tool, arguments=json.dumps(args))])
+        if forged_draft:
+            return SimpleNamespace(id="draft-1", status="completed", output_text="",
+                                   output=[SimpleNamespace(type="function_call", call_id="call-2",
+                                                           name="begin_available_proposal", arguments="{}")])
         return SimpleNamespace(id="response-2", status="completed", output_text="Exact origineel.", output=[])
 
     provider = AsyncMock(side_effect=consume)
     front = FinnResponsesFrontDoor(client=SimpleNamespace(responses=SimpleNamespace(create=provider)),
                                    session=object(), user_id=7, run_id="run-2",
                                    conversation_id="one", model_led_coach=True)
-    fetch = AsyncMock(side_effect=asyncio.TimeoutError if lag else None,
-                      return_value=[current or _reading(is_active=True, fill_state=None)])
-    repository = SimpleNamespace(get_bot_config=AsyncMock(return_value=dict(_bot(), is_live=environment)),
-                                 get_plan_execution_observations=fetch)
+    _, data, bot = _prior()
+    data["coverage"]["run_id"] = "run-2"
+    if drift:
+        drift(data)
+    # Reuse the production owner snapshot projector inside the current
+    # model-selected read; no historical graph may initiate another query.
+    bot.pop("bot_snapshot", None)
+    bot.pop("observation_coverage", None)
+    if environment:
+        bot.update(is_live=True)
+    measured = current or _reading(is_active=True, fill_state=None, observed_at=datetime(
+        2026, 12, 31, 8, 24, tzinfo=timezone.utc))
+    if not (missing or lag):
+        _enrich(data, [measured])
 
-    async def lookup(fn, *, deadline):
-        try:
-            return None if missing else await fn(repository)
-        except asyncio.TimeoutError:
-            return None
+    async def inventory(call):
+        assert call.name == "get_saved_setup_inventory"
+        return {"tool": call.name, "status": "completed", "results": [{
+            "scope": "read_saved_setup_inventory", "source": "setups", "status": "completed", "data": data}]}
 
-    front.reads._optional_observation = lookup
+    fetch = AsyncMock(side_effect=inventory)
+    # Keep the actual front-door and catalog, replace only the domain query.
+    from unittest.mock import patch
     from backend.services import cfo_turn_signals as signals
     token = signals.begin("run-2", 7)
     try:
-        result = asyncio.run(front.run(
-            message=message, instructions=front._model_led_instructions("nl"),
-            conversation_context=context or {}, verified_asset=None, locale="nl", proposal_capability=proposal,
-            previous_response=_native_read_reference(prior), preceding_observation=_prior_projection(prior),
-            native_entry_snapshot=dict(owner_user_id=owner, conversation_id="one", run_id="run-2",
-                                       immediate_preceding_run_id=cursor, message=message),
-        ))
+        with patch.object(type(front.reads), "__call__", new=fetch):
+            result = asyncio.run(front.run(
+                message=message, instructions=front._model_led_instructions("nl"),
+                conversation_context=context or {}, verified_asset=None, locale="nl", proposal_capability=proposal,
+                previous_response=_native_read_reference(prior), preceding_observation=_prior_projection(prior),
+                native_entry_snapshot=dict(owner_user_id=owner, conversation_id="one", run_id="run-2",
+                                           immediate_preceding_run_id=cursor, message=message),
+            ))
         state = signals._current.get()
     finally:
         signals.end(token)
@@ -138,24 +156,52 @@ def _frame(message="Welke feiten heb je destijds gemeten, wat is er sindsdien ve
     assert result.model_owned_read_admission is not None
     if len(provider.await_args_list) > 1:
         names = {item["name"] for item in provider.await_args.kwargs["tools"]}
-        assert not names.intersection({"get_preceding_plan_observation", "begin_existing_proposal", "begin_available_proposal"})
-    initial = provider.await_args_list[0].kwargs
-    assert "previous_observation" not in repr(initial["input"])
-    assert "base_amount" not in repr(initial["input"])
-    frames = [row["output"] for row in provider.await_args.kwargs["input"]
-              if row.get("type") == "function_call_output" and "previous_observation" in row["output"]]
-    if frames and '"same_binding_new_read": null' not in frames[0]:
+        if "previous_observation" in repr(provider.await_args.kwargs["input"]):
+            assert not names.intersection({"get_preceding_plan_observation", "begin_existing_proposal", "begin_available_proposal"})
+    frames = [json.loads(row["output"])["same_plan_history"] for row in provider.await_args.kwargs["input"]
+              if row.get("type") == "function_call_output" and "same_plan_history" in row["output"]]
+    if frames:
+        assert "same_plan_history" not in repr(result.response.tool_trace)
         assert state.clocks == {True}
         if current and current.get("fill_state") == "filled":
             assert state.fills == {True} and state.zones == {True}
-        assert state.delivered and state.refreshed
-    return frames, fetch
+        assert state.delivered
+    return [json.dumps(row) for row in frames], fetch
+
+
+@pytest.mark.parametrize("drift", [
+    lambda d: d["coverage"].update(owner_user_id=98),
+    lambda d: d["coverage"].update(run_id="run-1"),
+    lambda d: d.update(complete=False),
+    lambda d: d["setups"].append(dict(d["setups"][0], setup_id=103)),
+    lambda d: d["setups"][0].update(setup_id=103),
+    lambda d: d["setups"][0]["linked_bots"][0].update(bot_id=52),
+    lambda d: d["setups"][0]["linked_strategies"][0].update(strategy_id=99),
+    lambda d: d["setups"][0]["linked_strategies"][0].update(own_market_pair="BTC/USDT"),
+])
+def test_main_must_independently_read_the_identical_current_plan_before_any_historical_join(drift):
+    frames, fetch = _frame(drift=drift)
+    fetch.assert_awaited_once()
+    assert not frames
+
+
+def test_a_forced_removed_history_call_is_rejected_before_it_can_reach_any_read():
+    from backend.services.finn_v2_responses_loop import FinnResponsesError
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        _frame("En het andere plan?", force_history=True)
+
+
+def test_a_comparison_cannot_seed_a_later_draft_or_proposal():
+    from backend.services.finn_v2_responses_loop import FinnResponsesError
+    with pytest.raises(FinnResponsesError, match="responses_invalid_tool_frame"):
+        _frame(proposal=True, forged_draft=True)
 
 
 def test_followup_frames_the_two_typed_observations_before_main_via_model_selected_read():
     frames, fetch = _frame()
     assert len(frames) == 1
-    fetch.assert_awaited_once_with(user_id=7, bot_ids=[28])
+    fetch.assert_awaited_once()
+    assert fetch.await_args.args[0].name == "get_saved_setup_inventory"
     frame = frames[0]
     assert '"operational_status": "paused"' in frame and '"operational_status": "active"' in frame
     assert "105" in frame and "daily" in frame
@@ -166,7 +212,8 @@ def test_followup_frames_the_two_typed_observations_before_main_via_model_select
 @pytest.mark.parametrize("changes", [
     {"select": False, "cursor": "old"}, {"select": False, "owner": 9}, {"select": False, "message": "En hoe staat ETH/USDT ervoor?"},
     {"environment": True}, {"current": _reading(strategy_id=99)},
-    {"missing": True},
+    {"missing": True}, {"current": _reading()},
+    {"current": _reading(observed_at=datetime(2026, 12, 20, 10, tzinfo=timezone.utc))},
 ])
 def test_no_projection_on_asset_switch_or_context_drift(changes):
     frames, _ = _frame(**changes)
@@ -178,9 +225,26 @@ def test_a_topic_switch_does_not_read_or_expose_owner_values_to_main():
     fetch.assert_not_awaited()
     assert not frames
 
+@pytest.mark.parametrize("names", [["Unknown"], ["One", "Other"], [], None])
+def test_named_inventory_cannot_borrow_the_only_row_for_an_unresolved_selector(names):
+    prior, data, _ = _prior()
+    data["setups"][0]["name"] = "One"
+    call = prior.state_json["responses_exchange"]["tool_trace"][0]
+    call["arguments"]["setup_names"] = names
+    if names:
+        assert _prior_projection(prior) is None
+    else:
+        assert _prior_projection(prior)
+    call["arguments"]["setup_names"] = ["One"]
+    assert _prior_projection(prior)
+    data["coverage"]["source_head_count"] = 2
+    assert _prior_projection(prior) is None
+
+
 
 def test_comparison_clock_and_fill_survive_accepted_provider_frame():
-    frames, fetch = _frame(current=_reading(fill_state="filled", recorded_at=datetime(
+    frames, fetch = _frame(current=_reading(fill_state="filled", observed_at=datetime(
+        2026, 12, 31, 8, 22, tzinfo=timezone.utc), recorded_at=datetime(
         2026, 12, 31, 7, tzinfo=timezone.utc)))
     assert frames and "2026-12-31 08:00:00 CET" in frames[0]
 
@@ -200,12 +264,10 @@ def test_read_stays_non_actionable_with_visible_proposals():
 
 
 @pytest.mark.parametrize("changes", [{"lag": True}, {"current": _reading(observed_at=None)}])
-def test_matching_graph_with_unmeasured_configuration_preserves_the_previous_date_only(changes):
+def test_unmeasured_source_does_not_authorize_an_independent_historical_read(changes):
     frames, fetch = _frame(**changes)
-    assert len(frames) == 1
-    assert "09:10:00 CET" in frames[0]
-    assert '"same_binding_new_read": null' in frames[0]
-    assert '"operational_status": "active"' not in frames[0]
+    assert not frames  # Without a fresh independent clock there is no comparison.
+    fetch.assert_awaited_once()
 
 
 def test_runtime_inventory_and_child_graph_project_without_fabricated_projection_fields():
@@ -278,6 +340,11 @@ def test_one_focused_plan_read_binds_status_to_both_parents_and_the_ledger():
     extra["data"]["setups"][0]["name"] = "Sibling"
     assert _prior_projection(prior) is None
     call["result"]["results"].pop()
+    assert _prior_projection(prior) is None  # Explicit name still requires coverage.
+    call["arguments"]["setup_name"] = "Other"
+    assert _prior_projection(prior) is None
+    call["arguments"].pop("setup_name")
+    assert _prior_projection(prior)
     strategy.update(setup_id=44)
     assert _prior_projection(prior) is None
 
@@ -299,15 +366,10 @@ def test_native_response_never_uses_an_old_trace_collection_or_unobserved_histor
     assert _prior_projection(prior) is None
     trace.pop()
     member.pop("bot_snapshot")
-    assert _prior_projection(prior) is None
-
-
 def test_an_inventory_without_a_new_measurement_does_not_inflate_status_coverage():
     frames, fetch = _frame(current=_reading(observed_at=None))
-    data = json.loads(frames[0])["results"][0]["data"]
-    assert data["same_binding_new_read"] is None
-    assert data.get("read_clock", {}).get("zone_verified") is not True
-    assert "last_execution" not in data
+    assert not frames
+    fetch.assert_awaited_once()
 
 
 

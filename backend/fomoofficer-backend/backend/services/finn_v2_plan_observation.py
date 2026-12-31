@@ -8,7 +8,7 @@ from backend.services.finn_v2_bot_snapshot import _identity
 from backend.services.finn_v2_tool_adapters.display_source_moment import source_moment_provenance
 
 
-def _instant(clock):
+def _verified_instant(clock):
     if not isinstance(clock, dict) or clock.get("zone_verified") is not True:
         return None
     raw = clock.get("utc")
@@ -19,6 +19,13 @@ def _instant(clock):
     except (ValueError, OverflowError):
         return None
     if instant.utcoffset() is None or instant.year not in range(1970, 9999):
+        return None
+    return instant
+
+
+def _instant(clock):
+    instant = _verified_instant(clock)
+    if instant is None:
         return None
     return source_moment_provenance(instant, basis="prior_owner_read", zone_verified=True)["amsterdam"]
 
@@ -130,7 +137,7 @@ def _resolve(rows, owner, *, identity_only=False):
     if (type(amount) in (float, int) and 0 < amount < 1e15 and math.isfinite(amount)
             and strategy.get("currency") == "EUR"):
         sizing.update(base_amount=amount, currency="EUR")
-    return {**binding, "rows": rows,
+    return {**binding, "measured_at": _verified_instant(snapshot.get("read_clock")),
             "facts": {"pair": pair, "saved_setup": rules, "linked_strategy": sizing,
                       "previous_observation": measured}}
 
@@ -163,7 +170,13 @@ def preceding_plan(contract, *, owner, conversation, preceding_id):
     trace = exchange.get("tool_trace")
     if not isinstance(trace, list) or len(trace) != 1 or not isinstance(trace[0], dict):
         return None
-    call = trace[0]
+    return _graph(trace[0], owner, preceding_id)
+
+
+def _graph(call, owner, preceding_id):
+    """The same proof for a completed server trace or this turn's real read."""
+    if type(owner) is not int or owner <= 0 or not preceding_id or not isinstance(call, dict):
+        return None
     result = call.get("result")
     if (not isinstance(call.get("arguments"), dict)
             or call.get("name") not in {"get_active_plan_and_strategy", "get_saved_setup_inventory"}
@@ -184,7 +197,7 @@ def preceding_plan(contract, *, owner, conversation, preceding_id):
     rows = inventory + focused
     if not rows or any(item.get("status") != "completed" or not isinstance(item.get("data"), dict)
                        or item.get("availability") in ("partial", "forbidden", "unavailable")
-                       or item.get("freshness") in ("expired", "stale") for item in rows):
+                       or item.get("freshness") in ("expired", "stale") for item in results):
         return None
     if inventory:
         parent = _single(inventory)
@@ -197,17 +210,30 @@ def preceding_plan(contract, *, owner, conversation, preceding_id):
                            ("heads_complete", "strategies_complete", "bots_complete"))):
             return None
     if call["name"] == "get_saved_setup_inventory":
-        return _resolve(inventory, owner) if inventory and not focused else None
+        args = call["arguments"]
+        if (not inventory or focused or len(results) != 1
+                or args.get("answer_mode") == "compare" or args.get("strategy_name")):
+            return None
+        names = args.get("setup_names")
+        if names is not None and names != []:
+            target = _single(parent["data"].get("setups"))
+            if (not target or not isinstance(names, list) or len(names) != 1
+                    or not isinstance(names[0], str) or not names[0].strip()
+                    or not isinstance(target.get("name"), str)
+                    or target["name"].strip().casefold() != names[0].strip().casefold()
+                    or coverage["source_head_count"] != 1):
+                return None
+        return _resolve(inventory, owner)
     if call["arguments"].get("selection_scope") != "single_subject":
         return None
     primary = _resolve(focused, owner)
     # A name check fetches the complete inventory *without* snapshots.
     # This additional source certifies identity only, never status or terms.
-    if not primary or not inventory:
-        if primary and any(row.get("scope") in {"read_portfolio", "read_linked_strategies"} for row in results):
-            return None
-        return primary
     name = call["arguments"].get("setup_name")
+    if not primary or any(row["scope"] in {"read_portfolio", "read_linked_strategies"} for row in results):
+        return None
+    if not inventory:
+        return primary if name is None else None
     if not isinstance(name, str) or not name.strip():
         return None
     data = parent["data"]
@@ -235,32 +261,32 @@ def preceding_plan(contract, *, owner, conversation, preceding_id):
     return primary
 
 
-async def comparison_context(reads, observation, previous):
-    """No ID is offered to Main. Revalidate the very same owner graph before comparing."""
-    turn = {"read_focus_is_immediate": True, "terminal_status": "completed",
-            "run_id": previous["run_id"], "immediate_bot_reads": observation["rows"], "compare_bound_read": True}
-    current = await reads.refresh_status_context(turn, observation)
-    if current is None and turn.get("subject_revalidated") is True:
-        return {**observation["facts"], "same_binding_new_read": None}
-    if not isinstance(current, dict):
+def comparison_projection(observation, call, *, owner, run_id):
+    """Join only to the independently read subject. No historical lookup or selector."""
+    if not isinstance(observation, dict) or not isinstance(call, dict):
         return None
-    measured = _observation(current.get("bot_snapshot"), observation["is_live"])
-    if current.get("binding_revalidated") is True and current.get("bot_snapshot") is None:
-        return {**observation["facts"], "same_binding_new_read": None}
-    if not measured:
+    result = call.get("result")
+    if not isinstance(result, dict):
         return None
-    from backend.services.cfo_turn_signals import observe
-    observe("refresh", current)
-    # Use the same typed proof on the accepted client frame as on the
-    # fresh owner read. Historical clocks never count as a current source.
-    evidence = current["bot_snapshot"]
-    clock = evidence["read_clock"]
-    result = {**observation["facts"], "same_binding_new_read": measured,
-              "read_basis": "owner_statement", "read_at": clock["utc"]}
-    if "ledger" in measured:
-        fill = evidence["last_execution"]
-        result["last_execution"] = {key: fill[key] for key in
-                                    ("source", "coverage", "environment", "side", "fill_status")}
-        if measured["ledger"]["booking_at"]:
-            result["last_execution"]["recorded_at"] = fill["booking_clock"]["utc"]
-    return result
+    try:
+        current = _graph(call, owner, run_id)
+    except (TypeError, ValueError, OverflowError, KeyError, AttributeError):
+        return None
+    if not current or any(observation.get(key) != current[key] for key in
+                          ("bot_id", "setup_id", "strategy_id", "market_id", "is_live", "pair")):
+        return None
+    prior = observation["facts"]
+    previous = prior["previous_observation"]
+    measured = current["facts"]["previous_observation"]
+    if (not isinstance(observation.get("measured_at"), datetime)
+            or observation["measured_at"].utcoffset() is None
+            or observation["measured_at"] >= current["measured_at"]):
+        return None
+    return {
+        "source": "immediate_verified_plan_read", "same_graph": True,
+        "pair": current["pair"],
+        "previous_saved_setup": prior["saved_setup"],
+        "previous_linked_strategy": prior["linked_strategy"],
+        "previous_observation": previous,
+        "current_observation": measured,
+    }

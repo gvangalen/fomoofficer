@@ -167,21 +167,10 @@ async def reread_prior_status(repository: BotRepository, user_id: int, turn: dic
     verified = await BotToolAdapter().execute_linked_bot(bot=current, resolution_source="owner_status")
     if verified["data"].linked_plan_pair_status != "verified":
         return None
-    if turn.get("compare_bound_read") and verified["data"].pair != subject["facts"]["pair"]:
-        return None
-    if turn.get("compare_bound_read") is True:
-        # Local to this invocation. Only a separate, optional status query can
-        # time out after the current owner graph and environment were proven.
-        turn["subject_revalidated"] = True
     rows = await repository.get_plan_execution_observations(user_id=user_id, bot_ids=[key[0]])
-    turn.pop("subject_revalidated", None)
     if len(rows) != 1 or _identity(rows[0], rows[0].get("setup_id")) != key:
         return None
     proof = _snapshot(rows[0])
-    if not proof and turn.get("compare_bound_read") is True:
-        # Owner, bot, environment, both parents and market matched twice.
-        # An absent measurement does not attest a new configuration.
-        return {"binding_revalidated": True, "bot_snapshot": None}
     if not proof:
         return None
     return {"bot_id": key[0], "setup_id": key[1], "strategy_id": key[2], "market_id": key[3],
