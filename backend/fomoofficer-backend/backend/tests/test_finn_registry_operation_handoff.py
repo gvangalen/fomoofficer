@@ -811,3 +811,53 @@ def test_existing_action_families_handoff_without_main_inputs(
     assert result.proposal_analysis is not None
     assert result.proposal_analysis.request_plan.operation_id == operation
     assert result.shared_main_proposal_handoff is True
+
+
+def test_instrument_lookup_delivers_distinct_owner_evidence_before_a_proposal_choice():
+    from backend.services.finn_v2_responses_read_executor import FinnResponsesReadExecutor
+
+    provider = _Provider(
+        _response("r1", _call("market", "get_active_asset_context", {"asset": "MSFT"})),
+        _response("r2", _call("choose", "begin_existing_proposal", {"operation_id": "select_asset"})),
+    )
+    reader = FinnResponsesReadExecutor(session=object(), user_id=84, run_id="asset-read")
+
+    async def read(**kwargs):
+        assert kwargs["user_id"] == 84 and kwargs["run_id"] == "asset-read"
+        name = kwargs["tool_name"]
+        if name == "read_active_asset":
+            kwargs["shared_state"].update(asset="MSFT", resolution_source="explicit_selector")
+        if name == "read_user_preferences":
+            assert not kwargs["selector"]
+        data = {
+            "read_active_asset": {"symbol": "MSFT"},
+            "read_watchlist": {"symbols": []},
+            "read_user_preferences": {"selected_asset": "BTC", "notes": "private-field"},
+        }[name]
+        return SimpleNamespace(status="completed", success=True, result=data, availability="available",
+                               freshness_status="unknown", source="owner", asset=None, error_codes=[])
+
+    reader.reads = SimpleNamespace(execute_tool=AsyncMock(side_effect=read))
+
+    async def execute(call):
+        if call.name == "begin_existing_proposal":
+            assert call.inputs == {}
+            return {"status": "handoff", "operation_id": call.operation_id}
+        return await reader(call)
+
+    result = asyncio.run(FinnResponsesLoop(
+        client=SimpleNamespace(responses=provider), executor=execute,
+        catalog=FinnResponsesToolCatalog(individual_proposals=True, allow_handoff=True),
+    ).run(message="Bekijk MSFT en maak daarvan mijn nieuwe selectie.", instructions="FINN",
+          model_led_coach=True, read_only_turn=True, native_read_turn=True,
+          native_proposal_choice=True))
+    assert isinstance(result, FinnResponsesProposalHandoff)
+    assert result.operation_id == "select_asset"
+    assert reader.reads.execute_tool.await_count == 3
+    frame, = [item for item in provider.requests[1]["input"] if item.get("type") == "function_call_output"]
+    assert "private-field" not in frame["output"]
+    assert json.loads(frame["output"])["asset_context"] == {
+        "lookup_subject": {"symbol": "MSFT", "source": "explicit_selector"},
+        "saved_selection": {"status": "saved", "symbol": "BTC"},
+        "state_change": "none",
+    }

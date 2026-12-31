@@ -25,7 +25,7 @@ MARKET_PAIR_READS = frozenset({
 _READ_SCOPES: dict[str, tuple[str, ...]] = {
     "get_my_profile_and_risk_style": ("profile", "preferences"),
     "get_profile_portfolio_and_bots": ("profile", "portfolio"),
-    "get_active_asset_context": ("active_asset", "watchlist"),
+    "get_active_asset_context": ("active_asset", "watchlist", "preferences"),
     "get_active_plan_and_strategy": ("active_setup", "linked_strategy"),
     "get_previous_confirmed_strategy": ("active_setup", "linked_strategy"),
     "get_market_snapshot": ("market_snapshot", "macro_snapshot"),
@@ -227,6 +227,8 @@ class FinnResponsesToolCatalog:
                     "Choose the existing FINN proposal workflow for one change the user wants. "
                     "This selects only a registered operation; FINN collects and validates all "
                     "targets and values separately, then requires user confirmation. "
+                    "A request to switch the saved instrument belongs to select_asset; "
+                    "examining another instrument leaves the saved choice intact. "
                     "For an explicit request to cancel the current unsaved guided draft, "
                     "select that draft's existing operation. FINN checks the current "
                     "owner-bound draft and applies its existing cancel contract; "
@@ -296,10 +298,14 @@ class FinnResponsesToolCatalog:
         for name, read_tools in self.read_tools.items():
             description = " ".join(self.read_definitions[tool].description for tool in read_tools)
             if name == "get_active_asset_context":
-                description += (
-                    " Returns the resolved asset symbol and its context source separately from "
-                    "watchlist membership. A selected asset does not imply an owned position, "
-                    "a fresh market quote, or a trading recommendation."
+                description = (
+                    "Read the instrument in scope, watchlist membership and the owner's stored "
+                    "selection as separate facts. The asset argument chooses a lookup subject "
+                    "only. An asset, pair or watchlist entry proves no selection or change. "
+                    "Use asset_context.saved_selection as the saved choice; unknown means "
+                    "unverified, unset means absent. This lookup cannot perform a change. "
+                    "A selected asset does not imply an owned position, a fresh market quote, "
+                    "or a trading recommendation."
                 )
             if name == "get_my_profile_and_risk_style":
                 description += (
