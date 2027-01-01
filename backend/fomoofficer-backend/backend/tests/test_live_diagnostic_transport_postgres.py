@@ -135,8 +135,37 @@ def test_preflight_then_protected_export_real_session_store(lab, monkeypatch, tm
                 for run in result["runs"]:
                     assert [_decrypt(private, e)["kind"] for e in run["ciphertext_records"]] == [
                         "api_entry", "capture_summary", "client_receipt"]
+                # Neither a valid first run nor a correctly bound compromised second
+                # record may reach stdout when any item violates the closed schema.
+                async def inject_field(restore=None):
+                    client = connect()
+                    try:
+                        key = store._events_key(result["runs"][1]["run_id"])
+                        if restore is not None:
+                            await client.lset(key, -1, restore)
+                            return
+                        good = await client.lindex(key, -1)
+                        await client.lset(key, -1, json.dumps(
+                            {**json.loads(good), "cleartext": "never-export"}, separators=(",", ":")))
+                        return good
+                    finally:
+                        await client.aclose()
+                original = asyncio.run(inject_field())
+                assert "[record-integrity]" in invoke("false", False)
+                asyncio.run(inject_field(original))
+                async def stop():
+                    client = connect()
+                    try:
+                        with monkeypatch.context() as patch:
+                            patch.setattr(store, "_redis", lambda: client)
+                            assert await store.stop_lease(**owner)
+                    finally:
+                        await client.aclose()
                 with connection.cursor() as cur:
                     cur.execute("UPDATE auth_refresh_sessions SET revoked_at=now()")
+                    assert "[protected-read]" in invoke("false", False)
+                    cur.execute("UPDATE auth_refresh_sessions SET revoked_at=NULL")
+                asyncio.run(stop())
                 assert "[protected-read]" in invoke("false", False)
         finally:
             process.terminate()

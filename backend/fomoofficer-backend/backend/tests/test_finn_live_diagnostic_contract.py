@@ -699,6 +699,14 @@ def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch)
         return kwargs == {"owner_id": owner, "session_id": sid}
 
     monkeypatch.setattr(store, "session_active", active)
+    export_args = dict(lease_ref=lease, expected_source_sha=sha,
+                       expected_recipient_fingerprint=fp)
+    # The historical fixture used an archived, stopped consent. It must now be denied.
+    state_key = store._lease_state_key(lease)
+    with pytest.raises(ValueError, match="diagnostic_export_lease_invalid"):
+        asyncio.run(store.export_snapshot(**export_args))
+    open_state = json.dumps({**json.loads(data[state_key]), "stopped": False}).encode()
+    data[state_key] = data[store.session_key(owner, sid)] = open_state
     snapshot = asyncio.run(store.export_snapshot(
         lease_ref=lease, expected_source_sha=sha,
         expected_recipient_fingerprint=fp,
@@ -709,6 +717,24 @@ def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch)
     assert snapshot["runs"][0]["ciphertext_records"] == [record.decode()]
     assert sid not in json.dumps(snapshot)
     assert "owner_id" not in json.dumps(snapshot)
+    for extra in ({"plaintext": "synthetic"}, {"version": True}, {"nonce": "bad"},
+                  {"ephemeral_public_key": "AA=="}, {"sequence": -1}, {"sequence": True},
+                  {"ciphertext": "invalid!"}, {"sequence": 2**64}):
+        with monkeypatch.context() as m:
+            async def altered(*_):
+                return [json.dumps({**json.loads(record), **extra}, separators=(",", ":")).encode()]
+            m.setattr(Redis, "lrange", altered)
+            with pytest.raises(ValueError, match="diagnostic_export_record_invalid"):
+                asyncio.run(store.export_snapshot(**export_args))
+
+    with monkeypatch.context() as m:
+        async def stopped(*_):
+            data[state_key] = json.dumps({**json.loads(open_state), "stopped": True}).encode()
+            return [record]
+        m.setattr(Redis, "lrange", stopped)
+        with pytest.raises(ValueError, match="diagnostic_export_owner_unavailable"):
+            asyncio.run(store.export_snapshot(**export_args))
+        data[state_key] = open_state
     data[store._run_key(run_id)] = json.dumps({**json.loads(data[store._run_key(run_id)]),
                                                "receipt_count": 0}).encode()
     no_receipt = asyncio.run(store.export_snapshot(
