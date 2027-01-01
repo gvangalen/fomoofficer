@@ -43,6 +43,8 @@ def test_actual_continuation_retains_discriminators_after_tool_choice(frequency,
         assert "saved_condition_comparison" in log[-1]["instructions"]
     elif mode == "explain":
         assert any(tool["name"] == "get_saved_bots" for tool in log[-1]["tools"])
+    assert "retrieved this turn" not in log[0]["instructions"]
+    assert "retrieved this turn" in log[1]["instructions"]
     assert "purchase_cadence" not in str(result.response.tool_trace)
 
 

@@ -1012,12 +1012,6 @@ class FinnResponsesLoop:
                     "When a read-only question needs several independent facts, request "
                     "the relevant read tools together where possible, then answer from "
                     "the returned evidence or state its limits. "
-                    "Resolve references from user turns, including constraints in a preceding question "
-                    "even if the assistant asked for clarification. An assistant's suggested alternative "
-                    "does not change the user's subject. For follow-ups about the evidence itself, "
-                    "distinguish what was retrieved this turn from what the origin actually measured. "
-                    "Use the requested subject's own clocks and links. Lead with the evidence for that "
-                    "subject; unrelated data from other reads cannot refresh it. "
                     "Explain the answer the trader actually saw when asked about a previous "
                     "turn. A newly supplied choice is not a saved fact until a tool confirms it. "
                     "Before personal advice that relies on a confirmation rule, read the "
@@ -1246,6 +1240,23 @@ class FinnResponsesLoop:
             )
             if priority_process:
                 kwargs["tool_choice"] = "none"
+            # Clock/subject roles are local to the current evidence, not a
+            # global change to discovery, general conversation or handoffs.
+            if (model_led_coach and read_only_turn and not proposal_selected
+                    and any(item.get("status") == "completed" and item.get("scope") in {
+                        "read_saved_setup_inventory", "read_bot_status", "read_review_history",
+                        "read_market_snapshot", "read_linked_bot",
+                    } for step in trace if step.get("name") in self.catalog.read_tools
+                    for item in (step.get("result") or {}).get("results") or [] if isinstance(item, dict))):
+                kwargs["instructions"] = kwargs.get("instructions", instructions) + (
+                    "\n"
+                    "Resolve references from user turns, including constraints in a preceding question "
+                    "even if the assistant asked for clarification. An assistant's suggested alternative "
+                    "does not change the user's subject. For follow-ups about the evidence itself, "
+                    "distinguish what was retrieved this turn from what the origin actually measured. "
+                    "Use the requested subject's own clocks and links. Lead with the evidence for that "
+                    "subject; unrelated data from other reads cannot refresh it. "
+                )
             # Finalize the read with the returned facts. Navigation controls
             # cannot establish whether the user already distinguished one row.
             if (trace and trace[-1]["name"] == "get_saved_setup_inventory"
