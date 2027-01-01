@@ -1,8 +1,11 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from fastapi import HTTPException
 from typing import List, Dict, Any, Optional
 from sqlalchemy import select, update, func, text
 from sqlalchemy.ext.asyncio import AsyncSession
-from backend.infrastructure.models import User
+from backend.infrastructure.models import AuthPasswordResetToken, AuthRefreshSession, SystemLog, User
+from backend.schemas.admin_schema import AdminRoleChange
+from backend.services.admin_user_delete_service import is_protected_account
 import logging
 
 logger = logging.getLogger(__name__)
@@ -123,6 +126,7 @@ class AdminUserService:
         rows = (await self.db.execute(text(f"""
             SELECT
                 u.id, u.email, u.first_name, u.last_name, u.role, u.is_active,
+                (u.email_verified_at IS NOT NULL) AS email_verified,
                 u.ai_plan, u.ai_requests_used_day, u.ai_requests_limit_day,
                 u.ai_usage_current, u.subscription_status, u.last_login_at,
                 u.created_at,
@@ -182,6 +186,7 @@ class AdminUserService:
                 "first_name": row["first_name"],
                 "last_name": row["last_name"],
                 "role": row["role"],
+                "email_verified": row.get("email_verified") is True,
                 "is_active": row["is_active"],
                 "ai_plan": row["ai_plan"],
                 "ai_requests_used_day": row["ai_requests_used_day"] or 0,
@@ -218,6 +223,7 @@ class AdminUserService:
                     u.first_name,
                     u.last_name,
                     u.role,
+                    (u.email_verified_at IS NOT NULL) AS email_verified,
                     u.is_active,
                     u.ai_plan,
                     COALESCE(u.ai_requests_used_day, 0) as ai_requests_used_day,
@@ -255,6 +261,7 @@ class AdminUserService:
                     "first_name": u["first_name"],
                     "last_name": u["last_name"],
                     "role": u["role"],
+                    "email_verified": u.get("email_verified") is True,
                     "is_active": u["is_active"],
                     "ai_plan": u["ai_plan"],
                     "ai_requests_used_day": u["ai_requests_used_day"] or 0,
@@ -278,17 +285,97 @@ class AdminUserService:
             logger.error(f"❌ Error in get_all_users_overview: {e}", exc_info=True)
             raise
 
+    async def change_role(
+        self, user_id: int, *, actor_id: int, session_id: str | None, change: AdminRoleChange,
+    ) -> dict:
+        if not session_id or change.actor_id != actor_id or user_id == actor_id:
+            raise HTTPException(403, detail={"code": "ROLE_FORBIDDEN"})
+
+        # A concurrent demotion cannot leave a stale actor in charge. Take both
+        # locks in ID order, then lock sessions (same order as refresh).
+        async with self.db.begin():
+            accounts = (await self.db.scalars(
+                select(User).where(User.id.in_([actor_id, user_id])).order_by(User.id)
+                .with_for_update().execution_options(populate_existing=True)
+            )).all()
+            by_id = {user.id: user for user in accounts}
+            actor, target = by_id.get(actor_id), by_id.get(user_id)
+            if (actor is None or actor.role != "admin" or actor.is_active is not True
+                    or actor.email_verified_at is None or actor.deletion_requested_at is not None
+                    or actor.email_verification_blocked_at is not None or is_protected_account(actor)):
+                raise HTTPException(403, detail={"code": "ROLE_FORBIDDEN"})
+            session = await self.db.scalar(
+                select(AuthRefreshSession).where(
+                    AuthRefreshSession.user_id == actor_id, AuthRefreshSession.jti == session_id,
+                    AuthRefreshSession.revoked_at.is_(None), AuthRefreshSession.rotated_at.is_(None),
+                ).with_for_update().execution_options(populate_existing=True)
+            )
+            now = datetime.now(timezone.utc).replace(tzinfo=None)
+            # Only the session established by a recent credential login can
+            # change roles. Refreshing an old browser must not count as login.
+            if (session is None or session.expires_at <= now or session.created_at is None
+                    or actor.last_login_at is None
+                    or not timedelta(0) <= now - actor.last_login_at <= timedelta(minutes=30)
+                    or session.created_at != actor.last_login_at):
+                raise HTTPException(409, detail={"code": "ROLE_SIGN_IN_AGAIN"})
+
+            rotated_from = await self.db.scalar(
+                select(AuthRefreshSession.id).where(
+                    AuthRefreshSession.user_id == actor_id,
+                    AuthRefreshSession.replaced_by_jti == session_id,
+                ).limit(1)
+            )
+            if rotated_from is not None:
+                raise HTTPException(409, detail={"code": "ROLE_SIGN_IN_AGAIN"})
+
+            if target is None:
+                raise HTTPException(404, detail={"code": "ACCOUNT_NOT_FOUND"})
+            if (target.role != change.expected_role or target.email != change.confirm_email
+                    or target.role == change.role):
+                raise HTTPException(409, detail={"code": "ROLE_STALE"})
+            prefs = target.ai_preferences if isinstance(target.ai_preferences, dict) else {}
+            if is_protected_account(target) or prefs.get("finn_temp_qa"):
+                raise HTTPException(409, detail={"code": "ACCOUNT_PROTECTED"})
+            if change.role == "admin" and (
+                target.is_active is not True or target.email_verified_at is None
+                or target.email_verification_blocked_at is not None or target.deletion_requested_at is not None
+            ):
+                raise HTTPException(409, detail={"code": "ROLE_NOT_ELIGIBLE"})
+
+            target.role = change.role
+            await self.db.execute(
+                update(AuthRefreshSession).where(
+                    AuthRefreshSession.user_id == user_id, AuthRefreshSession.revoked_at.is_(None),
+                ).values(revoked_at=now, revoked_reason="role_changed")
+            )
+            await self.db.execute(
+                update(AuthPasswordResetToken).where(
+                    AuthPasswordResetToken.user_id == user_id,
+                    AuthPasswordResetToken.used_at.is_(None), AuthPasswordResetToken.revoked_at.is_(None),
+                ).values(revoked_at=now, revoked_reason="role_changed")
+            )
+            self.db.add(SystemLog(
+                level="info", source="admin", user_id=actor_id,
+                message="Account role changed", endpoint="/api/admin/users/{user_id}/role",
+                metadata_json={"action": "change_role", "target_user_id": user_id,
+                               "from": change.expected_role, "to": change.role},
+            ))
+            result = {"id": target.id, "role": target.role,
+                      "email_verified": target.email_verified_at is not None}
+        return result
+
     async def update_user_admin(self, user_id: int, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         """
         Update specifieke velden van een gebruiker door een admin.
-        Toegestane velden: ai_plan, ai_requests_limit_day, is_active, role, subscription_status.
+        Toegestane velden: ai_plan, ai_requests_limit_day, is_active, subscription_status.
         """
+        if "role" in updates:
+            raise ValueError("Use the dedicated role endpoint")
         try:
             allowed_fields = [
                 "ai_plan", 
                 "ai_requests_limit_day", 
                 "is_active", 
-                "role", 
                 "subscription_status"
             ]
             
@@ -304,10 +391,8 @@ class AdminUserService:
             if target is None:
                 return None
             if target.email_verified_at is None:
-                if filtered_updates.get("is_active") is True or (
-                    "role" in filtered_updates and filtered_updates["role"] != "user"
-                ):
-                    raise ValueError("Verify email before activating or promoting this account")
+                if filtered_updates.get("is_active") is True:
+                    raise ValueError("Verify email before activating this account")
                 if filtered_updates.get("is_active") is False:
                     filtered_updates["email_verification_blocked_at"] = datetime.now(timezone.utc).replace(tzinfo=None)
 

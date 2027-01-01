@@ -29,9 +29,25 @@ export const fetchAdminFinnV2Overview = () => {
   return fetchAuth('/api/admin/finn-v2/overview', { method: 'GET' });
 };
 
-/**
- * Update een gebruiker (plan, limiet, status) door een admin.
- */
+/** Role changes require a separate confirmation and must never be replayed automatically. */
+export async function changeAdminUserRole(target, actorId, nextRole, confirmation) {
+  const result = await fetchAuth(`/api/admin/users/${encodeURIComponent(target.id)}/role`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      actor_id: actorId, expected_role: target.role, role: nextRole, confirm_email: confirmation,
+    }),
+    _retry: true,
+    _csrfRetry: true,
+    signal: AbortSignal.timeout(30000),
+  });
+  if (result?.id !== target.id || result.role !== nextRole ||
+      (nextRole === 'admin' && result.email_verified !== true)) {
+    throw new Error('Unconfirmed role change');
+  }
+  return result;
+}
+
+/** Update een gebruiker (plan, limiet, status) door een admin. */
 export const updateAdminUser = (userId, updates) => {
   return fetchAuth(`/api/admin/users/${userId}`, {
     method: 'PATCH',

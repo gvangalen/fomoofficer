@@ -116,6 +116,9 @@ async def csrf_protect_cookie_auth_middleware(request, call_next):
             csrf_cookie = request.cookies.get(CSRF_COOKIE_NAME)
             csrf_header = request.headers.get(CSRF_HEADER_NAME)
             trusted_same_origin = _is_trusted_same_origin_request(request)
+            if request.url.path.rstrip("/").endswith("/role") and request.url.path.startswith("/api/admin/users/"):
+                if not trusted_same_origin or not csrf_cookie or csrf_cookie != csrf_header:
+                    return JSONResponse(status_code=403, content={"detail": "CSRF validation failed."})
             if (
                 not trusted_same_origin
                 and (

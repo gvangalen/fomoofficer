@@ -43,15 +43,7 @@ def check_target(target, actor_id, confirm_email):
     if target is None:
         raise HTTPException(status_code=404, detail={'code': 'ACCOUNT_NOT_FOUND'})
     prefs = target.ai_preferences if isinstance(target.ai_preferences, dict) else {}
-    ids = set()
-    for key in ('FINN_QA_USER_ID', 'FINN_BUILD_SMOKE_USER_ID'):
-        try:
-            ids.add(int(os.getenv(key, '')))
-        except ValueError:
-            pass
-    if (target.id == actor_id or target.role != 'user' or target.id in ids
-            or prefs.get('qa_fixture') in PROTECTED_MARKERS
-            or target.email.lower() in PROTECTED_EMAILS):
+    if target.id == actor_id or target.role != 'user' or is_protected_account(target):
         fail('ACCOUNT_PROTECTED')
     if confirm_email.strip().casefold() != target.email.casefold():
         raise HTTPException(status_code=422, detail={'code': 'EMAIL_CONFIRMATION_MISMATCH'})
@@ -67,6 +59,18 @@ def check_target(target, actor_id, confirm_email):
                 fail('ACCOUNT_HAS_ACTIVE_WORK')
         except (KeyError, TypeError, ValueError):
             fail('ACCOUNT_HAS_ACTIVE_WORK')
+
+
+def is_protected_account(target):
+    prefs = target.ai_preferences if isinstance(target.ai_preferences, dict) else {}
+    ids = set()
+    for key in ('FINN_QA_USER_ID', 'FINN_BUILD_SMOKE_USER_ID'):
+        try:
+            ids.add(int(os.getenv(key, '')))
+        except ValueError:
+            pass
+    return (target.id in ids or prefs.get('qa_fixture') in PROTECTED_MARKERS
+            or target.email.lower() in PROTECTED_EMAILS)
 
 
 class AdminUserDeleteService:

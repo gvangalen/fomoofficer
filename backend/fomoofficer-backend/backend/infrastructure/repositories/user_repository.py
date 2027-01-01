@@ -16,7 +16,9 @@ class UserRepository:
         return result.scalars().first()
 
     async def get_by_id_for_update(self, user_id: int) -> Optional[User]:
-        result = await self.db.execute(select(User).where(User.id == user_id).with_for_update())
+        result = await self.db.execute(
+            select(User).where(User.id == user_id).with_for_update().execution_options(populate_existing=True)
+        )
         return result.scalars().first()
 
     async def get_by_email(self, email: str) -> Optional[User]:
@@ -55,8 +57,8 @@ class UserRepository:
     async def update_last_login(self, user_id: int, login_time) -> None:
         user = await self.get_by_id(user_id)
         if user:
+            # Committed with the new login session, under the user lock.
             user.last_login_at = login_time
-            await self.db.commit()
 
     async def update_ai_preferences(self, user_id: int, preferences: dict,
                                     *, detected_time_zone: str | None = None,
@@ -66,8 +68,7 @@ class UserRepository:
         # Lock and refresh the row before merging JSON so neither patch drops
         # fields written by the other request.
         result = await self.db.execute(
-            select(User).where(User.id == user_id).with_for_update()
-            .execution_options(populate_existing=True)
+            select(User).where(User.id == user_id).with_for_update().execution_options(populate_existing=True)
         )
         user = result.scalars().first()
         if user:
@@ -131,6 +132,8 @@ class UserRepository:
         jti: str,
         token_hash: str,
         expires_at,
+        rotating: Optional[AuthRefreshSession] = None,
+        login_time: Optional[datetime] = None,
     ) -> AuthRefreshSession:
         session = AuthRefreshSession(
             user_id=user_id,
@@ -138,14 +141,20 @@ class UserRepository:
             token_hash=token_hash,
             expires_at=expires_at,
         )
+        if login_time is not None:
+            session.created_at = login_time
         self.db.add(session)
-        await self.db.commit()
+        if rotating is not None:
+            await self.rotate_refresh_session(rotating, replaced_by_jti=jti, rotated_at=datetime.utcnow())
+        else:
+            await self.db.commit()
         await self.db.refresh(session)
         return session
 
     async def get_refresh_session(self, jti: str) -> Optional[AuthRefreshSession]:
         result = await self.db.execute(
             select(AuthRefreshSession).where(AuthRefreshSession.jti == jti)
+            .with_for_update().execution_options(populate_existing=True)
         )
         return result.scalars().first()
 
@@ -194,15 +203,14 @@ class UserRepository:
                 last_used_at=revoked_at,
             )
         )
-        await self.db.commit()
+        await self.db.flush()
 
     async def update_password_hash(self, user_id: int, password_hash: str) -> Optional[User]:
         user = await self.get_by_id(user_id)
         if not user:
             return None
         user.password_hash = password_hash
-        await self.db.commit()
-        await self.db.refresh(user)
+        await self.db.flush()
         return user
 
     async def create_password_reset_token(
@@ -281,6 +289,7 @@ class UserRepository:
     async def get_password_reset_token(self, token_hash: str) -> Optional[AuthPasswordResetToken]:
         result = await self.db.execute(
             select(AuthPasswordResetToken).where(AuthPasswordResetToken.token_hash == token_hash)
+            .execution_options(populate_existing=True)
         )
         return result.scalars().first()
 
@@ -291,6 +300,7 @@ class UserRepository:
         reason: str,
         revoked_at: datetime,
         exclude_token_id: Optional[int] = None,
+        commit: bool = True,
     ) -> None:
         query = (
             update(AuthPasswordResetToken)
@@ -307,7 +317,8 @@ class UserRepository:
         if exclude_token_id is not None:
             query = query.where(AuthPasswordResetToken.id != exclude_token_id)
         await self.db.execute(query)
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
 
     async def consume_password_reset_token(
         self,

@@ -1,5 +1,5 @@
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional, Any
 
@@ -15,6 +15,8 @@ from backend.schemas.admin_schema import (
     AdminUserPage,
     AdminUserUsageDetail,
     AdminUserUpdate,
+    AdminRoleChange,
+    AdminRoleResult,
     AdminUserDeleteRequest,
     AdminUserDeleteResult,
     FinnV2AdminOverview,
@@ -118,6 +120,20 @@ async def get_admin_user_usage(
     if usage is None:
         raise HTTPException(status_code=404, detail="Gebruiker niet gevonden.")
     return usage
+
+
+@router.patch("/admin/users/{user_id}/role", response_model=AdminRoleResult)
+async def change_admin_user_role(
+    user_id: int,
+    body: AdminRoleChange,
+    request: Request,
+    current_user: dict = Depends(check_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    return await AdminUserService(db).change_role(
+        user_id, actor_id=current_user["id"],
+        session_id=getattr(request.state, "admin_session_id", None), change=body,
+    )
 
 
 @router.patch("/admin/users/{user_id}", response_model=AdminUserOverview)

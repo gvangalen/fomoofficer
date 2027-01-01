@@ -4952,6 +4952,30 @@
     }
   },
   "adminUsersPage": {
+    "roles": {
+      "title": "Account role",
+      "user": "User",
+      "admin": "Administrator",
+      "unknown": "Unknown role",
+      "verified": "Email verified",
+      "unverified": "Email not verified",
+      "self": "You cannot change your own role.",
+      "edit": "Change role",
+      "newRole": "New role",
+      "ineligible": "Only an active account with a verified email address can become an administrator.",
+      "grant": "An administrator has full access to the admin area and can manage other accounts.",
+      "revoke": "This account will lose access to the admin area.",
+      "signIn": "All sessions for this account will end. The user must sign in again.",
+      "confirm": "Type this account’s email address to confirm.",
+      "promote": "Grant administrator access",
+      "demote": "Revoke administrator access",
+      "cancel": "Cancel",
+      "saved": "Role changed. The user must sign in again.",
+      "again": "Sign in again as an administrator and reopen this account to change its role.",
+      "failed": "Role change unconfirmed. Check the current role and email address in the refreshed list.",
+      "busy": "Saving…",
+      "current": "Current role"
+    },
     "removal": {
       "filterLabel": "Show accounts",
       "views": {
