@@ -553,6 +553,36 @@ async def finalize_run(*, owner_id: int, conversation_id: str,
     )) == 1
 
 
+def _checked_envelope(raw: bytes, *, run_id: str, lease_ref: str, fingerprint: str) -> str:
+    """Only the bounded, canonical writer schema can leave the protected host."""
+    invalid = "diagnostic_export_record_invalid"
+    if not isinstance(raw, bytes) or len(raw) > MAX_RUN_BYTES:
+        raise ValueError(invalid)
+    try:
+        envelope = json.loads(raw)
+        if (type(envelope) is not dict or set(envelope) != {
+                "version", "ephemeral_public_key", "nonce", "ciphertext",
+                "recipient_fingerprint", "run_id", "lease_id", "sequence"}
+                or type(envelope["version"]) is not int or envelope["version"] != 1
+                or type(envelope["sequence"]) is not int or not 0 <= envelope["sequence"] < 2**64
+                or envelope["run_id"] != run_id or envelope["lease_id"] != lease_ref
+                or envelope["recipient_fingerprint"] != fingerprint):
+            raise ValueError(invalid)
+        for key, lower, upper in (("ephemeral_public_key", 32, 32), ("nonce", 12, 12),
+                                  ("ciphertext", 17, MAX_EVENT_BYTES + 16)):
+            decoded = base64.b64decode(envelope[key], validate=True)
+            if (not lower <= len(decoded) <= upper
+                    or base64.b64encode(decoded).decode("ascii") != envelope[key]):
+                raise ValueError(invalid)
+        # Reject duplicate names, alternate spellings and trailing material.
+        canonical = json.dumps(envelope, separators=(",", ":"))
+        if canonical.encode("ascii") != raw:
+            raise ValueError(invalid)
+        return canonical
+    except (ValueError, TypeError, RecursionError):
+        raise ValueError(invalid) from None
+
+
 async def export_snapshot(*, lease_ref: str, expected_source_sha: str,
                           expected_recipient_fingerprint: str) -> dict[str, Any]:
     """Protected QA transport reads one exact encrypted lease, never an owner scan."""
@@ -581,7 +611,8 @@ async def export_snapshot(*, lease_ref: str, expected_source_sha: str,
     lease = json.loads(raw_lease)
     run_ids = lease.get("run_ids")
     conversation_id = lease.get("conversation_id")
-    if (lease.get("owner_window_max_runs") != owner_window_max_runs()
+    if (lease.get("stopped") is not False
+            or lease.get("owner_window_max_runs") != owner_window_max_runs()
             or lease.get("lease_id") != lease_ref or lease.get("owner_id") != owner_id
             or lease.get("session_id") != sid
             or lease.get("source_sha") != expected_source_sha
@@ -614,12 +645,11 @@ async def export_snapshot(*, lease_ref: str, expected_source_sha: str,
             total_bytes += len(raw)
             if total_bytes > MAX_LEASE_BYTES:
                 raise ValueError("diagnostic_export_over_budget")
-            envelope = json.loads(raw)
-            if (envelope.get("run_id") != run_id
-                    or envelope.get("lease_id") != lease_ref
-                    or envelope.get("recipient_fingerprint") != expected_recipient_fingerprint):
-                raise ValueError("diagnostic_export_record_invalid")
-            encoded.append(raw.decode("utf-8"))
+            encoded.append(_checked_envelope(raw, run_id=run_id, lease_ref=lease_ref,
+                                             fingerprint=expected_recipient_fingerprint))
+        receipts = row.get("receipt_count", 0)
+        if type(receipts) is not int or not 0 <= receipts <= 2:
+            raise ValueError("diagnostic_export_record_invalid")
         chain_complete = (row.get("capture_status") == "complete"
                           and type(row.get("api_entry_count")) is int
                           and row["api_entry_count"] == 1
@@ -630,8 +660,16 @@ async def export_snapshot(*, lease_ref: str, expected_source_sha: str,
         runs.append({"run_id": run_id,
                      "capture_status": "complete" if chain_complete else "incomplete",
                      "record_count": len(encoded),
-                     "receipt_count": row.get("receipt_count", 0),
+                     "receipt_count": receipts,
                      "ciphertext_records": encoded})
+    # Never release the assembled projection if the grant changed during the read.
+    if (not await session_active(owner_id=owner_id, session_id=sid)
+            or await _redis().get(_index_key(lease_ref)) != raw_index
+            or await _redis().get(session_key(owner_id, sid)) != raw_lease
+            or await _redis().get(_lease_state_key(lease_ref)) != raw_lease
+            or not enabled() or expected_source_sha != source_sha()
+            or expected_recipient_fingerprint != recipient_fingerprint()):
+        raise ValueError("diagnostic_export_owner_unavailable")
     return {"version": 1, "lease_reference": lease_ref,
             "source_sha": expected_source_sha,
             "recipient_fingerprint": expected_recipient_fingerprint,

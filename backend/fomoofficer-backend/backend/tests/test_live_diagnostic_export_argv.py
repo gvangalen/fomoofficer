@@ -53,7 +53,7 @@ def test_workflow_shell_argv_reaches_real_exporter_parser(tmp_path, lease, accep
     )
     shell = 'set -euo pipefail\npython="$PYTHON_BIN"\n' + _export_command()
     result = subprocess.run(
-        ["bash", "-c", shell, "--", SHA, lease, RECIPIENT],
+        ["bash", "-c", shell, "--", SHA, lease, RECIPIENT, "unused-code-hash", "false"],
         env={**os.environ, "PYTHON_BIN": sys.executable,
              "WRAPPER": str(wrapper), "EXPORTER_PATH": str(EXPORTER)},
         capture_output=True, text=True, timeout=10,

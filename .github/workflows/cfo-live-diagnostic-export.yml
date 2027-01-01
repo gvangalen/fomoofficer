@@ -11,6 +11,10 @@ on:
         description: Opaque own-consent lease reference (no account identifiers)
         required: true
         type: string
+      preflight:
+        description: Require an empty consent before sending any questions
+        type: boolean
+        default: false
       recipient_fingerprint:
         description: SHA256 of the approved QA public recipient key
         required: true
@@ -58,6 +62,7 @@ jobs:
           RELEASE_SHA: ${{ inputs.release_sha }}
           LEASE_REF: ${{ inputs.lease_reference }}
           RECIPIENT: ${{ inputs.recipient_fingerprint }}
+          PREFLIGHT: ${{ inputs.preflight && 'true' || 'false' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -71,7 +76,8 @@ jobs:
           printf '%s\n' "$QA_KNOWN_HOSTS" > "$hosts"
           mkdir -p diagnostic-artifacts
           export_hash="$(sha256sum ops/qa/export_live_diagnostic.py | cut -d' ' -f1)"
-          printf -v command 'bash -s -- %q %q %q %q' "$RELEASE_SHA" "$LEASE_REF" "$RECIPIENT" "$export_hash"
+          [[ "$PREFLIGHT" == true || "$PREFLIGHT" == false ]]
+          printf -v command 'bash -s -- %q %q %q %q %q' "$RELEASE_SHA" "$LEASE_REF" "$RECIPIENT" "$export_hash" "$PREFLIGHT"
           ssh -T -i "$key" -o BatchMode=yes -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$hosts" -o ConnectTimeout=15 \
             "ubuntu@$QA_HOST" "$command" > diagnostic-artifacts/ciphertext.json <<'REMOTE'
@@ -88,7 +94,7 @@ jobs:
           source "$HOME/.secrets/trading.env"
           set +a
           "$python" ops/qa/export_live_diagnostic.py --release-sha="$1" \
-            --lease-ref="$2" --recipient-fingerprint="$3"
+            --lease-ref="$2" --recipient-fingerprint="$3" --preflight="$5"
           REMOTE
           python3 -m json.tool diagnostic-artifacts/ciphertext.json >/dev/null
           sha256sum diagnostic-artifacts/ciphertext.json > diagnostic-artifacts/SHA256SUMS
