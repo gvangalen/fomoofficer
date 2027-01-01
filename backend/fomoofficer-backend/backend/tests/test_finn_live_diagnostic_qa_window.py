@@ -245,11 +245,11 @@ def test_browser_request_binding_discards_every_history_and_limits_context(monke
     # resolveFinnSubmissionContext spreads the last visible V2 state on
     # every follow-up. Neither a clarification nor a suggested choice is a
     # history authority. Free-form extras are never kept in the binding.
-    state = dict(current_flow="finn_v2_visible", run_id="previous", run_status="completed",
+    state = dict(surface="assistant",current_flow="finn_v2_visible", run_id="previous", run_status="completed",
                  clarification={"question":"synthetic"}, setup_draft=None,
                  action_draft=None, setup_options=[])
     assert invoke({**workspace, **state}).client_request == binding.client_request
-    for extra in ({"history":history}, {"finn_draft":{"query":"old"}},
+    for extra in ({"surface":"other"}, {"clarification":{"question":"raw"}}, {"history":history}, {"finn_draft":{"query":"old"}},
                   {"conversation_id":"old"}, {"session_id":"other"},
                   {"memory_candidate_id":"other"}, {"other_text":"unrelated"}, {"messages":history}):
         assert invoke({**workspace, **extra}) is None
@@ -288,3 +288,31 @@ def test_read_observations_never_extend_the_existing_limits():
             sdk.record_read(call_id=str(i), tool="read", result={"status":"completed"})
     assert len(buf.events) == sdk.MAX_CALLS * 2 and buf.incomplete
     assert buf.incomplete_stage == "observation"
+
+
+def test_pending_then_poll_completion_keeps_web_surface_during_all_followups(monkeypatch):
+    from backend.services.finn_v2_visible_delivery_service import FinnV2VisibleDeliveryService
+    from backend.schemas.assistant_schema import AssistantChatRequest
+    from backend.api import ai_assistant_api as api, finn_live_diagnostic_api as consent
+    from types import SimpleNamespace
+    monkeypatch.setattr(contract, "enabled", lambda:True)
+    monkeypatch.setattr(consent, "_ordinary_sid", lambda raw, owner:"own")
+    raw = SimpleNamespace(headers={"x-finn-diagnostic-observe":"1"})
+    service = object.__new__(FinnV2VisibleDeliveryService)
+    for i, series in enumerate(contract.CONSENT_SERIES):
+        for j in range(1, len(series)):
+            run = "previous-%s-%s" % (i, j)
+            pending = service._pending_contract(trace_id="trace", run_id=run,
+                                                status="running", conversation_id="own")
+            # Visible terminal update retains pending fields before the next
+            # submission merges the latest assistant state over the page.
+            state = {**pending["state"], "current_flow":"finn_v2_visible", "run_id":run,
+                     "run_status":"completed", "clarification":{"reason":"choose"} if j == 1 else None,
+                     "setup_draft":None, "action_draft":None, "setup_options":[]}
+            assert state["surface"] == "assistant"
+            req = AssistantChatRequest(query="synthetic", session_id=pending["session_id"],
+                context={"page":"/setup","locale":"nl","time_zone":"Europe/Amsterdam",**state})
+            with api._live_diagnostic_request_scope(raw,7,req,{},None):
+                binding = contract.current_binding()
+                assert binding and binding.client_request["session_id"] == "own"
+                assert "clarification" not in repr(binding)

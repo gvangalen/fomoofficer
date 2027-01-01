@@ -184,7 +184,10 @@ def allows_diagnostic_context(context: Any, timeframe: str | None) -> bool:
     # Do not gate on an empty assistant state: the stock web client spreads
     # visible V2 fields on follow-ups. No transcript or other surface may enter.
     for name, value in values.items():
-        if name in {"setup_id", "strategy_id", "bot_id"}:
+        if name == "surface":
+            if value != "assistant":
+                return False
+        elif name in {"setup_id", "strategy_id", "bot_id"}:
             if type(value) is not int or value < 1:
                 return False
         elif name == "setup_name":
@@ -199,7 +202,7 @@ def allows_diagnostic_context(context: Any, timeframe: str | None) -> bool:
                     or not re.fullmatch(r"[\w /.:+()&_-]*", value)):
                 return False
         elif name == "clarification":
-            if type(value) is not dict:
+            if type(value) is not dict or values.get("surface") != "assistant":
                 return False
         elif name == "setup_options":
             if value != []:
