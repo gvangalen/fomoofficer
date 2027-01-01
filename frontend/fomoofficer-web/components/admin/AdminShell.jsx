@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Activity, ArrowLeft, BrainCircuit, ChevronRight, FileText,
-  Home, Laptop, LogOut, Menu, Monitor, ShieldCheck, Users, X } from "lucide-react";
+  Home, Laptop, LogOut, Menu, Monitor, ShieldCheck, Users, Mail, X } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { adminRoutes, adminSection, qualityTarget } from "@/lib/adminRoutes.mjs";
@@ -14,7 +14,7 @@ import styles from "./AdminShell.module.css";
 
 const groups = [
   [["today", Home], ["quality", ShieldCheck]],
-  [["ai", BrainCircuit], ["telemetry", Activity], ["users", Users], ["logs", FileText]],
+  [["support", Mail], ["ai", BrainCircuit], ["telemetry", Activity], ["users", Users], ["logs", FileText]],
   [["development", Monitor], ["workplaces", Laptop]],
 ];
 

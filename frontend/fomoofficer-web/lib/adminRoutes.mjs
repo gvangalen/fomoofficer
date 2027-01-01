@@ -10,6 +10,7 @@ export const adminRoutes = {
   telemetry: "/admin/telemetry",
   users: "/admin/users",
   logs: "/admin/logs",
+  support: "/admin/support",
   development: "/admin/ontwikkeling",
   workplaces: "/admin/werkplekken",
 };

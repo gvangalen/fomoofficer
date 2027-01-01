@@ -638,6 +638,7 @@ PYBROKER
   run_migration backend/scripts/migrations/2026_12_30_finn_v2_cfo_quality.py
   run_migration backend/scripts/migrations/2026_12_31_finn_v2_self_assessment.py
   run_migration backend/scripts/migrations/2026_12_31_finn_v2_turn_signals.py
+  run_migration backend/scripts/migrations/2027_01_01_support_inbox.py
   broker_schema_state=\"\$(python3 -m backend.scripts.broker_account_migration_state | tail -n 1)\"
   if [ \"\$broker_schema_state\" != current ]; then
     echo \"Broker identity schema is not complete; old writers remain stopped.\" >&2
