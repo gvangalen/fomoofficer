@@ -223,3 +223,109 @@ def test_private_turn_evidence_matches_exact_call_and_unmodified_unicode():
     events[8]["terminal"]["response_json"]["content"] = answer
     events[8]["responses_exchange"]["response_id"] = "r3"
     assert grade(events)["literal"] is None and grade(events)["same_server_text"] is None
+
+
+def _arguments(monkeypatch, preflight="false"):
+    import sys
+
+    monkeypatch.setattr(sys, "argv", ["export", "--release-sha=" + "a"*40,
+        "--lease-ref=" + "-" + "x"*31, "--recipient-fingerprint=" + "b"*64,
+        "--preflight=" + preflight])
+
+
+@pytest.mark.parametrize("stage", [
+    "checkout", "tracked-tree", "interpreter", "public-api", "public-web", "metadata",
+    "bootstrap", "deadline", "protected-read", "record-integrity", "serialization",
+    "preflight", "grant", "internal",
+])
+def test_export_fails_closed_with_only_a_fixed_stage(monkeypatch, capsys, stage):
+    async def broken(args):
+        if stage == "internal":
+            raise ValueError("private-path", args.lease_ref)
+        raise exporter.ExportFailure(stage) from RuntimeError("private")
+
+    _arguments(monkeypatch)
+    monkeypatch.setattr(exporter, "snapshot", broken)
+    assert exporter.main() == 1
+    streams = capsys.readouterr()
+    assert not streams.out
+    assert streams.err == f"Diagnostic export unavailable [{stage}]; no evidence was exported.\n"
+    assert exporter.failure_code(exporter.ExportFailure("private-path")) == "internal"
+
+
+@pytest.mark.parametrize("changed", [
+    {}, {"version": True}, {"event_count": False}, {"runs": {}}, {"run_count": 1}, {"event_count": 1}, {"capture_status": "complete"},
+    {"lease_reference": "x"*32}, {"source_sha": "f"*40}, {"recipient_fingerprint": "c"*64},
+    {"runs": [{"run_id": "unexpected"}]}, {"owner_id": 42},
+])
+def test_empty_probe_is_never_complete_or_an_unbound_payload(monkeypatch, capsys, changed):
+    import json
+    result = {"version": 1, "lease_reference": "-" + "x"*31, "source_sha": "a"*40,
+              "recipient_fingerprint": "b"*64, "run_count": 0, "event_count": 0,
+              "capture_status": "incomplete", "runs": [], **changed}
+
+    async def read(args):
+        return result
+
+    _arguments(monkeypatch, "true")
+    monkeypatch.setattr(exporter, "snapshot", read)
+    assert exporter.main() == int(bool(changed))
+    streams = capsys.readouterr()
+    if changed:
+        assert not streams.out and "[preflight]" in streams.err
+    else:
+        assert not streams.err and json.loads(streams.out) == result
+
+
+@pytest.mark.parametrize("stage", ["public-api", "public-web"])
+def test_stale_origin_denied_even_with_exact_local_runtime(monkeypatch, stage):
+    from io import BytesIO
+
+    class Response(BytesIO):
+        status = 200
+
+    def serve(request, timeout):
+        api = request.full_url.endswith("/api/health?release=" + "a"*40)
+        assert api or request.full_url.endswith("/build-info.json?release=" + "a"*40)
+        correct = ("public-api" if api else "public-web") != stage
+        commit = ("a" if correct else "b") * 40
+        return Response(('{"status":"ok","build":{"commit_sha":"%s"},"commit_sha":"%s"}'
+                         % (commit, commit)).encode())
+
+    monkeypatch.setattr(exporter, "verify_local", lambda _: None)
+    monkeypatch.setattr(exporter, "urlopen", serve)
+    with pytest.raises(exporter.ExportFailure) as error:
+        exporter.verify_checkout("a"*40)
+    assert exporter.failure_code(error.value) == stage
+
+
+@pytest.mark.parametrize("reason,stage", [
+    ("diagnostic_export_inactive", "grant"), ("diagnostic_export_over_budget", "record-integrity"),
+    ("diagnostic_export_binding_invalid", "protected-read"), ("diagnostic_export_expired", "protected-read"),
+    ("diagnostic_export_owner_unavailable", "protected-read"), ("sensitive", "protected-read"),
+])
+def test_export_cli_with_real_metadata_denials(monkeypatch, tmp_path, capsys, reason, stage):
+    import sys
+    import logging
+    from backend.services import finn_live_diagnostic_store as store
+
+    async def denied(**kwargs):
+        raise ValueError(reason)
+
+    _arguments(monkeypatch)
+    monkeypatch.setattr(exporter, "verify_checkout", lambda _: None)
+    monkeypatch.setattr(exporter, "ROOT", tmp_path)
+    monkeypatch.setattr(store, "export_snapshot", denied)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+    monkeypatch.setattr(os, "environ", os.environ.copy())
+    path = tmp_path / "ops/deploy/.live_diagnostic_metadata.env"
+    path.parent.mkdir(parents=True)
+    config.write_settings(path, config.build_settings({}, NOW))
+    previous = logging.root.manager.disable
+    try:
+        assert exporter.main() == 1
+    finally:
+        logging.disable(previous)
+    streams = capsys.readouterr()
+    assert not streams.out and streams.err == (
+        f"Diagnostic export unavailable [{stage}]; no evidence was exported.\n")

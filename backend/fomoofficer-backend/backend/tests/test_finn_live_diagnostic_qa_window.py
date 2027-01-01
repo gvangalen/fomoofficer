@@ -180,6 +180,10 @@ def test_sequenced_consent_real_redis(tmp_path, monkeypatch):
 async def _exercise_window(client, monkeypatch, hashlib):
     async def active(*, owner_id, session_id):
         return owner_id == 7 and session_id == "test"
+    async def denied(**_):
+        return False
+
+    monkeypatch.setattr(store, "recipient_public_key", lambda: bytes(range(32)))
     monkeypatch.setattr(store, "_redis", lambda:client)
     monkeypatch.setattr(store, "session_active", active)
     monkeypatch.setattr(store, "enabled", lambda:True)
@@ -187,7 +191,7 @@ async def _exercise_window(client, monkeypatch, hashlib):
     monkeypatch.setattr(store, "activation_seconds", lambda:3400)
     monkeypatch.setattr(store, "lease_seconds", lambda:1200)
     monkeypatch.setattr(store, "source_sha", lambda:"a"*40)
-    monkeypatch.setattr(store, "recipient_fingerprint", lambda:"b"*64)
+    fingerprint = hashlib.sha256(bytes(range(32))).hexdigest()
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS","12")
     chats = [["synthetic %s %s" % (i, j) for j in range(len(row))]
              for i, row in enumerate(contract.CONSENT_SERIES)]
@@ -199,9 +203,14 @@ async def _exercise_window(client, monkeypatch, hashlib):
         for index, messages in enumerate(chats):
             lease = await store.start_lease(**sid)
             assert lease and (await store.start_lease(**sid)) == lease
+            identity = dict(lease_ref=lease, expected_source_sha="a"*40,
+                            expected_recipient_fingerprint=fingerprint)
+            before = await store.export_snapshot(**identity)
+            assert before["run_count"] == before["event_count"] == 0
+            assert before["runs"] == [] and before["capture_status"] == "incomplete"
             prior = None
             for turn, message in enumerate(messages):
-                key = "turn-%s-%s" % (index, turn)
+                key = "finn-v2-run-" + ("%032x" % (index * 3 + turn + 1))
                 args = dict(**sid, conversation_id=f"chat-{index}", run_id=key, previous_run=prior,
                             submitted=dict(query=message, session_id="new" if not turn else f"chat-{index}"), message=message, fresh=not turn)
                 assert await store.claim_run(**{**args, "message":"wrong"}) is None
@@ -214,6 +223,19 @@ async def _exercise_window(client, monkeypatch, hashlib):
                 assert await store.claim_run(**args) == lease
                 assert await store.claim_run(**args) is None
                 prior = key
+                binding = dict(owner_id=7, conversation_id=f"chat-{index}", run_id=key, lease_id=lease)
+                for kind in ("api_entry", "capture_summary", "client_receipt"):
+                    assert await store.append_event({"kind": kind}, **binding)
+                assert await store.finalize_run(**binding, complete=True)
+            after = await store.export_snapshot(**identity)
+            assert after["run_count"] == len(messages)
+            assert after["event_count"] == 3 * len(messages)
+            assert after["capture_status"] == "complete"
+            assert all(len(run["ciphertext_records"]) == 3 for run in after["runs"])
+            monkeypatch.setattr(store, "session_active", denied)
+            with pytest.raises(ValueError, match="diagnostic_export_owner_unavailable"):
+                await store.export_snapshot(**identity)
+            monkeypatch.setattr(store, "session_active", active)
             assert await store.stop_lease(**sid)
             assert await store.lease_for_session(**sid) is None
         assert await store.start_lease(**sid) is None
