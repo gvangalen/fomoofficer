@@ -57,13 +57,27 @@ def test_owner_consent_requires_server_flags_verified_user_and_exclusion(monkeyp
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_ENABLED", "1")
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
                        (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat())
+    # No cohort-wide fallback, even under a valid activation.
+    from backend.services import finn_live_diagnostic_contract as policy
+    import hashlib
+    monkeypatch.delenv("FINN_LIVE_DIAGNOSTIC_BOUND_OWNER_ID", raising=False)
+    monkeypatch.setattr(policy, "QA_RECIPIENT_SHA256",
+                        hashlib.sha256(policy.recipient_public_key()).hexdigest())
+    monkeypatch.setattr(policy, "OWNER_EMAIL_SHA256", hashlib.sha256(args["email"].encode()).hexdigest())
+    assert not eligible_owner(**args)
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_BOUND_OWNER_ID", "7")
     assert eligible_owner(**args) is True
+    assert not eligible_owner(**{**args, "owner_id": 8})
+    assert not eligible_owner(**{**args, "owner_id": True})
     for email in ("ordinary@example.com", "ordinary@sub.example.net",
                   "ordinary@EXAMPLE.ORG"):
-        assert eligible_owner(**{**args, "email": email}) is True
+        assert is_diagnostic_test_email(email) is True
+        assert eligible_owner(**{**args, "email": email}) is False
     for email in ("ordinary@notexample.com", "ordinary@example.com.evil"):
         assert eligible_owner(**{**args, "email": email}) is False
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_BOUND_OWNER_ID", "5")
     assert eligible_owner(**{**args, "owner_id": 5}) is False
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_BOUND_OWNER_ID", "7")
     assert eligible_owner(**{**args, "email": "ordinary@real.invalid-site.com"}) is False
     assert eligible_owner(**{**args, "role": "admin"}) is False
     assert eligible_owner(**{**args, "verified": False}) is False
@@ -180,7 +194,7 @@ def test_accepted_own_consent_does_not_run_reason_diagnostic(monkeypatch):
         def scalar_one_or_none(self):
             return SimpleNamespace(role="user", is_active=True,
                                    email_verified_at=datetime.now(timezone.utc),
-                                   email="owner@diagnostic.test")
+                                   email="owner@diagnostic.test", email_verification_blocked_at=None, deletion_requested_at=None)
 
     class DB:
         async def execute(self, _query):
@@ -257,7 +271,7 @@ def test_consent_denial_reason_requires_valid_persisted_owner_before_config(monk
     row = SimpleNamespace(user_id=7, revoked_at=None, rotated_at=None,
         expires_at=datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=5),
         role="user", is_active=True, email_verified_at=datetime.now(timezone.utc),
-        email="private-owner@diagnostic.test")
+        email="private-owner@diagnostic.test", email_verification_blocked_at=None, deletion_requested_at=None)
 
     class Result:
         def one_or_none(self):

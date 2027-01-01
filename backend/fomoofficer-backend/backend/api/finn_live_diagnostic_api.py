@@ -79,10 +79,11 @@ async def _owner(request: Request, current_user: dict, db: AsyncSession,
         raise HTTPException(403, "Diagnostic session unavailable")
     result = await db.execute(select(User).where(User.id == owner_id))
     user = result.scalar_one_or_none()
-    if user is None or not eligible_owner(
-        owner_id=owner_id, role=user.role, active=user.is_active,
-        verified=user.email_verified_at is not None, email=user.email,
-    ):
+    if (user is None or user.email_verification_blocked_at is not None
+            or user.deletion_requested_at is not None or not eligible_owner(
+                owner_id=owner_id, role=user.role, active=user.is_active,
+                verified=user.email_verified_at is not None, email=user.email,
+            )):
         raise (_consent_denied(404, "OWNER_NOT_ELIGIBLE") if consent_reason
                else HTTPException(404, "Diagnostic unavailable"))
     return owner_id, sid

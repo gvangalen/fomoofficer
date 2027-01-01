@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from backend.services.finn_live_diagnostic_sdk import record_read
 from backend.services.cfo_turn_signals import observe as measure_turn
 from copy import deepcopy
 import json
@@ -1763,6 +1764,7 @@ class FinnResponsesLoop:
                 serialized_output = json.dumps(model_visible, default=str)
                 if tool_name in self.catalog.read_tools:
                     measure_turn("read", output, model_visible, serialized_output)
+                    record_read(call_id=call_id, tool=tool_name, result=output)
                 if model_led_coach and not self.catalog.is_proposal_tool(tool_name):
                     await self._observe_private({
                         "kind": "tool_model_view", "content": serialized_output,
@@ -2009,6 +2011,7 @@ class FinnResponsesLoop:
                     if remaining is not None else self.tool_timeout_seconds))
                 if not isinstance(result, dict) or "_model_output" in result:
                     raise FinnResponsesError("data_only_read_result_invalid")
+                record_read(call_id=call_id, tool=name, result=result)
                 trace.append({"call_id": call_id, "name": name,
                               "arguments": arguments, "status": result.get("status"),
                               "result": result})

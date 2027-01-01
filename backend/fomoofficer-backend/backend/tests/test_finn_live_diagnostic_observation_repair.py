@@ -552,3 +552,15 @@ def test_complete_second_round_and_owner_projection_share_public_dto_boundary(mo
     ]
     assert events[-1]["status"] == "complete"
 
+
+
+def test_joined_read_is_observed_before_projection_without_allowing_free_form_secrets():
+    from backend.services import finn_live_diagnostic_sdk as sdk
+    record = _portfolio_output(7)
+    buffer = sdk.DiagnosticCallBuffer(1, "conversation", "run", "lease")
+    with sdk.capture_calls(buffer):
+        sdk.record_read(call_id="call", tool=record["tool"], result=record)
+        assert not buffer.incomplete and buffer.events[0]["result"] == record
+        record["other"] = {"broker_credential_version": 1}
+        sdk.record_read(call_id="other", tool=record["tool"], result=record)
+        assert buffer.incomplete and len(buffer.events) == 1
