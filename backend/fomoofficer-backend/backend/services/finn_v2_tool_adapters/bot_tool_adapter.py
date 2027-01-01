@@ -109,6 +109,7 @@ class BotToolAdapter:
         observation = BotExecutionObservation(coverage="unavailable")
         earlier = None
         bot_posting = None
+        statement_at = None
         # A local adapter clock is not the time of an owner database read.
         observed_at = bot.get("config_read_at") if user_id is not None else None
         if not isinstance(observed_at, datetime) or observed_at.utcoffset() is None:
@@ -129,6 +130,7 @@ class BotToolAdapter:
                 observed_at = row["observed_at"]
                 if not isinstance(observed_at, datetime) or observed_at.utcoffset() is None:
                     raise LookupError("bot_observation_clock_unknown")
+                statement_at = observed_at
                 bot = {**bot, **{k: row.get(k) for k in ("last_run", "mode", "cadence", "risk_profile")}}
                 observation = execution_evidence({**row, "is_live": flags["is_live"]})
                 if observation.coverage == "unavailable" and row.get("fill_state") == "unverified":
@@ -244,7 +246,9 @@ class BotToolAdapter:
         return {
             "data": payload,
             "summary": {"title": "bot_status", "bot_id": payload.bot_id, "is_active": payload.is_active},
-            "as_of": (observed_at if observed_at is not None and (observation.coverage != "unavailable" or earlier or bot_posting)
+            # Freshness belongs to the owner config statement. An invalid
+            # posting or dormant worker does not make that statement stale.
+            "as_of": (statement_at if statement_at is not None
                       else last_run if isinstance(last_run, datetime)
                       else display_source_moment(bot.get("updated_at"))),
             "source": "bot_configs",

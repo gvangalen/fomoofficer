@@ -4676,7 +4676,7 @@ class FinnResponsesFrontDoor:
             if (historical_subject is not None and single_subject
                     and call.name == "get_active_plan_and_strategy"
                     and inputs.get("reference") == "previous_response"
-                    and not (inputs.get("timeframe") and inputs.get("asset") and inputs.get("quote_currency"))
+                    and not (inputs.get("asset") and inputs.get("quote_currency"))
                     and not inputs.get("setup_name") and not inputs.get("strategy_name")
                     and type(historical_subject.get("setup_id")) is int
                     and all(inputs.get(key) in {None, historical_subject.get(key)}
@@ -4698,8 +4698,8 @@ class FinnResponsesFrontDoor:
                 selected_quote = inputs.get("quote_currency")
                 if ((selected_quote and not selected_asset)
                         or (call.name == "get_active_plan_and_strategy"
-                            and inputs.get("timeframe") and selected_asset and selected_quote)):
-                    # Do not let an open page outrank current market + chart scope.
+                            and selected_asset and selected_quote and call.selection_scope == "single_subject")):
+                    # A page cannot break a tie in an explicit single-market READ.
                     page_subject = None
                 else:
                     selected_pair = ((str(selected_asset).upper(), str(selected_quote).upper())

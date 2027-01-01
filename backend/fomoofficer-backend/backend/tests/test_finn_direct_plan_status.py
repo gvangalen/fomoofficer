@@ -2,7 +2,7 @@
 import asyncio
 import json
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -174,16 +174,24 @@ def test_real_executor_selects_only_the_fresh_graph_or_withholds_it(drift):
     assert "latest_attested_booking" in projected["bot_observation_scope"]
 
 
-@pytest.mark.parametrize("period,two", [("1D", True), (None, False), (None, True)])
-def test_followup_direct_provider_frame_is_fresh_and_never_uses_history_to_target(period, two):
+@pytest.mark.parametrize("period,two,reference", [
+    ("1D", True, "current_request"), (None, False, "current_request"),
+    (None, True, "current_request"), (None, True, "previous_response"),
+])
+def test_followup_direct_provider_frame_is_fresh_and_never_uses_history_to_target(period, two, reference, monkeypatch):
     from backend.services.finn_v2_responses_front_door import FinnResponsesFrontDoor
     from backend.services.finn_v2_run_service import _native_read_reference
 
     prior, _, _, _ = multi_turn()
     subject = _prior_projection(prior)
     assert subject
+    previous = _native_read_reference(prior)
+    previous.update(read_focus_is_immediate=True, verified_setup_subject={
+        "subject_origin": "owner_graph_current", "owner_id": 7, "conversation_id": "one",
+        "source_run_id": "run-1", "symbol": "BTC", "quote_currency": "EUR", "pair": "BTC/EUR",
+        "setup_id": 102, "bot_id": 28, "strategy_id": 202, "is_live": False})
     typed = dict(asset="BTC/EUR", quote_currency="EUR", selection_scope="single_subject",
-                 timeframe=period, reference="current_request")
+                 timeframe=period, reference=reference)
     provider = AsyncMock(side_effect=[
         SimpleNamespace(id="r1", status="completed", output_text="", output=[
             SimpleNamespace(type="function_call", call_id="read-1", name=DETAIL, arguments=json.dumps(typed))]),
@@ -193,17 +201,38 @@ def test_followup_direct_provider_frame_is_fresh_and_never_uses_history_to_targe
                                    session=object(), user_id=7, run_id="run-2",
                                    conversation_id="one", model_led_coach=True)
     data = graph()
-    _, state = _status(_reading(observed_at=datetime(2026, 12, 31, 8, 41, tzinfo=timezone.utc),
-                                is_active=True, last_run=None, fill_state="unverified",
-                                unbound_paper_side="buy", unbound_paper_at=datetime(2026, 12, 28, 8),
-                                preceding_verified_state="filled", preceding_verified_side="buy",
-                                preceding_verified_at=datetime(2026, 12, 27, 8, tzinfo=timezone.utc)),
-                       bot=dict(_bot(), is_active=True))
-    data["read_bot_status"] = state.model_dump(mode="json")
+    from backend.services import finn_v2_freshness_service as clocks
+    from backend.services.finn_v2_tool_execution_service import FinnV2ToolExecutionService
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return observed.astimezone(tz)
+
+    observed = Clock(2026, 12, 31, 8, 41, tzinfo=timezone.utc)
+    monkeypatch.setattr(clocks, "datetime", Clock)
+    service = FinnV2ToolExecutionService(object())
+    service.flags = SimpleNamespace(
+        is_tool_registry_enabled=lambda: True, is_tool_registry_readonly=lambda: True,
+        is_tool_call_logging_enabled=lambda: False, should_run_block3_shadow=lambda _: False,
+    )
+    service.runs.get_by_id_for_user = AsyncMock(return_value=SimpleNamespace(
+        id="run-2", trace_id="run-trace", message="", status="collecting"))
+    service.resolver.enrich_tool_selector_from_message = AsyncMock(side_effect=lambda selector, **kw: selector)
+    service._ensure_bot = AsyncMock(return_value={"bot": dict(_bot(), is_active=True)})
+    service.bot_adapter.repository = SimpleNamespace(
+        get_latest_bot_decision=AsyncMock(return_value=None),
+        get_plan_execution_observation=AsyncMock(return_value=_reading(
+            observed_at=observed, is_active=True, last_run=observed - timedelta(days=3),
+            fill_state="unverified")))
     data["read_linked_bot"]["is_active"] = True
 
     async def execute(tool_name, selector, **kwargs):
         assert selector["setup_id"] == 102
+        if tool_name == "read_bot_status":
+            result = await service.execute_tool(tool_name=tool_name, selector=selector, **kwargs)
+            assert result.success and result.availability == "available" and result.freshness_status == "fresh"
+            return result
         return SimpleNamespace(result=deepcopy(data.get(tool_name, {})),
             success=True, source="bot_configs" if tool_name == "read_bot_status" else "plans",
             availability="available", freshness_status="fresh", error_codes=[], asset=None, selector=selector)
@@ -216,7 +245,7 @@ def test_followup_direct_provider_frame_is_fresh_and_never_uses_history_to_targe
         result = asyncio.run(front.run(
             message=message, instructions=front._model_led_instructions("nl"),
             conversation_context={}, verified_asset=None, locale="nl", proposal_capability=False,
-            previous_response=_native_read_reference(prior), preceding_observation=subject,
+            previous_response=previous, preceding_observation=subject,
             native_entry_snapshot=dict(owner_user_id=7, conversation_id="one", run_id="run-2",
                                        immediate_preceding_run_id="run-1", message=message),
         ))
@@ -239,8 +268,8 @@ def test_followup_direct_provider_frame_is_fresh_and_never_uses_history_to_targe
     status = scopes["read_bot_status"]
     assert status["operational_status"] == "active"
     assert status["read_clock"]["amsterdam"] == "2026-12-31 09:41:00 CET"
-    assert status["paper_bot_booking"]["booking_clock"]["zone_verified"] is False
-    assert status["latest_attested_booking"]["booking_clock"]["zone_verified"] is True
+    assert not status.get("latest_attested_booking") and not status.get("paper_bot_booking")
+    assert status["last_run_clock"]["amsterdam"] == "2026-12-28 09:41:00 CET"
     assert status["last_execution"]["coverage"] == "unavailable"
     assert evidence["same_plan_history"]["previous_observation"]["operational_status"] == "paused"
 
