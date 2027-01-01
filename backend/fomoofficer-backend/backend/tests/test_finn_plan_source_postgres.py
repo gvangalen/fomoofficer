@@ -80,6 +80,16 @@ def test_exact_bot_source_ledger_and_attested_curve(lab):
                 await sql("UPDATE bot_ledger SET decision_id=NULL WHERE id=8")
                 evidence = await read()
                 assert evidence["unbound_paper_side"] == "sell" and evidence["unbound_paper_at"].day == 3
+                await sql("""INSERT INTO bot_ledger
+                    SELECT n,5,21,81,NULL,NULL,'execute',1,'2026-01-05'
+                    FROM generate_series(100,354) n""")
+                near = await read()
+                assert near["unbound_paper_at"].day == 3 and near["preceding_verified_at"] is None
+                await sql("INSERT INTO bot_ledger VALUES (355,5,21,81,NULL,NULL,'execute',1,'2026-01-05')")
+                outside = await read()
+                assert outside["unbound_paper_at"] is None and outside["preceding_verified_at"] is None
+                assert outside["fill_state"] == "unverified"
+                await sql("DELETE FROM bot_ledger WHERE id BETWEEN 100 AND 355")
                 assert evidence["fill_state"] == "unverified" and evidence["preceding_verified_at"].day == 2
                 assert "unbound_paper_side" in evidence
                 single, = await repo.get_plan_execution_observations(user_id=5, bot_ids=[21])

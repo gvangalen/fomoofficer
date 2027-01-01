@@ -443,6 +443,7 @@ class BotRepository:
         A later HOLD never hides a previous fill. Never scan back past a broken
         order when claiming the latest posting. Only a focused read may
         separately return an earlier verified booking of the same graph.
+        Search only the newest 256 owner executions; silence is not absence.
         Never switch between a simulation and a connected account.
         """
         if (type(user_id) is not int or user_id < 1 or not bot_ids
@@ -519,7 +520,7 @@ class BotRepository:
                     SELECT l.* FROM bot_ledger l
                     WHERE l.user_id=b.user_id AND l.bot_id=b.id AND l.entry_type='execute'
                     ORDER BY l.ts DESC NULLS FIRST, l.id DESC
-                    LIMIT CASE WHEN :focused THEN NULL ELSE 1 END
+                    LIMIT CASE WHEN :focused THEN 256 ELSE 1 END
                 ) l
                 LEFT JOIN bot_orders o ON o.id=l.order_id AND o.user_id=l.user_id
                                   AND o.bot_id=l.bot_id

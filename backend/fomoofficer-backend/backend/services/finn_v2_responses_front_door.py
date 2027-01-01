@@ -4673,10 +4673,14 @@ class FinnResponsesFrontDoor:
                     call = replace(call, primary_read_tools=call.primary_read_tools or call.read_tools)
             requested_read_asset = inputs.get("asset")
             single_subject = call.selection_scope not in {"collection", "collection_member"}
+            # A focused typed instrument must undergo the current cohort
+            # check, including when its chart timeframe is missing. Keep the
+            # server-stamped legacy subject for unscoped previous references.
             if (historical_subject is not None and single_subject
                     and call.name == "get_active_plan_and_strategy"
                     and inputs.get("reference") == "previous_response"
-                    and not (inputs.get("asset") and inputs.get("quote_currency"))
+                    and not (call.selection_scope == "single_subject"
+                             and inputs.get("asset") and inputs.get("quote_currency"))
                     and not inputs.get("setup_name") and not inputs.get("strategy_name")
                     and type(historical_subject.get("setup_id")) is int
                     and all(inputs.get(key) in {None, historical_subject.get(key)}

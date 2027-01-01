@@ -209,7 +209,8 @@ def _corroborated_plan(trace, owner, run_id):
         if (call.get("status") != "completed" or not isinstance(args, dict)
                 or args.get("selection_scope") not in (None, "single_subject")
                 or (name != "get_decision_history" and args.get("selection_scope") != "single_subject")
-                or args.get("timeframe") != rules["timeframe"]
+                or (args.get("timeframe") is None and name != "get_decision_history")
+                or args.get("timeframe") not in (None, rules["timeframe"])
                 or not isinstance(result, dict) or result.get("status") != "completed"
                 or result.get("tool", name) != name or result.get("operation_id") is not None
                 or result.get("proposal_id") is not None or result.get("confirmation_required") is True
@@ -220,7 +221,7 @@ def _corroborated_plan(trace, owner, run_id):
             return None
         try:
             base, quote = canonical_portfolio_selector(args.get("asset"), args.get("quote_currency"))
-        except ValueError:
+        except (ValueError, TypeError):
             return None
         if not base or base != focused["pair"].split("/")[0] or (
                 quote is not None and f"{base}/{quote}" != focused["pair"]):
@@ -228,21 +229,44 @@ def _corroborated_plan(trace, owner, run_id):
         if name == "get_decision_history":
             rows = result.get("results")
             if (not isinstance(rows, list) or not rows or len(rows) > 64
-                    or f"{base}/{quote}" != focused["pair"]):
+                    or f"{base}/{quote}" != focused["pair"]
+                    or not _bound_decisions(rows, focused)):
                 return None
-            for row in rows:
-                if not isinstance(row, dict) or row.get("scope") not in {"read_review_history", "read_latest_report"}:
-                    return None
-                data = row.get("data") or {}
-                if (row.get("status") != "completed"
-                        or row.get("availability") != "available"
-                        or row.get("freshness") != "fresh"
-                        or not isinstance(data, dict) or not data
-                        or not any(field in data for field in ("setup_id", "strategy_id", "bot_id"))
-                        or any(field in data and (type(data[field]) is not int or data[field] != focused[field])
-                               for field in ("setup_id", "strategy_id", "bot_id", "market_id"))):
-                    return None
     return focused
+
+
+def _bound_decisions(rows, parent):
+    """ReviewHistoryData has typed event lists, not a root owner or plan ID.
+
+    Do not promote generic reports, cash movements or scores to decision
+    evidence. If history cannot be bound, omit comparison only. The new
+    independent status read is still available.
+    """
+    if len(rows) != 1 or not isinstance(rows[0], dict):
+        return False
+    row = rows[0]
+    data = row.get("data")
+    if (row.get("scope") != "read_review_history" or row.get("status") != "completed"
+            or row.get("availability") != "available" or row.get("freshness") in {"expired", "stale"}
+            or not isinstance(data, dict) or data.get("selected_feed_decision")
+            or data.get("closed_trades") or data.get("weekly_reflection")
+            or data.get("paper_fills")):
+        return False
+    evidence = []
+    for field in ("recent_bot_decisions", "latest_bot_decisions", "referenced_bot_decisions"):
+        records = data.get(field, [])
+        if not isinstance(records, list) or len(records) > 64:
+            return False
+        evidence.extend(records)
+    links = {"bot_id": "bot_id", "decision_setup_id": "setup_id",
+             "decision_strategy_id": "strategy_id", "decision_market_id": "market_id"}
+    for record in evidence:
+        if (not isinstance(record, dict) or record.get("is_live") is not parent["is_live"]
+                or record.get("pair") != parent["pair"] or record.get("bot_pair_bound") is not True
+                or any(type(record.get(key)) is not int or record[key] != parent[field]
+                       for key, field in links.items())):
+            return False
+    return bool(evidence)
 
 
 def _unfiltered(coverage):

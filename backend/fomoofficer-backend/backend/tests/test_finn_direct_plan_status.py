@@ -69,10 +69,15 @@ def multi_turn():
                       dict(scope=scope, status="completed", data=data,
                            source="bot_configs" if scope == "read_bot_status" else "plans")
                       for scope, data in graph().items()]})
+    from backend.schemas.finn_v2_evidence_schema import ReviewHistoryData
+    decisions = ReviewHistoryData(latest_bot_decisions=[dict(
+        bot_id=28, decision_setup_id=102, decision_strategy_id=202, decision_market_id=72,
+        pair="BTC/EUR", bot_pair_bound=True, is_live=False, action="hold"
+    )]).model_dump(mode="json")
     history = dict(name="get_decision_history", status="completed",
-                   arguments=dict(asset="BTC/EUR", timeframe="1D"),
+                   arguments=dict(asset="BTC/EUR", timeframe=None),
                    result={"status": "completed", "results": [
-                       {"scope": "read_review_history", "status": "completed", "data": {"bot_id": 28},
+                       {"scope": "read_review_history", "status": "completed", "data": decisions,
                         "availability": "available", "freshness": "fresh"}]})
     exchange["tool_trace"] = [inventory, history, detail]
     return prior, inventory, history, detail
@@ -96,7 +101,11 @@ def test_corroboration_requires_all_sources_to_bind_one_subject():
         (history["result"]["results"][0], "availability", "partial"),
         (history["result"]["results"][0], "freshness", "stale"),
         (history["result"]["results"][0], "data", {}),
-        (history["result"]["results"][0]["data"], "bot_id", 99),
+        (history["result"]["results"][0]["data"], "latest_bot_decisions", []),
+        (history["result"]["results"][0]["data"]["latest_bot_decisions"][0], "bot_id", 99),
+        (history["result"]["results"][0]["data"]["latest_bot_decisions"][0], "decision_setup_id", None),
+        (history["result"]["results"][0]["data"]["latest_bot_decisions"][0], "decision_strategy_id", 206),
+        (history["result"]["results"][0]["data"]["latest_bot_decisions"][0], "decision_market_id", 100),
         (detail["result"]["results"][0]["data"], "timeframe", "4H"),
         (detail["result"]["results"][3]["data"], "is_live", True),
         (detail["result"]["results"][2]["data"], "strategy_id", 222),

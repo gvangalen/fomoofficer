@@ -800,6 +800,7 @@ class FinnResponsesReadExecutor:
                 "broker timestamp nor proof of a trade now. All other coverage (including "
                 "no_verified_fill) means no proof here, never that a bot has never traded. "
                 "The saved status, decision and latest booking have independent clocks. "
+                "The focused evidence window covers at most 256 newest execution ledger rows. "
                 "latest_attested_booking, when supplied alongside an unavailable last_execution, "
                 "is an earlier verified posting for the exact graph. A newer unresolved record "
                 "prevents certifying the latest actual execution. State this limitation. "
