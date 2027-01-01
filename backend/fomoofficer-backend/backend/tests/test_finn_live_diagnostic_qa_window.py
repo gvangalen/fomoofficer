@@ -163,6 +163,7 @@ def test_pinned_public_recipient_and_subject_match_deploy_contract():
 @pytest.mark.parametrize("sizes,window,early_stop", [
     ((2,), "3", False), ((2,), "12", False), ((2, 3, 2, 2), "12", False),
     ((2, 2, 2, 2), "12", False), ((2, 2, 2, 2), "12", True),
+    ((2, 2, 2, 2), "12", "expired"),
 ])
 def test_sequenced_consent_real_redis(tmp_path, monkeypatch, sizes, window, early_stop):
     """Use only a private ephemeral UNIX socket. No default Redis connection."""
@@ -239,7 +240,7 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
                 assert await store.claim_run(**args) == lease
                 assert await store.claim_run(**args) is None
                 prior = key
-                if early_stop and index == 1 and turn == 0:
+                if early_stop is True and index == 1 and turn == 0:
                     assert await store.stop_lease(**sid)
                     assert await store.start_lease(**sid) is None
                     assert await store.start_lease(owner_id=7, session_id="alternate") is None
@@ -264,7 +265,21 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
             with pytest.raises(ValueError, match="diagnostic_export_owner_unavailable"):
                 await store.export_snapshot(**identity)
             monkeypatch.setattr(store, "session_active", active)
+            if early_stop == "expired":
+                # Both turns were counted. Neither expiry nor a change of SID
+                # proves that this session explicitly stopped its capture.
+                assert await store.start_lease(owner_id=7, session_id="alternate") is None
+                for item in (store.session_key(7, "test"), store._lease_state_key(lease)):
+                    assert await client.expire(item, 0)
+                assert not await store.stop_lease(**sid)
+                assert await store.start_lease(**sid) is None
+                assert await store.start_lease(owner_id=7, session_id="alternate") is None
+                assert int(await client.get(store._lease_quota_key(7))) == 1
+                assert int(await client.get(store._quota_key(7))) == 2
+                return
             assert await store.stop_lease(**sid)
+            if index < len(chats) - 1:
+                assert await store.start_lease(owner_id=7, session_id="alternate") is None
             assert await store.lease_for_session(**sid) is None
         assert await store.start_lease(**sid) is None
         assert int(await client.get(store._quota_key(7))) == sum(sizes)
@@ -375,3 +390,26 @@ def test_pending_then_poll_completion_keeps_web_surface_during_all_followups(mon
                 binding = contract.current_binding()
                 assert binding and binding.client_request["session_id"] == "own"
                 assert "clarification" not in repr(binding)
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_stop_requires_store_confirmation(monkeypatch, confirmed):
+    from fastapi import HTTPException
+    from backend.api import finn_live_diagnostic_api as api
+
+    async def owner(*args):
+        return 7, "test"
+
+    async def stop(**kwargs):
+        assert kwargs == {"owner_id": 7, "session_id": "test"}
+        return confirmed
+
+    monkeypatch.setattr(api, "_csrf", lambda *_: None)
+    monkeypatch.setattr(api, "_owner", owner)
+    monkeypatch.setattr(api, "stop_lease", stop)
+    if confirmed:
+        assert asyncio.run(api.stop(object())) == {"status": "stopped"}
+    else:
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(api.stop(object()))
+        assert error.value.status_code == 409

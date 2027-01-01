@@ -58,8 +58,11 @@ if active then
 end
 local spent = redis.call('GET', KEYS[3])
 local count = redis.call('GET', KEYS[5])
-if (spent and not count) or (count and not spent) then return 0 end
+-- A full counter is not consent to continue. Only the same session's
+-- still-verifiable stopped lease can authorize the next opt-in.
+if (spent and not count) or (count and not spent) or (active and not count) then return 0 end
 if spent then
+  if not active then return 0 end
   local used = tonumber(spent)
   local leases = tonumber(count)
   if not used or tostring(used) ~= spent or used < 0 or used % 1 ~= 0 or used >= cap
@@ -67,7 +70,8 @@ if spent then
   -- Opting out early must never advance to another series.
   local prefix = cjson.decode(ARGV[8])
   if #prefix < max_leases then return 0 end
-  if used ~= prefix[leases + 1] then return 0 end
+  local previous = cjson.decode(active)
+  if previous.series_index ~= leases - 1 or used ~= prefix[leases + 1] then return 0 end
   local qttl = redis.call('TTL', KEYS[3])
   local cttl = redis.call('TTL', KEYS[5])
   if qttl < 1 or cttl < 1 then return 0 end
