@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import text
 
-from backend.services import support_mail as mail
+from backend.services import support_mail as mail, support_noreply
 from backend.services.support_settings import setting
 
 
@@ -158,6 +158,24 @@ async def inbox(db, scope, offset, limit):
         return dict(items=items[:limit], has_more=len(items) > limit,
                     mailbox_ready=bool(scope.box and scope.box.can_read),
                     send_ready=bool(scope.box and scope.box.can_send))
+
+
+async def noreply(db, scope):
+    # No database locks held across TLS. Also recheck the session on return.
+    async with db.begin():
+        await _check_actor(db, scope)
+    snapshot = await asyncio.to_thread(support_noreply.overview)
+    async with db.begin():
+        await _check_actor(db, scope)
+        counts = (await db.execute(text("""
+            SELECT count(*) AS registrations, count(email_verified_at) AS verified
+              FROM users
+             WHERE created_at BETWEEN (now() AT TIME ZONE 'UTC') - interval '24 hours'
+                                  AND now() AT TIME ZONE 'UTC'
+               AND deletion_requested_at IS NULL
+        """))).mappings().one()
+    return dict(total=snapshot['total'], items=snapshot['items'],
+                registrations=counts['registrations'], verified=counts['verified'])
 
 
 async def _message(db, scope, id_, *, lock=False):

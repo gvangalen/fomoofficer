@@ -39,6 +39,7 @@ class PrivateRoute(APIRoute):
 
 router = APIRouter(prefix='/admin/support', route_class=PrivateRoute)
 _sync_limit = SharedRateLimiter(6, 60, 'support-read')
+_noreply_limit = SharedRateLimiter(6, 60, 'support-noreply')
 _send_limit = SharedRateLimiter(10, 300, 'support-release')
 
 
@@ -62,8 +63,8 @@ async def _payload(request: Request, action: str):
         body.extend(chunk)
     try:
         value = json.loads(body.decode('utf-8'), object_pairs_hook=_distinct)
-        keys = set() if action == 'sync' else {'id'}
-        if action not in ('detail', 'sync'):
+        keys = set() if action in ('sync', 'noreply') else {'id'}
+        if action not in ('detail', 'sync', 'noreply'):
             keys.add('version')
         if action == 'save':
             keys.add('draft')
@@ -96,6 +97,15 @@ async def sync(request: Request, scope=Depends(_owner), db: AsyncSession = Depen
         support.unavailable()
     _sync_limit.check_rate_limit(str(scope.owner))
     return await support.sync(db, scope)
+
+
+@router.post('/noreply')
+async def noreply(request: Request, scope=Depends(_owner), db: AsyncSession = Depends(get_db)):
+    await _payload(request, 'noreply')
+    if not scope.box or not scope.box.can_read:
+        support.unavailable()
+    _noreply_limit.check_rate_limit(str(scope.owner))
+    return await support.noreply(db, scope)
 
 
 @router.post('/detail')

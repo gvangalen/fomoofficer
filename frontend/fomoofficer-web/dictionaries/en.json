@@ -6114,6 +6114,18 @@
     "actualModel": "Actual model"
   },
   "adminSupport": {
+    "mailboxes": "Mailboxes",
+    "accountMail": "Account mail · read only",
+    "newAccounts": "New accounts · 24 hours",
+    "confirmedAccounts": "Of which verified",
+    "accountPrivacy": "Latest 30 messages by header. Counts come from the user list. Sign-in codes, links and message contents stay in the mailbox.",
+    "mailKinds": {
+      "verification": "Email verification",
+      "reset": "Password reset",
+      "report": "Delivery report",
+      "account": "Account email",
+      "other": "Other message"
+    },
     "eyebrow": "FOMO Administration",
     "title": "Support",
     "subtitle": "A calm workspace for customer questions. Read, review and send only after your approval.",

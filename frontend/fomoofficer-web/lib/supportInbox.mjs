@@ -40,11 +40,26 @@ export function supportActions(item, draft, sendReady, busy = false, edited = fa
     approve: editable && !dirty && validSupportDraft(draft) && item.phase === 'draft',
     send: editable && !dirty && validSupportDraft(draft) && item.phase === 'approved' && sendReady === true };
 }
+const categories = ['verification', 'reset', 'report', 'account', 'other'];
+export function accountInbox(value) {
+  const count = (n) => Number.isSafeInteger(n) && n >= 0;
+  if (!value || !count(value.total) || !count(value.registrations) || !count(value.verified)
+      || value.verified > value.registrations || !Array.isArray(value.items)
+      || value.items.length !== Math.min(value.total, 30)) invalid();
+  const items = value.items.map((row) => {
+    if (!row || !categories.includes(row.kind) || !date(row.received_at)) invalid();
+    return { kind: row.kind, received_at: row.received_at };
+  });
+  return { items, total: value.total, registrations: value.registrations, verified: value.verified };
+}
 export function createSupportApi(fetcher) {
   const post = async (action, data, signal) => fetcher('/api/admin/support/' + action, {
     method: 'POST', body: JSON.stringify(data), signal, cache: 'no-store', _retry: true, _csrfRetry: true,
   });
   return {
+    async noreply(signal) {
+      return accountInbox(await post('noreply', {}, signal));
+    },
     async inbox(offset = 0, signal) {
       if (!Number.isSafeInteger(offset) || offset < 0) invalid();
       return supportInbox(await fetcher(`/api/admin/support/inbox?offset=${offset}&limit=30`, { signal, cache: 'no-store' }));

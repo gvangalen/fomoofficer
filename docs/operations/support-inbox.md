@@ -25,6 +25,12 @@ Deze versie maakt Nederlandstalige concepten met lokale antwoordregels voor wach
 | `SUPPORT_POLL_ENABLED` | Alleen voor de onderhoudstaak. Bij `true` ook ophalen, anders alleen opschonen |
 | `SUPPORT_SMTP_HOST`, `SUPPORT_SMTP_PASSWORD`, `SUPPORT_SEND_ENABLED` | Apart verzendrecht. Alleen `true` en volledig ingestelde uitgaande verbinding maken de verzendactie beschikbaar |
 
+## Accountpostbus naast Support
+
+De tweede knop opent noreply@fomoofficer.com voor dezelfde aangewezen beheerder. De server gebruikt de bestaande aanmelding voor accountmail uitsluitend bij de vaste Mijndomein-host met IMAP over TLS. De weergave leest bij het openen en vernieuwen maximaal 30 recente koppen via EXAMINE en BODY.PEEK. Alleen de berichtsoort, ontvangstdatum en het totale aantal komen in het scherm. Een berichtkop kan zijn vervalst. Ruwe onderwerpregels, berichttekst, adressen, codes, herstel- en verificatielinks worden hier niet gepubliceerd of opgeslagen. Voor de oorspronkelijke berichten blijft webmail beschikbaar. De weergave heeft geen antwoord- of verzendroute.
+
+Registraties tonen de nog bestaande accounts die in de afgelopen 24 uur zijn aangemaakt en geen verwijderverzoek hebben, plus het aantal daarvan met bevestigd adres. Deze telling is onafhankelijk van mailbezorging, kopieën, herhaalde aanvragen en bezorgmeldingen. De bestaande uitgaande accountmail blijft gescheiden van goedgekeurde supportantwoorden.
+
 ## Ontvangst en onderhoud
 
 Vanuit de backendwerkmap voert `python -m backend.scripts.support_maintenance` één ronde uit. Plan deze taak bijvoorbeeld iedere vijf minuten, zonder overlappende uitvoeringen. Controleer exitstatus en uitsluitend aantallen. De taak verzendt nooit. Houd het opruimen actief wanneer synchronisatie uitstaat. De taak verwijdert maximaal 1.000 lokale exemplaren per ronde na 30 dagen vanaf import. Herhaal bij achterstand. De oorspronkelijke inbox en de back-uptermijn vallen onder hun eigen beheer. De server bewaart afzender, onderwerp, vraag en antwoord versleuteld. Tijdstippen, technische berichtnummers, eigenaar en fase zijn zichtbaar in de database. Zet registratie van request-/response-inhoud en sessieopnames voor Support uit.
