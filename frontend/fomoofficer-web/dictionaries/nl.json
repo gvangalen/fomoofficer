@@ -5057,6 +5057,30 @@
     }
   },
   "adminUsersPage": {
+    "roles": {
+      "title": "Accountrol",
+      "user": "Gebruiker",
+      "admin": "Beheerder",
+      "unknown": "Onbekende rol",
+      "verified": "E-mailadres geverifieerd",
+      "unverified": "E-mailadres niet geverifieerd",
+      "self": "Je kunt je eigen rol niet wijzigen.",
+      "edit": "Rol wijzigen",
+      "newRole": "Nieuwe rol",
+      "ineligible": "Alleen een actief account met een geverifieerd e-mailadres kan beheerder worden.",
+      "grant": "Een beheerder krijgt volledige toegang tot Beheer en kan ook andere accounts aanpassen.",
+      "revoke": "Dit account verliest toegang tot Beheer.",
+      "signIn": "Alle sessies van dit account worden beëindigd. De gebruiker moet opnieuw inloggen.",
+      "confirm": "Typ het e-mailadres van dit account ter bevestiging.",
+      "promote": "Beheerdersrechten geven",
+      "demote": "Beheerdersrechten intrekken",
+      "cancel": "Annuleren",
+      "saved": "Rol gewijzigd. De gebruiker moet opnieuw inloggen.",
+      "again": "Log voor deze wijziging opnieuw in als beheerder en open de gebruiker opnieuw.",
+      "failed": "De rolwijziging is niet bevestigd. Controleer de huidige rol en het e-mailadres in het vernieuwde overzicht.",
+      "busy": "Bezig met opslaan…",
+      "current": "Huidige rol"
+    },
     "removal": {
       "filterLabel": "Accounts tonen",
       "views": {

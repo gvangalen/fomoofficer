@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator
-from typing import List, Optional, Dict, Any
+from typing import Literal, List, Optional, Dict, Any
 from datetime import datetime
 
 class AiModeStat(BaseModel):
@@ -112,6 +112,7 @@ class AdminUserOverview(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     role: str
+    email_verified: bool = False
     is_active: bool
     ai_plan: str
     ai_requests_used_day: int
@@ -193,11 +194,25 @@ class FinnV2AdminOverview(BaseModel):
     latest_run_at: Optional[datetime] = None
     recent_issues: List[FinnV2AdminIssue] = []
 
+class AdminRoleChange(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    actor_id: int = Field(gt=0)
+    expected_role: Literal["user", "admin"]
+    role: Literal["user", "admin"]
+    confirm_email: str = Field(min_length=3, max_length=254)
+
+
+class AdminRoleResult(BaseModel):
+    id: int
+    role: Literal["user", "admin"]
+    email_verified: bool
+
+
 class AdminUserUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     ai_plan: Optional[str] = None
     ai_requests_limit_day: Optional[int] = None
     is_active: Optional[bool] = None
-    role: Optional[str] = None
     subscription_status: Optional[str] = None
 
 # =========================================================

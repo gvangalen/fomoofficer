@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { fetchAdminUsers, fetchAdminUserUsage, updateAdminUser, deleteAdminTestUser } from "@/lib/api/admin";
 import { formatCurrency as formatIntlCurrency, formatDateTime } from "@/lib/i18n";
+import { useAuth } from "@/components/auth/AuthProvider";
+import UserRoleDialog from "@/components/admin/UserRoleDialog";
 import OverlayShell from "@/components/ui/OverlayShell";
 import BulkTestAccountDeleteDialog from "@/components/admin/BulkTestAccountDeleteDialog";
 import { isTestAddress, isSelectableTestAccount, snapshotTestAccountSelection, MAX_TEST_ACCOUNT_SELECTION } from "@/lib/adminTestAccounts";
@@ -45,6 +47,9 @@ function formatActivityDate(value, locale, fallback) {
 export default function AdminUsersDashboard() {
   const { t, locale } = useTranslation();
   const copy = t.adminUsersPage;
+  const { user: actor } = useAuth();
+  const [roleTarget, setRoleTarget] = useState(null);
+  const closeRole = useCallback(() => setRoleTarget(null), []);
   const [users, setUsers] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
@@ -308,6 +313,9 @@ export default function AdminUsersDashboard() {
                     </div>
                     <div>
                       <p className="text-sm font-black text-slate-900 italic tracking-tight">{user.email}</p>
+                      <p className="text-xs text-slate-600">
+                        {copy.roles[user.role] || copy.roles.unknown} · {user.email_verified === true ? copy.roles.verified : copy.roles.unverified}
+                      </p>
                       <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5 mt-0.5">
                         {user.first_name ? `${user.first_name} ${user.last_name || ""}` : copy.unknownUser}
                       </p>
@@ -376,6 +384,8 @@ export default function AdminUsersDashboard() {
                      {copy.usageDetails}
                    </button>
                    <button
+                    type="button"
+                    aria-label={`${copy.editUser}: ${user.email}`}
                     onClick={() => setEditingUser(user)}
                     className="p-2.5 hover:bg-slate-100 rounded-xl transition-all text-slate-400 hover:text-slate-900 active:scale-90 border border-transparent hover:border-slate-200"
                    >
@@ -489,14 +499,23 @@ export default function AdminUsersDashboard() {
         </OverlayShell>
       )}
 
+      {roleTarget && (
+        <UserRoleDialog key={roleTarget.id} target={roleTarget} actorId={Number(actor?.id)}
+          copy={copy.roles} onClose={closeRole} onFinish={(saved) => {
+            setRoleTarget(null);
+            setNotice(saved ? copy.roles.saved : null);
+            void loadUsers();
+          }} />
+      )}
+
       {/* 🛠️ EDIT MODAL */}
       {editingUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white w-full max-w-lg rounded-[32px] shadow-2xl overflow-hidden animate-slide-up border border-slate-100">
+          <div className="bg-white w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-[32px] shadow-2xl animate-slide-up border border-slate-100">
             <div className="p-8 border-b border-slate-50 flex justify-between items-start">
                <div>
                  <h2 className="text-xl font-black text-slate-900 italic tracking-tight mb-1">{copy.editUser}</h2>
-                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{editingUser.email}</p>
+                 <p className="break-all text-sm font-medium text-slate-600">{editingUser.email}</p>
                </div>
                <button
                 onClick={() => setEditingUser(null)}
@@ -507,6 +526,21 @@ export default function AdminUsersDashboard() {
             </div>
 
             <div className="p-8 space-y-8">
+               <section className="space-y-2 border-b border-slate-200 pb-5">
+                 <h3 className="font-bold text-slate-900">{copy.roles.title}</h3>
+                 <p className="text-sm text-slate-700">
+                   {copy.roles[editingUser.role] || copy.roles.unknown} · {editingUser.email_verified === true ? copy.roles.verified : copy.roles.unverified}
+                 </p>
+                 {editingUser.id === Number(actor?.id)
+                   ? <p className="text-sm text-slate-600">{copy.roles.self}</p>
+                   : ["user", "admin"].includes(editingUser.role) && (
+                     <button type="button" className="rounded-xl border border-blue-200 px-4 py-2 text-sm font-bold text-blue-800 hover:bg-blue-50"
+                       onClick={() => { setNotice(null); setRoleTarget(editingUser); setEditingUser(null); }}>
+                       {copy.roles.edit}
+                     </button>
+                   )}
+               </section>
+
                {/* PLAN SELECT */}
                <div>
                   <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 mb-4 block italic">{copy.plan}</label>

@@ -20,6 +20,9 @@ class _FakeRepo:
     async def get_by_email(self, email):
         return self.users_by_email.get(email)
 
+    async def get_by_id_for_update(self, user_id):
+        return self.users_by_id.get(user_id)
+
     async def get_by_id(self, user_id):
         return self.users_by_id.get(user_id)
 
@@ -36,7 +39,9 @@ class _FakeRepo:
     async def update_last_login(self, user_id, login_time):
         self.last_login_updates.append((user_id, login_time))
 
-    async def create_refresh_session(self, user_id, jti, token_hash, expires_at):
+    async def create_refresh_session(self, user_id, jti, token_hash, expires_at, rotating=None, login_time=None):
+        if rotating is not None:
+            await self.rotate_refresh_session(rotating, replaced_by_jti=jti, rotated_at=datetime.utcnow())
         session = SimpleNamespace(
             user_id=user_id,
             jti=jti,
@@ -99,7 +104,7 @@ class _FakeRepo:
     async def get_password_reset_token(self, token_hash):
         return self.password_reset_tokens.get(token_hash)
 
-    async def revoke_password_reset_tokens_for_user(self, user_id, *, reason, revoked_at, exclude_token_id=None):
+    async def revoke_password_reset_tokens_for_user(self, user_id, *, reason, revoked_at, exclude_token_id=None, commit=True):
         for token in self.password_reset_tokens.values():
             if token.user_id != user_id:
                 continue

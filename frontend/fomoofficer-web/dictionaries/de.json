@@ -5099,6 +5099,30 @@
     }
   },
   "adminUsersPage": {
+    "roles": {
+      "title": "Kontorolle",
+      "user": "Benutzer",
+      "admin": "Administrator",
+      "unknown": "Unbekannte Rolle",
+      "verified": "E-Mail-Adresse bestätigt",
+      "unverified": "E-Mail-Adresse nicht bestätigt",
+      "self": "Sie können Ihre eigene Rolle nicht ändern.",
+      "edit": "Rolle ändern",
+      "newRole": "Neue Rolle",
+      "ineligible": "Nur ein aktives Konto mit bestätigter E-Mail-Adresse kann Administrator werden.",
+      "grant": "Administratoren haben vollen Zugriff auf die Verwaltung und können andere Konten bearbeiten.",
+      "revoke": "Dieses Konto verliert den Zugriff auf die Verwaltung.",
+      "signIn": "Alle Sitzungen dieses Kontos werden beendet. Der Benutzer muss sich erneut anmelden.",
+      "confirm": "Geben Sie zur Bestätigung die E-Mail-Adresse dieses Kontos ein.",
+      "promote": "Administratorrechte erteilen",
+      "demote": "Administratorrechte entziehen",
+      "cancel": "Abbrechen",
+      "saved": "Rolle geändert. Der Benutzer muss sich erneut anmelden.",
+      "again": "Melden Sie sich erneut als Administrator an und öffnen Sie das Konto erneut.",
+      "failed": "Rollenänderung nicht bestätigt. Prüfen Sie die aktuelle Rolle und E-Mail-Adresse in der aktualisierten Liste.",
+      "busy": "Speichern…",
+      "current": "Aktuelle Rolle"
+    },
     "removal": {
       "filterLabel": "Konten anzeigen",
       "views": {

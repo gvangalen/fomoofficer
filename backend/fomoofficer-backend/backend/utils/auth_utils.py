@@ -310,6 +310,8 @@ async def get_current_user(
 
     if "capacity_fixture" not in payload and "finn_temp_qa" not in payload:
         await _validate_access_session(payload)
+        if payload.get("role") == "admin":
+            request.state.admin_session_id = payload["sid"]
 
     return {
         "id": int(user_id),

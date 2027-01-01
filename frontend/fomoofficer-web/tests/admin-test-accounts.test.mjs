@@ -80,13 +80,44 @@ const authFunction = authSource.slice(authSource.indexOf('async function fetchAu
 const transportSource = await readFile(new URL('../lib/api/admin.js', import.meta.url), 'utf8');
 const deleteFunction = transportSource.slice(transportSource.indexOf('export const deleteAdminTestUser'));
 
+const roleFunction = transportSource.slice(transportSource.indexOf('export async function changeAdminUserRole'),
+  transportSource.indexOf('export const updateAdminUser'));
+
+test('role PATCH binds the reviewed identity and rejects ambiguous success without replay', async () => {
+  const account = { id: 21, email: 'target@local.org', role: 'user' };
+  const accepted = { id: 21, role: 'admin', email_verified: true };
+  for (const receipt of [accepted, null, {}, { ...accepted, id: 2 },
+                         { ...accepted, email_verified: false }, { ...accepted, role: 'user' }]) {
+    const calls = [];
+    const scope = {
+      AbortSignal, encodeURIComponent,
+      fetchAuth: async (path, options) => { calls.push({ path, options }); return receipt; },
+    };
+    runInNewContext(roleFunction.replace('export async function', 'async function') +
+      '\nglobalThis.writeRole = changeAdminUserRole;', scope);
+    const result = scope.writeRole(account, 8, 'admin', account.email);
+    if (receipt === accepted) assert.equal(await result, accepted);
+    else await assert.rejects(result);
+    assert.equal(calls.length, 1);
+    const [{ path, options }] = calls;
+    assert.equal(path, '/api/admin/users/21/role');
+    assert.equal(options.method, 'PATCH');
+    assert.equal(options._retry, true);
+    assert.equal(options._csrfRetry, true);
+    assert.ok(options.signal instanceof AbortSignal);
+    assert.deepEqual(JSON.parse(options.body), {
+      actor_id: 8, expected_role: 'user', role: 'admin', confirm_email: account.email,
+    });
+  }
+});
+
 function transportHarness(status, hasCookie = true, hang = false) {
   const calls = [];
   let refreshes = 0;
   let bootstraps = 0;
   let timer;
   const context = {
-    AbortController, Headers, Promise, Error, JSON, Object, String,
+    AbortController, AbortSignal, Headers, Promise, Error, JSON, Object, String,
     suppressDiagnosticConsentRawLog,
     IS_NATIVE_APP: false, API_BASE_URL: 'https://local-fixture.invalid',
     console: { warn() {}, log() {}, error() {} },
@@ -103,8 +134,10 @@ function transportHarness(status, hasCookie = true, hang = false) {
     },
   };
   const compiled = ts.transpileModule(authFunction, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
-  runInNewContext(`${compiled}\nconst fetchAuth = fetchAuthInternal;\n${deleteFunction.replace('export const', 'const')}\nglobalThis.deleteUser = deleteAdminTestUser;`, context);
-  return { calls, deleteUser: context.deleteUser, expire: () => timer(), counts: () => ({ refreshes, bootstraps }) };
+  runInNewContext(`${compiled}\nconst fetchAuth = fetchAuthInternal;\n${deleteFunction.replace('export const', 'const')}\nglobalThis.deleteUser = deleteAdminTestUser;
+${roleFunction.replace('export async function', 'async function')}
+globalThis.changeRole = changeAdminUserRole;`, context);
+  return { calls, changeRole: context.changeRole, deleteUser: context.deleteUser, expire: () => timer(), counts: () => ({ refreshes, bootstraps }) };
 }
 
 test('real bulk DELETE transport preserves CSRF/credentials but never refreshes and replays a 401', async () => {
@@ -139,3 +172,14 @@ test('bulk request has a bounded timeout and abort does not report deletion succ
   assert.equal(h.calls.length, 1);
   assert.equal(h.calls[0].options.signal.aborted, true);
 });
+
+for (const status of [401, 403, 409, 500]) {
+  test(`dedicated role change on HTTP ${status} never replays or loses CSRF`, async () => {
+    const h = transportHarness(status, false);
+    await assert.rejects(h.changeRole(account(4), 12, 'admin', account(4).email), e => e.status === status);
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.calls[0].options.credentials, 'include');
+    assert.equal(h.calls[0].options.headers['x-csrf-token'], 'fake-csrf');
+    assert.deepEqual(h.counts(), { refreshes: 0, bootstraps: 1 });
+  });
+}

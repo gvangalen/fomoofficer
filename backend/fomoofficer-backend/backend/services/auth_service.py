@@ -108,7 +108,7 @@ class AuthService:
         normalized = resolve_supported_locale(locale)
         return PASSWORD_RESET_COPY.get(normalized) or PASSWORD_RESET_COPY[DEFAULT_LOCALE]
 
-    async def _issue_refresh_session(self, user) -> tuple[str, str]:
+    async def _issue_refresh_session(self, user, *, rotating=None, login_time=None) -> tuple[str, str]:
         refresh_jti = str(uuid.uuid4())
         refresh_payload = {"sub": str(user.id), "role": user.role, "jti": refresh_jti}
         refresh_token = create_refresh_token(refresh_payload)
@@ -117,6 +117,7 @@ class AuthService:
             jti=refresh_jti,
             token_hash=hash_token(refresh_token),
             expires_at=self._refresh_expiry(),
+            rotating=rotating, login_time=login_time,
         )
         return refresh_token, refresh_jti
 
@@ -195,11 +196,20 @@ class AuthService:
             logger.warning(f"❌ Login mislukt: Wachtwoord matcht niet voor {data.email}.")
             raise ValueError("Onjuiste inloggegevens")
 
+        # Credentials validated for a previous account state cannot create
+        # a privileged session across an intervening role/password change.
+        login_state = (user.role, user.password_hash, user.email)
+        user = await self.repository.get_by_id_for_update(user.id)
+        if (not user or not user.is_active or user.email_verified_at is None
+                or login_state != (user.role, user.password_hash, user.email)):
+            raise ValueError("Onjuiste inloggegevens")
         payload = {"sub": str(user.id), "role": user.role}
-        refresh_token, session_id = await self._issue_refresh_session(user)
+        # Bind the successful password login and its precise session in one commit.
+        login_time = self._db_utc_now()
+        await self.repository.update_last_login(user.id, login_time)
+        refresh_token, session_id = await self._issue_refresh_session(user, login_time=login_time)
         access_token = create_access_token({**payload, "sid": session_id})
 
-        await self.repository.update_last_login(user.id, self._db_utc_now())
         requested_locale = resolve_supported_locale(getattr(data, "locale", None))
         current_locale = resolve_supported_locale((user.ai_preferences or {}).get("locale"))
         if requested_locale != current_locale:
@@ -219,13 +229,18 @@ class AuthService:
         if not user or not user.is_active:
             return
 
+        reset_identity = (user.role, user.email, user.password_hash)
+        user = await self.repository.get_by_id_for_update(user.id)
+        if (not user or not user.is_active
+                or reset_identity != (user.role, user.email, user.password_hash)):
+            return
         raw_token = secrets.token_urlsafe(32)
         expires_at = self._password_reset_expiry()
 
         await self.repository.revoke_password_reset_tokens_for_user(
             user.id,
             reason="replaced",
-            revoked_at=self._db_utc_now(),
+            revoked_at=self._db_utc_now(), commit=False,
         )
         await self.repository.create_password_reset_token(
             user_id=user.id,
@@ -269,16 +284,22 @@ class AuthService:
         if not token or token.used_at is not None or token.revoked_at is not None:
             raise ValueError("Reset token ongeldig")
 
+        # Role changes cancel pending resets. Re-read under the same user
+        # lock before accepting a link fetched before the role transaction.
+        user = await self.repository.get_by_id_for_update(token.user_id)
+        token = await self.repository.get_password_reset_token(hash_token(data.token))
+        if not token or token.used_at is not None or token.revoked_at is not None:
+            raise ValueError("Reset token ongeldig")
+        if not user or not user.is_active or user.id != token.user_id:
+            raise ValueError("Gebruiker niet gevonden")
+
         expires_at = token.expires_at
         if expires_at.tzinfo is None:
             expires_at = expires_at.replace(tzinfo=timezone.utc)
         if expires_at <= datetime.now(timezone.utc):
             raise ValueError("Reset token verlopen")
 
-        user = await self.repository.get_by_id(token.user_id)
-        if not user or not user.is_active:
-            raise ValueError("Gebruiker niet gevonden")
-
+        # Password, revocations and single-use consumption commit together.
         now = self._db_utc_now()
         await self.repository.update_password_hash(user.id, hash_password(data.password))
         await self.repository.revoke_all_refresh_sessions_for_user(
@@ -290,7 +311,7 @@ class AuthService:
             user.id,
             reason="password_reset",
             revoked_at=now,
-            exclude_token_id=token.id,
+            exclude_token_id=token.id, commit=False,
         )
         await self.repository.consume_password_reset_token(token, used_at=now)
 
@@ -327,6 +348,8 @@ class AuthService:
         if not refresh_jti:
             raise ValueError("Refresh token mist sessie-id")
 
+        # Serialize rotation and role changes on the same user row.
+        user = await self.repository.get_by_id_for_update(user_id)
         session = await self.repository.get_refresh_session(refresh_jti)
         if not session:
             raise ValueError("Refresh token niet geautoriseerd")
@@ -347,16 +370,10 @@ class AuthService:
         if expires_at <= now:
             raise ValueError("Refresh token verlopen")
 
-        user = await self.repository.get_by_id(user_id)
         if not user or not user.is_active or user.email_verified_at is None:
             raise ValueError("Gebruiker niet gevonden of niet actief")
 
-        new_refresh_token, new_refresh_jti = await self._issue_refresh_session(user)
-        await self.repository.rotate_refresh_session(
-            session,
-            replaced_by_jti=new_refresh_jti,
-            rotated_at=self._db_utc_now(),
-        )
+        new_refresh_token, new_refresh_jti = await self._issue_refresh_session(user, rotating=session)
 
         return {
             "access_token": create_access_token({"sub": str(user.id), "role": user.role, "sid": new_refresh_jti}),
