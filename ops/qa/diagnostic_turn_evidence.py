@@ -70,6 +70,15 @@ def turn_evidence(events: list[dict[str, Any]]) -> dict[str, Any]:
                       if item.get("call_id") == ref and isinstance(item.get("output"), str)]
         reads.append({"tool": event.get("tool"), "result": event.get("result"),
                       "deliveries": deliveries or None})
+    # Raw traces and typed boundary events can be absent independently, for
+    # example after a fallback or when a read used another transport. Never
+    # silently treat an unmatched source as a successful join.
+    trace = exchange.get("tool_trace")
+    witnessed = [row.get("call_id") for row in of("read_result")]
+    traced = ([row.get("call_id") for row in trace if isinstance(row, dict)]
+              if type(trace) is list else [])
+    joined = bool(reads and all(row["deliveries"] for row in reads)
+                  and all(ref and ref in witnessed for ref in traced))
     rid = exchange.get("response_id")
     main = _unique([res["response"] for req, res in calls
                     if rid and res["response"].get("response_id") == rid
@@ -77,10 +86,17 @@ def turn_evidence(events: list[dict[str, Any]]) -> dict[str, Any]:
                     and req.get("purpose") == "coach_main"])
     literal = main.get("output_text") if main else None
     terminal = server.get("terminal") or {}
-    published = (terminal.get("response_json") or {}).get("content")
+    saved = exchange.get("answer")
+    server = (terminal.get("response_json") or {}).get("content")
+    projection = ((terminal.get("projection") or {}).get("response") or {}).get("content")
     receipts = of("client_receipt")
+    comparisons = [_equal(literal, saved), _equal(saved, server), _equal(server, projection)]
+    # An equal endpoint cannot mask an intermediate substitution or missing link.
+    verdict = False if False in comparisons else (None if None in comparisons else True)
     return {"evidence": "observed", "reads": reads, "calls": calls,
-            "literal": literal, "published": published,
-            "same_server_text": _equal(literal, published),
-            "same_client_text": _equal(published, receipts[0].get("displayed_text"))
+            "read_linkage": "linked" if joined else "unknown",
+            "literal": literal, "stored": saved, "server": server, "projection": projection,
+            "same_stored_text": comparisons[0], "same_run_text": comparisons[1],
+            "same_projection_text": comparisons[2], "same_server_text": verdict,
+            "same_client_text": _equal(projection, receipts[0].get("displayed_text"))
             if len(receipts) == 1 else None}

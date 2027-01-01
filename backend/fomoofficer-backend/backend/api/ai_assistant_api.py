@@ -447,7 +447,10 @@ def _live_diagnostic_request_scope(raw_request, user_id, request,
         return nullcontext()
     if not allows_diagnostic_context(request.context, request.timeframe):
         return nullcontext()
+    selected_setup = (request.context.setup_id, request.context.setup_name) if (
+        request.context is not None and request.context.setup_name is not None) else None
     return diagnostic_context(DiagnosticBinding(
+        workspace_setup=selected_setup,
         owner_id=user_id, session_id=sid,
         # Chat history in the web request is untrusted and unused by Main.
         # Never copy it or the free-form client context into a capture binding.

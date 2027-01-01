@@ -173,7 +173,7 @@ class FinnV2GatewayService:
                     lease_id = await claim_run(
                         owner_id=user_id, session_id=diagnostic.session_id,
                         conversation_id=conversation.id, run_id=run.id,
-                        previous_run=prior_run_id,
+                        previous_run=prior_run_id, workspace_setup=diagnostic.workspace_setup,
                         submitted=diagnostic.client_request, message=request.message,
                         fresh=not request.conversation_id and request.session_id == "new",
                     )
@@ -181,8 +181,6 @@ class FinnV2GatewayService:
                         await append_event({
                             "kind": "api_entry",
                             "submitted": diagnostic.client_request,
-                            "effective_workspace_hints": redacted_workspace_hints,
-                            "effective_client_context": redacted_client_context,
                             "runtime_selection": diagnostic.server_selection,
                         }, owner_id=user_id, conversation_id=conversation.id,
                             run_id=run.id, lease_id=lease_id)

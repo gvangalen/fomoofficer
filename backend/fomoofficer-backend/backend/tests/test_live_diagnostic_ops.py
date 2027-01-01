@@ -181,15 +181,27 @@ def test_private_turn_evidence_matches_exact_call_and_unmodified_unicode():
         {"kind":"sdk_request","purpose":"selector","call_index":3,"request":{}},
         {"kind":"sdk_response","call_index":3,"response":{"response_id":"r3",
             "status":"completed","output_text":"other"}},
-        {"kind":"server_result","responses_exchange":{"response_id":"r2"},
-         "terminal":{"response_json":{"content":answer}}},
+        {"kind":"server_result","responses_exchange":{"response_id":"r2", "answer":answer},
+         "terminal":{"response_json":{"content":answer},"projection":{"response":{"content":answer}}}},
         {"kind":"capture_summary","status":"complete","sdk_call_count":3,"server_result_status":"stored"},
         {"kind":"client_receipt","displayed_text":answer},
     ]
     grade = qa.turn_evidence
     result = grade(events)
     assert result["literal"] == answer
+    assert result["read_linkage"] == "linked"
+    assert grade(events[:3]+events[4:])["read_linkage"] == "unknown"
+    events[8]["responses_exchange"]["tool_trace"] = [{"call_id":"another"}]
+    assert grade(events)["read_linkage"] == "unknown"
+    events[8]["responses_exchange"]["tool_trace"] = [{"call_id":"c"}]
     assert result["same_server_text"] and result["same_client_text"]
+    for row, key in ((events[8]["responses_exchange"], "answer"),
+                     (events[8]["terminal"]["projection"]["response"], "content")):
+        row[key] = "changed and restored by another stage"
+        assert grade(events)["same_server_text"] is False
+        del row[key]
+        assert grade(events)["same_server_text"] is None
+        row[key] = answer
     assert result["reads"] == [{"tool":"read","result":{"a":1,"b":2},"deliveries":[(2,"only A")]}]
     assert grade(events[:-1])["same_client_text"] is None
     assert grade(events + [events[-1]])["same_client_text"] is None
@@ -201,5 +213,6 @@ def test_private_turn_evidence_matches_exact_call_and_unmodified_unicode():
     assert grade(events)["same_server_text"] is False
     events[3]["call_id"] = "elsewhere"
     assert grade(events)["reads"][0]["deliveries"] is None
+    events[8]["terminal"]["response_json"]["content"] = answer
     events[8]["responses_exchange"]["response_id"] = "r3"
     assert grade(events)["literal"] is None and grade(events)["same_server_text"] is None

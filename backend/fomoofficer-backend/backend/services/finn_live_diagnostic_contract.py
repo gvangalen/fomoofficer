@@ -41,6 +41,7 @@ class DiagnosticBinding:
     lease_id: str | None = None
     client_request: dict[str, Any] | None = None
     server_selection: dict[str, Any] | None = None
+    workspace_setup: tuple[int, str] | None = None
 
 
 def enabled() -> bool:
@@ -171,7 +172,7 @@ CONSENT_SERIES = (
 
 
 def allows_diagnostic_context(context: Any, timeframe: str | None) -> bool:
-    """Only ordinary scalar workspace hints. Do not copy opaque drafts or transcripts."""
+    """Reject explicit side inputs, independently of the visible assistant state."""
     if timeframe is not None:
         return False
     if context is None:
@@ -180,18 +181,28 @@ def allows_diagnostic_context(context: Any, timeframe: str | None) -> bool:
         values = context.model_dump(mode="json", exclude_none=True)
     except Exception:
         return False
+    # Do not gate on an empty assistant state: the stock web client spreads
+    # visible V2 fields on follow-ups. No transcript or other surface may enter.
     for name, value in values.items():
         if name in {"setup_id", "strategy_id", "bot_id"}:
-            if type(value) is not int or value <= 0:
+            if type(value) is not int or value < 1:
                 return False
         elif name == "setup_name":
-            if type(value) is not str or len(value) > 160 or not value.isprintable():
+            if (type(values.get("setup_id")) is not int or type(value) is not str
+                    or len(value) > 160 or not value.isprintable()):
                 return False
         elif name in {"page", "page_type", "locale", "time_zone", "symbol", "quote_currency",
                       "asset_resolution_status", "timeframe", "setup_type", "setup_symbol",
-                      "setup_timeframe", "finn_subject_type", "reflection_week"}:
-            if (type(value) is not str or len(value) > 64 or not value.isprintable()
+                      "setup_timeframe", "finn_subject_type", "reflection_week",
+                      "run_id", "run_status", "current_flow"}:
+            if (type(value) is not str or len(value) > 96 or not value.isprintable()
                     or not re.fullmatch(r"[\w /.:+()&_-]*", value)):
+                return False
+        elif name == "clarification":
+            if type(value) is not dict:
+                return False
+        elif name == "setup_options":
+            if value != []:
                 return False
         else:
             return False

@@ -350,8 +350,21 @@ async def lease_for_session(*, owner_id: int, session_id: str) -> dict[str, Any]
     return row if archived == raw else None
 
 
+async def _saved_setup_matches(owner: int, selected: tuple[int, str]) -> bool:
+    """Compare the exact visible setup hint without reading any saved text."""
+    from sqlalchemy import select
+    from backend.infrastructure.database import async_session_factory
+    from backend.infrastructure.models import Setup
+    setup_id, label = selected
+    async with async_session_factory() as session:
+        found = await session.execute(select(Setup.id).where(
+            Setup.user_id == owner, Setup.id == setup_id, Setup.name == label))
+        return found.scalar_one_or_none() == setup_id
+
+
 async def claim_run(*, owner_id: int, session_id: str,
                     conversation_id: str, run_id: str, previous_run: str | None = None,
+                    workspace_setup: tuple[int, str] | None = None,
                     submitted: dict | None = None, message: str = "", fresh: bool = False) -> str | None:
     if (not enabled() or type(owner_id) is not int or owner_id != bound_owner_id()
             or not await session_active(owner_id=owner_id, session_id=session_id)):
@@ -367,6 +380,8 @@ async def claim_run(*, owner_id: int, session_id: str,
     if not authorized_step(
             series_index=lease.get("series_index"), run_ids=lease["run_ids"],
             submitted=submitted, message=message, previous_run=previous_run, fresh=fresh):
+        return None
+    if workspace_setup is not None and not await _saved_setup_matches(owner_id, workspace_setup):
         return None
     raw = await _redis().get(key)
     if not raw or json.loads(raw) != lease:

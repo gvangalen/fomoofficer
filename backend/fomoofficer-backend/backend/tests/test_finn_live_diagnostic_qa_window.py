@@ -207,6 +207,10 @@ async def _exercise_window(client, monkeypatch, hashlib):
                 assert await store.claim_run(**{**args, "message":"wrong"}) is None
                 if prior:
                     assert await store.claim_run(**{**args, "conversation_id":"wrong"}) is None
+                async def rejected(owner, selected):
+                    return False
+                monkeypatch.setattr(store, "_saved_setup_matches", rejected)
+                assert await store.claim_run(**args, workspace_setup=(10,"untrusted text")) is None
                 assert await store.claim_run(**args) == lease
                 assert await store.claim_run(**args) is None
                 prior = key
@@ -236,8 +240,18 @@ def test_browser_request_binding_discards_every_history_and_limits_context(monke
     binding = invoke(workspace)
     assert binding.client_request == {"query":"synthetic", "session_id":"new", "feed_item_id":None}
     assert "unrelated" not in repr(binding)
-    for extra in ({"history":history}, {"finn_draft":{"query":"old"}}, {"conversation_id":"old"},
-                  {"setup_name":"name\ntext"}, {"old_assistant_text":"unrelated"}):
+    assert binding.workspace_setup == (81, "synthetic")
+    assert invoke({**workspace, "setup_id":None}) is None
+    # resolveFinnSubmissionContext spreads the last visible V2 state on
+    # every follow-up. Neither a clarification nor a suggested choice is a
+    # history authority. Free-form extras are never kept in the binding.
+    state = dict(current_flow="finn_v2_visible", run_id="previous", run_status="completed",
+                 clarification={"question":"synthetic"}, setup_draft=None,
+                 action_draft=None, setup_options=[])
+    assert invoke({**workspace, **state}).client_request == binding.client_request
+    for extra in ({"history":history}, {"finn_draft":{"query":"old"}},
+                  {"conversation_id":"old"}, {"session_id":"other"},
+                  {"memory_candidate_id":"other"}, {"other_text":"unrelated"}, {"messages":history}):
         assert invoke({**workspace, **extra}) is None
     assert contract.current_binding() is None
 
@@ -264,3 +278,13 @@ def test_read_result_is_passive_bounded_and_independent_of_sdk_view():
         assert buf.incomplete and len(buf.events) == 2 and record["secret"] == "denied"
     record_read()
     assert len(buf.events) == 2
+
+
+def test_read_observations_never_extend_the_existing_limits():
+    from backend.services import finn_live_diagnostic_sdk as sdk
+    buf = sdk.DiagnosticCallBuffer(1, "conversation", "run", "lease")
+    with sdk.capture_calls(buf):
+        for i in range(sdk.MAX_CALLS * 2 + 1):
+            sdk.record_read(call_id=str(i), tool="read", result={"status":"completed"})
+    assert len(buf.events) == sdk.MAX_CALLS * 2 and buf.incomplete
+    assert buf.incomplete_stage == "observation"
