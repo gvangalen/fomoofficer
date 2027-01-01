@@ -9,6 +9,20 @@ import re
 from typing import Any
 
 
+def _subject_dimensions(row: dict) -> dict:
+    """Use only parent terms. A chart interval and an acquisition cadence are independent."""
+    kind = row.get("setup_type")
+    kind = kind if type(kind) is str and kind in ("trade", "dca") else None
+    frequency = row.get("dca_frequency")
+    schedule = frequency if kind == "dca" and type(frequency) is str and frequency in (
+        "daily", "weekly", "monthly") else None
+    return {
+        "setup_type": kind,
+        "chart_interval": row.get("timeframe") if isinstance(row.get("timeframe"), str) else None,
+        "purchase_cadence": schedule,
+    }
+
+
 def saved_condition_partitions(data: dict[str, Any]) -> dict[str, Any]:
     """Group equal typed values only within uniquely identified returned rows."""
     rows = data.get("setups")
@@ -60,13 +74,17 @@ def saved_condition_partitions(data: dict[str, Any]) -> dict[str, Any]:
         "inventory_count_scope": data.get("inventory_count_scope"),
         "subjects": [{"setup_id": row["setup_id"], "name": row.get("name"),
                       "symbol": row.get("symbol"), "pair": row.get("pair"),
-                      "pair_identity": row.get("pair_identity")} for row in rows],
+                      "pair_identity": row.get("pair_identity"),
+                      **_subject_dimensions(row)} for row in rows],
         "fields": fields,
         "meaning": (
             "Each group contains returned setup IDs with the same saved value for that field. "
             "Different groups differ in the grouped field; other fields require separate comparison. "
             "Unknown values cannot prove equality or difference. "
             "A null score bound is not configured, not a numeric zero. Timeframe is a chart interval, "
-            "not a DCA purchase schedule. These groups neither select a plan nor describe other account rows."
+            "not a DCA purchase schedule. Compare all user constraints on the SAME subject; "
+            "purchase_cadence is the saved recurrence, not a fill. A shared pair alone is not ambiguity "
+            "when the requested kind, cadence or other saved attributes distinguish the subject. "
+            "Unknown fields are not exclusions. These groups neither select a plan nor describe other account rows."
         ),
     }

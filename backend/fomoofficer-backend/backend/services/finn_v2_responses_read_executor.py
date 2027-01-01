@@ -761,7 +761,13 @@ class FinnResponsesReadExecutor:
                 "this plan's bot ledger for that environment. booking_clock is neither the "
                 "broker timestamp nor proof of a trade now. All other coverage (including "
                 "no_verified_fill) means no proof here, never that a bot has never traded. "
-                "The saved status, decision and latest booking have independent clocks."
+                "The saved status, decision and latest booking have independent clocks. "
+                "Tie every assertion to the matching parent and environment. For a freshness "
+                "comparison report the dated configuration read first. Distinguish a newly "
+                "retrieved record from a new underlying event: a different retrieval time "
+                "does not establish a source change. Use comparable source instants and "
+                "identities for any change claim. A history row without the relevant links "
+                "cannot substitute for the selected bot's proven execution."
             )
         if any(item.get("scope") == "read_bot_status" for item in results):
             output["decision_reason_boundary"] = (

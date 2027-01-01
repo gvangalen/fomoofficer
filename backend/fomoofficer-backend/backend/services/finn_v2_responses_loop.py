@@ -1240,13 +1240,38 @@ class FinnResponsesLoop:
             )
             if priority_process:
                 kwargs["tool_choice"] = "none"
-            # Once Main has requested a choice and the attested rows can
-            # supply buttons, its next output is the question for that read.
+            # Clock/subject roles are local to the current evidence, not a
+            # global change to discovery, general conversation or handoffs.
+            if (model_led_coach and read_only_turn and not proposal_selected
+                    and any(item.get("status") == "completed" and item.get("scope") in {
+                        "read_saved_setup_inventory", "read_bot_status", "read_review_history",
+                        "read_market_snapshot", "read_linked_bot",
+                    } for step in trace if step.get("name") in self.catalog.read_tools
+                    for item in (step.get("result") or {}).get("results") or [] if isinstance(item, dict))):
+                kwargs["instructions"] = kwargs.get("instructions", instructions) + (
+                    "\n"
+                    "Resolve references from user turns, including constraints in a preceding question "
+                    "even if the assistant asked for clarification. An assistant's suggested alternative "
+                    "does not change the user's subject. For follow-ups about the evidence itself, "
+                    "distinguish what was retrieved this turn from what the origin actually measured. "
+                    "Use the requested subject's own clocks and links. Lead with the evidence for that "
+                    "subject; unrelated data from other reads cannot refresh it. "
+                )
+            # Finalize the read with the returned facts. Navigation controls
+            # cannot establish whether the user already distinguished one row.
             if (trace and trace[-1]["name"] == "get_saved_setup_inventory"
                     and trace[-1]["status"] == "completed"
                     and (trace[-1].get("arguments") or {}).get("answer_mode") == "choose"
                     and trace[-1]["result"].get("plan_choice_count", 0) > 0):
                 kwargs["tool_choice"] = "none"
+                if model_led_coach and read_only_turn:
+                    kwargs["instructions"] += (
+                        "\nThe requested navigation options are now available. The read is final; "
+                        "resolve the subject from user-supplied distinctions and saved_condition_comparison "
+                        "before interpreting the controls. Answer supported facts for a clear subject. "
+                        "Limit missing detail to the field it affects. Clarify only remaining ambiguity "
+                        "in the subject, including plausible unknowns or incomplete coverage."
+                    )
             if kwargs.get("tool_choice") == "none":
                 kwargs["tools"] = []
                 kwargs.pop("parallel_tool_calls", None)

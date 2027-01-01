@@ -359,8 +359,8 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_active_plan_and_strategy":
                 description += (
-                    " For an unspecified single plan, first resolve the user's choice via "
-                    "get_saved_setup_inventory (answer_mode=choose). Never let a detail read "
+                    " For a single subject without a unique reference, first inspect "
+                    "get_saved_setup_inventory. Never let a detail read "
                     "pick a default from multiple plausible records. "
                     "Returns one selected saved setup, its linked strategy, the current "
                     "source-verified Score 2.0 components, a separately dated latest "
@@ -486,12 +486,16 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_saved_setup_inventory":
                 description += (
-                    " Use answer_mode=choose to ask which ONE saved setup the user means. "
-                    "Filter only by user-provided market/timeframe; leave names null. When "
-                    "plan_choice_count > 0, finish with your own short choice question. "
-                    "The UI displays those buttons. If the inventory is partial, offer the "
+                    " Use explain to resolve a subject described by saved attributes. Filter only by "
+                    "the requested market and explicit chart interval; a purchase cadence is a separate "
+                    "field. Choose is a terminal discovery read: use it only for clarification. "
+                    "For facts about one subject use explain with single_subject, so further owner reads "
+                    "can supply missing evidence. Leave names null for discovery. Reassess ambiguity "
+                    "after the read: plan_choice_count counts navigation controls, not intent matches. "
+                    "Only if clarification is still needed, use the displayed options. "
+                    "If the inventory is partial and the subject remains unresolved, offer the "
                     "verified options as a subset and leave room for another plan. "
-                    "Without buttons, ask in text without assuming an identity. "
+                    "For residual ambiguity without buttons, ask in text. "
                     " Returns an owner-scoped collection, optionally filtered by asset and timeframe; "
                     "each setup row also names its owner-scoped linked strategies and bots, "
                     "including each bot's strategy relation and execution mode. Saved sizing and "

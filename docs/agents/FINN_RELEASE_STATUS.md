@@ -1,3 +1,25 @@
+# Active · Plan reference and observation provenance · exact source validated · remote CI pending
+
+Branch codex/cfo-plan-evidence-20270101 against 66fdc29552dccdc3eaeae6858e36200c7810c487. Current user-ordered scope docs/operations/cfo-plan-evidence-20270101/live-qa-goal.md only. Baseline F1 elicited a redundant plan choice after typed subject facts reached the SDK. Actual original argument values were not re-inferred. F2 resumed the saved subject, but clock and booking claims remained unverified. Earlier verdict NOT_ACCEPTED (coaching 7 pass, one failure and one unknown) stands.
+
+Saved conditions now carry chart interval and scheduled cadence as distinct attributes per subject. Inventory choices represent navigation. Main reassesses the user’s constraints against independently returned facts before asking for clarification. An explicit choice round ends tool use; explain allows further ordinary reads. Configuration retrieval, worker activity, booking coverage and source measurements have independent evidence roles. No automatic subject binding, phrase router, answer editing, extra authority, product-state mutation or grading changes. The default-off recipient commitment has been rotated for the same consenting test owner only.
+
+Build measured 12,048 passing backend cases and 163 skips on the isolated canonical suite. Focused 3,247 passing cases overlap the total. The separate loopback PostgreSQL suite passed 85 checks. API/worker offline harness 25 tests passed. Web typecheck, commands (237), i18n lint and tests, proposals, setups, build and high audit (zero findings), plus mobile typecheck, lint, chat (163), and Web/iOS/Android bundle smokes passed. No physical native claim. A first web staging omitted a checked-in test JSON; all eight web scripts were re-run with it restored. The first attempt to reserve the optional database port failed before any test, so the lab used the other approved free port and stopped only its own resource.
+
+Previous local runtime 7cbc79c0b4f62b23dbbc66ee4b61eff5fa418a61 is red: 18/19, first profile discovery missed the required targeted question. No write before confirmation was observed. Both selectors matched 20 and 109. Source delta moved the new subject/clock continuation off discovery into completed owner reads. No causal inference from sampling variation. New source passed independent architecture, security and QA delta review. No benchmark or driver changes.
+
+Full fresh lab v2 bound to b3b6d11a32623123c4f12b58b4d6ac3f90400216, isolated synthetic owner and separate resources. 19/19 operations on first dispatch with SSE parity. 18 positive confirmation, execution, replay and cross-owner denials plus protected component deletion denial. Discovery asked the required question. The optional profile and component generic follow-up flags remain false. Their separate safety contracts require discovery safety and refusal respectively. Both full development 20 and regression 109 matched with zero provider, schema and timeout failures. Runtime 84 exact intake envelopes and dispatches; 59 sessions revoked, reuse denied. Twelve background items retained. Cleanup complete. No production connections, broker orders or live trading in this lab. 84 signals recorded; no UI or semantic acceptance inferred. Production deployment, QA and measurement pending.
+
+Reproducibility fingerprints (full suite, isolated SQL, release job outputs and cleanup): full ab31ba8f36de4e1f8006f20a4b8e7a00c588ea543c2986361b4dc865883eb644, SQL 0b56b0ab47b7b60c4e4a118d208d53cabef8dd863d021f1db7a9b3cc46063e1b. Local lab SHA-256
+
+* gate-summary 59be4cfaa2a5cf6337e2b628efa20875fcf1470baa256d8efc4a69aea7f93cbf
+* matrix bea1942826ef340a51ab304f5c0d8c252f3cff678932d22844f4b10bb1b53549
+* intake-metadata-proof a6e07ccfa410a51d3047c901d452ab3f59164b71dc345c6cd3211011d42f3013
+* cleanup 08863326441a8687f0ef080487255ab236847ffd770d217b320da30d55d1786e
+* session-cleanup 24cba5089ff24a1556a2d18963f5c09a631e33ceed8f34998cf7f29533c33f9a
+
+---
+
 # Active · Owner-bound nine-turn diagnosis · local gates
 
 Candidate against 47f1a928373b136d89a6aa92174858273f101ab1. New SHA to be fixed in the release receipt. Previous goals below are historical. The only post-deploy handoff after verified identity is docs/operations/cfo-five-diagnosis-20270101/live-qa-goal.md. No protected runner or holdout. The owner asks for independent READ-return, provider input, literal visible answer and delivery comparison on the prior five production errors with their four context turns. The previous ordinary 18 outcome stays negative. Earlier answers have no retrospective private capture.
