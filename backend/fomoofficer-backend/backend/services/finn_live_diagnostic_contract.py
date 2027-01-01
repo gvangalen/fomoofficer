@@ -121,7 +121,7 @@ def is_diagnostic_test_email(value: object) -> bool:
 # knowledge of this digest is an authorization capability. Deployment resolves
 # the unique verified row once, then every access must match both bindings.
 OWNER_EMAIL_SHA256 = "31df0e546ca9099f51b26597f07c22477b5b84958c8e3bc1a6cc145c423ed9fc"
-QA_RECIPIENT_SHA256 = "80ddb415858def7404bf92c2f263cbd9d6663a2e2191c87cb22c6ee9381ef737"
+QA_RECIPIENT_SHA256 = "61246b629bd81e9c2fbb04fd59a4e2700949ada09b6062c17fc2017f09410354"
 
 
 def bound_owner_id() -> int | None:
@@ -150,25 +150,20 @@ def eligible_owner(*, owner_id: int, role: str, active: bool, verified: bool, em
 
 # An observation-only consent manifest, never read by routing or coaching.
 # Each tuple is one fresh chat. No address or transcript enters the grant.
+# Only the separately authorized pair in a single new conversation.
 CONSENT_SERIES = (
-    (
-        "4262cf5aa75c0a4064fd979fb32a8d17443a25d98f070c4deea8b17428a45573",
-        "9e0a630321b24da0f3c859c382656541f13822554b454656f2966c7b82b3229c",
-    ),
-    (
-        "a7b9c267dff08450e7fd2cc501557063bd251c811f305e658b8f307a13859e43",
-        "1ca2edc8214e272a5cc75a8f9c670d8b3a4432af4e1f98205feed1b138122bbf",
-        "3b44c52c0ad568b0057947ab5803484b732a95a7e0553ad16274fb628b20b350",
-    ),
-    (
-        "7cdc425cfde772dd43cdeb720cff517197bc5c88ec8cdc1cbaf26fcd057f9abe",
-        "bede7415cd55cfa896dceeb23846459f69980aaf70e9925279abde33fedb0aa1",
-    ),
     (
         "33f138c69f02ae5c5333f05503275046c9bc345f1c7e86f9ff37931ff8198b34",
         "86e40bf2229484beb67448271f8ce00e5fb8717f2c0bbaa14d11fa4c0292d37c",
     ),
 )
+
+
+def series_limit(index: int) -> int:
+    """The frozen consent is narrower than the operational storage ceiling."""
+    if type(index) is not int or not 0 <= index < len(CONSENT_SERIES):
+        return 0
+    return min(MAX_RUNS, len(CONSENT_SERIES[index]))
 
 
 def allows_diagnostic_context(context: Any, timeframe: str | None) -> bool:
@@ -215,7 +210,7 @@ def allows_diagnostic_context(context: Any, timeframe: str | None) -> bool:
 def authorized_step(*, series_index: int, run_ids: list, previous_run: str | None,
                     submitted: dict, message: str, fresh: bool) -> bool:
     """Only these opted-in turns. Reject a gap, client history or old chat."""
-    if (type(series_index) is not int or not 0 <= series_index < len(CONSENT_SERIES)
+    if (not series_limit(series_index)
             or not isinstance(submitted, dict) or type(message) is not str
             or set(submitted) - {"query", "session_id", "feed_item_id"}
             or submitted.get("query") != message or submitted.get("feed_item_id") is not None
@@ -223,7 +218,7 @@ def authorized_step(*, series_index: int, run_ids: list, previous_run: str | Non
         return False
     series = CONSENT_SERIES[series_index]
     step = len(run_ids)
-    if step >= len(series) or hashlib.sha256(message.encode("utf-8")).hexdigest() != series[step]:
+    if step >= series_limit(series_index) or hashlib.sha256(message.encode("utf-8")).hexdigest() != series[step]:
         return False
     if step == 0:
         if fresh is not True or previous_run is not None or submitted.get("session_id") != "new":
