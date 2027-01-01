@@ -118,6 +118,46 @@ async def run_flow(endpoint, monkeypatch):
             actor.update(id=19, role='admin', sid='fake')
             assert (await inbox()) == dict(mailbox_ready=True, send_ready=False, items=[], has_more=False)
             await post('detail', 404, id=str(uuid4()))
+            async with engine.begin() as store:
+                await store.execute(text("ALTER TABLE users ADD COLUMN created_at timestamp"))
+                await store.execute(text("UPDATE users SET created_at=now() AT TIME ZONE 'UTC'"))
+                await store.execute(text("UPDATE users SET email_verified_at=null WHERE id=26"))
+            requests = []
+            def preview():
+                requests.append(1)
+                return dict(items=[], total=0)
+            monkeypatch.setattr(support.support_noreply, 'overview', preview)
+            actor.update(sid='invalid')
+            await post('noreply', 403)
+            actor.update(sid='fake', id=26)
+            await post('noreply', 404)
+            actor.update(id=19)
+            await post('noreply', 422, address='anywhere@example.invalid')
+            assert not requests
+            assert await post('noreply') == dict(items=[], total=0, registrations=2, verified=1)
+            assert requests == [1] and not attempts
+            # Revoke while the provider is reading, without holding the actor row locked.
+            arrived = threading.Event()
+            resumed = threading.Event()
+            def delayed_overview():
+                arrived.set()
+                assert resumed.wait(6)
+                return dict(items=[{'kind':'account','received_at':datetime.now(timezone.utc)}], total=1)
+            monkeypatch.setattr(support.support_noreply, 'overview', delayed_overview)
+            pending = asyncio.create_task(http.post('/admin/support/noreply', json={}))
+            try:
+                assert await asyncio.to_thread(arrived.wait, 4)
+                async with engine.begin() as store:
+                    await store.execute(text("SET LOCAL lock_timeout='2s'"))
+                    await store.execute(text("UPDATE auth_refresh_sessions SET revoked_at=now() WHERE user_id=19"))
+            finally:
+                resumed.set()
+            denied = await pending
+            assert denied.status_code == 403 and 'items' not in denied.json() and 'registrations' not in denied.json()
+            async with engine.begin() as store:
+                await store.execute(text("UPDATE auth_refresh_sessions SET revoked_at=null WHERE user_id=19"))
+            async with engine.begin() as store:
+                await store.execute(text("UPDATE users SET email_verified_at=now() WHERE id=26"))
             monkeypatch.setenv('SUPPORT_POLL_ENABLED', 'true')
             async with Session() as worker:
                 assert await support.housekeeping(worker) == dict(deleted=0, imported=4, skipped=1)

@@ -6115,6 +6115,18 @@
     "actualModel": "Werkelijk model"
   },
   "adminSupport": {
+    "mailboxes": "Postbussen",
+    "accountMail": "Accountmail · alleen lezen",
+    "newAccounts": "Nieuwe accounts · 24 uur",
+    "confirmedAccounts": "Daarvan bevestigd",
+    "accountPrivacy": "Laatste 30 berichten op basis van mailkoppen. De aantallen komen uit de gebruikerslijst. Inlogcodes, links en berichtinhoud blijven in de postbus.",
+    "mailKinds": {
+      "verification": "E-mailadres bevestigen",
+      "reset": "Wachtwoord herstellen",
+      "report": "Bezorgmelding",
+      "account": "Accountmail",
+      "other": "Overig bericht"
+    },
     "eyebrow": "FOMO Beheer",
     "title": "Support",
     "subtitle": "Een rustige werkplek voor klantvragen. Lees, controleer en verstuur pas na jouw goedkeuring.",

@@ -6137,6 +6137,18 @@
     "actualModel": "Tatsächliches Modell"
   },
   "adminSupport": {
+    "mailboxes": "Postfächer",
+    "accountMail": "Kontomail · nur lesen",
+    "newAccounts": "Neue Konten · 24 Stunden",
+    "confirmedAccounts": "Davon bestätigt",
+    "accountPrivacy": "Die letzten 30 Nachrichten anhand der Kopfzeilen. Die Zahlen stammen aus der Benutzerliste. Anmeldecodes, Links und Nachrichteninhalte bleiben im Postfach.",
+    "mailKinds": {
+      "verification": "E-Mail bestätigen",
+      "reset": "Passwort zurücksetzen",
+      "report": "Zustellbericht",
+      "account": "Kontomail",
+      "other": "Sonstige Nachricht"
+    },
     "eyebrow": "FOMO Verwaltung",
     "title": "Support",
     "subtitle": "Ein ruhiger Arbeitsplatz für Kundenfragen. Lesen, prüfen und erst nach deiner Freigabe versenden.",

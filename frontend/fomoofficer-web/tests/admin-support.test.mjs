@@ -63,6 +63,32 @@ test('all support copy and phases are complete in NL, EN and DE',async()=>{
  for(const copy of copies){assert.deepEqual(Object.keys(copy.adminSupport).sort(),Object.keys(copies[0].adminSupport).sort());for(const value of Object.values(copy.adminSupport))if(typeof value==='string')assert.ok(value.trim());assert.deepEqual(Object.keys(copy.adminSupport.phases).sort(),['approved','blocked','draft','new','sending','sent','uncertain']);assert.ok(copy.adminShell.support);}
 });
 
+
+test('noreply exposes only categories, dates and counts on its own empty POST', async()=>{
+ const row = {kind:'verification',received_at:item.received_at};
+ const safe = {items:[row],total:1,registrations:3,verified:1};
+ const provider = {...safe,items:[{...row,subject:'DO NOT EXPORT',body:'token'}]};
+ const api = createSupportApi(async(path,options)=>{
+   assert.equal(path,'/api/admin/support/noreply');
+   assert.equal(options.method,'POST');assert.equal(options.cache,'no-store');
+   assert.deepEqual(JSON.parse(options.body),{});
+   return provider;
+ });
+ assert.deepEqual(await api.noreply(),safe);
+ for (const patch of [{total:0},{registrations:0},{verified:-1},{items:[{...row,kind:'send'}]},{items:[{...row,received_at:'invalid'}]}]) {
+   await assert.rejects(createSupportApi(async()=>({...safe,...patch})).noreply());
+ }
+});
+test('noreply switches away from the editor, resets private state and drops stale requests',async()=>{
+ const source=await readFile(new URL('../components/admin/SupportInbox.jsx',import.meta.url),'utf8');
+ const branch=source.split('{readOnly ? <section')[1].split('</section> : <>')[0];
+ assert.match(branch,/accountMail\.items/);
+ assert.doesNotMatch(branch,/\bact\(|textarea|\.draft|\.subject|\.body|\.sender|onClick=\{sync\}/);
+ assert.match(source,/setReadOnly\(false\); setAccountMail\(null\);[\s\S]*setInbox\(null\)/);
+ assert.match(source,/if \(current\(op\)\) setAccountMail\(value\)/);
+ assert.match(source,/if \(!canDiscard\(\)\) return;[\s\S]*setReadOnly\(true\)/);
+});
+
 test('dirty navigation preserves the draft unless discard is explicitly confirmed',()=>{
  const calls=[];let draft='unsaved answer';const navigate=(edited,answer)=>{if(!confirmSupportDiscard(edited,message=>{calls.push(message);return answer;},'TRANSLATED_DISCARD'))return;draft='';};
  navigate(true,false);assert.equal(draft,'unsaved answer');assert.deepEqual(calls,['TRANSLATED_DISCARD']);

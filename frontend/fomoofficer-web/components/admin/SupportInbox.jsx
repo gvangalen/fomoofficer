@@ -13,6 +13,8 @@ export default function SupportInbox() {
   const { t, locale } = useTranslation();
   const c = t.adminSupport;
   const [inbox, setInbox] = useState(null);
+  const [readOnly, setReadOnly] = useState(false);
+  const [accountMail, setAccountMail] = useState(null);
   const [offset, setOffset] = useState(0);
   const [detail, setDetail] = useState(null);
   const [draft, setDraft] = useState('');
@@ -28,6 +30,7 @@ export default function SupportInbox() {
 
   const clearPrivate = useCallback(() => {
     scope.current.epoch++; scope.current.controller?.abort(); scope.current.busy = false;
+    setReadOnly(false); setAccountMail(null);
     setInbox(null); setDetail(null); setDraft(''); setEdited(false); setOffset(0);
     setBusy(''); setError(''); setNotice(''); setSyncSummary(null); setUncertainId(null); setApprovalBlocked(false); setPaused(true);
   }, []);
@@ -99,6 +102,17 @@ export default function SupportInbox() {
     catch (err) { if (current(op)) setError(errorKind(err)); }
     finally { finish(op); }
   }
+  async function loadNoreply() {
+    if (!canDiscard()) return;
+    const op = begin(); if (!op) return;
+    setBusy('noreply'); setError(''); setNotice(''); setSyncSummary(null);
+    setDetail(null); setDraft(''); setEdited(false); setAccountMail(null); setReadOnly(true);
+    try {
+      const value = await supportApi.noreply(op.controller.signal);
+      if (current(op)) setAccountMail(value);
+    } catch (err) { if (current(op)) setError(errorKind(err)); }
+    finally { finish(op); }
+  }
   async function sync() {
     if (!canDiscard()) return;
     const op = begin(); if (!op) return;
@@ -146,13 +160,32 @@ export default function SupportInbox() {
   return <div className={styles.page}>
     <header className={styles.heading}>
       <div><p className={styles.eyebrow}>{c.eyebrow}</p><h1>{c.title}</h1><p>{c.subtitle}</p></div>
-      <button className={styles.primary} onClick={sync} disabled={!!busy || paused || !inbox?.mailbox_ready}><RefreshCw size={17} className={busy === 'sync' ? styles.spin : ''} aria-hidden="true" />{busy === 'sync' ? c.syncing : c.sync}</button>
+      {!readOnly && <button className={styles.primary} onClick={sync} disabled={!!busy || paused || !inbox?.mailbox_ready}><RefreshCw size={17} className={busy === 'sync' ? styles.spin : ''} aria-hidden="true" />{busy === 'sync' ? c.syncing : c.sync}</button>}
     </header>
     <div className={styles.privacy}><LockKeyhole size={17} aria-hidden="true" /><span>{c.privacy}</span></div>
     {error && <div role="alert" className={styles.alert}>{c[error]}</div>}
     {notice && <p role="status" className={styles.notice}>{c[notice]}</p>}
     {syncSummary && <p role="status" className={styles.privacy}>{c.imported}: {syncSummary.imported.toLocaleString(locale)} · {c.skipped}: {syncSummary.skipped.toLocaleString(locale)}</p>}
     {paused ? <section className={styles.empty}><LockKeyhole size={30} aria-hidden="true" /><h2>{c.paused}</h2><p>{c.pausedHint}</p><button className={styles.primary} disabled={!!busy} onClick={() => loadInbox(0)}>{c.resume}</button></section> : <>
+      {inbox && <div className={styles.boxes} role="group" aria-label={c.mailboxes}>
+        <button aria-pressed={!readOnly} disabled={!!busy} onClick={() => { setReadOnly(false); setAccountMail(null); setError(''); }}>support@fomoofficer.com</button>
+        <button aria-pressed={readOnly} disabled={!!busy} onClick={loadNoreply}>noreply@fomoofficer.com</button>
+      </div>}
+      {readOnly ? <section className={styles.systemInbox} aria-busy={!!busy}>
+        <div className={styles.sectionTitle}><h2><LockKeyhole size={16} aria-hidden="true" />{c.accountMail}</h2>
+          <button onClick={loadNoreply} disabled={!!busy}><RefreshCw size={16} aria-hidden="true" />{c.refresh}</button></div>
+        {busy ? <p className={styles.blank} role="status">{c.loading}</p> : accountMail && <>
+          <div className={styles.metrics}>
+            <div><span>{c.newAccounts}</span><strong>{accountMail.registrations.toLocaleString(locale)}</strong></div>
+            <div><span>{c.confirmedAccounts}</span><strong>{accountMail.verified.toLocaleString(locale)}</strong></div>
+            <div><span>{c.inbox}</span><strong>{accountMail.total.toLocaleString(locale)}</strong></div>
+          </div>
+          <p className={styles.explanation}>{c.accountPrivacy}</p>
+          {!accountMail.items.length ? <p className={styles.blank}>{c.empty}</p> :
+            <ol className={styles.accountRows}>{accountMail.items.map((row,index) =>
+              <li key={index}><span>{c.mailKinds[row.kind]}</span><time dateTime={row.received_at}>{formatDate(row.received_at)}</time></li>)}</ol>}
+        </>}
+      </section> : <>
       {inbox && (!inbox.mailbox_ready || !inbox.send_ready) && <div className={styles.offline}><span className={styles.dot} /><div><strong>{!inbox.mailbox_ready ? c.mailOffline : c.sendOffline}</strong><p>{!inbox.mailbox_ready ? c.mailOfflineHint : c.sendOfflineHint}</p></div></div>}
       <div className={styles.workspace} data-detail={!!detail}>
         <section className={styles.inbox} aria-label={c.inbox}>
@@ -181,6 +214,7 @@ export default function SupportInbox() {
           </>}
         </section>
       </div>
+      </>}
     </>}
   </div>;
 }

@@ -11,6 +11,17 @@
 .page button.primary:hover:not(:disabled) { background:#1648b5; }
 .privacy { display:flex; align-items:center; gap:9px; color:#728098; font-size:12px; margin:0 0 20px; }
 .privacy svg { flex-shrink:0; }
+.boxes { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.boxes button { color:#526480; font-size:13px; overflow-wrap:anywhere; }
+.boxes button[aria-pressed=true] { color:#1746a1; border-color:#9bbdf7; background:#edf4ff; }
+.systemInbox { border:1px solid #dce4ef; border-radius:16px; background:white; }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:14px; padding:18px; }
+.metrics div { padding:14px 18px; border-radius:10px; background:#f4f7fc; }
+.metrics span,.explanation,.accountRows time { color:#506281; font-size:13px; }
+.metrics strong { display:block; font-size:26px; margin-top:5px; }
+.explanation { padding:0 18px 18px; line-height:1.55; }
+.accountRows { list-style:none; margin:0; padding:0; }
+.accountRows li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; border-top:1px solid #edf0f5; padding:14px 18px; font-size:14px; }
 .workspace { display:grid; grid-template-columns:minmax(275px,.82fr) minmax(0,1.8fr); gap:20px; align-items:start; }
 .inbox,.detail { border:1px solid #dce4ef; border-radius:16px; background:white; min-width:0; overflow:hidden; box-shadow:0 4px 15px #17233c03; }
 .inbox { position:sticky; top:20px; }
