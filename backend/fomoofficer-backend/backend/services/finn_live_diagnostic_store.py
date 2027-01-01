@@ -1,4 +1,4 @@
-"""Ephemeral encrypted evidence for three owner-consented FINN runs.
+"""Ephemeral encrypted evidence for owner-consented FINN runs.
 
 No plaintext model request, result, tool output or answer is stored here.
 """
@@ -20,9 +20,10 @@ from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
+from backend.services import finn_live_diagnostic_contract as contract
 from backend.services.finn_live_diagnostic_contract import (
     MAX_RUNS, authorized_step, bound_owner_id, activation_seconds, eligible_owner, enabled, lease_seconds, owner_window_max_runs, recipient_public_key,
-    session_key, source_sha,
+    series_limit, session_key, source_sha,
 )
 
 
@@ -35,7 +36,8 @@ local cap = tonumber(ARGV[3])
 local max_leases = tonumber(ARGV[6])
 local ttl = tonumber(ARGV[1])
 local window_ttl = tonumber(ARGV[2])
-if (cap ~= 3 and cap ~= 12) or max_leases ~= cap / 3
+if (cap ~= 3 and cap ~= 12) or not max_leases
+   or max_leases < 1 or max_leases % 1 ~= 0 or max_leases > cap / 3
    or not ttl or ttl < 1 or not window_ttl or window_ttl < ttl then return 0 end
 local lease = cjson.decode(ARGV[4])
 local index = cjson.decode(ARGV[5])
@@ -310,7 +312,7 @@ async def start_lease(*, owner_id: int, session_id: str) -> str | None:
         _quota_key(owner_id), _lease_state_key(lease_id), _lease_quota_key(owner_id),
         _lease_state_key(previous_id or lease_id), ttl, activation_seconds(), cap,
         json.dumps(row, separators=(",", ":")),
-        json.dumps(index, separators=(",", ":")), cap // MAX_RUNS, previous_id,
+        json.dumps(index, separators=(",", ":")), min(cap // MAX_RUNS, len(contract.CONSENT_SERIES)), previous_id,
     )
     if admitted:
         return lease_id
@@ -388,7 +390,8 @@ async def claim_run(*, owner_id: int, session_id: str,
         return None
     result = await _redis().eval(_CLAIM, 4, key, _run_key(run_id), _quota_key(owner_id),
                                  _lease_state_key(lease["lease_id"]), owner_id, session_id,
-                                 conversation_id, run_id, MAX_RUNS, owner_window_max_runs(), raw)
+                                 conversation_id, run_id, series_limit(lease["series_index"]),
+                                 owner_window_max_runs(), raw)
     if result not in (1, 2):
         return None
     row = await _redis().get(_run_key(run_id))
@@ -611,13 +614,14 @@ async def export_snapshot(*, lease_ref: str, expected_source_sha: str,
     lease = json.loads(raw_lease)
     run_ids = lease.get("run_ids")
     conversation_id = lease.get("conversation_id")
+    limit = series_limit(lease.get("series_index"))
     if (lease.get("stopped") is not False
             or lease.get("owner_window_max_runs") != owner_window_max_runs()
             or lease.get("lease_id") != lease_ref or lease.get("owner_id") != owner_id
             or lease.get("session_id") != sid
             or lease.get("source_sha") != expected_source_sha
             or lease.get("recipient_fingerprint") != expected_recipient_fingerprint
-            or not isinstance(run_ids, list) or len(run_ids) > MAX_RUNS
+            or not limit or not isinstance(run_ids, list) or len(run_ids) > limit
             or len(set(run_ids)) != len(run_ids)
             or (run_ids and not isinstance(conversation_id, str))):
         raise ValueError("diagnostic_export_lease_invalid")
