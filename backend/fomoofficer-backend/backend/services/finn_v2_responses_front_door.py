@@ -4514,7 +4514,9 @@ class FinnResponsesFrontDoor:
                 and previous.get("conversation_id") == snapshot.get("conversation_id") == self.conversation_id
                 and previous.get("run_id") == snapshot.get("immediate_preceding_run_id")
                 and snapshot.get("run_id") == self.run_id and snapshot.get("message") == message
-                and not named_assets and not named_pairs and not named_environments
+                and (not named_assets or named_assets == {str(observation.get("pair") or "").split("/")[0]})
+                and (not named_pairs or named_pairs == {tuple(str(observation.get("pair") or "").split("/"))})
+                and not named_environments
                 and isinstance(self.reads, FinnResponsesReadExecutor))
 
         def native_draft_read(name: str) -> dict[str, Any]:
@@ -4674,6 +4676,7 @@ class FinnResponsesFrontDoor:
             if (historical_subject is not None and single_subject
                     and call.name == "get_active_plan_and_strategy"
                     and inputs.get("reference") == "previous_response"
+                    and not (inputs.get("timeframe") and inputs.get("asset") and inputs.get("quote_currency"))
                     and not inputs.get("setup_name") and not inputs.get("strategy_name")
                     and type(historical_subject.get("setup_id")) is int
                     and all(inputs.get(key) in {None, historical_subject.get(key)}
@@ -4693,7 +4696,10 @@ class FinnResponsesFrontDoor:
                         "setup_id", "strategy_id", "bot_id", "setup_name", "strategy_name"))):
                 selected_asset = inputs.get("asset")
                 selected_quote = inputs.get("quote_currency")
-                if selected_quote and not selected_asset:
+                if ((selected_quote and not selected_asset)
+                        or (call.name == "get_active_plan_and_strategy"
+                            and inputs.get("timeframe") and selected_asset and selected_quote)):
+                    # Do not let an open page outrank current market + chart scope.
                     page_subject = None
                 else:
                     selected_pair = ((str(selected_asset).upper(), str(selected_quote).upper())

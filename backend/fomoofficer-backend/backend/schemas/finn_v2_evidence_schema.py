@@ -388,12 +388,22 @@ class BotExecutionObservation(BaseModel):
     source: Literal["bot_ledger.execute"] = "bot_ledger.execute"
 
 
+class BotOnlyPaperPosting(BaseModel):
+    source: Literal["bot_ledger.execute"] = "bot_ledger.execute"
+    environment: Literal["paper"] = "paper"
+    side: Literal["buy", "sell"]
+    recorded_at: datetime
+    attribution: Literal["bot_market_only_no_decision"] = "bot_market_only_no_decision"
+
+
 class BotStatusData(BaseModel):
     setup_id: Optional[int] = None
     strategy_id: Optional[int] = None
     market_id: Optional[int] = None
     read_basis: Literal["owner_statement", "adapter_only"] = "adapter_only"
     last_execution: Optional[BotExecutionObservation] = None
+    latest_attested_booking: Optional[BotExecutionObservation] = None
+    paper_bot_booking: Optional[BotOnlyPaperPosting] = None
     last_run_source_raw: Optional[str] = None
     bot_id: int
     read_at: Optional[datetime] = None

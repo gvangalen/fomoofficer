@@ -212,6 +212,15 @@ class FinnResponsesReadExecutor:
         return await self._optional_observation(
             lambda repo: reread_prior_status(repo, self.user_id, turn, subject), deadline=monotonic() + 1.25)
 
+    async def _current_period_parent(self, pair, period, options):
+        from backend.services.finn_v2_direct_plan import fresh_setup_for_period
+        from backend.infrastructure.repositories.setup_repository import SetupRepository
+
+        async def lookup(repo):
+            return await fresh_setup_for_period(SetupRepository(repo.session), owner=self.user_id,
+                                                pair=pair, period=period, options=options)
+        return await self._optional_observation(lookup, deadline=monotonic() + 1.25)
+
     async def __call__(self, call: FinnResponsesToolCall) -> dict[str, Any]:
         if call.name == "answer_directly":
             return {
@@ -305,6 +314,30 @@ class FinnResponsesReadExecutor:
                 personal_context_reads=tuple(dict.fromkeys((*call.personal_context_reads, "read_saved_setup_inventory"))))
         # Preserve the selected tool's exact sources. Optional personal reads
         # are bounded separately and may fail without shortening core reads.
+        subject = None
+        if call.name == "get_active_plan_and_strategy" and not position_scope:
+            from backend.services.finn_v2_direct_plan import requested_dimensions
+
+            dimensions = requested_dimensions(call)
+            if dimensions:
+                pair, period = dimensions
+                options = []
+                current = await self._current_period_parent(pair, period, options)
+                if not current and options:
+                    return {"tool": call.name, "status": "unavailable", "results": [],
+                            "reason": "ambiguous_saved_plan", "current_owner_chart_options": options,
+                            "scope_boundary": (
+                                "No subject selected. When the request and measured facts uniquely "
+                                "identify one of these current chart coordinates, repeat the detail "
+                                "READ with its chart timeframe. Otherwise ask the user to select. "
+                                "These alternatives alone do not prove bot state or execution.")}
+                if not current:
+                    return {"tool": call.name, "status": "unavailable", "results": [],
+                            "reason": "plan_parent_not_unique_or_changed"}
+                # Current owner query only. The previous observation is not a
+                # candidate selector, even in a verified follow-up.
+                subject = current
+                call = replace(call, inputs={**call.inputs, "setup_id": current["id"]})
         primary_reads = set(call.primary_read_tools or call.read_tools)
         if position_scope:
             primary_reads.update(position_prelude)
@@ -630,6 +663,11 @@ class FinnResponsesReadExecutor:
                             row = {**row, "status": "unavailable", "availability": "unavailable",
                                    "data": None, "reason": "account_held_plan_parent_changed"}
                     results.append(row)
+        if subject is not None:
+            from backend.services.finn_v2_direct_plan import checked_parent
+            if not checked_parent(results, subject=subject, owner=self.user_id):
+                return {"tool": call.name, "status": "unavailable", "results": [],
+                        "reason": "plan_graph_or_measurement_unverified"}
         self._add_plan_price_comparisons(results)
         if not hasattr(self, "_plan_price_sources"):
             self._plan_price_sources = []
@@ -762,6 +800,12 @@ class FinnResponsesReadExecutor:
                 "broker timestamp nor proof of a trade now. All other coverage (including "
                 "no_verified_fill) means no proof here, never that a bot has never traded. "
                 "The saved status, decision and latest booking have independent clocks. "
+                "latest_attested_booking, when supplied alongside an unavailable last_execution, "
+                "is an earlier verified posting for the exact graph. A newer unresolved record "
+                "prevents certifying the latest actual execution. State this limitation. "
+                "paper_bot_booking proves a Paper order posting for this bot and market ONLY; "
+                "no decision binds it to the saved strategy. Report it separately, never as that "
+                "plan's fill, signal or current purchase. A retrieval is not an event. "
                 "Tie every assertion to the matching parent and environment. For a freshness "
                 "comparison report the dated configuration read first. Distinguish a newly "
                 "retrieved record from a new underlying event: a different retrieval time "

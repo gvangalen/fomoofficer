@@ -439,14 +439,19 @@ def project_read_time_provenance(result: dict[str, Any], *,
                     basis="bot_worker_cycle", unknown_basis="bot_last_run_without_source_zone")
             # A retrieval clock can be fresh while the last worker run or
             # booking is old. Keep event calendar evidence without inventing UTC.
-            event = data.get("last_execution")
-            if isinstance(event, dict):
+            for event_key in ("last_execution", "latest_attested_booking", "paper_bot_booking"):
+                event = data.get(event_key)
+                if not isinstance(event, dict):
+                    continue
                 recorded = event.pop("recorded_at", None)
                 event["booking_clock"] = (
                     attested_clock(recorded, basis="owner_bot_ledger_execute_booking",
                                    unknown_basis="ledger_booking_without_source_zone")
                     if row.get("source") == "bot_configs"
-                    and event.get("coverage") == "linked_ledger_fill"
+                    and (event.get("coverage") == "linked_ledger_fill"
+                         if event_key != "paper_bot_booking" else
+                         data.get("is_live") is False and event.get("environment") == "paper"
+                         and event.get("attribution") == "bot_market_only_no_decision")
                     and event.get("source") == "bot_ledger.execute" else
                     unknown_zone_clock(None, basis="no_verified_booking_clock"))
             if row.get("status") == "completed":

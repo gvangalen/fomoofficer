@@ -66,8 +66,33 @@ def test_exact_bot_source_ledger_and_attested_curve(lab):
                     (10,6,21,81,1,1,'execute',2,'2026-01-04'),
                     (11,5,22,81,1,1,'execute',2,'2026-01-04'),
                     (12,5,21,81,1,1,'funding',2,'2026-01-05')""")
-                assert (await read())["fill_state"] == "unverified"  # environment conflict
-                await sql("UPDATE bot_ledger SET ts='2025-12-24' WHERE id=8")
+                blocked = await read()
+                assert blocked["fill_state"] == "unverified"  # environment conflict still wins on the latest row
+                assert blocked["recorded_at"] is None
+                assert blocked["preceding_verified_at"].day == 2 and blocked["preceding_verified_side"] == "buy"
+                assert blocked["preceding_verified_state"] == "filled"
+                await sql("UPDATE bot_ledger SET qty_delta=3 WHERE id=4")
+                assert (await read())["preceding_verified_at"].day == 1
+                await sql("UPDATE bot_ledger SET qty_delta=3 WHERE id=9")
+                assert (await read())["preceding_verified_at"] is None
+                await sql("UPDATE bot_ledger SET qty_delta=2 WHERE id IN (4,9)")
+                await sql("UPDATE bot_orders SET decision_id=NULL, execution_environment='paper' WHERE id=2")
+                await sql("UPDATE bot_ledger SET decision_id=NULL WHERE id=8")
+                evidence = await read()
+                assert evidence["unbound_paper_side"] == "sell" and evidence["unbound_paper_at"].day == 3
+                assert evidence["fill_state"] == "unverified" and evidence["preceding_verified_at"].day == 2
+                assert "unbound_paper_side" in evidence
+                single, = await repo.get_plan_execution_observations(user_id=5, bot_ids=[21])
+                assert single["unbound_paper_at"] is None and single["preceding_verified_at"] is None
+                for field, invalid, valid in (
+                    ("user_id", 9, 5), ("market_id", 17, 81), ("bot_id", 25, 21),
+                    ("decision_id", 1, "NULL"), ("qty_delta", -2, -1), ("qty_delta", 1, -1),
+                ):
+                    await sql(f"UPDATE bot_ledger SET {field}={invalid} WHERE id=8")
+                    assert (await read())["unbound_paper_at"] is None
+                    await sql(f"UPDATE bot_ledger SET {field}={valid} WHERE id=8")
+                await sql("UPDATE bot_orders SET decision_id=3, execution_environment='live' WHERE id=2")
+                await sql("UPDATE bot_ledger SET decision_id=3,ts='2025-12-24' WHERE id=8")
                 row = await read()
                 from backend.services.finn_v2_bot_snapshot import attach_bot_snapshots
                 attached = dict(bot_id=21, strategy_id=13, setup_id=17, market_id=81,

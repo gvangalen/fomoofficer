@@ -168,9 +168,81 @@ def preceding_plan(contract, *, owner, conversation, preceding_id):
             or provenance.get("provider_response_id") != exchange["response_id"]):
         return None
     trace = exchange.get("tool_trace")
-    if not isinstance(trace, list) or len(trace) != 1 or not isinstance(trace[0], dict):
+    if (not isinstance(trace, list) or not 1 <= len(trace) <= 3
+            or proof["source_count"] < len(trace)):
         return None
-    return _graph(trace[0], owner, preceding_id)
+    if len(trace) == 1:
+        return _graph(trace[0], owner, preceding_id)
+    return _corroborated_plan(trace, owner, preceding_id)
+
+
+def _corroborated_plan(trace, owner, run_id):
+    """Two independent owner reads of one subject, optionally with its history.
+
+    Only the focused statement supplies the facts. A decision timeline is
+    never a parent certificate, booking or current measurement.
+    """
+    if any(not isinstance(call, dict) or not isinstance(call.get("name"), str)
+           for call in trace):
+        return None
+    by_name = {call["name"]: call for call in trace}
+    sources = {"get_saved_setup_inventory", "get_active_plan_and_strategy"}
+    if (len(trace) != len(by_name) or not sources <= by_name.keys()
+            or by_name.keys() - sources - {"get_decision_history"}):
+        return None
+    focused = _graph(by_name["get_active_plan_and_strategy"], owner, run_id)
+    inventory = _graph(by_name["get_saved_setup_inventory"], owner, run_id)
+    if not focused or not inventory:
+        return None
+    if any(focused[field] != inventory[field] for field in (
+            "setup_id", "strategy_id", "bot_id", "market_id", "is_live", "pair")):
+        return None
+    rules = focused["facts"]["saved_setup"]
+    if (not rules.get("timeframe") or rules != inventory["facts"]["saved_setup"]
+            or focused["facts"]["linked_strategy"] != inventory["facts"]["linked_strategy"]
+            or focused["facts"]["previous_observation"]["operational_status"]
+            != inventory["facts"]["previous_observation"]["operational_status"]):
+        return None
+    from backend.services.portfolio_overview_service import canonical_portfolio_selector
+    for name, call in by_name.items():
+        args, result = call.get("arguments"), call.get("result")
+        if (call.get("status") != "completed" or not isinstance(args, dict)
+                or args.get("selection_scope") not in (None, "single_subject")
+                or (name != "get_decision_history" and args.get("selection_scope") != "single_subject")
+                or args.get("timeframe") != rules["timeframe"]
+                or not isinstance(result, dict) or result.get("status") != "completed"
+                or result.get("tool", name) != name or result.get("operation_id") is not None
+                or result.get("proposal_id") is not None or result.get("confirmation_required") is True
+                or args.get("report_date") or args.get("environment") not in
+                (None, "live" if focused["is_live"] else "paper")):
+            return None
+        if not isinstance(args.get("asset"), str) or not isinstance(args.get("quote_currency"), (str, type(None))):
+            return None
+        try:
+            base, quote = canonical_portfolio_selector(args.get("asset"), args.get("quote_currency"))
+        except ValueError:
+            return None
+        if not base or base != focused["pair"].split("/")[0] or (
+                quote is not None and f"{base}/{quote}" != focused["pair"]):
+            return None
+        if name == "get_decision_history":
+            rows = result.get("results")
+            if (not isinstance(rows, list) or not rows or len(rows) > 64
+                    or f"{base}/{quote}" != focused["pair"]):
+                return None
+            for row in rows:
+                if not isinstance(row, dict) or row.get("scope") not in {"read_review_history", "read_latest_report"}:
+                    return None
+                data = row.get("data") or {}
+                if (row.get("status") != "completed"
+                        or row.get("availability") != "available"
+                        or row.get("freshness") != "fresh"
+                        or not isinstance(data, dict) or not data
+                        or not any(field in data for field in ("setup_id", "strategy_id", "bot_id"))
+                        or any(field in data and (type(data[field]) is not int or data[field] != focused[field])
+                               for field in ("setup_id", "strategy_id", "bot_id", "market_id"))):
+                    return None
+    return focused
 
 
 def _unfiltered(coverage):
