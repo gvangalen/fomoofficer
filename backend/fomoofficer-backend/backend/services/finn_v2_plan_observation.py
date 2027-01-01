@@ -242,13 +242,18 @@ def _bound_decisions(rows, parent):
     evidence. If history cannot be bound, omit comparison only. The new
     independent status read is still available.
     """
-    if len(rows) != 1 or not isinstance(rows[0], dict):
+    if (len(rows) != 2 or not all(isinstance(row, dict) for row in rows)
+            or any(row.get("status") != "completed" or row.get("availability") != "available"
+                   or row.get("freshness") in {"expired", "stale"}
+                   or not isinstance(row.get("data"), dict) or not row["data"] for row in rows)):
         return False
-    row = rows[0]
-    data = row.get("data")
-    if (row.get("scope") != "read_review_history" or row.get("status") != "completed"
-            or row.get("availability") != "available" or row.get("freshness") in {"expired", "stale"}
-            or not isinstance(data, dict) or data.get("selected_feed_decision")
+    by_scope = {row.get("scope"): row["data"] for row in rows if isinstance(row.get("scope"), str)}
+    if set(by_scope) != {"read_review_history", "read_latest_report"}:
+        return False
+    # The companion report has no plan FK. Its scores and saved winners
+    # can neither select a parent nor compensate for missing history.
+    data = by_scope["read_review_history"]
+    if (data.get("selected_feed_decision")
             or data.get("closed_trades") or data.get("weekly_reflection")
             or data.get("paper_fills")):
         return False

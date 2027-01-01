@@ -69,16 +69,28 @@ def multi_turn():
                       dict(scope=scope, status="completed", data=data,
                            source="bot_configs" if scope == "read_bot_status" else "plans")
                       for scope, data in graph().items()]})
-    from backend.schemas.finn_v2_evidence_schema import ReviewHistoryData
+    from backend.schemas.finn_v2_evidence_schema import LatestReportData, ReviewHistoryData
     decisions = ReviewHistoryData(latest_bot_decisions=[dict(
         bot_id=28, decision_setup_id=102, decision_strategy_id=202, decision_market_id=72,
         pair="BTC/EUR", bot_pair_bound=True, is_live=False, action="hold"
     )]).model_dump(mode="json")
-    history = dict(name="get_decision_history", status="completed",
-                   arguments=dict(asset="BTC/EUR", timeframe=None),
-                   result={"status": "completed", "results": [
-                       {"scope": "read_review_history", "status": "completed", "data": decisions,
-                        "availability": "available", "freshness": "fresh"}]})
+    args = dict(asset="BTC/EUR", timeframe=None)
+    read = FinnResponsesToolCatalog().validate("get_decision_history", args)
+    assert set(read.read_tools) == {"read_review_history", "read_latest_report"}
+    report = LatestReportData(report_type="daily", symbol="BTC").model_dump(mode="json")
+    payloads = {"read_review_history": decisions, "read_latest_report": report}
+    reader = FinnResponsesReadExecutor(session=object(), user_id=7, run_id="run-1")
+
+    async def execute(tool_name, selector, **kwargs):
+        return SimpleNamespace(result=deepcopy(payloads[tool_name]),
+            success=True, source="reports", availability="available", freshness_status="fresh",
+            error_codes=[], asset=None, selector=selector)
+
+    reader.reads.execute_tool = AsyncMock(side_effect=execute)
+    result = asyncio.run(reader(read))
+    assert {row["scope"] for row in result["results"]} == set(read.read_tools)
+    assert result["results"][0]["scope"] == "read_review_history"
+    history = dict(name=read.name, status=result["status"], arguments=args, result=result)
     exchange["tool_trace"] = [inventory, history, detail]
     return prior, inventory, history, detail
 
@@ -87,6 +99,13 @@ def test_corroboration_requires_all_sources_to_bind_one_subject():
     prior, inventory, history, detail = multi_turn()
     subject = _prior_projection(prior)
     assert subject
+    rows = history["result"]["results"]
+    report = rows[1]
+    report["data"]["best_setup"] = {"setup_id": 108, "name": "unrelated"}
+    assert _prior_projection(prior) == subject
+    rows.reverse()
+    assert _prior_projection(prior) == subject
+    rows.reverse()
     assert requested_dimensions(focused()) == ("BTC/EUR", None)
     assert requested_dimensions(focused(reference="previous_response")) == ("BTC/EUR", None)
     assert requested_dimensions(focused(reference="current_request")) == ("BTC/EUR", None)
@@ -100,6 +119,9 @@ def test_corroboration_requires_all_sources_to_bind_one_subject():
         (history["result"]["results"][0], "status", "unavailable"),
         (history["result"]["results"][0], "availability", "partial"),
         (history["result"]["results"][0], "freshness", "stale"),
+        (history["result"]["results"][1], "scope", "read_review_history"),
+        (history["result"]["results"][1], "status", "unavailable"),
+        (history["result"]["results"][1], "availability", "partial"),
         (history["result"]["results"][0], "data", {}),
         (history["result"]["results"][0]["data"], "latest_bot_decisions", []),
         (history["result"]["results"][0]["data"]["latest_bot_decisions"][0], "bot_id", 99),
