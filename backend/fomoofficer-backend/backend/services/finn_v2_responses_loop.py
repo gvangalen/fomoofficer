@@ -1012,6 +1012,12 @@ class FinnResponsesLoop:
                     "When a read-only question needs several independent facts, request "
                     "the relevant read tools together where possible, then answer from "
                     "the returned evidence or state its limits. "
+                    "Resolve references from user turns, including constraints in a preceding question "
+                    "even if the assistant asked for clarification. An assistant's suggested alternative "
+                    "does not change the user's subject. For follow-ups about the evidence itself, "
+                    "distinguish what was retrieved this turn from what the origin actually measured. "
+                    "Use the requested subject's own clocks and links. Lead with the evidence for that "
+                    "subject; unrelated data from other reads cannot refresh it. "
                     "Explain the answer the trader actually saw when asked about a previous "
                     "turn. A newly supplied choice is not a saved fact until a tool confirms it. "
                     "Before personal advice that relies on a confirmation rule, read the "
@@ -1240,13 +1246,21 @@ class FinnResponsesLoop:
             )
             if priority_process:
                 kwargs["tool_choice"] = "none"
-            # Once Main has requested a choice and the attested rows can
-            # supply buttons, its next output is the question for that read.
+            # Finalize the read with the returned facts. Navigation controls
+            # cannot establish whether the user already distinguished one row.
             if (trace and trace[-1]["name"] == "get_saved_setup_inventory"
                     and trace[-1]["status"] == "completed"
                     and (trace[-1].get("arguments") or {}).get("answer_mode") == "choose"
                     and trace[-1]["result"].get("plan_choice_count", 0) > 0):
                 kwargs["tool_choice"] = "none"
+                if model_led_coach and read_only_turn:
+                    kwargs["instructions"] += (
+                        "\nThe requested navigation options are now available. The read is final; "
+                        "resolve the subject from user-supplied distinctions and saved_condition_comparison "
+                        "before interpreting the controls. Answer supported facts for a clear subject. "
+                        "Limit missing detail to the field it affects. Clarify only remaining ambiguity "
+                        "in the subject, including plausible unknowns or incomplete coverage."
+                    )
             if kwargs.get("tool_choice") == "none":
                 kwargs["tools"] = []
                 kwargs.pop("parallel_tool_calls", None)

@@ -27,6 +27,34 @@ def unknown_zone_clock(value: Any, *, basis: str) -> dict[str, Any]:
         "source_zone": "unknown", "zone_verified": False, "instant": None,
     }
 
+def _bot_evidence(data: dict, *, trusted: bool, live: bool | None) -> dict:
+    """A read proves only its own subject. Never join a decision by proximity."""
+    clock = data.get("read_clock")
+    environment = ("live" if live else "paper") if type(live) is bool else None
+    status = data.get("operational_status")
+    trusted = (trusted and environment is not None and type(status) is str
+               and status in ("active", "paused"))
+    dated = (trusted and isinstance(clock, dict) and clock.get("zone_verified") is True
+             and clock.get("basis") == "bot_status_owner_retrieval"
+             and bool(clock.get("utc")))
+    event = data.get("last_execution")
+    linked = (trusted and isinstance(event, dict) and event.get("coverage") == "linked_ledger_fill"
+              and event.get("environment") == environment
+              and isinstance(event.get("booking_clock"), dict)
+              and event.get("source") == "bot_ledger.execute"
+              and event.get("fill_status") in ("filled", "partial")
+              and event.get("side") in ("buy", "sell"))
+    return {
+        "configuration_retrieval": "dated_read" if dated else "time_unverified",
+        "worker_activity_now": "not_attested",
+        "execution_now": "not_attested",
+        "last_booking": "see_separate_booking_clock" if linked else "not_verified_here",
+        "booking_instant": ("attested" if linked and event["booking_clock"].get("zone_verified") is True
+                            and event["booking_clock"].get("basis") == "owner_bot_ledger_execute_booking"
+                            and event["booking_clock"].get("utc") else "unverified"),
+    }
+
+
 def project_read_time_provenance(result: dict[str, Any], *,
                                  omit_aggregate_items: bool = True) -> dict[str, Any]:
     """Present source clocks by role without promoting an unattested zone."""
@@ -87,6 +115,17 @@ def project_read_time_provenance(result: dict[str, Any], *,
                 else "returned_filtered_or_incomplete_rows")
             from backend.services.finn_v2_saved_condition_projection import saved_condition_partitions
             data["saved_condition_comparison"] = saved_condition_partitions(data)
+            from backend.services.finn_v2_bot_snapshot import _identity, _members
+            for parent_id, bot in _members(row["scope"], data):
+                snapshot = bot.get("bot_snapshot")
+                if isinstance(snapshot, dict):
+                    snapshot["evidence_roles"] = _bot_evidence(
+                        snapshot, live=bot.get("is_live"),
+                        trusted=_identity(bot, parent_id) is not None
+                        and row.get("source") == "setups"
+                        and bot.get("observation_coverage") == "owner_statement"
+                        and snapshot.get("source") == "bot_configs"
+                        and snapshot.get("environment") == ("live" if bot.get("is_live") else "paper"))
         if (row.get("scope") == "read_portfolio" and row.get("status") == "completed"
                 and isinstance(data.get("bots"), list)):
             data["returned_bot_identity_roles"] = [
@@ -99,6 +138,13 @@ def project_read_time_provenance(result: dict[str, Any], *,
                 for bot in data["bots"] if isinstance(bot, dict)
             ]
         if row.get("scope") == "read_review_history":
+            if row.get("status") == "completed":
+                data["evidence_roles"] = {
+                    "retrieval": "stored_history",
+                    "new_execution_caused_by_read": False,
+                    "linkage": "same bot alone does not establish a pair, decision or plan; "
+                               "keep unlinked events separate from plan evidence",
+                }
             for collection, prefix in (("paper_fills", "execution"),
                                        ("latest_bot_decisions", "decision"),
                                        ("referenced_bot_decisions", "decision"),
@@ -257,6 +303,12 @@ def project_read_time_provenance(result: dict[str, Any], *,
                     if historical_capture:
                         summary.pop("bucket_start_utc", None)
         if row.get("scope") == "read_market_snapshot":
+            if row.get("status") == "completed" and row.get("source") == "market_data":
+                data["evidence_roles"] = {
+                    "retrieval": "stored_market_snapshot",
+                    "new_provider_measurement_by_this_read": False,
+                    "source_event": "market_source_clock",
+                }
             raw = data.get("source_observed_source_time_raw")
             verified = (data.get("source_observed_zone_verified") is True
                         and row.get("source") == "market_data")
@@ -397,6 +449,10 @@ def project_read_time_provenance(result: dict[str, Any], *,
                     and event.get("coverage") == "linked_ledger_fill"
                     and event.get("source") == "bot_ledger.execute" else
                     unknown_zone_clock(None, basis="no_verified_booking_clock"))
+            if row.get("status") == "completed":
+                data["evidence_roles"] = _bot_evidence(
+                    data, live=data.get("is_live"), trusted=row.get("source") == "bot_configs"
+                    and data.get("read_basis") == "owner_statement")
             decision = data.get("latest_decision")
             if isinstance(decision, dict):
                 decision["decision_clock"] = (

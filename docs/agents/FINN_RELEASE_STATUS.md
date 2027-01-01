@@ -1,3 +1,11 @@
+# Active · Plan reference and observation provenance · local validation
+
+Branch codex/cfo-plan-evidence-20270101 from 66fdc29552dccdc3eaeae6858e36200c7810c487. The last diagnostic window closed with normal Auto Deploy 53138812037. Earlier independent LIVE9 coaching 7 pass / F1 failed / F2 unknown. Four separate exports confirmed the two different plans reached the provider before the redundant ambiguity question and that the server preserved all nine generated texts. This measures a deviation, not an explanation of provider internals. Fresh owner authorization is limited to the exact same nine submissions under docs/operations/cfo-plan-evidence-20270101/live-qa-goal.md after new production identity proof. The explicit current user request supersedes older release goals.
+
+Observed structural conflict: a positive navigation count imposed a clarification before assessing subject constraints. Stored chart intervals and purchase schedules lacked a shared subject projection. The new provider view exposes both roles on the returned parent and preserves duplicates, unknowns, partial evidence and verified selections. A separate evidence projection distinguishes status retrieval, stored market events, independent historical associations and verified ledger events before generation. No intent patterns, answer rewriting, implicit clicks, new actions, or source refresh triggers. The bounded production window defaults off with a new QA recipient commitment. Focused SDK, time, identity, release and diagnostic checks 251 passed. Further gates and independent verdict pending.
+
+---
+
 # Active · Owner-bound nine-turn diagnosis · local gates
 
 Candidate against 47f1a928373b136d89a6aa92174858273f101ab1. New SHA to be fixed in the release receipt. Previous goals below are historical. The only post-deploy handoff after verified identity is docs/operations/cfo-five-diagnosis-20270101/live-qa-goal.md. No protected runner or holdout. The owner asks for independent READ-return, provider input, literal visible answer and delivery comparison on the prior five production errors with their four context turns. The previous ordinary 18 outcome stays negative. Earlier answers have no retrospective private capture.
