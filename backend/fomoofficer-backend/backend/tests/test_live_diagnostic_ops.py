@@ -173,7 +173,7 @@ def test_private_turn_evidence_matches_exact_call_and_unmodified_unicode():
         {"kind":"sdk_request","purpose":"coach_main","call_index":1,"request":{}},
         {"kind":"sdk_response","call_index":1,"response":{"response_id":"r1",
             "function_calls":[{"call_id":"c","name":"read"}]}},
-        {"kind":"read_result","call_id":"c","tool":"read","result":{"a":1,"b":2}},
+        {"kind":"read_result","call_id":"c","tool":"read","result":{"status":"completed","a":1,"b":2}},
         {"kind":"sdk_request","purpose":"coach_main","call_index":2,
          "request":{"input":[{"type":"function_call_output","call_id":"c","output":"only A"}]}},
         {"kind":"sdk_response","call_index":2,"response":{"response_id":"r2",
@@ -187,13 +187,20 @@ def test_private_turn_evidence_matches_exact_call_and_unmodified_unicode():
         {"kind":"client_receipt","displayed_text":answer},
     ]
     grade = qa.turn_evidence
+    exchange = events[8]["responses_exchange"]
+    assert grade(events)["read_linkage"] == "unknown"
+    trace = {"call_id":"c","name":"read","status":"completed",
+             "result":{"b":2,"a":1,"status":"completed"}}
+    for invalid in ([], [None], [trace, trace], [{"call_id":"c"}],
+                    [{**trace,"name":"different"}], [{**trace,"call_id":"another"}],
+                    [{**trace,"status":"error"}], [{**trace,"result":{**trace["result"],"a":True}}]):
+        exchange["tool_trace"] = invalid
+        assert grade(events)["read_linkage"] == "unknown"
+    exchange["tool_trace"] = [trace]
     result = grade(events)
     assert result["literal"] == answer
     assert result["read_linkage"] == "linked"
     assert grade(events[:3]+events[4:])["read_linkage"] == "unknown"
-    events[8]["responses_exchange"]["tool_trace"] = [{"call_id":"another"}]
-    assert grade(events)["read_linkage"] == "unknown"
-    events[8]["responses_exchange"]["tool_trace"] = [{"call_id":"c"}]
     assert result["same_server_text"] and result["same_client_text"]
     for row, key in ((events[8]["responses_exchange"], "answer"),
                      (events[8]["terminal"]["projection"]["response"], "content")):
@@ -202,7 +209,7 @@ def test_private_turn_evidence_matches_exact_call_and_unmodified_unicode():
         del row[key]
         assert grade(events)["same_server_text"] is None
         row[key] = answer
-    assert result["reads"] == [{"tool":"read","result":{"a":1,"b":2},"deliveries":[(2,"only A")]}]
+    assert result["reads"] == [{"tool":"read","result":{"status":"completed","a":1,"b":2},"deliveries":[(2,"only A")]}]
     assert grade(events[:-1])["same_client_text"] is None
     assert grade(events + [events[-1]])["same_client_text"] is None
     assert grade(events[:-2]) == {"evidence":"incomplete"}

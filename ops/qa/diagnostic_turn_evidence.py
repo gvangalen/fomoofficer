@@ -3,6 +3,7 @@
 No CLI, file, network, export or persistence here. Never log the returned
 object. A missing proof is unknown. A READ is a tool return, not a DB audit.
 """
+import json
 from typing import Any
 
 
@@ -74,11 +75,24 @@ def turn_evidence(events: list[dict[str, Any]]) -> dict[str, Any]:
     # example after a fallback or when a read used another transport. Never
     # silently treat an unmatched source as a successful join.
     trace = exchange.get("tool_trace")
-    witnessed = [row.get("call_id") for row in of("read_result")]
-    traced = ([row.get("call_id") for row in trace if isinstance(row, dict)]
-              if type(trace) is list else [])
-    joined = bool(reads and all(row["deliveries"] for row in reads)
-                  and all(ref and ref in witnessed for ref in traced))
+    witnesses = of("read_result")
+
+    def confirmed(row):
+        if not isinstance(row, dict) or type(row.get("call_id")) is not str or not row["call_id"]:
+            return False
+        event = _unique([item for item in witnesses if item.get("call_id") == row["call_id"]])
+        if (not event or type(event.get("result")) is not dict or not event.get("tool")
+                or row.get("name") != event["tool"] or not row.get("status")
+                or row["status"] != event["result"].get("status")):
+            return False
+        # JSON equality without Python's bool/int coercion or dict-order bias.
+        return (json.dumps(row.get("result"), sort_keys=True, allow_nan=False)
+                == json.dumps(event["result"], sort_keys=True, allow_nan=False))
+
+    joined = bool(type(trace) is list and trace and len(trace) == len(witnesses)
+                  and all(confirmed(row) for row in trace)
+                  and len({row["call_id"] for row in trace}) == len(trace)
+                  and all(row["deliveries"] for row in reads))
     rid = exchange.get("response_id")
     main = _unique([res["response"] for req, res in calls
                     if rid and res["response"].get("response_id") == rid
