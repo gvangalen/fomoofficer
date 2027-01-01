@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Activity, BrainCircuit, FileText, Users, ShieldCheck } from "lucide-react";
+import { ArrowRight, Activity, BrainCircuit, FileText, Users, ShieldCheck, Mail } from "lucide-react";
 import { useTranslation } from "@/app/providers/I18nProvider";
 import { fetchCfoQualityOverview } from "@/lib/api/cfoQuality";
 import { qualityCount, qualityPercent } from "@/lib/cfoQualityPresentation.mjs";
 import { adminRoutes } from "@/lib/adminRoutes.mjs";
 import styles from "@/components/admin/AdminShell.module.css";
 
-const sections = [["ai", BrainCircuit], ["telemetry", Activity], ["users", Users], ["logs", FileText]];
+const sections = [["support", Mail], ["ai", BrainCircuit], ["telemetry", Activity], ["users", Users], ["logs", FileText]];
 
 function ReviewSummary() {
   const { t, locale } = useTranslation();
