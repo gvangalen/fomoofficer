@@ -1,4 +1,4 @@
-"""Owner-consented, write-only admission for a three-turn private diagnosis."""
+"""Owner-consented, write-only admission for a bounded private diagnosis."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.infrastructure.database import get_db
 from backend.infrastructure.models import FinnV2Run, User
-from backend.services.finn_live_diagnostic_contract import eligible_owner, enabled
+from backend.services.finn_live_diagnostic_contract import eligible_owner, enabled, series_limit
 from backend.services.finn_live_diagnostic_store import (
     append_event, consent_denial_reason, run_binding, session_active, start_lease, stop_lease,
 )
@@ -103,7 +103,7 @@ async def consent(request: Request, x_csrf_token: str | None = Header(default=No
         raise HTTPException(409, "Diagnostic already active")
     # This opaque receipt reference is not an authorization credential and is
     # never attached to an assistant message or model input.
-    return {"status": "armed", "max_turns": 3, "lease_ref": lease}
+    return {"status": "armed", "max_turns": series_limit(0), "lease_ref": lease}
 
 
 @router.post("/assistant/v2/live-diagnostic/stop")
