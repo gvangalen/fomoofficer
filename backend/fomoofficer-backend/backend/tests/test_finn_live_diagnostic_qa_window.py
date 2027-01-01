@@ -41,6 +41,7 @@ def test_invalid_window_disables_existing_capture_before_redis(monkeypatch):
 def test_consent_preserves_three_per_lease_and_owner_budget_separately(monkeypatch,cap):
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS",str(cap))
     monkeypatch.setattr(store,"enabled",lambda:True)
+    monkeypatch.setattr(store,"bound_owner_id",lambda:7)
     monkeypatch.setattr(store,"lease_seconds",lambda:1200)
     monkeypatch.setattr(store,"activation_seconds",lambda:3500)
     monkeypatch.setattr(store,"recipient_fingerprint",lambda:"a"*64)
@@ -77,7 +78,7 @@ def _ops():
     return root,module
 
 
-def test_extended_window_requires_explicit_activation_and_fixed_expiry():
+def test_extended_window_requires_explicit_activation_and_fixed_expiry(monkeypatch):
     root,ops=_ops()
     now=datetime(2026,12,26,12,tzinfo=timezone.utc)
     env={"LIVE_DIAGNOSTIC_REQUEST":"1","APP_ENV":"production",
@@ -85,6 +86,9 @@ def test_extended_window_requires_explicit_activation_and_fixed_expiry():
          "LIVE_DIAGNOSTIC_QA_PUBLIC_KEY":base64.b64encode(bytes(range(32))).decode(),
          "FINN_QA_USER_ID":"123","FINN_BUILD_SMOKE_USER_ID":"456",
          "LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS":"12"}
+    import hashlib
+    monkeypatch.setattr(ops, "RECIPIENT_SHA256", hashlib.sha256(bytes(range(32))).hexdigest())
+    monkeypatch.setattr(ops, "resolve_verified_target", lambda env: "789")
     active=ops.build_settings(env,now)
     assert active["FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS"]=="12"
     assert active["FINN_LIVE_DIAGNOSTIC_UNTIL_UTC"]=="2026-12-26T13:00:00Z"
@@ -98,3 +102,165 @@ def test_extended_window_requires_explicit_activation_and_fixed_expiry():
     assert 'live_diagnostic_owner_window_max_runs:' in workflow
     assert 'LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS:' in workflow
     assert 'export FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS=3' in (root/"ops/deploy/rollback_env.sh").read_text()
+
+
+def test_only_the_frozen_fresh_turns_and_immediate_chain(monkeypatch):
+    from hashlib import sha256
+    assert tuple(map(len, contract.CONSENT_SERIES)) == (2, 3, 2, 2)
+    assert 'local prefix = {0, 2, 5, 7}' in store._START
+    assert len({key for group in contract.CONSENT_SERIES for key in group}) == 9
+    groups = [["synthetic %s %s" % (i, j) for j in range(len(row))]
+              for i, row in enumerate(contract.CONSENT_SERIES)]
+    monkeypatch.setattr(contract, "CONSENT_SERIES", tuple(
+        tuple(sha256(text.encode()).hexdigest() for text in row) for row in groups))
+    for index, messages in enumerate(groups):
+        history, runs = [], []
+        for pos, message in enumerate(messages):
+            history.append({"role": "user", "text": message})
+            submitted = {"query": message,
+                         "session_id": "new" if not pos else "own"}
+            args = dict(series_index=index, run_ids=list(runs),
+                        previous_run=runs[-1] if runs else None,
+                        submitted=submitted, message=message, fresh=not pos)
+            assert contract.authorized_step(**args)
+            if pos:
+                assert not contract.authorized_step(**{**args, "submitted":{**submitted,"session_id":"new"}})
+            for change in ({"previous_run": "gap"}, {"fresh": bool(pos)},
+                           {"message": message+"."}, {"series_index": True},
+                           {"series_index": -1}, {"series_index": 4},
+                           {"run_ids": runs + ["stale"]}):
+                assert not contract.authorized_step(**{**args, **change})
+            for extra in ({"feed_item_id": "another"}, {"query": "unrelated"},
+                          {"context":{"arbitrary":"excluded"}}, {"history": history[:-1]}, {"history": history + history},
+                          {"history": [{"role":"user","text":"old"}] + history[1:]},
+                          {"history": [{**history[0],"extra":True}] + history[1:]}):
+                assert not contract.authorized_step(**{**args, "submitted":{**submitted, **extra}})
+            if not pos:
+                assert not contract.authorized_step(**{**args, "submitted":{**submitted, "session_id":"old"}})
+            history.append({"role": "assistant", "text": "synthetic reply"})
+            runs.append("run-%s" % pos)
+        assert not contract.authorized_step(**{**args, "run_ids": runs, "previous_run": runs[-1]})
+
+
+def test_pinned_public_recipient_and_subject_match_deploy_contract():
+    _, ops = _ops()
+    assert ops.TARGET_SHA256 == contract.OWNER_EMAIL_SHA256
+    assert ops.RECIPIENT_SHA256 == contract.QA_RECIPIENT_SHA256
+
+
+def test_sequenced_consent_real_redis(tmp_path, monkeypatch):
+    """Use only a private ephemeral UNIX socket. No default Redis connection."""
+    import hashlib
+    import shutil
+    import subprocess
+    import tempfile
+    import time
+    import redis.asyncio as redis
+    binary = shutil.which("redis-server")
+    if not binary:
+        pytest.skip("Optional private redis-server not installed")
+    with tempfile.TemporaryDirectory(dir="/tmp") as directory:
+        path = Path(directory) / "test.sock"
+        server = subprocess.Popen([binary, "--port", "0", "--unixsocket", str(path),
+                                   "--unixsocketperm", "700", "--dir", directory,
+                                   "--save", "", "--appendonly", "no"],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            for _ in range(150):
+                if path.exists() or server.poll() is not None:
+                    break
+                time.sleep(.02)
+            assert path.exists() and server.poll() is None
+            asyncio.run(_exercise_window(redis.Redis(unix_socket_path=str(path)), monkeypatch, hashlib))
+        finally:
+            server.terminate()
+            server.wait(timeout=5)
+
+
+async def _exercise_window(client, monkeypatch, hashlib):
+    async def active(*, owner_id, session_id):
+        return owner_id == 7 and session_id == "test"
+    monkeypatch.setattr(store, "_redis", lambda:client)
+    monkeypatch.setattr(store, "session_active", active)
+    monkeypatch.setattr(store, "enabled", lambda:True)
+    monkeypatch.setattr(store, "bound_owner_id", lambda:7)
+    monkeypatch.setattr(store, "activation_seconds", lambda:3400)
+    monkeypatch.setattr(store, "lease_seconds", lambda:1200)
+    monkeypatch.setattr(store, "source_sha", lambda:"a"*40)
+    monkeypatch.setattr(store, "recipient_fingerprint", lambda:"b"*64)
+    monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS","12")
+    chats = [["synthetic %s %s" % (i, j) for j in range(len(row))]
+             for i, row in enumerate(contract.CONSENT_SERIES)]
+    monkeypatch.setattr(contract, "CONSENT_SERIES", tuple(
+        tuple(hashlib.sha256(text.encode()).hexdigest() for text in row) for row in chats))
+    sid = dict(owner_id=7, session_id="test")
+    try:
+        assert await store.start_lease(owner_id=8, session_id="test") is None
+        for index, messages in enumerate(chats):
+            lease = await store.start_lease(**sid)
+            assert lease and (await store.start_lease(**sid)) == lease
+            prior = None
+            for turn, message in enumerate(messages):
+                key = "turn-%s-%s" % (index, turn)
+                args = dict(**sid, conversation_id=f"chat-{index}", run_id=key, previous_run=prior,
+                            submitted=dict(query=message, session_id="new" if not turn else f"chat-{index}"), message=message, fresh=not turn)
+                assert await store.claim_run(**{**args, "message":"wrong"}) is None
+                if prior:
+                    assert await store.claim_run(**{**args, "conversation_id":"wrong"}) is None
+                assert await store.claim_run(**args) == lease
+                assert await store.claim_run(**args) is None
+                prior = key
+            assert await store.stop_lease(**sid)
+            assert await store.lease_for_session(**sid) is None
+        assert await store.start_lease(**sid) is None
+        assert int(await client.get(store._quota_key(7))) == 9
+    finally:
+        await client.aclose()
+
+
+def test_browser_request_binding_discards_every_history_and_limits_context(monkeypatch):
+    from types import SimpleNamespace
+    from backend.api import ai_assistant_api as api, finn_live_diagnostic_api as consent
+    from backend.schemas.assistant_schema import AssistantChatRequest
+    monkeypatch.setattr(contract, "enabled", lambda: True)
+    monkeypatch.setattr(consent, "_ordinary_sid", lambda raw, owner: "own")
+    raw = SimpleNamespace(headers={"x-finn-diagnostic-observe":"1"})
+    workspace = dict(page="/asset", page_type="Analyse", locale="nl", symbol="AAA",
+                     time_zone="Europe/Amsterdam", timeframe="Day", quote_currency="USD",
+                     setup_name="synthetic", setup_id=81, asset_resolution_status="confirmed")
+    history = [{"role":"assistant", "text":"unrelated"}, {"role":"user","text":"synthetic"}]
+    def invoke(context):
+        request = AssistantChatRequest(query="synthetic", context=context, history=history, session_id="new")
+        with api._live_diagnostic_request_scope(raw, 7, request, {}, None):
+            return contract.current_binding()
+    binding = invoke(workspace)
+    assert binding.client_request == {"query":"synthetic", "session_id":"new", "feed_item_id":None}
+    assert "unrelated" not in repr(binding)
+    for extra in ({"history":history}, {"finn_draft":{"query":"old"}}, {"conversation_id":"old"},
+                  {"setup_name":"name\ntext"}, {"old_assistant_text":"unrelated"}):
+        assert invoke({**workspace, **extra}) is None
+    assert contract.current_binding() is None
+
+
+def test_read_result_is_passive_bounded_and_independent_of_sdk_view():
+    from backend.services import finn_live_diagnostic_sdk as sdk
+    record = {"results":[{"scope":"read_status","data":{"a":1, "b":2}}]}
+    buf = sdk.DiagnosticCallBuffer(1,"conversation","run","lease")
+    def record_read():
+        sdk.record_read(call_id="call", tool="read", result=record)
+    record_read()
+    assert not buf.events
+    with sdk.capture_calls(buf):
+        record_read()
+        record["results"][0]["data"].pop("b")
+        buf.request({"model":"synthetic","input":[{"type":"function_call_output",
+                    "call_id":"call","output":json.dumps(record)}]})
+        assert buf.events[0]["result"]["results"][0]["data"] == {"a":1, "b":2}
+        assert json.loads(buf.events[1]["request"]["input"][0]["output"]) == record
+        assert buf.events[0]["call_id"] == "call"
+        assert not buf.incomplete
+        record["secret"] = "denied"
+        record_read()
+        assert buf.incomplete and len(buf.events) == 2 and record["secret"] == "denied"
+    record_read()
+    assert len(buf.events) == 2

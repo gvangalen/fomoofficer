@@ -129,9 +129,9 @@ class FinnV2GatewayService:
         # the child contract. Let the worker skip lineage reads only when this
         # is provably the first run; continuations still hydrate exclusively
         # from persisted contract state.
-        redacted_client_context["_conversation_has_prior_run"] = bool(
-            getattr(conversation, "last_run_id", None)
-        )
+        # create_run updates the conversation in this same identity map.
+        prior_run_id = getattr(conversation, "last_run_id", None)
+        redacted_client_context["_conversation_has_prior_run"] = bool(prior_run_id)
         run = await self.run_service.create_run(
             {
                 "id": f"finn-v2-run-{uuid.uuid4().hex}",
@@ -173,6 +173,9 @@ class FinnV2GatewayService:
                     lease_id = await claim_run(
                         owner_id=user_id, session_id=diagnostic.session_id,
                         conversation_id=conversation.id, run_id=run.id,
+                        previous_run=prior_run_id,
+                        submitted=diagnostic.client_request, message=request.message,
+                        fresh=not request.conversation_id and request.session_id == "new",
                     )
                     if lease_id is not None:
                         await append_event({

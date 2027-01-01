@@ -434,7 +434,7 @@ def _live_diagnostic_request_scope(raw_request, user_id, request,
     """Opt-in observation only; never alters FINN input or route selection."""
     from contextlib import nullcontext
     from backend.services.finn_live_diagnostic_contract import (
-        DiagnosticBinding, diagnostic_context, enabled,
+        DiagnosticBinding, diagnostic_context, enabled, allows_diagnostic_context,
     )
     # This client hint selects a consented tab for observation. It is never
     # itself an owner, route or lease authority.
@@ -445,14 +445,14 @@ def _live_diagnostic_request_scope(raw_request, user_id, request,
         sid = _ordinary_sid(raw_request, user_id)
     except Exception:
         return nullcontext()
+    if not allows_diagnostic_context(request.context, request.timeframe):
+        return nullcontext()
     return diagnostic_context(DiagnosticBinding(
         owner_id=user_id, session_id=sid,
-        client_request={"query": request.query,
-                        "context": (request.context.model_dump(mode="json")
-                                    if request.context is not None else None),
-                        "history": request.history, "session_id": request.session_id,
-                        "feed_item_id": request.feed_item_id,
-                        "timeframe": request.timeframe},
+        # Chat history in the web request is untrusted and unused by Main.
+        # Never copy it or the free-form client context into a capture binding.
+        client_request={"query": request.query, "session_id": request.session_id,
+                        "feed_item_id": request.feed_item_id},
         server_selection=selection.dict() if hasattr(selection, "dict") else None,
     ))
 

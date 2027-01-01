@@ -23,6 +23,13 @@ def module(name, relative):
 config = module("diagnostic_config_test", "ops/deploy/live_diagnostic_config.py")
 exporter = module("diagnostic_export_test", "ops/qa/export_live_diagnostic.py")
 NOW = datetime(2026, 12, 24, 12, tzinfo=timezone.utc)
+@pytest.fixture(autouse=True)
+def synthetic_grant(monkeypatch):
+    import hashlib
+    monkeypatch.setattr(config, "RECIPIENT_SHA256", hashlib.sha256(bytes(range(32))).hexdigest())
+    monkeypatch.setattr(config, "resolve_verified_target", lambda env: "789")
+
+
 VALID = {"LIVE_DIAGNOSTIC_REQUEST": "1", "APP_ENV": "production",
          "READ_COACH_QA_CANARY_REQUEST": "0", "TRADAMIND_BUILD_COMMIT_SHA": "a" * 40,
          "LIVE_DIAGNOSTIC_QA_PUBLIC_KEY": base64.b64encode(bytes(range(32))).decode(),
@@ -31,7 +38,7 @@ VALID = {"LIVE_DIAGNOSTIC_REQUEST": "1", "APP_ENV": "production",
 
 def test_default_off_needs_no_private_identity_and_clears_stale_grant():
     result = config.build_settings({"FINN_LIVE_DIAGNOSTIC_ENABLED": "1"}, NOW)
-    assert result == dict(zip(config.KEYS, ("0", "", "", "", "3")))
+    assert result == dict(zip(config.KEYS, ("0", "", "", "", "3", "")))
 
 
 def test_activation_has_fixed_one_hour_expiry_and_private_exclusions():
@@ -99,7 +106,7 @@ def test_binder_does_not_log_private_identifiers(tmp_path):
     run = subprocess.run(["bash", "-c", "source ops/deploy/bind_live_diagnostic.sh"],
                          cwd=tmp_path, env={"PATH": os.environ["PATH"], **VALID},
                          capture_output=True, text=True)
-    assert run.returncode == 0
+    assert run.returncode != 0
     assert "123" not in run.stdout + run.stderr
     assert "456" not in run.stdout + run.stderr
     assert VALID["LIVE_DIAGNOSTIC_QA_PUBLIC_KEY"] not in run.stdout + run.stderr
@@ -127,3 +134,72 @@ def test_deploy_orders_binding_before_private_owner_is_consumed_and_rollback_cle
     assert "export FINN_LIVE_DIAGNOSTIC_ENABLED=0" in rollback
     assert 'export FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS=""' in rollback
     assert ".live_diagnostic_metadata.env" in rollback
+
+
+@pytest.mark.parametrize("bound", ["0", "123", "456", "-1", "3,4", "2147483648"])
+def test_activation_refuses_missing_or_reserved_subject(monkeypatch, bound):
+    monkeypatch.setattr(config, "resolve_verified_target", lambda env: bound)
+    with pytest.raises(ValueError):
+        config.build_settings(VALID, NOW)
+
+
+def test_lookup_uses_read_only_exact_verified_subject(monkeypatch):
+    import sys
+    from unittest.mock import MagicMock
+    pg = MagicMock()
+    monkeypatch.setitem(sys.modules, "psycopg2", pg)
+    cur = pg.connect.return_value.cursor.return_value.__enter__.return_value
+    cur.fetchall.return_value = [(85,)]
+    env = dict(DB_HOST="synthetic", DB_NAME="synthetic", DB_USER="local", DB_PASS="local")
+    import importlib.util
+    ops = module("diagnosis_test_lookup", "ops/deploy/live_diagnostic_config.py")
+    assert ops.resolve_verified_target(env) == "85"
+    sql, arguments = cur.execute.call_args.args
+    assert arguments == (ops.TARGET_SHA256,)
+    assert "default_transaction_read_only=on" in pg.connect.call_args.kwargs["options"]
+    assert "role='user'" in sql and "email_verified_at IS NOT NULL" in sql
+    assert "email_verification_blocked_at IS NULL" in sql and "deletion_requested_at IS NULL" in sql
+    for rows in ([], [(1,), (2,)], [(None,)]):
+        cur.fetchall.return_value = rows
+        with pytest.raises(ValueError):
+            ops.resolve_verified_target(env)
+
+
+def test_private_turn_evidence_matches_exact_call_and_unmodified_unicode():
+    qa = module("turn_evidence", "ops/qa/diagnostic_turn_evidence.py")
+    answer = "é  \nA"
+    events = [
+        {"kind":"api_entry"},
+        {"kind":"sdk_request","purpose":"coach_main","call_index":1,"request":{}},
+        {"kind":"sdk_response","call_index":1,"response":{"response_id":"r1",
+            "function_calls":[{"call_id":"c","name":"read"}]}},
+        {"kind":"read_result","call_id":"c","tool":"read","result":{"a":1,"b":2}},
+        {"kind":"sdk_request","purpose":"coach_main","call_index":2,
+         "request":{"input":[{"type":"function_call_output","call_id":"c","output":"only A"}]}},
+        {"kind":"sdk_response","call_index":2,"response":{"response_id":"r2",
+            "status":"completed","output_text":answer}},
+        {"kind":"sdk_request","purpose":"selector","call_index":3,"request":{}},
+        {"kind":"sdk_response","call_index":3,"response":{"response_id":"r3",
+            "status":"completed","output_text":"other"}},
+        {"kind":"server_result","responses_exchange":{"response_id":"r2"},
+         "terminal":{"response_json":{"content":answer}}},
+        {"kind":"capture_summary","status":"complete","sdk_call_count":3,"server_result_status":"stored"},
+        {"kind":"client_receipt","displayed_text":answer},
+    ]
+    grade = qa.turn_evidence
+    result = grade(events)
+    assert result["literal"] == answer
+    assert result["same_server_text"] and result["same_client_text"]
+    assert result["reads"] == [{"tool":"read","result":{"a":1,"b":2},"deliveries":[(2,"only A")]}]
+    assert grade(events[:-1])["same_client_text"] is None
+    assert grade(events + [events[-1]])["same_client_text"] is None
+    assert grade(events[:-2]) == {"evidence":"incomplete"}
+    assert grade(events + [events[2]]) == {"evidence":"incomplete"}
+    events[-1]["displayed_text"] = answer.rstrip()+"!"
+    assert grade(events)["same_client_text"] is False
+    events[8]["terminal"]["response_json"]["content"] = answer+" "
+    assert grade(events)["same_server_text"] is False
+    events[3]["call_id"] = "elsewhere"
+    assert grade(events)["reads"][0]["deliveries"] is None
+    events[8]["responses_exchange"]["response_id"] = "r3"
+    assert grade(events)["literal"] is None and grade(events)["same_server_text"] is None

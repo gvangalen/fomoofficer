@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from backend.services.finn_live_diagnostic_contract import (
-    MAX_RUNS, activation_seconds, eligible_owner, enabled, lease_seconds, owner_window_max_runs, recipient_public_key,
+    MAX_RUNS, authorized_step, bound_owner_id, activation_seconds, eligible_owner, enabled, lease_seconds, owner_window_max_runs, recipient_public_key,
     session_key, source_sha,
 )
 
@@ -62,6 +62,9 @@ if spent then
   local leases = tonumber(count)
   if not used or tostring(used) ~= spent or used < 0 or used % 1 ~= 0 or used >= cap
      or not leases or tostring(leases) ~= count or leases < 1 or leases % 1 ~= 0 or leases >= max_leases then return 0 end
+  -- Opting out early must never advance to another series.
+  local prefix = {0, 2, 5, 7}
+  if used ~= prefix[leases + 1] then return 0 end
   local qttl = redis.call('TTL', KEYS[3])
   local cttl = redis.call('TTL', KEYS[5])
   if qttl < 1 or cttl < 1 then return 0 end
@@ -72,10 +75,12 @@ if not spent then
   redis.call('SET', KEYS[3], 0, 'EX', window_ttl)
   redis.call('SET', KEYS[5], 0, 'EX', window_ttl)
 end
-redis.call('INCR', KEYS[5])
-redis.call('SET', KEYS[1], ARGV[4], 'EX', ttl)
+-- Preserve run_ids as [] on Redis versions whose cjson re-encodes [] as {}.
+local ordinal = redis.call('INCR', KEYS[5]) - 1
+local raw = string.sub(ARGV[4], 1, -2) .. ',"series_index":' .. tostring(ordinal) .. '}'
+redis.call('SET', KEYS[1], raw, 'EX', ttl)
 redis.call('SET', KEYS[2], ARGV[5], 'EX', ttl)
-redis.call('SET', KEYS[4], ARGV[4], 'EX', ttl)
+redis.call('SET', KEYS[4], raw, 'EX', ttl)
 return 1
 """
 _CLAIM = """
@@ -86,6 +91,8 @@ local archived = redis.call('GET', KEYS[4])
 if not raw or raw ~= archived then return 0 end
 local lease = cjson.decode(raw)
 if lease.stopped == true or lease.owner_window_max_runs ~= cap then return 0 end
+-- Reject any concurrent claim, lease replacement or stop after scope check.
+if raw ~= ARGV[7] then return 0 end
 if lease.owner_id ~= tonumber(ARGV[1]) or lease.session_id ~= ARGV[2] then return 0 end
 if lease.conversation_id ~= cjson.null and lease.conversation_id ~= ARGV[3] then return 0 end
 for _, old in ipairs(lease.run_ids) do
@@ -274,7 +281,7 @@ def encrypt_event(event: dict[str, Any], *, run_id: str,
 
 
 async def start_lease(*, owner_id: int, session_id: str) -> str | None:
-    if not enabled():
+    if not enabled() or type(owner_id) is not int or owner_id != bound_owner_id():
         return None
     cap = owner_window_max_runs()
     fingerprint = recipient_fingerprint()
@@ -325,6 +332,8 @@ async def stop_lease(*, owner_id: int, session_id: str) -> bool:
 
 
 async def lease_for_session(*, owner_id: int, session_id: str) -> dict[str, Any] | None:
+    if type(owner_id) is not int or owner_id != bound_owner_id():
+        return None
     raw = await _redis().get(session_key(owner_id, session_id))
     if not raw:
         return None
@@ -342,16 +351,29 @@ async def lease_for_session(*, owner_id: int, session_id: str) -> dict[str, Any]
 
 
 async def claim_run(*, owner_id: int, session_id: str,
-                    conversation_id: str, run_id: str) -> str | None:
-    if not enabled() or not await session_active(owner_id=owner_id, session_id=session_id):
+                    conversation_id: str, run_id: str, previous_run: str | None = None,
+                    submitted: dict | None = None, message: str = "", fresh: bool = False) -> str | None:
+    if (not enabled() or type(owner_id) is not int or owner_id != bound_owner_id()
+            or not await session_active(owner_id=owner_id, session_id=session_id)):
+        return None
+    if not fresh and (not isinstance(submitted, dict)
+                      or submitted.get("session_id") != conversation_id):
         return None
     key = session_key(owner_id, session_id)
     lease = await lease_for_session(owner_id=owner_id, session_id=session_id)
-    if lease is None:
+    if (lease is None or (lease["conversation_id"] is not None
+                          and conversation_id != lease["conversation_id"])):
+        return None
+    if not authorized_step(
+            series_index=lease.get("series_index"), run_ids=lease["run_ids"],
+            submitted=submitted, message=message, previous_run=previous_run, fresh=fresh):
+        return None
+    raw = await _redis().get(key)
+    if not raw or json.loads(raw) != lease:
         return None
     result = await _redis().eval(_CLAIM, 4, key, _run_key(run_id), _quota_key(owner_id),
                                  _lease_state_key(lease["lease_id"]), owner_id, session_id,
-                                 conversation_id, run_id, MAX_RUNS, owner_window_max_runs())
+                                 conversation_id, run_id, MAX_RUNS, owner_window_max_runs(), raw)
     if result not in (1, 2):
         return None
     row = await _redis().get(_run_key(run_id))
@@ -408,7 +430,8 @@ async def session_active(*, owner_id: int, session_id: str) -> bool:
     async with async_session_factory() as session:
         result = await session.execute(
             select(AuthRefreshSession.jti, User.role, User.is_active,
-                   User.email_verified_at, User.email)
+                   User.email_verified_at, User.email,
+                   User.email_verification_blocked_at, User.deletion_requested_at)
             .join(User, User.id == AuthRefreshSession.user_id)
             .where(AuthRefreshSession.jti == session_id,
                    AuthRefreshSession.user_id == owner_id,
@@ -419,7 +442,10 @@ async def session_active(*, owner_id: int, session_id: str) -> bool:
                    User.email_verified_at.is_not(None))
         )
         row = result.one_or_none()
-        return row is not None and eligible_owner(
+        if (row is None or row.email_verification_blocked_at is not None
+                or row.deletion_requested_at is not None):
+            return False
+        return eligible_owner(
             owner_id=owner_id, role=row.role, active=row.is_active,
             verified=row.email_verified_at is not None, email=row.email,
         )
@@ -435,7 +461,7 @@ async def consent_denial_reason(*, owner_id: int, session_id: str) -> str:
     from backend.infrastructure.database import async_session_factory
     from backend.infrastructure.models import AuthRefreshSession, User
     from backend.services.finn_live_diagnostic_contract import (
-        is_diagnostic_test_email, activation_seconds, excluded_owner_ids,
+        is_diagnostic_test_email, activation_seconds, excluded_owner_ids, matches_target,
         recipient_public_key, source_sha,
     )
 
@@ -445,7 +471,8 @@ async def consent_denial_reason(*, owner_id: int, session_id: str) -> str:
         result = await session.execute(
             select(AuthRefreshSession.user_id, AuthRefreshSession.revoked_at,
                    AuthRefreshSession.rotated_at, AuthRefreshSession.expires_at,
-                   User.role, User.is_active, User.email_verified_at, User.email)
+                   User.role, User.is_active, User.email_verified_at, User.email,
+                   User.email_verification_blocked_at, User.deletion_requested_at)
             .join(User, User.id == AuthRefreshSession.user_id)
             .where(AuthRefreshSession.jti == session_id,
                    AuthRefreshSession.user_id == owner_id)
@@ -456,7 +483,8 @@ async def consent_denial_reason(*, owner_id: int, session_id: str) -> str:
             or row.rotated_at is not None or row.expires_at is None
             or row.expires_at <= now):
         return "SESSION_UNAVAILABLE"
-    if row.role != "user" or row.is_active is not True or row.email_verified_at is None:
+    if (row.role != "user" or row.is_active is not True or row.email_verified_at is None
+            or row.email_verification_blocked_at is not None or row.deletion_requested_at is not None):
         return "OWNER_ACCOUNT_UNAVAILABLE"
     if not is_diagnostic_test_email(row.email):
         return "OWNER_TEST_DOMAIN_UNAVAILABLE"
@@ -465,8 +493,11 @@ async def consent_denial_reason(*, owner_id: int, session_id: str) -> str:
     excluded = excluded_owner_ids()
     if (recipient_public_key() is None or source_sha() is None or excluded is None):
         return "CAPTURE_CONFIG_UNAVAILABLE"
+    # Do not expose whether any other test account is the designated recipient.
     if owner_id in excluded:
         return "OWNER_RESERVED"
+    if not matches_target(owner_id, row.email):
+        return "OWNER_ACCOUNT_UNAVAILABLE"
     return "SESSION_UNAVAILABLE"
 
 

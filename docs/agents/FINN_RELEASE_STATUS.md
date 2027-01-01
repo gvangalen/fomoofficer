@@ -1,3 +1,11 @@
+# Active · Owner-bound nine-turn diagnosis · local gates
+
+Candidate against 47f1a928373b136d89a6aa92174858273f101ab1. New SHA to be fixed in the release receipt. Previous goals below are historical. The only post-deploy handoff after verified identity is docs/operations/cfo-five-diagnosis-20270101/live-qa-goal.md. No protected runner or holdout. The owner asks for independent READ-return, provider input, literal visible answer and delivery comparison on the prior five production errors with their four context turns. The previous ordinary 18 outcome stays negative. Earlier answers have no retrospective private capture.
+
+Default off. Deployed recipient and account commitments plus explicit consent and server-ordered request digests. The extra read event snapshots the tool result separately from the actual SDK continuation. No grading, routing, tool definitions, instructions, proposals, model, UI, retention, auth grants or trading changes. Observation failure leaves the ordinary chat alone. Targeted diagnostic and Ops validation with synthetic data (including private Redis) 143 passed. Web eight scripts and mobile six scripts passed locally (bundle checks, no physical device). No CI, deploy, activation or live acceptance inferred from these local results.
+
+---
+
 # Active · Verified coaching continuity · premerge
 
 Base 2425831c8817d84bfbd20ca230af1e9267ba4da8; pin 2b3b7ccc165e8203116573636bef1d6358ea0b78. Evidence target: CFO follow-up on stored plan terms, dated configuration versus an additional timed retrieval and ledger linkage. See docs/operations/cfo-plan-continuity-20261231/goal.md. QA baseline c5f40309, four frozen C questions, ordinary owner Chrome: 4/4 visible understanding and coaching, 4/4 visible output, underlying delivery and publication equality unknown. No authenticated admin baseline; no source-root-cause inference for the earlier b106 C4 defect. Retain the prior failure. Baseline report SHA256 8cb95a60859b9d6c30a23a44c5154cd7212e97d0e85f0b5cd1383f11e916f88d.

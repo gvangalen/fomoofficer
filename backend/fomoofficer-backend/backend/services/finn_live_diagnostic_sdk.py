@@ -265,7 +265,14 @@ def _safe_json(value: Any, *, forbidden_values: tuple[str, ...] = ()) -> Any:
                 return {"type": "reasoning", "omitted": "opaque_provider_context"}
             result = {}
             for key, child in node.items():
-                public_generation = (
+                # This same public, typed generation may occur before projection.
+                read_generation = (
+                    key == "broker_credential_version" and len(path) >= 3
+                    and path[:2] == ("result", "results") and type(path[2]) is int
+                    and isinstance(copy, dict) and copy.get("kind") == "read_result"
+                    and _public_generation_at_result(copy["result"]["results"][path[2]], path[3:])
+                )
+                public_generation = read_generation or (
                     key == "broker_credential_version" and len(path) >= 6
                     and path[:2] == ("responses_exchange", "tool_trace")
                     and type(path[2]) is int and path[3:5] == ("result", "results")
@@ -427,6 +434,23 @@ def observe_decision(event: dict[str, Any]) -> None:
             buffer.decision(event)
         except Exception:
             buffer.mark_incomplete("source_decision", "observation_unavailable")
+
+
+def record_read(*, call_id: str, tool: str, result: dict[str, Any]) -> None:
+    """Snapshot the owner-filtered READ return before its provider projection.
+
+    Use the same guarded server trace DTO, without credentials, arguments,
+    execution internals or another query. No additional event or byte budget.
+    """
+    buffer = _CURRENT.get()
+    if buffer is None:
+        return
+    try:
+        # Record independently of whether a later round retains the trace.
+        buffer._add({"kind": "read_result", "call_id": call_id, "tool": tool,
+                     "result": result})
+    except Exception:
+        buffer.mark_incomplete("observation", "observation_unavailable")
 
 
 def decision_capture_active() -> bool:

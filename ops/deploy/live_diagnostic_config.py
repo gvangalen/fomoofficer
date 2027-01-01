@@ -1,12 +1,13 @@
 """Build a short-lived diagnostic grant inside the trusted deployment shell.
 
-This boundary uses only the standard library. Protected account identifiers
-never go to stdout; the resulting environment file remains Operations-private.
+Active binding uses the existing locked backend driver in a read-only transaction.
+Protected account identifiers never go to stdout. The resulting file stays private.
 """
 from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 from datetime import datetime, timedelta, timezone
 import os
 from pathlib import Path
@@ -20,12 +21,44 @@ KEYS = (
     "FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
     "FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS",
     "FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS",
+    "FINN_LIVE_DIAGNOSTIC_BOUND_OWNER_ID",
 )
 ACTIVATION_SECONDS = 3600
+RECIPIENT_SHA256 = "5b811eed24cac3340cc209a2e845208c837678617df03ae63633c7bb880dbdf0"
+TARGET_SHA256 = "31df0e546ca9099f51b26597f07c22477b5b84958c8e3bc1a6cc145c423ed9fc"
+
+
+def resolve_verified_target(env: dict[str, str]) -> str:
+    """Active-only, read-only host lookup. No account field goes to logs."""
+    import psycopg2
+    from contextlib import closing
+
+    password = env.get("DB_PASS") or env.get("DB_PASSWORD") or env.get("PGPASSWORD")
+    if not password:
+        raise ValueError("diagnostic_subject_unavailable")
+    with closing(psycopg2.connect(
+        host=env.get("DB_HOST", "127.0.0.1"),
+        dbname=env.get("DB_NAME", "market_dashboard"),
+        port=int(env.get("DB_PORT", "5432")),
+        user=env.get("DB_USER") or env.get("PGUSER") or "postgres",
+        password=password,
+        connect_timeout=4, options="-c statement_timeout=3000 -c default_transaction_read_only=on",
+    )) as db, db.cursor() as cur:
+        cur.execute("""
+            SELECT id FROM public.users
+            WHERE encode(sha256(convert_to(email, 'UTF8')), 'hex') = %s
+              AND role='user' AND is_active IS TRUE AND email_verified_at IS NOT NULL
+              AND email_verification_blocked_at IS NULL AND deletion_requested_at IS NULL
+            LIMIT 2
+        """, (TARGET_SHA256,))
+        rows = cur.fetchall()
+        if len(rows) != 1 or type(rows[0][0]) is not int:
+            raise ValueError("diagnostic_subject_unavailable")
+        return str(rows[0][0])
 
 
 def build_settings(env: dict[str, str], now: datetime | None = None) -> dict[str, str]:
-    result = dict(zip(KEYS, ("0", "", "", "", "3")))
+    result = dict(zip(KEYS, ("0", "", "", "", "3", "")))
     cap = env.get("LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS", "3")
     if cap not in {"3", "12"}:
         raise ValueError("diagnostic_owner_window_cap_invalid")
@@ -58,13 +91,19 @@ def build_settings(env: dict[str, str], now: datetime | None = None) -> dict[str
         excluded.append(value)
     if len(set(excluded)) != 2:
         raise ValueError("diagnostic_exclusion_unavailable")
+    if hashlib.sha256(decoded).hexdigest() != RECIPIENT_SHA256:
+        raise ValueError("diagnostic_recipient_not_approved")
+    owner = resolve_verified_target(env)
+    if (not re.fullmatch(r"[1-9][0-9]{0,9}", owner)
+            or int(owner) > 2147483647 or owner in excluded):
+        raise ValueError("diagnostic_subject_unavailable")
     instant = now or datetime.now(timezone.utc)
     if instant.tzinfo is None or instant.utcoffset() is None:
         raise ValueError("diagnostic_clock_invalid")
     until = (instant.astimezone(timezone.utc) + timedelta(seconds=ACTIVATION_SECONDS))
     return dict(zip(KEYS, (
         "1", public, until.isoformat(timespec="seconds").replace("+00:00", "Z"),
-        ",".join(excluded), cap,
+        ",".join(excluded), cap, owner,
     )))
 
 

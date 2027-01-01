@@ -71,6 +71,7 @@ export FINN_LIVE_DIAGNOSTIC_QA_PUBLIC_KEY=""
 export FINN_LIVE_DIAGNOSTIC_UNTIL_UTC=""
 export FINN_LIVE_DIAGNOSTIC_EXCLUDED_OWNER_IDS=""
 export FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS=3
+export FINN_LIVE_DIAGNOSTIC_BOUND_OWNER_ID=""
 rm -f -- ops/deploy/.live_diagnostic_metadata.env
 
 # Retain these functions in this shell across checkout of legacy revisions.
