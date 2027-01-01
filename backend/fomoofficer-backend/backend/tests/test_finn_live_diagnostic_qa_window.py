@@ -38,7 +38,7 @@ def test_invalid_window_disables_existing_capture_before_redis(monkeypatch):
 
 
 @pytest.mark.parametrize("cap",[3,12])
-def test_owner_budget_is_only_a_ceiling_for_the_signed_pair(monkeypatch,cap):
+def test_owner_budget_is_only_a_ceiling_for_the_frozen_series(monkeypatch,cap):
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS",str(cap))
     monkeypatch.setattr(store,"enabled",lambda:True)
     monkeypatch.setattr(store,"bound_owner_id",lambda:7)
@@ -61,9 +61,10 @@ def test_owner_budget_is_only_a_ceiling_for_the_signed_pair(monkeypatch,cap):
     keys=args[:numkeys]; values=args[numkeys:]
     assert keys==(contract.session_key(7,"own-sid"),store._index_key(lease),
                   store._quota_key(7),store._lease_state_key(lease),store._lease_quota_key(7),store._lease_state_key(lease))
-    ttl,window_ttl,owner_cap,raw,index,lease_cap,previous_id=values
+    ttl,window_ttl,owner_cap,raw,index,lease_cap,previous_id,prefix=values
     assert previous_id==""
-    assert (ttl,window_ttl,owner_cap,lease_cap)==(1200,3500,cap,1)
+    assert (ttl,window_ttl,owner_cap,lease_cap)==(1200,3500,cap,cap//3)
+    assert json.loads(prefix) == ([0] if cap == 3 else [0, 2, 4, 6])
     row=json.loads(raw)
     assert row["run_ids"]==[] and row["conversation_id"] is None
     assert row["owner_window_max_runs"]==cap and row["stopped"] is False
@@ -106,17 +107,19 @@ def test_extended_window_requires_explicit_activation_and_fixed_expiry(monkeypat
 
 def test_only_the_frozen_fresh_turns_and_immediate_chain(monkeypatch):
     from hashlib import sha256
-    assert tuple(map(len, contract.CONSENT_SERIES)) == (2,)
-    assert contract.series_limit(0) == 2
-    assert all(contract.series_limit(n) == 0 for n in (False, True, 1, -1, 3, "0", None))
-    assert sha256("".join(contract.CONSENT_SERIES[0]).encode()).hexdigest() == (
-        "4ae0bc14609d02a2d698de5fca8eb274e2de7b8e6cac8658bbe528a8a4fce8d8"
+    assert tuple(map(len, contract.CONSENT_SERIES)) == (2, 2, 2, 2)
+    assert [contract.series_limit(n) for n in range(4)] == [2] * 4
+    assert all(contract.series_limit(n) == 0 for n in (False, True, 4, -1, 5, "0", None))
+    frozen = [digest for row in contract.CONSENT_SERIES for digest in row]
+    assert len(set(frozen)) == 8
+    assert sha256("".join(frozen).encode()).hexdigest() == (
+        "09191e19cda488fabd48d9c0399cd684b5dfb25629ea7c7309820a8f3c290828"
     )
     # Exercise the former wider generic guards on synthetic data only.
     monkeypatch.setattr(contract, "CONSENT_SERIES", tuple(
         tuple("%s-%s" % (i, j) for j in range(n)) for i, n in enumerate((2, 3, 2, 2))))
     assert tuple(map(len, contract.CONSENT_SERIES)) == (2, 3, 2, 2)
-    assert 'local prefix = {0, 2, 5, 7}' in store._START
+    assert 'local prefix = cjson.decode(ARGV[8])' in store._START
     assert len({key for group in contract.CONSENT_SERIES for key in group}) == 9
     groups = [["synthetic %s %s" % (i, j) for j in range(len(row))]
               for i, row in enumerate(contract.CONSENT_SERIES)]
@@ -157,8 +160,12 @@ def test_pinned_public_recipient_and_subject_match_deploy_contract():
     assert ops.RECIPIENT_SHA256 == contract.QA_RECIPIENT_SHA256
 
 
-@pytest.mark.parametrize("sizes,window", [((2,), "3"), ((2,), "12"), ((2, 3, 2, 2), "12")])
-def test_sequenced_consent_real_redis(tmp_path, monkeypatch, sizes, window):
+@pytest.mark.parametrize("sizes,window,early_stop", [
+    ((2,), "3", False), ((2,), "12", False), ((2, 3, 2, 2), "12", False),
+    ((2, 2, 2, 2), "12", False), ((2, 2, 2, 2), "12", True),
+    ((2, 2, 2, 2), "12", "expired"),
+])
+def test_sequenced_consent_real_redis(tmp_path, monkeypatch, sizes, window, early_stop):
     """Use only a private ephemeral UNIX socket. No default Redis connection."""
     import hashlib
     import shutil
@@ -181,13 +188,13 @@ def test_sequenced_consent_real_redis(tmp_path, monkeypatch, sizes, window):
                     break
                 time.sleep(.02)
             assert path.exists() and server.poll() is None
-            asyncio.run(_exercise_window(redis.Redis(unix_socket_path=str(path)), monkeypatch, hashlib, sizes, window))
+            asyncio.run(_exercise_window(redis.Redis(unix_socket_path=str(path)), monkeypatch, hashlib, sizes, window, early_stop=early_stop))
         finally:
             server.terminate()
             server.wait(timeout=5)
 
 
-async def _exercise_window(client, monkeypatch, hashlib, sizes, window):
+async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early_stop):
     async def active(*, owner_id, session_id):
         return owner_id == 7 and session_id == "test"
     async def denied(**_):
@@ -233,11 +240,18 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window):
                 assert await store.claim_run(**args) == lease
                 assert await store.claim_run(**args) is None
                 prior = key
+                if early_stop is True and index == 1 and turn == 0:
+                    assert await store.stop_lease(**sid)
+                    assert await store.start_lease(**sid) is None
+                    assert await store.start_lease(owner_id=7, session_id="alternate") is None
+                    assert int(await client.get(store._quota_key(7))) == 3
+                    assert int(await client.get(store._lease_quota_key(7))) == 2
+                    return
                 binding = dict(owner_id=7, conversation_id=f"chat-{index}", run_id=key, lease_id=lease)
                 for kind in ("api_entry", "capture_summary", "client_receipt"):
                     assert await store.append_event({"kind": kind}, **binding)
                 assert await store.finalize_run(**binding, complete=True)
-            if sizes == (2,):
+            if len(messages) == 2:
                 # Even an otherwise valid continuation cannot be a third turn.
                 extra = dict(query=messages[-1], session_id=f"chat-{index}")
                 assert await store.claim_run(**{**args, "submitted": extra, "fresh": False,
@@ -251,13 +265,31 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window):
             with pytest.raises(ValueError, match="diagnostic_export_owner_unavailable"):
                 await store.export_snapshot(**identity)
             monkeypatch.setattr(store, "session_active", active)
+            if early_stop == "expired":
+                # Both turns were counted. Neither expiry nor a change of SID
+                # proves that this session explicitly stopped its capture.
+                assert await store.start_lease(owner_id=7, session_id="alternate") is None
+                for item in (store.session_key(7, "test"), store._lease_state_key(lease)):
+                    assert await client.expire(item, 0)
+                assert not await store.stop_lease(**sid)
+                assert await store.start_lease(**sid) is None
+                assert await store.start_lease(owner_id=7, session_id="alternate") is None
+                assert int(await client.get(store._lease_quota_key(7))) == 1
+                assert int(await client.get(store._quota_key(7))) == 2
+                return
             assert await store.stop_lease(**sid)
+            if index < len(chats) - 1:
+                assert await store.start_lease(owner_id=7, session_id="alternate") is None
             assert await store.lease_for_session(**sid) is None
         assert await store.start_lease(**sid) is None
         assert int(await client.get(store._quota_key(7))) == sum(sizes)
         if sizes == (2,):
             assert await store.start_lease(owner_id=7, session_id="alternate") is None
             assert int(await client.get(store._lease_quota_key(7))) == 1
+        elif sizes == (2, 2, 2, 2):
+            assert await store.start_lease(owner_id=7, session_id="alternate") is None
+            assert int(await client.get(store._quota_key(7))) == 8
+            assert int(await client.get(store._lease_quota_key(7))) == 4
         else:
             assert int(await client.get(store._quota_key(7))) == 9
     finally:
@@ -358,3 +390,26 @@ def test_pending_then_poll_completion_keeps_web_surface_during_all_followups(mon
                 binding = contract.current_binding()
                 assert binding and binding.client_request["session_id"] == "own"
                 assert "clarification" not in repr(binding)
+
+
+@pytest.mark.parametrize("confirmed", [True, False])
+def test_stop_requires_store_confirmation(monkeypatch, confirmed):
+    from fastapi import HTTPException
+    from backend.api import finn_live_diagnostic_api as api
+
+    async def owner(*args):
+        return 7, "test"
+
+    async def stop(**kwargs):
+        assert kwargs == {"owner_id": 7, "session_id": "test"}
+        return confirmed
+
+    monkeypatch.setattr(api, "_csrf", lambda *_: None)
+    monkeypatch.setattr(api, "_owner", owner)
+    monkeypatch.setattr(api, "stop_lease", stop)
+    if confirmed:
+        assert asyncio.run(api.stop(object())) == {"status": "stopped"}
+    else:
+        with pytest.raises(HTTPException) as error:
+            asyncio.run(api.stop(object()))
+        assert error.value.status_code == 409

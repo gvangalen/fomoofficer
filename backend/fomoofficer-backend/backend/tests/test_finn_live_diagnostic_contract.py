@@ -706,7 +706,7 @@ def test_export_requires_exact_lease_owner_run_source_and_recipient(monkeypatch)
     with pytest.raises(ValueError, match="diagnostic_export_lease_invalid"):
         asyncio.run(store.export_snapshot(**export_args))
     active = {**json.loads(data[state_key]), "stopped": False}
-    for invalid in (active, {**active, "series_index": True}, {**active, "series_index": 1},
+    for invalid in (active, {**active, "series_index": True}, {**active, "series_index": 4},
                     {**active, "series_index": 0, "run_ids": ["one", "two", "three"]}):
         data[state_key] = data[store.session_key(owner, sid)] = json.dumps(invalid).encode()
         with pytest.raises(ValueError, match="diagnostic_export_lease_invalid"):

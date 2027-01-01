@@ -113,9 +113,11 @@ async def stop(request: Request, x_csrf_token: str | None = Header(default=None)
     _csrf(request, x_csrf_token)
     owner_id, sid = await _owner(request, current_user, db)
     try:
-        await stop_lease(owner_id=owner_id, session_id=sid)
+        stopped = await stop_lease(owner_id=owner_id, session_id=sid)
     except Exception:
         raise HTTPException(503, "Diagnostic unavailable") from None
+    if not stopped:
+        raise HTTPException(409, "Diagnostic stop unconfirmed")
     return {"status": "stopped"}
 
 
