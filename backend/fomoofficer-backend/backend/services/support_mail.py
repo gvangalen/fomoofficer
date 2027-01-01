@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import imaplib
-import os
 import re
 import smtplib
 import ssl
@@ -13,6 +12,8 @@ from email import policy
 from email.message import EmailMessage
 from email.parser import BytesParser
 from email.utils import format_datetime
+
+from backend.services.support_settings import setting
 
 MAX_BYTES = 256 * 1024
 MAX_BODY = 16000
@@ -43,8 +44,21 @@ class Mailbox:
 
     @classmethod
     def configured(cls):
-        def read(name):
-            return os.getenv('SUPPORT_' + name, '')
+        read = setting
+        provider = read('PROVIDER')
+        if provider == 'mijndomein':
+            # A dedicated postbus, not an alias in a personal/shared inbox.
+            # Do not let a generic hostname override receive this credential.
+            if any(read(k) for k in ('ADDRESS', 'USERNAME', 'IMAP_HOST', 'SMTP_HOST',
+                                     'IMAP_PASSWORD', 'SMTP_PASSWORD')):
+                return None
+            address = 'support@fomoofficer.com'
+            host = 'mail.mijndomein.nl'
+            password = read('MAILBOX_APP_PASSWORD')
+            release = read('SEND_ENABLED') == 'true'
+            return cls(address, host, host, address, password, password if release else '', release)
+        if provider or read('MAILBOX_APP_PASSWORD'):
+            return None
         address = read('ADDRESS').lower()
         username = read('USERNAME') or address
         if not safe_address(address) or not safe_address(username):
@@ -184,6 +198,24 @@ def _fetch(client, uid, since):
     if uids != [str(uid).encode()] or len(raw) != int(size[1]):
         raise MailUnavailable()
     return received, raw
+
+
+def check_login(box: Mailbox, *, outgoing: bool = False):
+    """Operator preflight only. No FETCH, flags, SMTP envelope or delivery."""
+    if not box.can_read or (outgoing and not box.can_send):
+        raise MailUnavailable()
+    try:
+        with imaplib.IMAP4_SSL(box.inbound, 993, ssl_context=ssl.create_default_context(), timeout=10) as client:
+            client.login(box.username, box.password)
+            if client.select('INBOX', readonly=True)[0] != 'OK':
+                raise MailUnavailable()
+            _positive(client.response('UIDVALIDITY')[1][0])
+            _positive(client.response('UIDNEXT')[1][0])
+        if outgoing:
+            with smtplib.SMTP_SSL(box.outbound, 465, context=ssl.create_default_context(), timeout=12) as client:
+                client.login(box.username, box.send_password)
+    except Exception:
+        raise MailUnavailable() from None
 
 
 def pull(box: Mailbox, validity: int | None, last_uid: int) -> Batch:

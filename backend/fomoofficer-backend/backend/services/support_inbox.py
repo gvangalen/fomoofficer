@@ -4,7 +4,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import os
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -14,6 +13,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import text
 
 from backend.services import support_mail as mail
+from backend.services.support_settings import setting
 
 
 class SupportError(Exception):
@@ -28,7 +28,7 @@ def unavailable():
 
 
 def owner_id():
-    value = os.getenv('SUPPORT_OWNER_USER_ID', '')
+    value = setting('OWNER_USER_ID')
     if not re.fullmatch('[1-9][0-9]{0,9}', value) or int(value) > 2147483647:
         return None
     return int(value)
@@ -77,8 +77,8 @@ class Scope:
     @classmethod
     def configured(cls, owner, sid):
         box = mail.Mailbox.configured()
-        key = os.getenv('SUPPORT_CONTENT_KEY', '')
-        if not box or not key or os.getenv('SUPPORT_ENABLED') != 'true':
+        key = setting('CONTENT_KEY')
+        if not box or not key or setting('ENABLED') != 'true':
             return cls(owner, sid, None, None)
         try:
             return cls(owner, sid, box, Fernet(key.encode('ascii')))
@@ -178,7 +178,7 @@ async def _check_import_owner(db, scope):
     if scope.sid:
         return await _check_actor(db, scope)
     # Only the read-only local scheduler can import without a browser login.
-    if (os.getenv('SUPPORT_POLL_ENABLED') != 'true' or not scope.owner or scope.owner != owner_id()
+    if (setting('POLL_ENABLED') != 'true' or not scope.owner or scope.owner != owner_id()
             or await db.scalar(text("""
                 SELECT id FROM users WHERE id=:owner AND role='admin' AND is_active IS TRUE
                   AND email_verified_at IS NOT NULL AND deletion_requested_at IS NULL
@@ -320,7 +320,7 @@ async def housekeeping(db):
               ORDER BY imported_at, id LIMIT 1000 FOR UPDATE SKIP LOCKED)
         """))
     result = dict(deleted=removed.rowcount, imported=0, skipped=0)
-    if os.getenv('SUPPORT_POLL_ENABLED') == 'true' and os.getenv('SUPPORT_ENABLED') == 'true':
+    if setting('POLL_ENABLED') == 'true' and setting('ENABLED') == 'true':
         owner = owner_id()
         if not owner:
             unavailable()

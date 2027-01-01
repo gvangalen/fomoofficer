@@ -14,6 +14,7 @@ from fastapi import FastAPI, Request
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from backend.scripts.setup_support_mailbox import select_owner
 from backend.api import admin_support_api as api
 from backend.services import support_inbox as support, support_mail as mail
 from backend.utils.auth_utils import get_current_user
@@ -52,6 +53,8 @@ async def run_flow(endpoint, monkeypatch):
                 INSERT INTO users VALUES (19,'admin',true,now(),null,null,now()),(26,'admin',true,now(),null,null,now());
                 INSERT INTO auth_refresh_sessions VALUES (19,'fake',now(),now()+interval '1 hour',null,null,null);
             """)
+            await native.driver_connection.execute("ALTER TABLE users ADD COLUMN email text; UPDATE users SET email='owner@example.invalid' WHERE id=19")
+            assert await conn.run_sync(lambda sync: select_owner(sync, 'OWNER@example.invalid')) == 19
             await native.driver_connection.execute(sql)
             await native.driver_connection.execute(sql)
         app = FastAPI()

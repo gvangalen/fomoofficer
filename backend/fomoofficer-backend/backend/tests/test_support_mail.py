@@ -164,3 +164,52 @@ def test_fetch_handles_uid_after_literal_and_refuses_mixed_replies():
         else:
             with pytest.raises(mail.MailUnavailable):
                 mail._fetch(client, 5, NOW.replace(year=NOW.year-1, day=1))
+
+
+def test_dedicated_mijndomein_postbus_has_fixed_hosts_and_no_implicit_send(monkeypatch):
+    for name in ('ADDRESS', 'USERNAME', 'IMAP_HOST', 'SMTP_HOST', 'IMAP_PASSWORD', 'SMTP_PASSWORD',
+                 'SEND_ENABLED', 'MAILBOX_APP_PASSWORD', 'PROVIDER'):
+        monkeypatch.delenv('SUPPORT_' + name, raising=False)
+    monkeypatch.setenv('SUPPORT_PROVIDER', 'mijndomein')
+    assert not mail.Mailbox.configured().can_read
+    monkeypatch.setenv('SUPPORT_MAILBOX_APP_PASSWORD', 'synthetic-only')
+    incoming = mail.Mailbox.configured()
+    assert incoming.address == incoming.username == 'support@fomoofficer.com'
+    assert incoming.inbound == incoming.outbound == 'mail.mijndomein.nl'
+    assert incoming.can_read and not incoming.can_send and not incoming.send_password
+    monkeypatch.setenv('SUPPORT_SEND_ENABLED', 'true')
+    assert mail.Mailbox.configured().can_send
+    monkeypatch.setenv('SUPPORT_IMAP_HOST', 'different.invalid')
+    assert mail.Mailbox.configured() is None
+    monkeypatch.delenv('SUPPORT_IMAP_HOST')
+    monkeypatch.setenv('SUPPORT_USERNAME', 'other@example.invalid')
+    assert mail.Mailbox.configured() is None
+    monkeypatch.delenv('SUPPORT_USERNAME')
+    monkeypatch.setenv('SUPPORT_PROVIDER', 'unknown')
+    assert mail.Mailbox.configured() is None
+
+
+def test_preflight_has_no_mail_read_or_submission(monkeypatch):
+    imap, smtp = MagicMock(), MagicMock()
+    monkeypatch.setattr(imaplib, 'IMAP4_SSL', imap)
+    monkeypatch.setattr(smtplib, 'SMTP_SSL', smtp)
+    reader = imap.return_value.__enter__.return_value
+    reader.select.return_value = ('OK', [b'2'])
+    reader.response.side_effect = lambda name: (name, [b'12'])
+    mail.check_login(BOX)
+    smtp.assert_not_called()
+    mail.check_login(BOX, outgoing=True)
+    reader.select.assert_called_with('INBOX', readonly=True)
+    reader.uid.assert_not_called()
+    writer = smtp.return_value.__enter__.return_value
+    writer.login.assert_called_once_with(BOX.username, BOX.send_password)
+    writer.send_message.assert_not_called()
+    writer.sendmail.assert_not_called()
+    writer.mail.assert_not_called()
+    writer.rcpt.assert_not_called()
+    writer.data.assert_not_called()
+    reader.login.side_effect = OSError('synthetic-only')
+    with pytest.raises(mail.MailUnavailable) as failed:
+        mail.check_login(BOX, outgoing=True)
+    assert 'synthetic-only' not in str(failed.value)
+    assert smtp.call_count == 1
