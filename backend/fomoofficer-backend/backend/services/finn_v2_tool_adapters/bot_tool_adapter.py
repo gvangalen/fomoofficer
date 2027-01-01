@@ -107,6 +107,9 @@ class BotToolAdapter:
             raise LookupError("bot_owner_mismatch")
         flags = _config_flags(bot)
         observation = BotExecutionObservation(coverage="unavailable")
+        earlier = None
+        bot_posting = None
+        statement_at = None
         # A local adapter clock is not the time of an owner database read.
         observed_at = bot.get("config_read_at") if user_id is not None else None
         if not isinstance(observed_at, datetime) or observed_at.utcoffset() is None:
@@ -127,8 +130,22 @@ class BotToolAdapter:
                 observed_at = row["observed_at"]
                 if not isinstance(observed_at, datetime) or observed_at.utcoffset() is None:
                     raise LookupError("bot_observation_clock_unknown")
+                statement_at = observed_at
                 bot = {**bot, **{k: row.get(k) for k in ("last_run", "mode", "cadence", "risk_profile")}}
                 observation = execution_evidence({**row, "is_live": flags["is_live"]})
+                if observation.coverage == "unavailable" and row.get("fill_state") == "unverified":
+                    candidate = execution_evidence({
+                        "is_live": flags["is_live"], "side": row.get("preceding_verified_side"),
+                        "recorded_at": row.get("preceding_verified_at"),
+                        "fill_state": row.get("preceding_verified_state"),
+                    })
+                    if candidate.coverage == "linked_ledger_fill":
+                        earlier = candidate
+                    if (flags["is_live"] is False
+                            and isinstance(row.get("unbound_paper_at"), datetime)
+                            and row.get("unbound_paper_side") in ("buy", "sell")):
+                        bot_posting = {"side": row["unbound_paper_side"],
+                                       "recorded_at": row["unbound_paper_at"]}
         raw_run = bot.get("last_run")
         last_run = display_source_moment(raw_run)
         latest = None
@@ -215,6 +232,7 @@ class BotToolAdapter:
             bot_id=bot.get("id"),
             setup_id=bot.get("setup_id"), strategy_id=bot.get("strategy_id"),
             market_id=bot.get("market_id"), last_execution=observation,
+            latest_attested_booking=earlier, paper_bot_booking=bot_posting,
             last_run_source_raw=raw_run.isoformat() if isinstance(raw_run, datetime) else None,
             read_at=observed_at,
             read_basis="owner_statement" if observed_at else "adapter_only",
@@ -228,7 +246,9 @@ class BotToolAdapter:
         return {
             "data": payload,
             "summary": {"title": "bot_status", "bot_id": payload.bot_id, "is_active": payload.is_active},
-            "as_of": (observed_at if observation.coverage != "unavailable"
+            # Freshness belongs to the owner config statement. An invalid
+            # posting or dormant worker does not make that statement stale.
+            "as_of": (statement_at if statement_at is not None
                       else last_run if isinstance(last_run, datetime)
                       else display_source_moment(bot.get("updated_at"))),
             "source": "bot_configs",

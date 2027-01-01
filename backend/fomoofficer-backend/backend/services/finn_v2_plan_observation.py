@@ -168,9 +168,110 @@ def preceding_plan(contract, *, owner, conversation, preceding_id):
             or provenance.get("provider_response_id") != exchange["response_id"]):
         return None
     trace = exchange.get("tool_trace")
-    if not isinstance(trace, list) or len(trace) != 1 or not isinstance(trace[0], dict):
+    if (not isinstance(trace, list) or not 1 <= len(trace) <= 3
+            or proof["source_count"] < len(trace)):
         return None
-    return _graph(trace[0], owner, preceding_id)
+    if len(trace) == 1:
+        return _graph(trace[0], owner, preceding_id)
+    return _corroborated_plan(trace, owner, preceding_id)
+
+
+def _corroborated_plan(trace, owner, run_id):
+    """Two independent owner reads of one subject, optionally with its history.
+
+    Only the focused statement supplies the facts. A decision timeline is
+    never a parent certificate, booking or current measurement.
+    """
+    if any(not isinstance(call, dict) or not isinstance(call.get("name"), str)
+           for call in trace):
+        return None
+    by_name = {call["name"]: call for call in trace}
+    sources = {"get_saved_setup_inventory", "get_active_plan_and_strategy"}
+    if (len(trace) != len(by_name) or not sources <= by_name.keys()
+            or by_name.keys() - sources - {"get_decision_history"}):
+        return None
+    focused = _graph(by_name["get_active_plan_and_strategy"], owner, run_id)
+    inventory = _graph(by_name["get_saved_setup_inventory"], owner, run_id)
+    if not focused or not inventory:
+        return None
+    if any(focused[field] != inventory[field] for field in (
+            "setup_id", "strategy_id", "bot_id", "market_id", "is_live", "pair")):
+        return None
+    rules = focused["facts"]["saved_setup"]
+    if (not rules.get("timeframe") or rules != inventory["facts"]["saved_setup"]
+            or focused["facts"]["linked_strategy"] != inventory["facts"]["linked_strategy"]
+            or focused["facts"]["previous_observation"]["operational_status"]
+            != inventory["facts"]["previous_observation"]["operational_status"]):
+        return None
+    from backend.services.portfolio_overview_service import canonical_portfolio_selector
+    for name, call in by_name.items():
+        args, result = call.get("arguments"), call.get("result")
+        if (call.get("status") != "completed" or not isinstance(args, dict)
+                or args.get("selection_scope") not in (None, "single_subject")
+                or (name != "get_decision_history" and args.get("selection_scope") != "single_subject")
+                or (args.get("timeframe") is None and name != "get_decision_history")
+                or args.get("timeframe") not in (None, rules["timeframe"])
+                or not isinstance(result, dict) or result.get("status") != "completed"
+                or result.get("tool", name) != name or result.get("operation_id") is not None
+                or result.get("proposal_id") is not None or result.get("confirmation_required") is True
+                or args.get("report_date") or args.get("environment") not in
+                (None, "live" if focused["is_live"] else "paper")):
+            return None
+        if not isinstance(args.get("asset"), str) or not isinstance(args.get("quote_currency"), (str, type(None))):
+            return None
+        try:
+            base, quote = canonical_portfolio_selector(args.get("asset"), args.get("quote_currency"))
+        except (ValueError, TypeError):
+            return None
+        if not base or base != focused["pair"].split("/")[0] or (
+                quote is not None and f"{base}/{quote}" != focused["pair"]):
+            return None
+        if name == "get_decision_history":
+            rows = result.get("results")
+            if (not isinstance(rows, list) or not rows or len(rows) > 64
+                    or f"{base}/{quote}" != focused["pair"]
+                    or not _bound_decisions(rows, focused)):
+                return None
+    return focused
+
+
+def _bound_decisions(rows, parent):
+    """ReviewHistoryData has typed event lists, not a root owner or plan ID.
+
+    Do not promote generic reports, cash movements or scores to decision
+    evidence. If history cannot be bound, omit comparison only. The new
+    independent status read is still available.
+    """
+    if (len(rows) != 2 or not all(isinstance(row, dict) for row in rows)
+            or any(row.get("status") != "completed" or row.get("availability") != "available"
+                   or row.get("freshness") in {"expired", "stale"}
+                   or not isinstance(row.get("data"), dict) or not row["data"] for row in rows)):
+        return False
+    by_scope = {row.get("scope"): row["data"] for row in rows if isinstance(row.get("scope"), str)}
+    if set(by_scope) != {"read_review_history", "read_latest_report"}:
+        return False
+    # The companion report has no plan FK. Its scores and saved winners
+    # can neither select a parent nor compensate for missing history.
+    data = by_scope["read_review_history"]
+    if (data.get("selected_feed_decision")
+            or data.get("closed_trades") or data.get("weekly_reflection")
+            or data.get("paper_fills")):
+        return False
+    evidence = []
+    for field in ("recent_bot_decisions", "latest_bot_decisions", "referenced_bot_decisions"):
+        records = data.get(field, [])
+        if not isinstance(records, list) or len(records) > 64:
+            return False
+        evidence.extend(records)
+    links = {"bot_id": "bot_id", "decision_setup_id": "setup_id",
+             "decision_strategy_id": "strategy_id", "decision_market_id": "market_id"}
+    for record in evidence:
+        if (not isinstance(record, dict) or record.get("is_live") is not parent["is_live"]
+                or record.get("pair") != parent["pair"] or record.get("bot_pair_bound") is not True
+                or any(type(record.get(key)) is not int or record[key] != parent[field]
+                       for key, field in links.items())):
+            return False
+    return bool(evidence)
 
 
 def _unfiltered(coverage):

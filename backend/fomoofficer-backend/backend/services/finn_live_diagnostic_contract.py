@@ -121,7 +121,7 @@ def is_diagnostic_test_email(value: object) -> bool:
 # knowledge of this digest is an authorization capability. Deployment resolves
 # the unique verified row once, then every access must match both bindings.
 OWNER_EMAIL_SHA256 = "31df0e546ca9099f51b26597f07c22477b5b84958c8e3bc1a6cc145c423ed9fc"
-QA_RECIPIENT_SHA256 = "152fc0184100d895b87d573a8f23e85fc73f946c93e88703c0c7b9af1a7f74a6"
+QA_RECIPIENT_SHA256 = "80ddb415858def7404bf92c2f263cbd9d6663a2e2191c87cb22c6ee9381ef737"
 
 
 def bound_owner_id() -> int | None:

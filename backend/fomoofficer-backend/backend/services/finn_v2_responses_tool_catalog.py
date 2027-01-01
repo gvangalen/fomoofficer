@@ -359,6 +359,11 @@ class FinnResponsesToolCatalog:
                 )
             if name == "get_active_plan_and_strategy":
                 description += (
+                    " For current saved operational facts, issue a fresh single_subject read. "
+                    "Preserve the exact asset, quote and saved chart timeframe from the identified "
+                    "subject, including for a continuation about that same subject. A purchase "
+                    "cadence is not a chart timeframe. A previous answer, history or portfolio "
+                    "is not a fresh bot status. Never invent a period or reuse it for another plan."
                     " For a single subject without a unique reference, first inspect "
                     "get_saved_setup_inventory. Never let a detail read "
                     "pick a default from multiple plausible records. "
@@ -549,6 +554,10 @@ class FinnResponsesToolCatalog:
                 "asset": {"type": ["string", "null"], "description": "Asset named by the user, if any."},
                 "timeframe": {"type": ["string", "null"], "description": "A real timeframe such as 4H or 1D, never an object name."},
             }
+            if name == "get_active_plan_and_strategy":
+                properties["timeframe"]["description"] = (
+                    "Saved chart period of the selected record, not cadence. "
+                    "For the same subject reuse its verified chart period. Null when unresolved.")
             if name in self.read_tools:
                 properties["selection_scope"] = {
                     "type": ["string", "null"],
@@ -1047,7 +1056,10 @@ class FinnResponsesToolCatalog:
                 if key not in {"answer_mode", "setup_names", "user_reference", "selection_scope"}
                 and isinstance(value, str) and value.strip()
             }
-            if name in {"get_portfolio_and_exposure", "get_saved_bots"}:
+            if (name in {"get_portfolio_and_exposure", "get_saved_bots"}
+                    or (name == "get_active_plan_and_strategy" and "/" in supplied.get("asset", ""))):
+                # Bind the base and quote once, before the pair certificate and
+                # every dependent setup, strategy, market and bot read.
                 from backend.services.portfolio_overview_service import canonical_portfolio_selector
                 try:
                     base, quote = canonical_portfolio_selector(

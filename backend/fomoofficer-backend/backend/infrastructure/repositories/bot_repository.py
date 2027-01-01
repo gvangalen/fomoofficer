@@ -429,19 +429,22 @@ class BotRepository:
         self, *, user_id: int, bot_id: int, setup_id: int, strategy_id: int,
         market_id: int, live: bool,
     ) -> Optional[dict]:
-        rows = await self.get_plan_execution_observations(user_id=user_id, bot_ids=[bot_id])
+        rows = await self.get_plan_execution_observations(user_id=user_id, bot_ids=[bot_id], focused=True)
         return next((row for row in rows if row["bot_id"] == bot_id
                      and row["strategy_id"] == strategy_id and row["setup_id"] == setup_id
                      and row["market_id"] == market_id and row["is_live"] is live), None)
 
     async def get_plan_execution_observations(
-        self, *, user_id: int, bot_ids: list[int],
+        self, *, user_id: int, bot_ids: list[int], focused: bool = False,
     ) -> list[dict]:
         """One owner snapshot. The ledger records a booking, not a broker clock.
 
         Evaluate the last recorded execution separately from the latest decision.
         A later HOLD never hides a previous fill. Never scan back past a broken
-        order or switch between a simulation and a connected account.
+        order when claiming the latest posting. Only a focused read may
+        separately return an earlier verified booking of the same graph.
+        Search only the newest 256 owner executions; silence is not absence.
+        Never switch between a simulation and a connected account.
         """
         if (type(user_id) is not int or user_id < 1 or not bot_ids
                 or any(type(key) is not int or key < 1 for key in bot_ids)):
@@ -450,12 +453,28 @@ class BotRepository:
             SELECT b.id AS bot_id, b.strategy_id, st.id AS setup_id, b.market_id, b.is_live,
                    statement_timestamp() AS observed_at, b.is_active, b.last_run,
                    b.mode, b.cadence, b.risk_profile,
-                   f.side, f.recorded_at, f.fill_state
+                   CASE WHEN f.rank_in_bot=1 AND f.fill_state!='paper_posting' THEN f.side END AS side,
+                   CASE WHEN f.rank_in_bot=1 AND f.fill_state!='paper_posting' THEN f.recorded_at END AS recorded_at,
+                   CASE WHEN f.rank_in_bot>1 OR f.fill_state='paper_posting' THEN 'unverified' ELSE f.fill_state END AS fill_state,
+                   CASE WHEN f.rank_in_bot>1 AND f.fill_state!='paper_posting' THEN f.recorded_at END AS preceding_verified_at,
+                   CASE WHEN f.rank_in_bot>1 AND f.fill_state!='paper_posting' THEN f.side END AS preceding_verified_side,
+                   CASE WHEN f.rank_in_bot>1 AND f.fill_state!='paper_posting' THEN f.fill_state END AS preceding_verified_state,
+                   CASE WHEN f.book_rank < f.rank_in_bot OR f.fill_state='paper_posting'
+                        THEN f.book_time END AS unbound_paper_at,
+                   CASE WHEN f.book_rank < f.rank_in_bot OR f.fill_state='paper_posting'
+                        THEN f.book_side END AS unbound_paper_side
             FROM bot_configs b
             JOIN strategies s ON s.id=b.strategy_id AND s.user_id=b.user_id
             JOIN setups st ON st.id=s.setup_id AND st.user_id=s.user_id
             LEFT JOIN LATERAL (
+                SELECT v.*,
+                       FIRST_VALUE(CASE WHEN v.fill_state='paper_posting' THEN v.rank_in_bot END)
+                           OVER verified_booking AS book_rank,
+                       FIRST_VALUE(v.recorded_at) OVER verified_booking AS book_time,
+                       FIRST_VALUE(v.side) OVER verified_booking AS book_side
+                FROM (
                 SELECT o.side, l.ts AS recorded_at,
+                       ROW_NUMBER() OVER (ORDER BY l.ts DESC NULLS FIRST, l.id DESC) AS rank_in_bot,
                        CASE WHEN d.id IS NOT NULL AND LOWER(d.action)=o.side
                                  AND ((b.is_live AND d.decision_kind IN ('assessment','live_manual_assessment'))
                                    OR (NOT b.is_live AND d.decision_kind IN ('assessment','paper_exit')))
@@ -465,6 +484,7 @@ class BotRepository:
                                  AND (o.status=e.status OR (o.status='sent' AND e.status='partial'))
                                  AND o.executed_qty=e.filled_qty AND l.ts IS NOT NULL
                                  AND l.market_id=o.market_id
+                                 AND (b.is_live OR ABS(l.qty_delta)=e.filled_qty)
                                  -- Paper books the order without a decision on
                                  -- the posting. The exact owner/order FK is mandatory.
                                  AND (l.decision_id=d.id OR (NOT b.is_live AND l.decision_id IS NULL))
@@ -483,21 +503,44 @@ class BotRepository:
                                           AND k.id=o.broker_credential_id
                                           AND k.credential_version=b.broker_credential_version
                                       )))
-                            THEN e.status ELSE 'unverified' END AS fill_state
-                FROM bot_ledger l
+                            THEN e.status
+                            -- Manual Paper writes may have no decision FK.
+                            -- Report the bot booking only, never attribute it
+                            -- to a strategy or relax an inconsistent FK.
+                            WHEN :focused AND b.is_live IS FALSE AND o.execution_environment='paper'
+                                 AND o.decision_id IS NULL AND l.decision_id IS NULL
+                                 AND o.market_id=b.market_id AND l.market_id=o.market_id
+                                 AND o.status='filled' AND e.status='filled' AND l.ts IS NOT NULL
+                                 AND e.filled_qty>0 AND o.executed_qty=e.filled_qty
+                                 AND ((o.side='buy' AND l.qty_delta=e.filled_qty)
+                                   OR (o.side='sell' AND l.qty_delta=-e.filled_qty))
+                            THEN 'paper_posting' ELSE 'unverified' END AS fill_state
+                FROM (
+                    -- Inventory reads need just the head, even for one bot.
+                    SELECT l.* FROM bot_ledger l
+                    WHERE l.user_id=b.user_id AND l.bot_id=b.id AND l.entry_type='execute'
+                    ORDER BY l.ts DESC NULLS FIRST, l.id DESC
+                    LIMIT CASE WHEN :focused THEN 256 ELSE 1 END
+                ) l
                 LEFT JOIN bot_orders o ON o.id=l.order_id AND o.user_id=l.user_id
                                   AND o.bot_id=l.bot_id
                 LEFT JOIN bot_executions e ON e.bot_order_id=o.id AND e.user_id=o.user_id
                 LEFT JOIN bot_decisions d ON d.id=o.decision_id AND d.user_id=o.user_id
                     AND d.bot_id=b.id AND d.strategy_id=s.id AND d.setup_id=st.id
                     AND d.market_id=b.market_id
-                WHERE l.user_id=b.user_id AND l.bot_id=b.id AND l.entry_type='execute'
-                ORDER BY l.ts DESC NULLS FIRST, l.id DESC
+                ) v
+                -- A non-verifiable head stays unverified. Only the single
+                -- direct READ can carry a separately labelled prior booking.
+                WHERE v.rank_in_bot=1 OR (:focused AND v.fill_state IN ('filled','partial','paper_posting'))
+                WINDOW verified_booking AS (
+                    ORDER BY (v.fill_state='paper_posting') DESC, v.rank_in_bot)
+                ORDER BY (v.fill_state IN ('filled','partial')) DESC,
+                         (v.fill_state='paper_posting') DESC, v.rank_in_bot
                 LIMIT 1
             ) f ON TRUE
             WHERE b.id=ANY(CAST(:bot_ids AS bigint[])) AND b.user_id=:user_id
               AND st.market_id=b.market_id AND s.market_id=b.market_id
-        """), {"user_id": user_id, "bot_ids": bot_ids})
+        """), {"user_id": user_id, "bot_ids": bot_ids, "focused": focused is True and len(bot_ids) == 1})
         return [dict(row) for row in result.mappings()]
 
     async def get_latest_bot_decision(self, user_id: int, bot_id: int) -> Optional[dict]:
