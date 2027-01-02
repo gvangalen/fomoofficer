@@ -121,7 +121,7 @@ def is_diagnostic_test_email(value: object) -> bool:
 # knowledge of this digest is an authorization capability. Deployment resolves
 # the unique verified row once, then every access must match both bindings.
 OWNER_EMAIL_SHA256 = "31df0e546ca9099f51b26597f07c22477b5b84958c8e3bc1a6cc145c423ed9fc"
-QA_RECIPIENT_SHA256 = "4aba417ddb8997aaadc5660665e3fbfb15b2e5285bff1d2baecd2b4bb4f191c9"
+QA_RECIPIENT_SHA256 = "f3e7a27fa8c4df98113e63e7bdc469a96decacdc90ce4a1f4a6ee8ed16ed84b0"
 
 
 def bound_owner_id() -> int | None:
@@ -152,14 +152,6 @@ def eligible_owner(*, owner_id: int, role: str, active: bool, verified: bool, em
 # Each tuple is one fresh chat. No address or transcript enters the grant.
 # Independent QA commitments, in conversation and submission order.
 CONSENT_SERIES = (
-    (
-        "83045720c527b81fa3cb8e0d0a447fee9b9b867ac0c7ae2fe3a5765106ea7f99",
-        "9486e6af2ceef674bb7764830fa24f2520161ec967a9b81ac6a86bbdbc8aaf64",
-    ),
-    (
-        "2d87eb6a11cb318e6ac531b65785c0ef0404f26620b9652413931d84e783d81f",
-        "a244133a067c78f726df00b7da67915ea9e36255ef3f999bd184546ac22a45c4",
-    ),
     (
         "0976c2d4b6e073d4bffff3c8ab801e18fe41b618f3cee922d809d6047df6a1a6",
         "c89baf13e61b020407d980b28c14f90f9d05eafb0b8f1f4f809215f562462109",
