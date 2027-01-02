@@ -40,6 +40,7 @@ class PrivateRoute(APIRoute):
 router = APIRouter(prefix='/admin/support', route_class=PrivateRoute)
 _sync_limit = SharedRateLimiter(6, 60, 'support-read')
 _noreply_limit = SharedRateLimiter(6, 60, 'support-noreply')
+_read_limit = SharedRateLimiter(40, 60, 'support-noreply-detail')
 _send_limit = SharedRateLimiter(10, 300, 'support-release')
 
 
@@ -63,6 +64,11 @@ async def _payload(request: Request, action: str):
         body.extend(chunk)
     try:
         value = json.loads(body.decode('utf-8'), object_pairs_hook=_distinct)
+        if action == 'noreply-detail':
+            if (type(value) is not dict or set(value) != {'ref'} or type(value['ref']) is not str
+                    or not 80 <= len(value['ref']) <= 512 or not value['ref'].isascii()):
+                raise ValueError()
+            return value
         keys = set() if action in ('sync', 'noreply') else {'id'}
         if action not in ('detail', 'sync', 'noreply'):
             keys.add('version')
@@ -106,6 +112,15 @@ async def noreply(request: Request, scope=Depends(_owner), db: AsyncSession = De
         support.unavailable()
     _noreply_limit.check_rate_limit(str(scope.owner))
     return await support.noreply(db, scope)
+
+
+@router.post('/noreply-detail')
+async def noreply_detail(request: Request, scope=Depends(_owner), db: AsyncSession = Depends(get_db)):
+    params = await _payload(request, 'noreply-detail')
+    if not scope.box or not scope.box.can_read:
+        support.unavailable()
+    _read_limit.check_rate_limit(str(scope.owner))
+    return await support.noreply_detail(db, scope, **params)
 
 
 @router.post('/detail')

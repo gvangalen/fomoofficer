@@ -15,7 +15,7 @@ export function supportItem(value, detail = false) {
   if (!detail) return item;
   if (!text(value.body, 262144) || !(value.draft === null || text(value.draft, 8000))
       || ![null, 'local_guide', 'owner'].includes(value.draft_source)
-      || !['password', 'verification', 'general', 'manual'].includes(value.topic)
+      || !['password', 'verification', 'general', 'manual', 'connection', 'login', 'technical'].includes(value.topic)
       || !(value.sent_at === null || date(value.sent_at))) invalid();
   return { ...item, body: value.body, draft: value.draft, draft_source: value.draft_source, topic: value.topic, sent_at: value.sent_at };
 }
@@ -41,15 +41,17 @@ export function supportActions(item, draft, sendReady, busy = false, edited = fa
     send: editable && !dirty && validSupportDraft(draft) && item.phase === 'approved' && sendReady === true };
 }
 const categories = ['verification', 'reset', 'report', 'account', 'other'];
+const validRef = (ref) => typeof ref === 'string' && /^[a-zA-Z0-9_-]{80,510}={0,2}$/.test(ref);
 export function accountInbox(value) {
   const count = (n) => Number.isSafeInteger(n) && n >= 0;
   if (!value || !count(value.total) || !count(value.registrations) || !count(value.verified)
       || value.verified > value.registrations || !Array.isArray(value.items)
       || value.items.length !== Math.min(value.total, 30)) invalid();
   const items = value.items.map((row) => {
-    if (!row || !categories.includes(row.kind) || !date(row.received_at)) invalid();
-    return { kind: row.kind, received_at: row.received_at };
+    if (!row || !validRef(row.ref) || !categories.includes(row.kind) || !date(row.received_at)) invalid();
+    return { ref: row.ref, kind: row.kind, received_at: row.received_at };
   });
+  if (new Set(items.map((entry) => entry.ref)).size !== items.length) invalid();
   return { items, total: value.total, registrations: value.registrations, verified: value.verified };
 }
 export function createSupportApi(fetcher) {
@@ -57,6 +59,14 @@ export function createSupportApi(fetcher) {
     method: 'POST', body: JSON.stringify(data), signal, cache: 'no-store', _retry: true, _csrfRetry: true,
   });
   return {
+    async noreplyDetail(ref, signal) {
+      if (!validRef(ref)) invalid();
+      const value = await post('noreply-detail', {ref}, signal);
+      if (!value || value.ref !== ref || !categories.includes(value.kind) || !date(value.received_at)
+          || !text(value.body, 16000) || !text(value.subject, 400) || !text(value.sender, 254)) invalid();
+      return { ref, kind: value.kind, received_at: value.received_at,
+        sender: value.sender, subject: value.subject, body: value.body };
+    },
     async noreply(signal) {
       return accountInbox(await post('noreply', {}, signal));
     },

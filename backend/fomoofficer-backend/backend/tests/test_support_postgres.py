@@ -1,6 +1,6 @@
 """Synthetic messages + disposable PostgreSQL only. No account or real delivery."""
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import runpy
 import os
@@ -79,8 +79,10 @@ async def run_flow(endpoint, monkeypatch):
         monkeypatch.setenv('SUPPORT_SMTP_PASSWORD', 'inert')
         monkeypatch.setenv('SUPPORT_CONTENT_KEY', Fernet.generate_key().decode())
         monkeypatch.delenv('SUPPORT_SEND_ENABLED', raising=False)
+        # Equal timestamps are sorted by random UUID. Make the intended order deterministic.
+        baseline = datetime.now(timezone.utc) - timedelta(minutes=1)
         letters = [
-            mail.Letter(idx, datetime.now(timezone.utc), 'client@example.invalid', 'Wachtwoord',
+            mail.Letter(idx, baseline + timedelta(seconds=idx), 'client@example.invalid', 'Wachtwoord',
                         'Mijn wachtwoord vergeten, hoe herstel ik dat?', '<fixture%d@example.invalid>' % idx, idx == 3)
             for idx in (1, 2, 3, 4)
         ]
@@ -136,26 +138,56 @@ async def run_flow(endpoint, monkeypatch):
             assert not requests
             assert await post('noreply') == dict(items=[], total=0, registrations=2, verified=1)
             assert requests == [1] and not attempts
+            monkeypatch.setattr(support.support_noreply, 'overview', lambda: dict(
+                validity=42, total=1, items=[dict(uid=11, kind='other', received_at=datetime.now(timezone.utc))]))
+            listing = await post('noreply')
+            selector = listing['items'][0]['ref']
+            assert set(listing['items'][0]) == {'kind','received_at','ref'}
+            assert 'uid' not in listing and 'validity' not in listing
+            fetches = []
+            def fake_detail(validity, uid):
+                fetches.append((validity,uid))
+                return dict(sender='test@example.invalid',subject='Welcome',body='Fixture body',
+                            kind='other',received_at=datetime.now(timezone.utc))
+            monkeypatch.setattr(support.support_noreply, 'detail', fake_detail)
+            await post('noreply-detail',422,ref=selector,uid=12)
+            await post('noreply-detail',409,ref='x'*100)
+            actor.update(id=26)
+            await post('noreply-detail',404,ref=selector)
+            actor.update(id=19)
+            assert fetches == []
+            result = await post('noreply-detail',ref=selector)
+            assert result['body']=='Fixture body' and result['ref']==selector
+            assert fetches == [(42,11)] and not attempts
+            await post('send',422,ref=selector)
+            assert (await inbox())['items']==[] and not attempts
             # Revoke while the provider is reading, without holding the actor row locked.
-            arrived = threading.Event()
-            resumed = threading.Event()
-            def delayed_overview():
-                arrived.set()
-                assert resumed.wait(6)
-                return dict(items=[{'kind':'account','received_at':datetime.now(timezone.utc)}], total=1)
-            monkeypatch.setattr(support.support_noreply, 'overview', delayed_overview)
-            pending = asyncio.create_task(http.post('/admin/support/noreply', json={}))
-            try:
-                assert await asyncio.to_thread(arrived.wait, 4)
+            async def revoke_during(path, params, adapter, make_result):
+                arrived = threading.Event()
+                resume = threading.Event()
+
+                def delayed_read(*args):
+                    arrived.set()
+                    assert resume.wait(6)
+                    return make_result(*args)
+
+                monkeypatch.setattr(support.support_noreply, adapter, delayed_read)
+                pending = asyncio.create_task(http.post('/admin/support/' + path, json=params))
+                try:
+                    assert await asyncio.to_thread(arrived.wait, 4)
+                    async with engine.begin() as store:
+                        await store.execute(text("SET LOCAL lock_timeout='2s'"))
+                        await store.execute(text("UPDATE auth_refresh_sessions SET revoked_at=now() WHERE user_id=19"))
+                finally:
+                    resume.set()
+                denied = await pending
+                assert denied.status_code == 403 and 'items' not in denied.json() and 'registrations' not in denied.json()
+                assert 'Fixture body' not in denied.text and selector not in denied.text
                 async with engine.begin() as store:
-                    await store.execute(text("SET LOCAL lock_timeout='2s'"))
-                    await store.execute(text("UPDATE auth_refresh_sessions SET revoked_at=now() WHERE user_id=19"))
-            finally:
-                resumed.set()
-            denied = await pending
-            assert denied.status_code == 403 and 'items' not in denied.json() and 'registrations' not in denied.json()
-            async with engine.begin() as store:
-                await store.execute(text("UPDATE auth_refresh_sessions SET revoked_at=null WHERE user_id=19"))
+                    await store.execute(text("UPDATE auth_refresh_sessions SET revoked_at=null WHERE user_id=19"))
+
+            await revoke_during('noreply-detail', dict(ref=selector), 'detail', fake_detail)
+            await revoke_during('noreply', {}, 'overview', preview)
             async with engine.begin() as store:
                 await store.execute(text("UPDATE users SET email_verified_at=now() WHERE id=26"))
             monkeypatch.setenv('SUPPORT_POLL_ENABLED', 'true')

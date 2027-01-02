@@ -94,6 +94,21 @@ def test_only_controlled_copy_no_tools_or_charges(prompt, topic, monkeypatch):
         assert answer == support.suggestion(prompt, 'unrelated')[1]
 
 
+@pytest.mark.parametrize('prompt,topic', [
+    ('Een exchange koppelen', 'connection'), ('Mijn app blijft laden', 'technical'),
+    ('2FA bij inloggen', 'login'), ('Mijn account verwijderen', 'manual'),
+    ('Mijn API-sleutel is gestolen','manual'), ('beleggingsadvies bij wachtwoord','manual'),
+])
+def test_local_agent_only_prepares_reviewable_answers(prompt,topic,monkeypatch):
+    monkeypatch.setattr(mail,'deliver',lambda *args:pytest.fail('no transport'))
+    tag,draft=support.suggestion('Klantvraag',prompt+'\nPRIVACY_DO_NOT_ECHO')
+    assert tag==topic
+    if topic=='manual':
+        assert draft is None
+    else:
+        assert support.clean_reply(draft)==draft and 'PRIVACY_DO_NOT_ECHO' not in draft
+
+
 def test_transport_exact_single_envelope_plain_only(monkeypatch):
     transport = MagicMock()
     monkeypatch.setattr(smtplib, 'SMTP_SSL', transport)

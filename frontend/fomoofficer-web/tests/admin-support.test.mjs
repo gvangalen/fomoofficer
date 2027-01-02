@@ -65,7 +65,7 @@ test('all support copy and phases are complete in NL, EN and DE',async()=>{
 
 
 test('noreply exposes only categories, dates and counts on its own empty POST', async()=>{
- const row = {kind:'verification',received_at:item.received_at};
+ const row = {ref:'Z'.repeat(184),kind:'verification',received_at:item.received_at};
  const safe = {items:[row],total:1,registrations:3,verified:1};
  const provider = {...safe,items:[{...row,subject:'DO NOT EXPORT',body:'token'}]};
  const api = createSupportApi(async(path,options)=>{
@@ -79,11 +79,30 @@ test('noreply exposes only categories, dates and counts on its own empty POST', 
    await assert.rejects(createSupportApi(async()=>({...safe,...patch})).noreply());
  }
 });
+test('open the chosen row only via non-cacheable POST; reject any swapped or malformed detail',async()=>{
+ const ref='y'.repeat(190);
+ const sample={ref,kind:'report',received_at:item.received_at,sender:'sender@example.test',subject:'Failure',body:'Body'};
+ const api=createSupportApi(async(path,options)=>{
+   assert.equal(path,'/api/admin/support/noreply-detail');
+   assert.equal(options.cache,'no-store'); assert.equal(options.method,'POST');
+   assert.deepEqual(JSON.parse(options.body),{ref});
+   return {...sample,raw:'never'};
+ });
+ assert.deepEqual(await api.noreplyDetail(ref),sample);
+ await assert.rejects(api.noreplyDetail('any-uid'));
+ for(const patch of [{ref:'x'.repeat(190)},{kind:'send'},{body:[]},{subject:'X'.repeat(401)},{sender:null}]) {
+   await assert.rejects(createSupportApi(async()=>({...sample,...patch})).noreplyDetail(ref));
+ }
+});
 test('noreply switches away from the editor, resets private state and drops stale requests',async()=>{
  const source=await readFile(new URL('../components/admin/SupportInbox.jsx',import.meta.url),'utf8');
  const branch=source.split('{readOnly ? <section')[1].split('</section> : <>')[0];
  assert.match(branch,/accountMail\.items/);
- assert.doesNotMatch(branch,/\bact\(|textarea|\.draft|\.subject|\.body|\.sender|onClick=\{sync\}/);
+ assert.doesNotMatch(branch,/\bact\(|textarea|\.draft|onClick=\{sync\}|dangerouslySetInnerHTML|href=|src=/);
+ assert.match(branch,/supportPlainText\(opened\.body\)/);
+ assert.match(branch,/aria-expanded=/);
+ assert.match(source,/setOpened\(null\); opening\.current = null/);
+ assert.match(source,/if \(current\(op\)\) setOpened\(value\)/);
  assert.match(source,/setReadOnly\(false\); setAccountMail\(null\);[\s\S]*setInbox\(null\)/);
  assert.match(source,/if \(current\(op\)\) setAccountMail\(value\)/);
  assert.match(source,/if \(!canDiscard\(\)\) return;[\s\S]*setReadOnly\(true\)/);
@@ -103,7 +122,9 @@ test('message, refresh, paging, sync and back share discard guard; privacy reset
  assert.match(source,/const backToInbox = \(\) => \{\s*if \(!canDiscard\(\)\) return;/);
  assert.match(source,/onClick=\{backToInbox\}/);
  const reset=source.slice(source.indexOf('const clearPrivate'),source.indexOf('const canDiscard'));assert.doesNotMatch(reset,/confirm|canDiscard/);
- assert.match(source,/void readInbox\(0\)/);
+ assert.match(source,/void readInbox\(0, true\)/);
+ assert.match(source,/collect && value\.mailbox_ready[\s\S]*await supportApi\.sync\(op\.controller\.signal\)/);
+ assert.doesNotMatch(source.slice(source.indexOf('async function readInbox'),source.indexOf('async function openMessage')),/\.act\(|approve\(|\.send\(/);
  assert.match(source,/syncSummary\.skipped\.toLocaleString\(locale\)/);
  assert.match(source,/if \(current\(op\)\) setError\(errorKind\(err\)\)/);
  assert.match(source,/\['sending', 'uncertain'\]\.includes\(detail\.phase\)[^]*?c\.uncertain/);
