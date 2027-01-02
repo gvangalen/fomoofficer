@@ -101,8 +101,17 @@ def build_settings(env: dict[str, str], now: datetime | None = None) -> dict[str
     instant = now or datetime.now(timezone.utc)
     if instant.tzinfo is None or instant.utcoffset() is None:
         raise ValueError("diagnostic_clock_invalid")
-    duration = BLIND_WINDOW_SECONDS if cap == "40" else ACTIVATION_SECONDS
-    until = instant.astimezone(timezone.utc) + timedelta(seconds=duration)
+    instant = instant.astimezone(timezone.utc)
+    if cap == "40":
+        raw_start = env.get("LIVE_DIAGNOSTIC_REQUEST_EPOCH", "")
+        if not re.fullmatch(r"[1-9][0-9]{9}", raw_start):
+            raise ValueError("diagnostic_request_clock_invalid")
+        issued = datetime.fromtimestamp(int(raw_start), tz=timezone.utc)
+        until = issued + timedelta(seconds=BLIND_WINDOW_SECONDS)
+        if issued > instant or until <= instant:
+            raise ValueError("diagnostic_request_clock_expired")
+    else:
+        until = instant + timedelta(seconds=ACTIVATION_SECONDS)
     return dict(zip(KEYS, (
         "1", public, until.isoformat(timespec="seconds").replace("+00:00", "Z"),
         ",".join(excluded), cap, owner,

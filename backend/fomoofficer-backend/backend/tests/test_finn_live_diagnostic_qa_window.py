@@ -98,10 +98,16 @@ def test_extended_window_requires_explicit_activation_and_fixed_expiry(monkeypat
     active=ops.build_settings(env,now)
     assert active["FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS"]=="12"
     assert active["FINN_LIVE_DIAGNOSTIC_UNTIL_UTC"]=="2026-12-26T13:00:00Z"
-    extended = {**env, "LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS": "40"}
+    extended = {**env, "LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS": "40",
+                "LIVE_DIAGNOSTIC_REQUEST_EPOCH": str(int(now.timestamp()))}
     assert ops.build_settings(extended,now)["FINN_LIVE_DIAGNOSTIC_UNTIL_UTC"]=="2026-12-26T13:50:00Z"
     with pytest.raises(ValueError):
         ops.build_settings({**extended,"LIVE_DIAGNOSTIC_REQUEST":"0"},now)
+    again = ops.build_settings(extended, now + timedelta(minutes=45))
+    assert again["FINN_LIVE_DIAGNOSTIC_UNTIL_UTC"] == "2026-12-26T13:50:00Z"
+    for value in ("", "1.0", "1;invalid", str(int(now.timestamp())+1), str(int(now.timestamp())-6600)):
+        with pytest.raises(ValueError, match="diagnostic_request_clock"):
+            ops.build_settings({**extended, "LIVE_DIAGNOSTIC_REQUEST_EPOCH":value}, now)
     for raw in ("", "03", "13", "12.0", "true", "41", "40.0", " 40"):
         with pytest.raises(ValueError):
             ops.build_settings({**env,"LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS":raw},now)
@@ -109,6 +115,9 @@ def test_extended_window_requires_explicit_activation_and_fixed_expiry(monkeypat
         ops.build_settings({**env,"LIVE_DIAGNOSTIC_REQUEST":"0"},now)
     assert ops.build_settings({},now)["FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS"]=="3"
     workflow=(root/".github/workflows/deploy.yml").read_text()
+    assert "actions/runs/$GITHUB_RUN_ID" in workflow
+    assert ".created_at | fromdateiso8601" in workflow
+    assert workflow.index("export LIVE_DIAGNOSTIC_REQUEST_EPOCH") < workflow.index("for attempt in 1 2")
     assert 'live_diagnostic_owner_window_max_runs:' in workflow
     assert 'LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS:' in workflow
     assert 'export FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS=3' in (root/"ops/deploy/rollback_env.sh").read_text()

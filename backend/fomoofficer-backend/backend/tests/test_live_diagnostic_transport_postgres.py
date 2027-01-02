@@ -60,6 +60,7 @@ def test_preflight_then_protected_export_real_session_store(lab, monkeypatch, tm
     monkeypatch.setattr(config, "RECIPIENT_SHA256", fingerprint)
     monkeypatch.setattr(config, "resolve_verified_target", lambda _: "701")
     env = {**VALID, "LIVE_DIAGNOSTIC_QA_PUBLIC_KEY": base64.b64encode(public).decode(),
+           "LIVE_DIAGNOSTIC_REQUEST_EPOCH": str(int(time.time())),
            "LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS": "40"}
     path = tmp_path / "ops/deploy/.live_diagnostic_metadata.env"
     path.parent.mkdir(parents=True)

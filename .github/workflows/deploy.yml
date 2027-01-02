@@ -181,6 +181,13 @@ jobs:
           LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS: ${{ github.event_name == 'workflow_dispatch' && inputs.live_diagnostic_owner_window_max_runs || '3' }}
         run: |
           set -euo pipefail
+          # Bind the long observation to the original dispatch, including queue
+          # time. Retries must not give the operator a fresh activation.
+          if [[ "$LIVE_DIAGNOSTIC_REQUEST" == 1 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" == 40 ]]; then
+            started=$(GH_TOKEN="$DEPLOY_GIT_TOKEN" gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq '.created_at | fromdateiso8601')
+            [[ "$started" =~ ^[0-9]{10}$ ]]
+            export LIVE_DIAGNOSTIC_REQUEST_EPOCH="$started"
+          fi
           for attempt in 1 2; do
             if ./ops/deploy/deploy_env.sh production main "GitHub Actions production deploy"; then
               exit 0
