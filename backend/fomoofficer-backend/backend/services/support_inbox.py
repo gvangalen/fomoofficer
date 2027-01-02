@@ -38,7 +38,11 @@ def suggestion(subject: str, body: str) -> tuple[str, str | None]:
     """The mail only selects a fixed text. No tools, account lookup or external inference."""
     question = (subject + '\n' + body).casefold()
     if any(term in question for term in ('fraude', 'hacked', 'gehackt', 'terugbetaling', 'refund',
-                                         'beveiligingslek', 'withdrawal', 'phishing', 'seed phrase')):
+                                         'beveiligingslek', 'withdrawal', 'phishing', 'seed phrase',
+                                         'account verwijderen', 'verwijder mijn', 'delete my account',
+                                         'bankrekening', 'chargeback', 'gestolen', 'privésleutel', 'private key',
+                                         'api_secret', 'herstelzin', 'unauthorized', 'niet door mij', 'niet van mij',
+                                         'storting kwijt', 'advies over', 'beleggingsadvies', 'suspicious')):
         return 'manual', None
     if any(term in question for term in ('wachtwoord', 'password', 'passwort')):
         answer = ('Kies op het inlogscherm “Wachtwoord vergeten?” en vul het e-mailadres van je account in. '
@@ -49,6 +53,20 @@ def suggestion(subject: str, body: str) -> tuple[str, str | None]:
                   'Op het inlogscherm kun je een nieuwe bevestigingslink aanvragen. '
                   'Gebruik alleen de laatste mail en stuur de link niet door.')
         topic = 'verification'
+    elif any(term in question for term in ('api-sleutel', 'api key', 'api-key', 'koppelen', 'koppeling', 'exchange verbinden')):
+        answer = ('Controleer of je de juiste beurs en rekening hebt gekozen en of de verbinding nog actief is. '
+                  'Stuur ons alleen de naam van de beurs en de foutmelding zonder sleutels of accountgegevens. '
+                  'Schakel geen opnamerechten in.')
+        topic = 'connection'
+    elif any(term in question for term in ('inloggen', 'inlogcode', 'login', 'log in', '2fa', 'aanmelden')):
+        answer = ('Controleer of je inlogt met het e-mailadres waarmee je je hebt aangemeld en of het adres is bevestigd. '
+                  'Laat weten bij welke stap je vastloopt en welke melding je ziet, zonder de code of link te delen.')
+        topic = 'login'
+    elif any(term in question for term in ('foutmelding', 'blijft laden', 'loopt vast', 'crasht', 'wit scherm', 'error 5')):
+        answer = ('Ververs het scherm en controleer of het probleem terugkomt. '
+                  'Op welk apparaat en in welke browser of app gebeurt dit? '
+                  'Noteer het tijdstip en de foutmelding zonder persoonlijke gegevens.')
+        topic = 'technical'
     else:
         answer = ('Kun je aangeven op welk scherm het probleem optreedt en wat er gebeurde vlak voordat je het merkte? '
                   'Met de exacte foutmelding zonder persoonsgegevens kunnen we gerichter meekijken.')
@@ -174,8 +192,34 @@ async def noreply(db, scope):
                                   AND now() AT TIME ZONE 'UTC'
                AND deletion_requested_at IS NULL
         """))).mappings().one()
-    return dict(total=snapshot['total'], items=snapshot['items'],
+    items = []
+    for row in snapshot['items']:
+        reference = scope.cipher.encrypt(json.dumps([
+            'noreply-detail-v1', scope.owner, scope.key, support_noreply.ADDRESS,
+            snapshot['validity'], row['uid']
+        ]).encode('ascii')).decode('ascii')
+        items.append(dict(ref=reference, kind=row['kind'], received_at=row['received_at']))
+    return dict(total=snapshot['total'], items=items,
                 registrations=counts['registrations'], verified=counts['verified'])
+
+
+async def noreply_detail(db, scope, ref):
+    async with db.begin():
+        await _check_actor(db, scope)
+    try:
+        version, owner, key, box, validity, uid = json.loads(scope.cipher.decrypt(ref.encode('ascii'), ttl=1800))
+        if (version != 'noreply-detail-v1' or owner != scope.owner or key != scope.key
+                or box != support_noreply.ADDRESS or any(type(n) is not int or not 1 <= n <= 4294967295
+                                                       for n in (validity, uid))):
+            raise ValueError()
+    except (InvalidToken, TypeError, UnicodeError, ValueError):
+        raise SupportError(409, 'SUPPORT_CHANGED') from None
+    data = await asyncio.to_thread(support_noreply.detail, validity, uid)
+    async with db.begin():
+        await _check_actor(db, scope)
+        if data is None:
+            raise SupportError(409, 'SUPPORT_CHANGED')
+        return dict(ref=ref, **data)
 
 
 async def _message(db, scope, id_, *, lock=False):

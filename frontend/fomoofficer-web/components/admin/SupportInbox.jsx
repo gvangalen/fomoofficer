@@ -15,6 +15,8 @@ export default function SupportInbox() {
   const [inbox, setInbox] = useState(null);
   const [readOnly, setReadOnly] = useState(false);
   const [accountMail, setAccountMail] = useState(null);
+  const [opened, setOpened] = useState(null);
+  const opening = useRef(null);
   const [offset, setOffset] = useState(0);
   const [detail, setDetail] = useState(null);
   const [draft, setDraft] = useState('');
@@ -30,7 +32,7 @@ export default function SupportInbox() {
 
   const clearPrivate = useCallback(() => {
     scope.current.epoch++; scope.current.controller?.abort(); scope.current.busy = false;
-    setReadOnly(false); setAccountMail(null);
+    setReadOnly(false); setAccountMail(null); setOpened(null); opening.current = null;
     setInbox(null); setDetail(null); setDraft(''); setEdited(false); setOffset(0);
     setBusy(''); setError(''); setNotice(''); setSyncSummary(null); setUncertainId(null); setApprovalBlocked(false); setPaused(true);
   }, []);
@@ -63,11 +65,25 @@ export default function SupportInbox() {
     if (!canDiscard()) return;
     return readInbox(next);
   }
-  async function readInbox(next) {
+  async function readInbox(next, collect = false) {
     const op = begin(); if (!op) return;
     setBusy('inbox'); setError(''); setNotice(''); setSyncSummary(null); setDetail(null); setDraft(''); setEdited(false);
     try {
-      const value = await supportApi.inbox(next, op.controller.signal);
+      let value = await supportApi.inbox(next, op.controller.signal);
+      if (current(op) && collect && value.mailbox_ready) {
+        setBusy('sync');
+        try {
+          const summary = await supportApi.sync(op.controller.signal);
+          if (!current(op)) return;
+          setSyncSummary(summary);
+          if (summary.imported) value = await supportApi.inbox(0, op.controller.signal);
+        } catch (err) {
+          if (!current(op)) return;
+          const kind = errorKind(err);
+          if (kind === 'restricted') { clearPrivate(); setError(kind); return; }
+          if (current(op)) setError(kind);
+        }
+      }
       if (current(op)) { setInbox(value); setOffset(next); setPaused(false); }
     } catch (err) { if (current(op)) { setInbox(null); setError(errorKind(err)); } }
     finally { finish(op); }
@@ -75,7 +91,7 @@ export default function SupportInbox() {
   useEffect(() => {
     clearPrivate();
     // The verified admin shell owns authentication. No local account hints mount this page.
-    if (user?.role === 'admin' && document.visibilityState !== 'hidden') void readInbox(0);
+    if (user?.role === 'admin' && document.visibilityState !== 'hidden') void readInbox(0, true);
     return clearPrivate;
     // Account boundary deliberately resets every private state and aborts old responses.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -102,11 +118,23 @@ export default function SupportInbox() {
     catch (err) { if (current(op)) setError(errorKind(err)); }
     finally { finish(op); }
   }
+  async function openAccountMail(row) {
+    if (!readOnly || !accountMail?.items.includes(row) || !canDiscard()) return;
+    if (opened?.ref === row.ref) { setOpened(null); return; }
+    const op = begin(); if (!op) return;
+    opening.current = row.ref;
+    setOpened(null); setBusy('reader'); setError('');
+    try {
+      const value = await supportApi.noreplyDetail(row.ref, op.controller.signal);
+      if (current(op)) setOpened(value);
+    } catch (err) { if (current(op)) setError(errorKind(err)); }
+    finally { if (current(op)) opening.current = null; finish(op); }
+  }
   async function loadNoreply() {
     if (!canDiscard()) return;
     const op = begin(); if (!op) return;
     setBusy('noreply'); setError(''); setNotice(''); setSyncSummary(null);
-    setDetail(null); setDraft(''); setEdited(false); setAccountMail(null); setReadOnly(true);
+    setDetail(null); setDraft(''); setEdited(false); setAccountMail(null); setReadOnly(true); setOpened(null);
     try {
       const value = await supportApi.noreply(op.controller.signal);
       if (current(op)) setAccountMail(value);
@@ -168,13 +196,13 @@ export default function SupportInbox() {
     {syncSummary && <p role="status" className={styles.privacy}>{c.imported}: {syncSummary.imported.toLocaleString(locale)} · {c.skipped}: {syncSummary.skipped.toLocaleString(locale)}</p>}
     {paused ? <section className={styles.empty}><LockKeyhole size={30} aria-hidden="true" /><h2>{c.paused}</h2><p>{c.pausedHint}</p><button className={styles.primary} disabled={!!busy} onClick={() => loadInbox(0)}>{c.resume}</button></section> : <>
       {inbox && <div className={styles.boxes} role="group" aria-label={c.mailboxes}>
-        <button aria-pressed={!readOnly} disabled={!!busy} onClick={() => { setReadOnly(false); setAccountMail(null); setError(''); }}>support@fomoofficer.com</button>
+        <button aria-pressed={!readOnly} disabled={!!busy} onClick={() => { setReadOnly(false); setAccountMail(null); setOpened(null); setError(''); }}>support@fomoofficer.com</button>
         <button aria-pressed={readOnly} disabled={!!busy} onClick={loadNoreply}>noreply@fomoofficer.com</button>
       </div>}
       {readOnly ? <section className={styles.systemInbox} aria-busy={!!busy}>
         <div className={styles.sectionTitle}><h2><LockKeyhole size={16} aria-hidden="true" />{c.accountMail}</h2>
           <button onClick={loadNoreply} disabled={!!busy}><RefreshCw size={16} aria-hidden="true" />{c.refresh}</button></div>
-        {busy ? <p className={styles.blank} role="status">{c.loading}</p> : accountMail && <>
+        {busy === 'noreply' ? <p className={styles.blank} role="status">{c.loading}</p> : accountMail && <>
           <div className={styles.metrics}>
             <div><span>{c.newAccounts}</span><strong>{accountMail.registrations.toLocaleString(locale)}</strong></div>
             <div><span>{c.confirmedAccounts}</span><strong>{accountMail.verified.toLocaleString(locale)}</strong></div>
@@ -182,8 +210,22 @@ export default function SupportInbox() {
           </div>
           <p className={styles.explanation}>{c.accountPrivacy}</p>
           {!accountMail.items.length ? <p className={styles.blank}>{c.empty}</p> :
-            <ol className={styles.accountRows}>{accountMail.items.map((row,index) =>
-              <li key={index}><span>{c.mailKinds[row.kind]}</span><time dateTime={row.received_at}>{formatDate(row.received_at)}</time></li>)}</ol>}
+            <ol className={styles.accountRows}>{accountMail.items.map((row) =>
+              <li key={row.ref}>
+                <button className={styles.openRow} type="button" aria-expanded={opened?.ref === row.ref}
+                  aria-controls={opened?.ref === row.ref ? 'noreply-letter' : undefined}
+                  disabled={!!busy} onClick={() => openAccountMail(row)}>
+                  <span>{c.mailKinds[row.kind]}</span>
+                  <time dateTime={row.received_at}>{formatDate(row.received_at)}</time>
+                  <span>{busy === 'reader' && opening.current === row.ref ? c.loading : opened?.ref === row.ref ? c.closeLetter : c.openLetter}</span>
+                </button>
+                {opened?.ref === row.ref && <article id="noreply-letter" className={styles.reader}>
+                  <h3>{supportPlainText(opened.subject) || c.noSubject}</h3>
+                  <p>{supportPlainText(opened.sender) || c.unknownSender}</p>
+                  <p className={styles.mailBody} dir="auto">{supportPlainText(opened.body) || c.emptyBody}</p>
+                  <small>{c.readNotice}</small>
+                </article>}
+              </li>)}</ol>}
         </>}
       </section> : <>
       {inbox && (!inbox.mailbox_ready || !inbox.send_ready) && <div className={styles.offline}><span className={styles.dot} /><div><strong>{!inbox.mailbox_ready ? c.mailOffline : c.sendOffline}</strong><p>{!inbox.mailbox_ready ? c.mailOfflineHint : c.sendOfflineHint}</p></div></div>}
@@ -199,8 +241,8 @@ export default function SupportInbox() {
             <div className={styles.detailHeader}><div>{status(detail.phase)}<h2>{supportPlainText(detail.subject) || c.noSubject}</h2><p>{supportPlainText(detail.sender)}</p><time dateTime={detail.received_at}>{formatDate(detail.received_at)}</time></div></div>
             <section className={styles.bodySection}><h3>{c.original}</h3><p className={styles.mailBody}>{supportPlainText(detail.body) || c.emptyBody}</p><small>{c.linksRemoved}</small></section>
             <section className={styles.composer}>
-              <div className={styles.agent}><span className={styles.agentIcon}><Sparkles size={18} aria-hidden="true" /></span><div><h3>{c.agent}</h3><p>{c.agentHint}</p></div></div>
-              <button className={styles.suggest} disabled={!actions.suggest || edited} onClick={() => act('suggest')}><Sparkles size={16} aria-hidden="true" />{busy === 'suggest' ? c.working : c.suggest}</button>
+              <div className={styles.agent}><span className={styles.agentIcon}><Sparkles size={18} aria-hidden="true" /></span><div><h3>{c.agent} · {c.agentCases[detail.topic]}</h3><p>{detail.topic === 'manual' ? c.manualNotice : c.agentHint}</p></div></div>
+              <button className={styles.suggest} disabled={!actions.suggest || edited || detail.topic === 'manual'} onClick={() => act('suggest')}><Sparkles size={16} aria-hidden="true" />{busy === 'suggest' ? c.working : c.suggest}</button>
               <label htmlFor="support-reply">{c.reply}</label><textarea id="support-reply" rows={9} maxLength={8000} value={draft} disabled={!actions.editable} placeholder={c.replyPlaceholder} onChange={(event) => { setDraft(event.target.value); setEdited(true); setNotice(''); }} />
               <div className={styles.draftMeta}><span>{edited ? c.unsaved : detail.draft_source === 'local_guide' ? c.localDraft : detail.draft_source === 'owner' ? c.ownerDraft : c.noDraft}</span><span>{draft.length.toLocaleString(locale)} / {(8000).toLocaleString(locale)}</span></div>
               {draft && !validSupportDraft(draft) && <p className={styles.note}>{c.invalidDraft}</p>}

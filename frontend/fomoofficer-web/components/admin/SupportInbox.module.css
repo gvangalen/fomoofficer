@@ -21,7 +21,20 @@
 .metrics strong { display:block; font-size:26px; margin-top:5px; }
 .explanation { padding:0 18px 18px; line-height:1.55; }
 .accountRows { list-style:none; margin:0; padding:0; }
-.accountRows li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; border-top:1px solid #edf0f5; padding:14px 18px; font-size:14px; }
+.accountRows li { border-top:1px solid #e8eef5; font-size:14px; }
+.page .accountRows .openRow { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(78px,auto); gap:10px 24px; width:100%; padding:16px 18px; border:0; border-radius:0; text-align:left; color:#203452; }
+.openRow span:last-child { color:#184dab; text-align:right; font-size:13px; font-weight:650; }
+.page .openRow[aria-expanded=true] { background:#edf4ff; }
+.reader { padding:18px 22px; background:#f9fbfe; border-left:3px solid #3864c2; overflow-wrap:anywhere; }
+.reader h3 { font-weight:650; font-size:17px; }
+.reader p:first-of-type,.reader small { font-size:12px; color:#526480; }
+.reader .mailBody { max-height:none; font-size:14px; padding:16px 0; color:#223552; }
+@media(max-width:680px) {
+  .page .accountRows .openRow { grid-template-columns:1fr auto; padding:13px; gap:4px 8px; }
+  .openRow time { grid-column:1; grid-row:2; }
+  .openRow span:last-child { grid-column:2; grid-row:1 / 3; }
+  .reader { padding:14px; }
+}
 .workspace { display:grid; grid-template-columns:minmax(275px,.82fr) minmax(0,1.8fr); gap:20px; align-items:start; }
 .inbox,.detail { border:1px solid #dce4ef; border-radius:16px; background:white; min-width:0; overflow:hidden; box-shadow:0 4px 15px #17233c03; }
 .inbox { position:sticky; top:20px; }
