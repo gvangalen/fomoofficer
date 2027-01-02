@@ -63,8 +63,8 @@ def test_owner_budget_is_only_a_ceiling_for_the_frozen_series(monkeypatch,cap):
                   store._quota_key(7),store._lease_state_key(lease),store._lease_quota_key(7),store._lease_state_key(lease))
     ttl,window_ttl,owner_cap,raw,index,lease_cap,previous_id,prefix=values
     assert previous_id==""
-    assert (ttl,window_ttl,owner_cap,lease_cap)==(1200,3500,cap,cap//3)
-    assert json.loads(prefix) == ([0] if cap == 3 else [0, 2, 4, 6])
+    assert (ttl,window_ttl,owner_cap,lease_cap)==(1200,3500,cap,1 if cap == 3 else 2)
+    assert json.loads(prefix) == ([0] if cap == 3 else [0, 2])
     row=json.loads(raw)
     assert row["run_ids"]==[] and row["conversation_id"] is None
     assert row["owner_window_max_runs"]==cap and row["stopped"] is False
@@ -107,13 +107,13 @@ def test_extended_window_requires_explicit_activation_and_fixed_expiry(monkeypat
 
 def test_only_the_frozen_fresh_turns_and_immediate_chain(monkeypatch):
     from hashlib import sha256
-    assert tuple(map(len, contract.CONSENT_SERIES)) == (2, 2, 2, 2)
-    assert [contract.series_limit(n) for n in range(4)] == [2] * 4
-    assert all(contract.series_limit(n) == 0 for n in (False, True, 4, -1, 5, "0", None))
+    assert tuple(map(len, contract.CONSENT_SERIES)) == (2, 2)
+    assert [contract.series_limit(n) for n in range(2)] == [2] * 2
+    assert all(contract.series_limit(n) == 0 for n in (False, True, 2, 3, 4, -1, 5, "0", None))
     frozen = [digest for row in contract.CONSENT_SERIES for digest in row]
-    assert len(set(frozen)) == 8
+    assert len(set(frozen)) == 4
     assert sha256("".join(frozen).encode()).hexdigest() == (
-        "09191e19cda488fabd48d9c0399cd684b5dfb25629ea7c7309820a8f3c290828"
+        "96824a54fb3065207337c12f2114d402831a477df76219e607fd2f03a10e9231"
     )
     # Exercise the former wider generic guards on synthetic data only.
     monkeypatch.setattr(contract, "CONSENT_SERIES", tuple(
@@ -162,6 +162,7 @@ def test_pinned_public_recipient_and_subject_match_deploy_contract():
 
 @pytest.mark.parametrize("sizes,window,early_stop", [
     ((2,), "3", False), ((2,), "12", False), ((2, 3, 2, 2), "12", False),
+    ((2, 2), "12", False), ((2, 2), "12", "expired"),
     ((2, 2, 2, 2), "12", False), ((2, 2, 2, 2), "12", True),
     ((2, 2, 2, 2), "12", "expired"),
 ])
@@ -286,10 +287,10 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
         if sizes == (2,):
             assert await store.start_lease(owner_id=7, session_id="alternate") is None
             assert int(await client.get(store._lease_quota_key(7))) == 1
-        elif sizes == (2, 2, 2, 2):
+        elif sizes in ((2, 2), (2, 2, 2, 2)):
             assert await store.start_lease(owner_id=7, session_id="alternate") is None
-            assert int(await client.get(store._quota_key(7))) == 8
-            assert int(await client.get(store._lease_quota_key(7))) == 4
+            assert int(await client.get(store._quota_key(7))) == sum(sizes)
+            assert int(await client.get(store._lease_quota_key(7))) == len(sizes)
         else:
             assert int(await client.get(store._quota_key(7))) == 9
     finally:
