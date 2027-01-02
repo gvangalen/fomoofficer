@@ -24,7 +24,8 @@ KEYS = (
     "FINN_LIVE_DIAGNOSTIC_BOUND_OWNER_ID",
 )
 ACTIVATION_SECONDS = 3600
-RECIPIENT_SHA256 = "f3e7a27fa8c4df98113e63e7bdc469a96decacdc90ce4a1f4a6ee8ed16ed84b0"
+BLIND_WINDOW_SECONDS = 110 * 60
+RECIPIENT_SHA256 = "1a3cac15fc56dc4b0a7b2d2b45aa758cb2ba2eff8b6163bbda05e09c6430a287"
 TARGET_SHA256 = "31df0e546ca9099f51b26597f07c22477b5b84958c8e3bc1a6cc145c423ed9fc"
 
 
@@ -60,7 +61,7 @@ def resolve_verified_target(env: dict[str, str]) -> str:
 def build_settings(env: dict[str, str], now: datetime | None = None) -> dict[str, str]:
     result = dict(zip(KEYS, ("0", "", "", "", "3", "")))
     cap = env.get("LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS", "3")
-    if cap not in {"3", "12"}:
+    if cap not in {"3", "12", "40"}:
         raise ValueError("diagnostic_owner_window_cap_invalid")
     request = env.get("LIVE_DIAGNOSTIC_REQUEST", "0")
     if request not in {"0", "1"}:
@@ -100,7 +101,17 @@ def build_settings(env: dict[str, str], now: datetime | None = None) -> dict[str
     instant = now or datetime.now(timezone.utc)
     if instant.tzinfo is None or instant.utcoffset() is None:
         raise ValueError("diagnostic_clock_invalid")
-    until = (instant.astimezone(timezone.utc) + timedelta(seconds=ACTIVATION_SECONDS))
+    instant = instant.astimezone(timezone.utc)
+    if cap == "40":
+        raw_start = env.get("LIVE_DIAGNOSTIC_REQUEST_EPOCH", "")
+        if not re.fullmatch(r"[1-9][0-9]{9}", raw_start):
+            raise ValueError("diagnostic_request_clock_invalid")
+        issued = datetime.fromtimestamp(int(raw_start), tz=timezone.utc)
+        until = issued + timedelta(seconds=BLIND_WINDOW_SECONDS)
+        if issued > instant or until <= instant:
+            raise ValueError("diagnostic_request_clock_expired")
+    else:
+        until = instant + timedelta(seconds=ACTIVATION_SECONDS)
     return dict(zip(KEYS, (
         "1", public, until.isoformat(timespec="seconds").replace("+00:00", "Z"),
         ",".join(excluded), cap, owner,

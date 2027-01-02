@@ -26,7 +26,7 @@ if [[ "$LIVE_DIAGNOSTIC_REQUEST" != 0 && "$LIVE_DIAGNOSTIC_REQUEST" != 1 ]]; the
   echo "Invalid live diagnostic deployment request." >&2
   exit 1
 fi
-if [[ "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 3 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 12 ]]; then
+if [[ "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 3 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 12 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 40 ]]; then
   echo "Invalid diagnostic owner-window cap." >&2
   exit 1
 fi
@@ -34,13 +34,19 @@ if [[ "$LIVE_DIAGNOSTIC_REQUEST" == 0 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS
   echo "An extended diagnostic cap requires explicit activation." >&2
   exit 1
 fi
+LIVE_DIAGNOSTIC_REQUEST_EPOCH="${LIVE_DIAGNOSTIC_REQUEST_EPOCH:-}"
 if [[ "$LIVE_DIAGNOSTIC_REQUEST" == 1 ]]; then
+  if [[ ( "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" == 40 && ! "$LIVE_DIAGNOSTIC_REQUEST_EPOCH" =~ ^[0-9]{10}$ )
+        || ( "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 40 && -n "$LIVE_DIAGNOSTIC_REQUEST_EPOCH" ) ]]; then
+    echo "Missing or invalid diagnostic dispatch clock." >&2
+    exit 1
+  fi
   if [[ "$ENVIRONMENT" != production || "$READ_COACH_QA_CANARY_REQUEST" != 0 \
         || ! "$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
     echo "Invalid ordinary-route diagnostic activation." >&2
     exit 1
   fi
-elif [[ -n "$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY" ]]; then
+elif [[ -n "$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY" || -n "$LIVE_DIAGNOSTIC_REQUEST_EPOCH" ]]; then
   echo "A diagnostic recipient requires explicit activation." >&2
   exit 1
 fi
@@ -254,6 +260,7 @@ if printf '%s\n' "$DEPLOY_GIT_TOKEN" | timeout --foreground "${REMOTE_DEPLOY_COM
   export LIVE_DIAGNOSTIC_REQUEST=$LIVE_DIAGNOSTIC_REQUEST
   export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
   export LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS='$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS'
+  export LIVE_DIAGNOSTIC_REQUEST_EPOCH='$LIVE_DIAGNOSTIC_REQUEST_EPOCH'
   export REMOTE_DIR=$REMOTE_DIR
   export TRADAMIND_WORKER_TOPOLOGY=$TRADAMIND_WORKER_TOPOLOGY
   export API_WORKERS=$API_WORKERS
@@ -495,6 +502,7 @@ PYBROKER
   export LIVE_DIAGNOSTIC_REQUEST=$LIVE_DIAGNOSTIC_REQUEST
   export LIVE_DIAGNOSTIC_QA_PUBLIC_KEY='$LIVE_DIAGNOSTIC_QA_PUBLIC_KEY'
   export LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS='$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS'
+  export LIVE_DIAGNOSTIC_REQUEST_EPOCH='$LIVE_DIAGNOSTIC_REQUEST_EPOCH'
   source ./ops/deploy/bind_live_diagnostic.sh
   source ./ops/deploy/bind_read_coach_qa_canary.sh \"\$READ_COACH_QA_CANARY_REQUEST\"
   write_release_metadata() {
