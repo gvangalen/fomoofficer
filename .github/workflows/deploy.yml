@@ -18,18 +18,19 @@ on:
         default: false
         type: boolean
       activate_live_diagnostic_capture:
-        description: Temporarily permit three self-consented ordinary test-account runs
+        description: Temporarily enable the pinned self-consented ordinary test-account measurement
         required: true
         default: false
         type: boolean
       live_diagnostic_owner_window_max_runs:
-        description: Total ordinary QA runs per owner in this activation; three per consented conversation
+        description: Ordinary QA window budget. Only 40 enables the sealed ten chats of four turns (110 minutes)
         required: true
         type: choice
         default: "3"
         options:
           - "3"
           - "12"
+          - "40"
       live_diagnostic_qa_public_key:
         description: QA recipient public raw32 key in Base64, never a private key
         required: false

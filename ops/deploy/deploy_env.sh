@@ -26,7 +26,7 @@ if [[ "$LIVE_DIAGNOSTIC_REQUEST" != 0 && "$LIVE_DIAGNOSTIC_REQUEST" != 1 ]]; the
   echo "Invalid live diagnostic deployment request." >&2
   exit 1
 fi
-if [[ "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 3 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 12 ]]; then
+if [[ "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 3 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 12 && "$LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS" != 40 ]]; then
   echo "Invalid diagnostic owner-window cap." >&2
   exit 1
 fi

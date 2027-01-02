@@ -22,7 +22,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from backend.services import finn_live_diagnostic_contract as contract
 from backend.services.finn_live_diagnostic_contract import (
-    MAX_RUNS, authorized_step, bound_owner_id, activation_seconds, eligible_owner, enabled, lease_seconds, owner_window_max_runs, recipient_public_key,
+    authorized_step, bound_owner_id, activation_seconds, eligible_owner, enabled, lease_seconds, owner_window_max_runs, recipient_public_key,
     series_limit, session_key, source_sha,
 )
 
@@ -36,8 +36,9 @@ local cap = tonumber(ARGV[3])
 local max_leases = tonumber(ARGV[6])
 local ttl = tonumber(ARGV[1])
 local window_ttl = tonumber(ARGV[2])
-if (cap ~= 3 and cap ~= 12) or not max_leases
-   or max_leases < 1 or max_leases % 1 ~= 0 or max_leases > cap / 3
+if (cap ~= 3 and cap ~= 12 and cap ~= 40) or not max_leases
+   or max_leases < 1 or max_leases % 1 ~= 0 or (cap == 40 and max_leases ~= 10)
+   or (cap ~= 40 and max_leases > cap / 3)
    or not ttl or ttl < 1 or not window_ttl or window_ttl < ttl then return 0 end
 local lease = cjson.decode(ARGV[4])
 local index = cjson.decode(ARGV[5])
@@ -51,7 +52,7 @@ local active = redis.call('GET', KEYS[1])
 if active then
   local old = cjson.decode(active)
   if old.lease_id ~= ARGV[7] or active ~= redis.call('GET', KEYS[6])
-     or cap ~= 12 or old.stopped ~= true or old.owner_window_max_runs ~= cap
+     or (cap ~= 12 and cap ~= 40) or old.stopped ~= true or old.owner_window_max_runs ~= cap
      or old.owner_id ~= lease.owner_id or old.session_id ~= lease.session_id
      or old.source_sha ~= lease.source_sha
      or old.recipient_fingerprint ~= lease.recipient_fingerprint then return 0 end
@@ -72,6 +73,7 @@ if spent then
   if #prefix < max_leases then return 0 end
   local previous = cjson.decode(active)
   if previous.series_index ~= leases - 1 or used ~= prefix[leases + 1] then return 0 end
+  if cap == 40 and (#previous.run_ids ~= 4 or used ~= leases * 4) then return 0 end
   local qttl = redis.call('TTL', KEYS[3])
   local cttl = redis.call('TTL', KEYS[5])
   if qttl < 1 or cttl < 1 then return 0 end
@@ -92,7 +94,7 @@ return 1
 """
 _CLAIM = """
 local cap = tonumber(ARGV[6])
-if cap ~= 3 and cap ~= 12 then return 0 end
+if cap ~= 3 and cap ~= 12 and cap ~= 40 then return 0 end
 local raw = redis.call('GET', KEYS[1])
 local archived = redis.call('GET', KEYS[4])
 if not raw or raw ~= archived then return 0 end
@@ -114,7 +116,10 @@ for _, old in ipairs(lease.run_ids) do
     return 2
   end
 end
-if #lease.run_ids >= tonumber(ARGV[5]) or redis.call('EXISTS', KEYS[2]) ~= 0 then return 0 end
+local limit = tonumber(ARGV[5])
+if not limit or limit < 1 or limit % 1 ~= 0 or (cap == 40 and limit ~= 4)
+   or (cap ~= 40 and limit > 3) then return 0 end
+if #lease.run_ids >= limit or redis.call('EXISTS', KEYS[2]) ~= 0 then return 0 end
 local spent = redis.call('GET', KEYS[3])
 if not spent or not tonumber(spent) or tostring(tonumber(spent)) ~= spent or tonumber(spent) < 0
    or tonumber(spent) % 1 ~= 0 or tonumber(spent) >= cap then return 0 end
@@ -151,7 +156,7 @@ _APPEND = """
 local cap = tonumber(ARGV[10])
 local raw_spent = redis.call('GET', KEYS[5])
 local spent = tonumber(raw_spent)
-if (cap ~= 3 and cap ~= 12) or not spent or tostring(spent) ~= raw_spent
+if (cap ~= 3 and cap ~= 12 and cap ~= 40) or not spent or tostring(spent) ~= raw_spent
    or spent < 0 or spent % 1 ~= 0 or spent > cap then return 0 end
 local raw = redis.call('GET', KEYS[1])
 local lease_raw = redis.call('GET', KEYS[3])
@@ -192,7 +197,7 @@ _FINALIZE = """
 local cap = tonumber(ARGV[6])
 local raw_spent = redis.call('GET', KEYS[4])
 local spent = tonumber(raw_spent)
-if (cap ~= 3 and cap ~= 12) or not spent or tostring(spent) ~= raw_spent
+if (cap ~= 3 and cap ~= 12 and cap ~= 40) or not spent or tostring(spent) ~= raw_spent
    or spent < 0 or spent % 1 ~= 0 or spent > cap then return 0 end
 local raw = redis.call('GET', KEYS[1])
 local lease_raw = redis.call('GET', KEYS[2])
@@ -314,7 +319,9 @@ async def start_lease(*, owner_id: int, session_id: str) -> str | None:
             return None
     # Redis must atomically match the exact number of completed turns before
     # a new opt-in. The deployment ceiling cannot add a conversation or turn.
-    grants = min(cap // MAX_RUNS, len(contract.CONSENT_SERIES))
+    grants = contract.consent_slots(cap)
+    if not grants:
+        return None
     prefix = [0]
     for ordinal in range(grants - 1):
         prefix.append(prefix[-1] + series_limit(ordinal))

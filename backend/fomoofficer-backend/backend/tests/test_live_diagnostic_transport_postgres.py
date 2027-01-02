@@ -60,13 +60,13 @@ def test_preflight_then_protected_export_real_session_store(lab, monkeypatch, tm
     monkeypatch.setattr(config, "RECIPIENT_SHA256", fingerprint)
     monkeypatch.setattr(config, "resolve_verified_target", lambda _: "701")
     env = {**VALID, "LIVE_DIAGNOSTIC_QA_PUBLIC_KEY": base64.b64encode(public).decode(),
-           "LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS": "12"}
+           "LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS": "40"}
     path = tmp_path / "ops/deploy/.live_diagnostic_metadata.env"
     path.parent.mkdir(parents=True)
     metadata = config.build_settings(env, datetime.now(timezone.utc))
     config.write_settings(path, metadata)
     owner = dict(owner_id=701, session_id="synthetic-sid")
-    questions = ("one", "two")
+    questions = ("one", "two", "three", "four")
     monkeypatch.setattr(contract, "CONSENT_SERIES", (tuple(
         hashlib.sha256(q.encode()).hexdigest() for q in questions), *contract.CONSENT_SERIES[1:]))
 
@@ -131,7 +131,7 @@ def test_preflight_then_protected_export_real_session_store(lab, monkeypatch, tm
                 asyncio.run(write(lease))
                 assert "[preflight]" in invoke("true", False)
                 result = invoke("false", True)
-                assert result["capture_status"] == "complete" and result["run_count"] == 2
+                assert result["capture_status"] == "complete" and result["run_count"] == 4
                 for run in result["runs"]:
                     assert [_decrypt(private, e)["kind"] for e in run["ciphertext_records"]] == [
                         "api_entry", "capture_summary", "client_receipt"]

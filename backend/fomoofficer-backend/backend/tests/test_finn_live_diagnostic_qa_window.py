@@ -11,7 +11,7 @@ from backend.services import finn_live_diagnostic_contract as contract
 from backend.services import finn_live_diagnostic_store as store
 
 
-@pytest.mark.parametrize("raw,expected", [(None,3),("3",3),("12",12),("",None),
+@pytest.mark.parametrize("raw,expected", [(None,3),("3",3),("12",12),("40",40),("41",None),("040",None),("",None),
     ("0",None),("4",None),("13",None),("03",None),("12 ",None),("12.0",None),("true",None)])
 def test_only_explicit_bounded_ops_window_policy(monkeypatch,raw,expected):
     if raw is None:
@@ -19,7 +19,7 @@ def test_only_explicit_bounded_ops_window_policy(monkeypatch,raw,expected):
     else:
         monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS",raw)
     assert contract.owner_window_max_runs()==expected
-    assert contract.MAX_RUNS==3
+    assert contract.MAX_RUNS==4
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_ENABLED","1")
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_UNTIL_UTC",
         (datetime.now(timezone.utc)+timedelta(minutes=30)).isoformat())
@@ -37,7 +37,7 @@ def test_invalid_window_disables_existing_capture_before_redis(monkeypatch):
                                          expected_recipient_fingerprint="c"*64))
 
 
-@pytest.mark.parametrize("cap",[3,12])
+@pytest.mark.parametrize("cap",[3,12,40])
 def test_owner_budget_is_only_a_ceiling_for_the_frozen_series(monkeypatch,cap):
     monkeypatch.setenv("FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS",str(cap))
     monkeypatch.setattr(store,"enabled",lambda:True)
@@ -54,6 +54,11 @@ def test_owner_budget_is_only_a_ceiling_for_the_frozen_series(monkeypatch,cap):
             observed.append((script,numkeys,args))
             return 1
     monkeypatch.setattr(store,"_redis",lambda:Redis())
+    if cap != 40:
+        # A legacy budget may not open a four-turn series.
+        assert asyncio.run(store.start_lease(owner_id=7,session_id="own-sid")) is None
+        assert not observed
+        monkeypatch.setattr(contract, "CONSENT_SERIES", (("a","b"),("c","d")))
     lease=asyncio.run(store.start_lease(owner_id=7,session_id="own-sid"))
     assert len(lease)==32
     script,numkeys,args=observed[0]
@@ -63,13 +68,13 @@ def test_owner_budget_is_only_a_ceiling_for_the_frozen_series(monkeypatch,cap):
                   store._quota_key(7),store._lease_state_key(lease),store._lease_quota_key(7),store._lease_state_key(lease))
     ttl,window_ttl,owner_cap,raw,index,lease_cap,previous_id,prefix=values
     assert previous_id==""
-    assert (ttl,window_ttl,owner_cap,lease_cap)==(1200,3500,cap,1 if cap == 3 else 2)
-    assert json.loads(prefix) == ([0] if cap == 3 else [0, 2])
+    assert (ttl,window_ttl,owner_cap,lease_cap)==(1200,3500,cap,{3:1,12:2,40:10}[cap])
+    assert json.loads(prefix) == {3:[0],12:[0,2],40:list(range(0,40,4))}[cap]
     row=json.loads(raw)
     assert row["run_ids"]==[] and row["conversation_id"] is None
     assert row["owner_window_max_runs"]==cap and row["stopped"] is False
     assert json.loads(index)["lease_id"]==lease
-    assert store.MAX_RUNS==3
+    assert contract.MAX_RUNS==4
 
 
 def _ops():
@@ -93,7 +98,11 @@ def test_extended_window_requires_explicit_activation_and_fixed_expiry(monkeypat
     active=ops.build_settings(env,now)
     assert active["FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS"]=="12"
     assert active["FINN_LIVE_DIAGNOSTIC_UNTIL_UTC"]=="2026-12-26T13:00:00Z"
-    for raw in ("", "03", "13", "12.0", "true"):
+    extended = {**env, "LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS": "40"}
+    assert ops.build_settings(extended,now)["FINN_LIVE_DIAGNOSTIC_UNTIL_UTC"]=="2026-12-26T13:50:00Z"
+    with pytest.raises(ValueError):
+        ops.build_settings({**extended,"LIVE_DIAGNOSTIC_REQUEST":"0"},now)
+    for raw in ("", "03", "13", "12.0", "true", "41", "40.0", " 40"):
         with pytest.raises(ValueError):
             ops.build_settings({**env,"LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS":raw},now)
     with pytest.raises(ValueError):
@@ -105,22 +114,28 @@ def test_extended_window_requires_explicit_activation_and_fixed_expiry(monkeypat
     assert 'export FINN_LIVE_DIAGNOSTIC_OWNER_WINDOW_MAX_RUNS=3' in (root/"ops/deploy/rollback_env.sh").read_text()
 
 
+def test_exact_budget_required_for_the_blind_manifest(monkeypatch):
+    assert contract.consent_slots(40) == 10
+    assert contract.consent_slots(12) == contract.consent_slots(3) == 0
+    sealed = contract.CONSENT_SERIES
+    for invalid in (sealed[:-1], sealed + sealed[:1], (sealed[0],)*10,
+                    (sealed[0][:-1], *sealed[1:]), (sealed[0]+sealed[0][:1], *sealed[1:])):
+        monkeypatch.setattr(contract, "CONSENT_SERIES", invalid)
+        assert contract.consent_slots(40) == 0
+    assert contract.consent_slots(41) == 0
+
+
 def test_only_the_frozen_fresh_turns_and_immediate_chain(monkeypatch):
     from hashlib import sha256
-    assert tuple(map(len, contract.CONSENT_SERIES)) == (2, 2)
-    assert [contract.series_limit(n) for n in range(2)] == [2] * 2
-    assert all(contract.series_limit(n) == 0 for n in (False, True, 2, 3, 4, -1, 5, "0", None))
+    assert tuple(map(len, contract.CONSENT_SERIES)) == (4,) * 10
+    assert [contract.series_limit(n) for n in range(10)] == [4] * 10
+    assert all(contract.series_limit(n) == 0 for n in (False, True, 10, 11, 12, -1, 13, "0", None))
     frozen = [digest for row in contract.CONSENT_SERIES for digest in row]
-    assert len(set(frozen)) == 4
+    assert len(set(frozen)) == 40
     assert sha256("".join(frozen).encode()).hexdigest() == (
-        "96824a54fb3065207337c12f2114d402831a477df76219e607fd2f03a10e9231"
+        "2ef31cce7e012176e11be29110caa73d55b6e35b795be2cd68624e522567080c"
     )
-    # Exercise the former wider generic guards on synthetic data only.
-    monkeypatch.setattr(contract, "CONSENT_SERIES", tuple(
-        tuple("%s-%s" % (i, j) for j in range(n)) for i, n in enumerate((2, 3, 2, 2))))
-    assert tuple(map(len, contract.CONSENT_SERIES)) == (2, 3, 2, 2)
-    assert 'local prefix = cjson.decode(ARGV[8])' in store._START
-    assert len({key for group in contract.CONSENT_SERIES for key in group}) == 9
+    # Exercise all ten series with ordinary synthetic messages only.
     groups = [["synthetic %s %s" % (i, j) for j in range(len(row))]
               for i, row in enumerate(contract.CONSENT_SERIES)]
     monkeypatch.setattr(contract, "CONSENT_SERIES", tuple(
@@ -139,7 +154,7 @@ def test_only_the_frozen_fresh_turns_and_immediate_chain(monkeypatch):
                 assert not contract.authorized_step(**{**args, "submitted":{**submitted,"session_id":"new"}})
             for change in ({"previous_run": "gap"}, {"fresh": bool(pos)},
                            {"message": message+"."}, {"series_index": True},
-                           {"series_index": -1}, {"series_index": 4},
+                           {"series_index": -1}, {"series_index": 10},
                            {"run_ids": runs + ["stale"]}):
                 assert not contract.authorized_step(**{**args, **change})
             for extra in ({"feed_item_id": "another"}, {"query": "unrelated"},
@@ -161,6 +176,7 @@ def test_pinned_public_recipient_and_subject_match_deploy_contract():
 
 
 @pytest.mark.parametrize("sizes,window,early_stop", [
+    ((4,) * 10, "40", False), ((4,) * 10, "40", True), ((4,) * 10, "40", "expired"),
     ((2,), "3", False), ((2,), "12", False), ((2, 3, 2, 2), "12", False),
     ((2, 2), "12", False), ((2, 2), "12", "expired"),
     ((2, 2, 2, 2), "12", False), ((2, 2, 2, 2), "12", True),
@@ -218,6 +234,9 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
     sid = dict(owner_id=7, session_id="test")
     try:
         assert await store.start_lease(owner_id=8, session_id="test") is None
+        # Aim for 94% of the lease budget after encryption including Base64.
+        # Each run still has enough room for a fourth record by itself.
+        large_block = "x" * (362 * 1024)
         for index, messages in enumerate(chats):
             lease = await store.start_lease(**sid)
             assert lease and (await store.start_lease(**sid)) == lease
@@ -228,7 +247,7 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
             assert before["runs"] == [] and before["capture_status"] == "incomplete"
             prior = None
             for turn, message in enumerate(messages):
-                key = "finn-v2-run-" + ("%032x" % (index * 3 + turn + 1))
+                key = "finn-v2-run-" + ("%032x" % (index * contract.MAX_RUNS + turn + 1))
                 args = dict(**sid, conversation_id=f"chat-{index}", run_id=key, previous_run=prior,
                             submitted=dict(query=message, session_id="new" if not turn else f"chat-{index}"), message=message, fresh=not turn)
                 assert await store.claim_run(**{**args, "message":"wrong"}) is None
@@ -245,15 +264,27 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
                     assert await store.stop_lease(**sid)
                     assert await store.start_lease(**sid) is None
                     assert await store.start_lease(owner_id=7, session_id="alternate") is None
-                    assert int(await client.get(store._quota_key(7))) == 3
+                    assert int(await client.get(store._quota_key(7))) == sizes[0] + 1
                     assert int(await client.get(store._lease_quota_key(7))) == 2
                     return
                 binding = dict(owner_id=7, conversation_id=f"chat-{index}", run_id=key, lease_id=lease)
+                if window == "40":
+                    assert await client.ttl(store.session_key(7, "test")) <= 1200
+                    assert await client.ttl(store._quota_key(7)) <= 3400
+                    assert await store.start_lease(owner_id=7, session_id="alternate") is None
                 for kind in ("api_entry", "capture_summary", "client_receipt"):
-                    assert await store.append_event({"kind": kind}, **binding)
+                    event = {"kind": kind}
+                    if window == "40" and index == 0:
+                        event["data"] = large_block
+                    assert await store.append_event(event, **binding)
+                if window == "40" and index == 0 and turn == 3:
+                    # The fourth turn must not enlarge the encrypted aggregate ceiling.
+                    assert not await store.append_event(
+                        {"kind": "observation", "data": large_block}, **binding
+                    )
                 assert await store.finalize_run(**binding, complete=True)
-            if len(messages) == 2:
-                # Even an otherwise valid continuation cannot be a third turn.
+            if len(messages) in (2, 4):
+                # Even an otherwise valid continuation cannot exceed the series.
                 extra = dict(query=messages[-1], session_id=f"chat-{index}")
                 assert await store.claim_run(**{**args, "submitted": extra, "fresh": False,
                     "run_id": key[:-1] + "f", "previous_run": prior}) is None
@@ -262,12 +293,21 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
             assert after["event_count"] == 3 * len(messages)
             assert after["capture_status"] == "complete"
             assert all(len(run["ciphertext_records"]) == 3 for run in after["runs"])
+            if window == "40":
+                # No silent grant of the next conversation before affirmative STOP.
+                if index == 0:
+                    total = sum(len(item) for run in after["runs"] for item in run["ciphertext_records"])
+                    assert 5 * 1024 * 1024 < total <= store.MAX_LEASE_BYTES == 6 * 1024 * 1024
+                    assert store.MAX_RUN_BYTES == 2 * 1024 * 1024
+                    assert store.MAX_EVENT_BYTES == 512 * 1024
+                assert after["run_count"] == 4
+                assert await store.start_lease(**sid) == lease
             monkeypatch.setattr(store, "session_active", denied)
             with pytest.raises(ValueError, match="diagnostic_export_owner_unavailable"):
                 await store.export_snapshot(**identity)
             monkeypatch.setattr(store, "session_active", active)
             if early_stop == "expired":
-                # Both turns were counted. Neither expiry nor a change of SID
+                # All turns were counted. Neither expiry nor a change of SID
                 # proves that this session explicitly stopped its capture.
                 assert await store.start_lease(owner_id=7, session_id="alternate") is None
                 for item in (store.session_key(7, "test"), store._lease_state_key(lease)):
@@ -276,7 +316,7 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
                 assert await store.start_lease(**sid) is None
                 assert await store.start_lease(owner_id=7, session_id="alternate") is None
                 assert int(await client.get(store._lease_quota_key(7))) == 1
-                assert int(await client.get(store._quota_key(7))) == 2
+                assert int(await client.get(store._quota_key(7))) == sizes[0]
                 return
             assert await store.stop_lease(**sid)
             if index < len(chats) - 1:
@@ -287,7 +327,7 @@ async def _exercise_window(client, monkeypatch, hashlib, sizes, window, *, early
         if sizes == (2,):
             assert await store.start_lease(owner_id=7, session_id="alternate") is None
             assert int(await client.get(store._lease_quota_key(7))) == 1
-        elif sizes in ((2, 2), (2, 2, 2, 2)):
+        elif sizes in ((2, 2), (2, 2, 2, 2), (4,) * 10):
             assert await store.start_lease(owner_id=7, session_id="alternate") is None
             assert int(await client.get(store._quota_key(7))) == sum(sizes)
             assert int(await client.get(store._lease_quota_key(7))) == len(sizes)
